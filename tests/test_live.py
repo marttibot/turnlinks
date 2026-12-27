@@ -173,6 +173,56 @@ def main():
             many.append(there())
         check(f"fibres in a folder that is watched: {many} marks", many == [1, 2, 2, 1, 0])
 
+        # all fibres of a project in one file, as VC3D exports them: two parts of this row, a row on the next sheet further in, and
+        # links between them. One of these is wrong, but it was set by VC3D itself and nobody has looked at it
+        c, half = live.near(way[0][0]), len(way) // 2
+        q = live.chunk(c)
+        inner = way - 9 * q["normal"][q["good"][q["tree"].query(way)[1]]]
+        scan = lambda p: ((p[..., ::-1] + 0.5) * live.unit / 2.4 - 0.5).tolist()
+        parts = dict(a=(way[: half + 1], "H"), b=(way[half:], "H"), c=(inner, "V"))
+        fibres = {k: dict(type="vc3d_fiber", uuid=k, line_points=scan(p), hv_classification=dict(automatic_tag=hv), branches=[], adjacent_branches=[]) for k, (p, hv) in parts.items()}
+
+        def link(kind, one, place, other, there, **more):
+            for k, p, m, r in ((one, place, other, there), (other, there, one, place)):  # both tell of it
+                fibres[k][kind].append(dict(branch_file=m + ".json", control_point_position=scan(p), branch_control_point_position=scan(r), pending=True, **more))
+
+        def export(name):
+            with open(name + ".part", "w") as f:
+                json.dump(dict(type="vc3d_fiber_collection", version=1, point_collections=list(fibres.values())), f)
+            os.replace(name + ".part", name)
+
+        link("branches", "a", way[half], "b", way[half])
+        link("adjacent_branches", "a", way[5], "c", inner[5])
+        link("branches", "a", way[9], "c", inner[9], auto=True)
+        export(folder + "/all.json")
+        said = [(one, other, more) for one, _, other, _, more in tl_marks.links(tl_marks.fibres(folder + "/all.json"), 2.4, live.unit)]
+        first, was = len(live.marks), np.array(live.number)
+        tl_live.take(live, folder + "/all.json", live.unit)
+        new = live.marks[first:]
+        check(f"fibres in one file and the links between them: {said}, {len(new)} marks", sorted(said) == [("a.json", "b.json", 0), ("c.json", "a.json", 1)] and [m["traced"] for m in new] == [True] * 3 + [False] * 2 and new[4]["numbers"] == [0.0, 1.0] and np.array_equal(live.number, was))
+        lines = {name: (p, [-1 if q is None else int(live.chunk(q[0])["node"][q[1]]) for q in live.follow(p)]) for p, _, _, name in tl_marks.collections(folder + "/all.json", 99.0, live.unit, scan=2.4, onto=live.onto)}
+        r = live.meet("a.json", way[9], "c.json", inner[9], 0, lines)
+        check(f"a wrong link has its say, too: {r['changed']} numbers would change", r["changed"] > 0 or r["missed"])
+        for _ in range(6):
+            live.undo()
+        dry = subprocess.run([sys.executable, T.SRC + "/tl_marks.py", folder, folder + "/all.json", "--dry"], capture_output=True, text=True, env=dict(os.environ, PYTHONWARNINGS="error"))
+        check("and as marks for a solve: " + "; ".join(k.strip() for k in dry.stdout.splitlines()[:2]), dry.returncode == 0 and "3 fibres, and 2 of 2 links" in dry.stdout and "100.0 %" in dry.stdout)
+        tl_marks.forget(folder)
+        many, name = [], folder + "/exported.json"
+        export(name)
+        threading.Thread(target=tl_live.watch, args=(live, name, 2.4), daemon=True).start()
+        for step in range(3):
+            if step:  # the link to the neighbour goes, then the fibre
+                fibres["c"]["adjacent_branches"] = fibres["a"]["adjacent_branches"] = []
+                fibres = fibres if step == 1 else {k: v for k, v in fibres.items() if k != "c"}
+                export(name)
+            time.sleep(2.5)
+            many.append(there())
+        fibres = {}
+        export(name)
+        time.sleep(1.5)
+        check(f"and in a file that is watched: {[*many, there()]} marks", [*many, there()] == [5, 4, 3, 0])
+
         num = lambda on: [int(live.number[live.chunk(c)["node"][i]]) for c, i in on]
         slip = low.astype(float).copy()
         for j in range(len(low) // 2, len(low) - 1):  # one point of it slips to the next sheet

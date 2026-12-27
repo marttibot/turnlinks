@@ -142,13 +142,30 @@ def state(run, about):
 
 
 def contents(run, points):
-    """Name and packed bytes of every file, one after the other"""
+    """Name and packed bytes of every file, one after the other. First what a solve does not change, chunk by chunk, then the numbers,
+    marks and states: after more marks only the last zip files are new ones"""
     with open(run + "/run.json") as f:
         about = json.load(f)
     about.pop("cut_from", None)
     voices = {".wit": about.get("witnesses") or {}, ".see": about.get("beside") or {}}  # heard, and only looked at
     for other in [q for some in voices.values() for q in some.values()]:
         other.pop("folder", None)  # a path on this computer
+    for c in about["chunks"]:
+        for end, (kind, wide) in TABLES.items():
+            if end != ".lab" and os.path.exists(f"{run}/{c}{end}"):
+                yield c + end, write_table(np.fromfile(f"{run}/{c}{end}", kind).reshape(-1, wide))
+        for end, some in voices.items():
+            if some and os.path.exists(f"{run}/{c}{end}"):
+                yield c + end, write_table(np.fromfile(f"{run}/{c}{end}", "i2").reshape(-1, 2 * len(some)))
+        if points and os.path.exists(f"{run}/{c}.nd"):
+            yield c + ".nd", write_points(np.fromfile(f"{run}/{c}.nd", np.float32).reshape(-1, 8))
+        if os.path.exists(f"{run}/{c}.ok"):
+            with open(f"{run}/{c}.ok", "rb") as f:
+                yield c + ".ok", zlib.compress(f.read())
+    for c in about["chunks"]:
+        if os.path.exists(f"{run}/{c}.lab"):
+            kind, wide = TABLES[".lab"]
+            yield c + ".lab", write_table(np.fromfile(f"{run}/{c}.lab", kind).reshape(-1, wide))
     yield "run.json", zlib.compress(json.dumps(about).encode())
     if os.path.exists(run + "/stages.json"):
         with open(run + "/stages.json") as f:
@@ -165,18 +182,6 @@ def contents(run, points):
             whole, rows = np.fromfile(file, "i4").reshape(-1, STATES[name]), BLOCK // STATES[name]
             for k in range(max(1, -(-len(whole) // rows))):
                 yield name + (f".{k}" if k else ""), write_table(whole[k * rows : (k + 1) * rows])
-    for c in about["chunks"]:
-        for end, (kind, wide) in TABLES.items():
-            if os.path.exists(f"{run}/{c}{end}"):
-                yield c + end, write_table(np.fromfile(f"{run}/{c}{end}", kind).reshape(-1, wide))
-        for end, some in voices.items():
-            if some and os.path.exists(f"{run}/{c}{end}"):
-                yield c + end, write_table(np.fromfile(f"{run}/{c}{end}", "i2").reshape(-1, 2 * len(some)))
-        if points and os.path.exists(f"{run}/{c}.nd"):
-            yield c + ".nd", write_points(np.fromfile(f"{run}/{c}.nd", np.float32).reshape(-1, 8))
-        if os.path.exists(f"{run}/{c}.ok"):
-            with open(f"{run}/{c}.ok", "rb") as f:
-                yield c + ".ok", zlib.compress(f.read())
 
 
 def pack(run, name, points=True, mb=95):
@@ -188,9 +193,9 @@ def pack(run, name, points=True, mb=95):
                 box.close()
             files.append(f"{stem}_{len(files) + 1}.zip")
             box = zipfile.ZipFile(files[-1], "w", zipfile.ZIP_STORED)
-        box.writestr(file, data)
+        box.writestr(zipfile.ZipInfo(file, (2026, 1, 1, 0, 0, 0)), data)  # the same bytes for the same run
         held.append(file)
-    box.writestr("pack.json", json.dumps(dict(files=held, rules=rules(), parts=len(files))))
+    box.writestr(zipfile.ZipInfo("pack.json", (2026, 1, 1, 0, 0, 0)), json.dumps(dict(files=held, rules=rules(), parts=len(files))))
     box.close()
     if len(files) == 1:
         os.replace(files[0], stem + ".zip")

@@ -8,7 +8,9 @@ A finished run is numbered once more, now with marks. MARKS can be
 - a file with point collections of VC3D (*.json). Points with a winding number: the collection is a line across the
   sheets, and from point to point the number has to rise as the marks say. Points without a number, or all with the
   same: they lie on one sheet, in the order of the file. Collections with "winding_is_absolute" share one level.
-- a fibre that was traced in VC3D (*.json of its own): it stays on one sheet, however often it goes round.
+- fibres that were traced in VC3D (*.json): one, as it keeps them, or all together, as its "Export Fibers" writes them. A fibre
+  stays on one sheet, however often it goes round. The links that people have set between two fibres count, too: there both
+  lie on one winding, or on two neighbouring ones.
 - patches.npz of src/eval/handmade.py fetch, or a folder of tifxyz patches: every patch lies on one sheet, and two patches
   that touch each other lie on neighbouring sheets.
 --um is the voxel size of the positions in the *.json files (the volume that was open in VC3D), if they do not say it
@@ -208,10 +210,50 @@ def one_sheet(level, cost):
     return np.where(price[rows, way] < HEIGHT, piece[rows, way], -1)
 
 
-def is_fibre(file):
-    """A fibre that was traced in VC3D, in a file of its own?"""
+def fibres(file):
+    """The fibres that were traced in VC3D and are in this file: one, as it keeps them, or all, as its "Export Fibers" writes them;
+    none, if it is another file"""
     with open(file) as f:
-        return json.load(f).get("type") == "vc3d_fiber"
+        found = json.load(f)
+    if found.get("type") == "vc3d_fiber":
+        return [found if "filename" in found or "uuid" in found else dict(found, filename=os.path.basename(file))]
+    return found.get("point_collections", []) if found.get("type") == "vc3d_fiber_collection" else []
+
+
+def called(fibre):
+    """The name by which the links of other fibres call it"""
+    return os.path.basename(fibre.get("filename") or fibre.get("uuid", "fibre") + ".json")
+
+
+def voxel(fibre, scan):
+    """In voxels of what size are the places in the file of a fibre? scan: the voxel size of the scan in which it was traced"""
+    return fibre.get("voxel_size_um") or scan / float((fibre.get("coordinates") or {}).get("scale_factor") or 1)
+
+
+def links(some, scan, unit):
+    """What people have said in VC3D about two fibres at a place where they meet: [(one, its place, the other, its place, windings from
+    the one to the other)], the fibres by name, the places z y x in voxels of the run. "branches": both lie on one winding.
+    "adjacent_branches": on two neighbouring ones. Then the fibre that runs along the scroll, on the back of its sheet, lies further
+    in than the one that runs round it, on the front of the next sheet. Links that VC3D has set by itself and that nobody has
+    looked at are left out"""
+    there, out = {called(f): f for f in some}, {}
+    way = lambda f: next((v for v in ((f.get("hv_classification") or {}).get(k) for k in ("manual_tag", "automatic_tag")) if v), "")
+    for f in some:
+        for key, more in (("branches", 0), ("adjacent_branches", 1)):
+            for q in f.get(key) or []:
+                name = os.path.basename(q.get("branch_file") or "")
+                if name not in there or q.get("auto"):
+                    continue
+                ends = [(called(f), q["control_point_position"]), (name, q["branch_control_point_position"])]
+                ends = [(n, (np.array(p, float)[::-1] + 0.5) * voxel(f, scan) / unit - 0.5) for n, p in ends]
+                if more:
+                    ends.sort(key=lambda e: way(there[e[0]]) != "V")
+                    if [way(there[e[0]]) for e in ends] != ["V", "H"]:
+                        continue
+                else:
+                    ends.sort(key=lambda e: e[0])
+                out[tuple((n, *np.round(p, 1).tolist()) for n, p in ends)] = (*ends[0], *ends[1], more)  # both files tell of it
+    return list(out.values())
 
 
 def fibre(found, um, every=0.5):
@@ -224,20 +266,33 @@ def fibre(found, um, every=0.5):
     return p[some], LIFT[int(np.abs(step[:, 2]).sum() * um / 1000 > 0.7 * way[-1])]
 
 
+def way_of(found, scan, unit):
+    """The same line in voxels of the run, z y x"""
+    um = voxel(found, scan)
+    at, lift = fibre(found, um)
+    return ((at[:, ::-1] + 0.5) * um / unit - 0.5).astype(np.float32), lift
+
+
+def nearest(line, there, place):
+    """Which point of a traced fibre is the nearest to a place, of those that lie on a piece of sheet (there)? None if it is more
+    than a millimetre away, two points"""
+    far = np.linalg.norm(line - place, axis=1)
+    j = int(far.argmin())
+    near = [i for i in range(max(0, j - 2), min(len(line), j + 3)) if there[i]]
+    return min(near, key=lambda i: far[i]) if near else None
+
+
 def collections(file, um, unit, part=(0, 1), scan=None, onto=None):
     """[(positions z y x in voxels of the run, wanted sheets, absolute?, name)]. part: the k-th of every n collections.
-    A fibre that was traced in VC3D, in a file of its own, is one collection of points on one sheet. Its positions are in voxels
-    of the scan (scan: their size), and `onto` moves them from the layer in which it runs to the detected surface"""
+    A fibre that was traced in VC3D is one collection of points on one sheet. Its positions are in voxels of the scan (scan: their
+    size), and `onto` moves them from the layer in which it runs to the detected surface"""
+    traced = fibres(file)
+    if traced:
+        lines = [(*way_of(f, scan or um, unit), called(f)) for f in traced if len(f.get("line_points") or []) > 1]
+        return [(onto(p, lift) if onto else p, np.zeros(len(p)), False, name) for p, lift, name in lines]
     with open(file) as f:
         found = json.load(f)
-    if found.get("type") == "vc3d_fiber":
-        if len(found["line_points"]) < 2:
-            return []
-        um = found.get("voxel_size_um", scan or um)
-        at, lift = fibre(found, um)
-        at = ((at[:, ::-1] + 0.5) * um / unit - 0.5).astype(np.float32)
-        return [(onto(at, lift) if onto else at, np.zeros(len(at)), False, found.get("filename") or os.path.basename(file))]
-    um, found, out = found.get("voxel_size_um", um), list(found["collections"].values()), []
+    um, found, out = found.get("voxel_size_um", um), list(found.get("collections", {}).values()), []
     for c in found[part[0] :: part[1]]:
         p = list(c["points"].values())
         w = np.array([np.nan if q.get("wind_a") is None else q["wind_a"] for q in p], float)
@@ -354,30 +409,51 @@ def from_core(pieces, p):
 
 
 def take_points(pieces, sources, um, unit, a, records):
-    """All point collections: relations, and the marks themselves as points"""
+    """All point collections and traced fibres: relations, and the marks themselves as points"""
     low, high = pieces.place[:, 0].min() - 14, pieces.place[:, 0].max() + 14
-    rows, k = [], 0
-    scan, fibres = vesdata.voxel_um(pieces.about), [q for q in sources if is_fibre(q)]
-    for source in [q for q in sources if q not in fibres] + fibres[a.part[0] :: a.part[1]]:
-        lines = collections(source, um, unit, a.part, scan, pieces.onto)
+    rows, k, scan, some = [], 0, vesdata.voxel_um(pieces.about), []
+    for source in sources:
+        found = fibres(source)
+        some += found
+        lines = [] if found else collections(source, um, unit, a.part)
         for p, w, whole, _ in lines:
             k += 1
             turn = follow_line(pieces.turn(p))
             if whole:  # the numbers of the team begin at an angle of 0, and one level counts for all such collections
                 turn -= np.floor(turn[0])
-            rows.append((p, np.full(len(p), 0 if whole else k), np.round(w).astype(np.int64), turn, np.full(len(p), source in fibres)))
-        if source not in fibres:
+            rows.append((p, np.full(len(p), 0 if whole else k), np.round(w).astype(np.int64), turn))
+        if not found:
             print(f"  {os.path.basename(source)}: {len(lines)} collections", flush=True)
-    if fibres:
-        print(f"  {len(fibres[a.part[0] :: a.part[1]])} of {len(fibres)} fibres", flush=True)
-    points, of, number, turn, traced = (np.concatenate(v) for v in zip(*rows)) if rows else (np.zeros((0, 3)),) * 5
+    some = [f for f in some[a.part[0] :: a.part[1]] if len(f.get("line_points") or []) > 1]
+    traced, lines = {called(f): k + 1 + i for i, f in enumerate(some)}, [way_of(f, scan, unit) for f in some]
+    for lift in LIFT:  # all fibres of a layer at once: so the search trees through the run are made only once
+        these = [i for i, q in enumerate(lines) if q[1] == lift]
+        if these:
+            moved = pieces.onto(np.concatenate([lines[i][0] for i in these]), lift)
+            for i, p in zip(these, np.split(moved, np.cumsum([len(lines[i][0]) for i in these])[:-1])):
+                rows.append((p, np.full(len(p), k + 1 + i), np.zeros(len(p), np.int64), follow_line(pieces.turn(p))))
+    k += len(some)
+    points, of, number, turn = (np.concatenate(v) for v in zip(*rows)) if rows else (np.zeros((0, 3)),) * 4
     ok = (points[:, 0] > low) & (points[:, 0] < high)
     if not ok.any():
         return []
-    points, of, number, turn, traced = points[ok], of[ok], number[ok], turn[ok], traced[ok]
-    m = pieces.under(points)[0]
-    if traced.any():
-        m[traced] = pieces.follow(points[traced], of[traced], turn[traced])
+    points, of, number, turn = points[ok], of[ok], number[ok], turn[ok]
+    m, by_fibre = pieces.under(points)[0], np.isin(of, list(traced.values()))
+    if some:
+        m[by_fibre] = pieces.follow(points[by_fibre], of[by_fibre], turn[by_fibre])
+        there, ends = links(some, scan, unit), []
+        for *both, more in there:  # each end is where the fibre runs, not where the nearest sheet is
+            at = []
+            for name, p in (both[:2], both[2:]):
+                i = np.flatnonzero(of == traced[name])
+                j = nearest(points[i], m[i] >= 0, p) if len(i) else None
+                at += [] if j is None else [i[j]]
+            if len(at) == 2:
+                k += 1
+                ends.append((points[at], np.full(2, k), np.array([0, more]), follow_line(pieces.turn(points[at])), m[at]))
+        print(f"  {len(some)} fibres, and {len(ends)} of {len(there)} links between two of them", flush=True)
+        if ends:
+            points, of, number, turn, m = (np.concatenate([v, *w]) for v, w in zip((points, of, number, turn, m), zip(*ends)))
     ok = np.flatnonzero(m >= 0)
     near = pieces.around(m[ok], a.radius * 1000 / unit)
     mark, who = ok[near[:, 0]], near[:, 1]

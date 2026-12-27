@@ -280,10 +280,10 @@ S = {
     return Float32Array.from(out);
   },
   async mark(m) {  // parts: so many points belong to its first line, so many to the second ...: the same said at several heights
-    const ties = [], lines = [], along = [], t0 = performance.now(), tie = (a, b) => { if (a[0] !== b[0]) ties.push(X_.attach(a[0], b[0], b[1] - a[1], Math.min(65535, SURE * A.sc))); }; let lost = 0, first = 0;
+    const ties = [], lines = [], along = [], way = [], t0 = performance.now(), tie = (a, b) => { if (a[0] !== b[0]) ties.push(X_.attach(a[0], b[0], b[1] - a[1], Math.min(65535, SURE * A.sc))); }; let lost = 0, first = 0;
     const place = m.points.map(p => [...p]), sheet = (i, t) => numberOf()[i] - steps(t), steps_ = [];  // steps_: from one point to the next, their pieces and the numbers that these should have
     for (const many of m.parts || [m.points.length]) {
-      const groups = [], on = m.traced ? follow(place.slice(first, first + many)) : null; let last = null;  // for every point the pieces of its sheet around it, and the numbers that they should have
+      const groups = [], on = m.traced ? follow(place.slice(first, first + many)) : null; let last = null; if (on) way.push(...on);  // for every point the pieces of its sheet around it, and the numbers that they should have
       for (let j = first; j < first + many; j++) {
         const p = place[j], t = turn(p[2], p[1], p[0]), a = last === null ? t : last + near1(t - last); last = a;
         let i = on ? on[j - first] : under(p[0], p[1], p[2]); const node = m.nodes ? m.nodes[j] : -1;
@@ -305,7 +305,7 @@ S = {
     for (const w of wishes) along.push(...w); const r = await answer(ties, t0, along); if (r.gone) return r; if (r.changed && FLAT.place) strip();
     const k = numberOf(), wants = j => m.numbers ? m.numbers[j] : 0, missed = [];
     for (const [p, q, i, j] of steps_) { const off = k[q[0]] - q[1] - (k[p[0]] - p[1]); if (off) missed.push([i, j, wants(j) - wants(i), wants(j) - wants(i) + off]); }
-    kept.push({ points: place, numbers: m.numbers, name: m.name, all_round: Boolean(m.all_round), parts: m.parts || null, traced: Boolean(m.traced), ties: ties.concat(along), change: ties.length ? X_.last() : 0 }); return { ...r, mark: kept.length - 1, lost, steps: steps_.length, missed };
+    kept.push({ points: place, numbers: m.numbers, name: m.name, all_round: Boolean(m.all_round), parts: m.parts || null, traced: Boolean(m.traced), ties: ties.concat(along), change: ties.length ? X_.last() : 0 }); return { ...r, mark: kept.length - 1, lost, steps: steps_.length, missed, ...(m.traced ? { way } : {}) };  // way: the piece at every point of a fibre
   },
   async undo(k) {
     if (k === undefined) k = kept.findLastIndex(Boolean); if (k < 0 || !kept[k]) return null;

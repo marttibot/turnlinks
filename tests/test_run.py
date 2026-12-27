@@ -142,6 +142,8 @@ def in_browser(t, env):
     fibre = seen["fibre"]  # a fibre from VC3D along the same row of pieces: it changes nothing, and it is kept as a mark with fewer points
     assert [fibre[k] for k in ("set", "not", "back")] == [1, 0, True] and len(fibre["kept"]) == 1 and fibre["kept"][0][0] == "one.json" and fibre["kept"][0][1] >= 2, fibre
     assert fibre["slip"][0] > 0 and fibre["slip"][1:] == [0, 1, True], fibre  # one point of it that lies on another sheet is left out
+    linked = fibre["linked"]  # all fibres of a project in one file, and the links between them: on one winding, and on two neighbours
+    assert [linked[k] for k in ("set", "not", "same")] == [5, 0, True] and [m[1:] for m in linked["kept"]] == [[None, True]] * 3 + [[None, False], [[0, 1], False]] and linked["kept"][4][0] == "a.json and c.json", linked
     assert seen["mark"]["changed"] == 0 and seen["wrong"]["changed"] > 0 and seen["undone"]["changed"] == seen["wrong"]["changed"], (seen["mark"], seen["wrong"], seen["undone"])
     assert (seen["wrong"]["places"] > 0) == (seen["wrong"]["torn_links"] > 0) and seen["wrong"]["near"], seen["wrong"]  # where it has torn sheets
     here, along = seen["here"], seen["round"]  # a count that is wrong here only, and one that is wrong all the way round
