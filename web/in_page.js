@@ -1,6 +1,6 @@
 // The solver in the page itself: live.wasm (web/live_wasm.cpp) and the solved problem (web/export_live.py). MIT licence.
 // The same rules as in src/tl_live.py.
-const LAYER = 24, SURE = 100, PULL = 24000, HEIGHT = 2.2, BESIDE = 17;
+const LAYER = 24, SURE = 100, PULL = 24000, HEIGHT = 2.2, BESIDE = 17, SWITCH = 6;
 let X_, Q, layerOf;  // the program, the pieces of sheet, and which of them lie in every layer
 const gunzip = b => new Response(b.stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
 async function unpack(name) {
@@ -70,15 +70,27 @@ function coreAt(z) {
 }
 const turn = (x, y, z) => { const o = coreAt(z); return Math.atan2(y - o[1], x - o[0]) / (2 * Math.PI); };
 const steps = a => A.sense * Math.floor(a - A.cut), turnOf = i => turn(Q.x[i], Q.y[i], Q.z[i]), near1 = d => d - Math.round(d);
-function under(z, y, x) {
-  let best = -1, least = Infinity; const l0 = Math.floor(z / LAYER) - A.layer0;
+function beside(z, y, x, lift = 0) {  // the pieces of sheet at a point: how far it lies from the middle of each, and which piece. lift: so far outside of its sheet the point is expected
+  const out = [], l0 = Math.floor(z / LAYER) - A.layer0;
   for (let l = Math.max(0, l0 - 1); l <= Math.min(A.layers - 1, l0 + 1); l++) for (const i of layerOf[l]) {
     const dx = x - Q.x[i], dy = y - Q.y[i]; if (Math.abs(dx) > 19 || Math.abs(dy) > 19) continue;
-    const dz = z - Q.z[i], h = Math.abs((dz * Q.nz[i] + dy * Q.ny[i] + dx * Q.nx[i]) / 127); if (h >= HEIGHT) continue;
-    const s = Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - h * h)); if (s > BESIDE + 2) continue;
-    if (h + 0.05 * s < least) { least = h + 0.05 * s; best = i; }
+    const dz = z - Q.z[i], up = (dz * Q.nz[i] + dy * Q.ny[i] + dx * Q.nx[i]) / 127, h = Math.abs(up - lift); if (h >= HEIGHT) continue;
+    const s = Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - up * up)); if (s <= BESIDE + 2) out.push([h + 0.05 * s, i]);
   }
-  return best;
+  return out;
+}
+const under = (...p) => beside(...p).reduce((a, b) => b[0] < a[0] ? b : a, [Infinity, -1])[1];
+function follow(points) {  // under() for the points of a traced fibre, half a millimetre apart, as one_sheet() in src/tl_marks.py: the line changes from one number to another only where the points of a few millimetres say so
+  const k = numberOf(), came = []; let last = null;
+  const there = points.map(p => {  // of every number that lies beside a point the nearest piece
+    const t = turn(p[2], p[1], p[0]), a = last === null ? t : last + near1(t - last), here = new Map(); last = a;
+    for (const [far, i] of beside(...p)) { const v = k[i] - steps(a + near1(turnOf(i) - a)); if (far < (here.get(v) || [HEIGHT])[0]) here.set(v, [far, i]); }
+    return here;
+  });
+  const levels = [...new Set(there.flatMap(here => [...here.keys()]))]; if (!levels.length) return points.map(() => -1);
+  let best = levels.map(() => 0);
+  for (const here of there) { const least = Math.min(...best), at = best.indexOf(least), stay = best.map(v => v <= least + SWITCH); came.push(stay.map((s, i) => s ? i : at)); best = best.map((v, i) => (stay[i] ? v : least + SWITCH) + (here.get(levels[i]) || [HEIGHT])[0]); }
+  const out = []; let at = best.indexOf(Math.min(...best)); for (let j = points.length - 1; j >= 0; j--) { out[j] = (there[j].get(levels[at]) || [0, -1])[1]; at = came[j][at]; } return out;
 }
 function around(j, radius) {  // pieces of the same sheet around one, by the numbers as they are now
   const out = [], k = numberOf(), aj = turnOf(j), sheet = k[j] - steps(aj), l0 = Q.layer[j];
@@ -270,10 +282,10 @@ S = {
     const ties = [], lines = [], along = [], t0 = performance.now(), tie = (a, b) => { if (a[0] !== b[0]) ties.push(X_.attach(a[0], b[0], b[1] - a[1], Math.min(65535, SURE * A.sc))); }; let lost = 0, first = 0;
     const place = m.points.map(p => [...p]), sheet = (i, t) => numberOf()[i] - steps(t), steps_ = [];  // steps_: from one point to the next, their pieces and the numbers that these should have
     for (const many of m.parts || [m.points.length]) {
-      const groups = []; let last = null;  // for every point the pieces of its sheet around it, and the numbers that they should have
+      const groups = [], on = m.traced ? follow(place.slice(first, first + many)) : null; let last = null;  // for every point the pieces of its sheet around it, and the numbers that they should have
       for (let j = first; j < first + many; j++) {
         const p = place[j], t = turn(p[2], p[1], p[0]), a = last === null ? t : last + near1(t - last); last = a;
-        let i = under(p[0], p[1], p[2]); const node = m.nodes ? m.nodes[j] : -1;
+        let i = on ? on[j - first] : under(p[0], p[1], p[2]); const node = m.nodes ? m.nodes[j] : -1;
         if (node >= 0 && node !== i) {  // the piece that was clicked on, although another one lies nearer. If that has another number, the point moves to the middle of the piece, so that it is found again
           const q = [Q.z[node], Q.y[node], Q.x[node]], same = o => { const ta = turnOf(node); return o >= 0 && sheet(node, ta) === sheet(o, ta + near1(turnOf(o) - ta)); }; if (!same(i) && same(under(...q))) place[j] = q; i = node;
         }
@@ -292,7 +304,7 @@ S = {
     for (const w of wishes) along.push(...w); const r = await answer(ties, t0, along); if (r.gone) return r; if (r.changed && FLAT.place) strip();
     const k = numberOf(), wants = j => m.numbers ? m.numbers[j] : 0, missed = [];
     for (const [p, q, i, j] of steps_) { const off = k[q[0]] - q[1] - (k[p[0]] - p[1]); if (off) missed.push([i, j, wants(j) - wants(i), wants(j) - wants(i) + off]); }
-    kept.push({ points: place, numbers: m.numbers, name: m.name, all_round: Boolean(m.all_round), parts: m.parts || null, ties: ties.concat(along), change: ties.length ? X_.last() : 0 }); return { ...r, mark: kept.length - 1, lost, steps: steps_.length, missed };
+    kept.push({ points: place, numbers: m.numbers, name: m.name, all_round: Boolean(m.all_round), parts: m.parts || null, traced: Boolean(m.traced), ties: ties.concat(along), change: ties.length ? X_.last() : 0 }); return { ...r, mark: kept.length - 1, lost, steps: steps_.length, missed };
   },
   async undo(k) {
     if (k === undefined) k = kept.findLastIndex(Boolean); if (k < 0 || !kept[k]) return null;

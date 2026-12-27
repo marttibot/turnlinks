@@ -17,14 +17,14 @@ Numbering the windings of a whole scroll without annotation has become possible 
 | | |
 |---|---|
 | `run` | **Numbers a whole scroll** and lays a closed surface through every winding, without annotation. Scroll 1: 138 windings, 19,146 cm², 8 hours on two CPU cores |
-| `live` | **Puts the numbers right**, in the browser or with points that you set in VC3D. It goes from one doubtful place to the next, lays any sheet flat in a second, shows it as other unrollings have it, says what taking a part over from them would do, takes it over, and saves the sheet as a surface for VC3D. **One count brings a lost winding back**, all the way round the scroll |
+| `live` | **Puts the numbers right**, in the browser, or with points and fibres that you set in VC3D. It goes from one doubtful place to the next, lays any sheet flat in a second, shows it as other unrollings have it, says what taking a part over from them would do, takes it over, and saves the sheet as a surface for VC3D. **One count brings a lost winding back**, all the way round the scroll |
 | `marks` | Takes in thousands of marks at once: all that people have set in Scroll 1 in 32 minutes |
 | `witness` | Lets other unrollings have a say in the solution where the scan leaves a number open |
 | `pack`, `unpack`, `collect` | Hand a solved scroll on, and gather the marks that others send with a click from the page in the browser |
 | `fit-inputs` | Relative windings, rays, patches and shell for the team's spiral fit, from the corrected numbers |
 | `page` | The unrolled scroll with papyrus and writing, in the browser |
 
-A mark is a few points in the format of VC3D. Marks of many people add up, and they stay valid when the numbering gets better. The solver is one C++ header without dependencies, also for Python and WebAssembly, so it could put marks into VC3D or into the other programs that number scrolls ([how](docs/SOLVER.md)).
+A mark is a few points in the format of VC3D, or a fibre that was traced there. Marks of many people add up, and they stay valid when the numbering gets better. The solver is one C++ header without dependencies, also for Python and WebAssembly, so it could put marks into VC3D or into the other programs that number scrolls ([how](docs/SOLVER.md)).
 
 ## How right are the numbers?
 
@@ -46,6 +46,7 @@ People have counted the sheets along 254 lines across Scroll 1, and verified 22,
 *The verified patches on the whole of Scroll 1, all windings side by side from the core to the rim. Red: this place lies on another winding than most of its patch, so a sheet is torn or two are mixed up here. Grey: no surface.*
 
 - **Joining the five** adds little to the pairs of marks and much to the patches. On the 702 large patches alone VOLUTA is still better ([all tables, all errors](docs/RESULTS.md#all-unrollings-of-scroll-1)).
+- **Fibres that are traced in VC3D are marks, too.** All 253 that the team's annotators have traced in PHerc0332 went in one after the other: 0.3 s each in the median, 6 minutes together. Before, the winding number changed at 183 places along them where it must not, afterwards at 21 ([more](docs/RESULTS.md#fibres-that-people-trace)).
 - **Many marks help each other, a few do not.** With every second line and patch given to TurnLinks, the area of the other large patches that lies on one winding went from 80.3 to 87.7 %, the pairs of the other marks only from 92.6 to 93.2 %. After 127 lines without patches the other 127 were as good as before ([more](docs/RESULTS.md#with-the-marks-of-people)).
 - **One count can bring a whole winding back.** In PHerc0332 we lose one two thirds of the way out, and everything outside of it is wrong by one. The program compares its count with those of other unrollings, all the way round the core and over the height, and asks eight questions about this scroll. For one of them the other count is right: one key, and 350,000 pieces of sheet move. By the points that the team has numbered there, 63 instead of 52 % of the numbers are exactly right then, and 96 instead of 92 % right or one off. A wrong answer does as much harm, so a person has to look ([all eight](docs/RESULTS.md#a-count-that-holds-all-the-way-round)).
 - **It says where to trust it.** `trust.tif` holds an estimate for every vertex. Where it is 90 % or more (19 % of the surface), 99 of 100 steps between marked sheets are right, where it is below 60 % (18 %), 60 of 100 ([table](docs/RESULTS.md#where-to-trust-it)).
@@ -83,7 +84,7 @@ python3 turnlinks.py unpack PHerc0332 https://github.com/marttibot/turnlinks-dat
 python3 turnlinks.py live PHerc0332
 ```
 
-This is PHerc0332 with its solved state (283 MB). The page is ready after 6.0 s, with the scan in full resolution, and [the walkthrough](docs/WALKTHROUGH.md) holds here, too. **The whole of Scroll 1** is there in the same way ([16 files, 1.3 GB](docs/DATA.md#solved-scrolls); 4.5 GB of memory, ready after 168 s), solved with four other unrollings as witnesses and all marks of the team. With `--watch my_marks.json --um 2.4` it takes in the points that you set in VC3D whenever you save them.
+This is PHerc0332 with its solved state (283 MB). The page is ready after 6.0 s, with the scan in full resolution, and [the walkthrough](docs/WALKTHROUGH.md) holds here, too. **The whole of Scroll 1** is there in the same way ([16 files, 1.3 GB](docs/DATA.md#solved-scrolls); 4.5 GB of memory, ready after 168 s), solved with four other unrollings as witnesses and all marks of the team. With `--watch my_marks.json --um 2.4` it takes in the points that you set in VC3D whenever you save them, with `--watch FOLDER` the fibres that you trace.
 
 To number a scroll yourself, begin with a slab. This one takes 7 minutes of CPU time:
 

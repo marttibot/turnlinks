@@ -134,7 +134,7 @@
   </div>
   <div class="row" id="files" hidden>
     <button id="save" title="All marks as a file of point collections, for VC3D, for turnlinks.py live, or for somebody else">Save marks</button>
-    <button id="open" title="Point collections of VC3D, also those of others">Load marks</button>
+    <button id="open" title="Point collections of VC3D, also those of others, and fibres that were traced in VC3D">Load marks</button>
     <button id="send" title="Opens a form on GitHub with your marks in it. Nothing is sent before you press the button there" hidden>Send marks</button>
     <input type="file" id="file" accept=".json,application/json" multiple hidden>
   </div>
@@ -594,7 +594,7 @@ async function set(round = false) {  // round: the count holds all the way round
 }
 async function said(r, e, m = true) {  // after an answer to a mark that has been set
   core(r); tell(r, m); if (r.gone) return; await load();
-  const q = marks[r.mark]; if (q) { done.push({ set: true, mark: { k: r.mark, m: { points: q.points, numbers: q.numbers, name: q.name, all_round: q.all_round, parts: q.parts }, e } }); undone = []; if (e) { e.state = "taken"; chips(); } }
+  const q = marks[r.mark]; if (q) { done.push({ set: true, mark: { k: r.mark, m: { points: q.points, numbers: q.numbers, name: q.name, all_round: q.all_round, parts: q.parts, traced: q.traced }, e } }); undone = []; if (e) { e.state = "taken"; chips(); } }
   await after(r);
 }
 async function after(r, set = true) {  // the numbers have changed: the section, the strip, and the dots of this plane
@@ -612,10 +612,10 @@ async function change(d, on) {  // sets a mark (again) or takes it away
 async function undo(k) {  // k: this mark of the list goes. Else what was done last is taken back
   if (busy) return;
   if (k !== undefined) {
-    const known = [...done].reverse().find(d => d.mark.k === k), q = marks[k], d = { set: false, mark: known ? known.mark : { k, m: { points: q.points, numbers: q.numbers, name: q.name, all_round: q.all_round, parts: q.parts } } };
+    const known = [...done].reverse().find(d => d.mark.k === k), q = marks[k], d = { set: false, mark: known ? known.mark : { k, m: { points: q.points, numbers: q.numbers, name: q.name, all_round: q.all_round, parts: q.parts, traced: q.traced } } };
     busy = true; if (await change(d, false)) { done.push(d); undone = []; } busy = false; return say();
   }
-  const d = done.pop(); if (!d) { $("time").textContent = "Nothing to undo"; $("what").textContent = marks.some(Boolean) ? "The marks in the list are older than this visit. \"Remove\" takes one of them away." : ""; return; }
+  const d = done.pop(); if (!d) { $("time").textContent = "Nothing to undo"; $("what").textContent = marks.some(Boolean) ? "The marks in the list come from a file or from an earlier visit. \"Remove\" takes one of them away." : ""; return; }
   busy = true; if (await change(d, !d.set)) undone.push(d); else done.push(d); busy = false; say();
 }
 const clean = () => { if ($("time").textContent === "Nothing to undo") { $("time").textContent = "Ready"; $("what").textContent = ""; } };

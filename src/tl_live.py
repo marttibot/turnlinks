@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Set a mark, and all winding numbers follow at once.  Part of TurnLinks, MIT licence.
 
-usage: tl_live.py RUN [--marks MARKS.json ...] [--watch FILE.json] [--um 9.6] [--port 8770] [--no-browser] [--fresh]
+usage: tl_live.py RUN [--marks MARKS.json ...] [--watch FILE.json|FOLDER] [--um 9.6] [--port 8770] [--no-browser] [--fresh]
        tl_live.py RUN --marks MARKS.json ... --write [--um 9.6]
        tl_live.py RUN --try MARKS.json [--um 9.6]
        tl_live.py RUN --suggest 400
@@ -14,6 +14,7 @@ this takes milliseconds to a second, also on a whole scroll.
 
 - Point collections of VC3D can be loaded (--marks) and are saved (RUN/live/marks.json, in voxels of --um). With --watch
   FILE the marks are set in VC3D itself: whenever the file is saved, the collections that are new or changed are taken in.
+  Fibres that are traced in VC3D are marks, too, each in a file of its own: --watch FOLDER takes them in while one traces.
 - "Finish" writes the numbers of the run and RUN/marks_points.npy for the surfaces. --write does this at once, without a
   page. Ctrl-C ends without writing (exit code 3). The marks stay in RUN/live/marks.json, and the next session begins with
   them. --fresh begins without them.
@@ -29,6 +30,7 @@ this takes milliseconds to a second, also on a whole scroll.
 """
 
 import argparse
+import glob
 import http.server
 import json
 import os
@@ -49,7 +51,7 @@ sys.path[:0] = [HERE]
 import tl_parts
 import tl_witness
 import vesdata
-from tl_marks import BESIDE, HEIGHT, RECORD, collections, follow_line, heaviest_link, keep_unmarked
+from tl_marks import BESIDE, HEIGHT, RECORD, collections, follow_line, heaviest_link, is_fibre, keep_unmarked, one_sheet
 
 SURE = 100.0  # weight of a mark that is set here; a link between two neighbouring pieces weighs up to 1
 PULL = 24000.0  # of all wishes on one side of a winding that comes in all the way round, in weights of the strongest link
@@ -136,18 +138,46 @@ class Numbered:
         middle = [(int(c[1:]) + self.layers / 2) * LAYER for c in self.chunks]
         return self.chunks[int(np.argmin([abs(m - z) for m in middle]))]
 
-    def under(self, point):
-        """The piece of sheet under a point: (chunk, piece) or None"""
+    def beside(self, point, lift=0.0):
+        """The pieces of sheet at a point: the chunk, the pieces, and how far the point lies from the middle of each, in voxels; a
+        little is added for what lies beside it. lift: so far outside of its sheet the point is expected"""
         c = self.near(point[0])
         q = self.chunk(c)
         d, k = q["tree"].query(point, k=min(12, len(q["good"])), distance_upper_bound=BESIDE + 2)
         k = q["good"][k[np.isfinite(d)]]
         if not len(k):
-            return None
+            return c, k, np.zeros(0)
         way = point - q["place"][k]
-        h = np.abs((way * q["normal"][k]).sum(1))
-        cost = np.where(h < HEIGHT, h + 0.05 * np.sqrt(np.maximum((way * way).sum(1) - h * h, 0)), np.inf)
-        return (c, int(k[cost.argmin()])) if np.isfinite(cost.min()) else None
+        h = (way * q["normal"][k]).sum(1)
+        beside, h = np.sqrt(np.maximum((way * way).sum(1) - h * h, 0)), np.abs(h - lift)
+        good = h < HEIGHT
+        return c, k[good], (h + 0.05 * beside)[good]
+
+    def under(self, point, lift=0.0):
+        """The piece of sheet under a point: (chunk, piece) or None"""
+        c, k, cost = self.beside(point, lift)
+        return (c, int(k[cost.argmin()])) if len(k) else None
+
+    def follow(self, points):
+        """The same for a line of points along one sheet, half a millimetre from one to the next, as a traced fibre has them"""
+        turn, there = follow_line(self.angle(points)), []
+        for p, t in zip(points, turn):
+            c, k, cost = self.beside(p)
+            q = self.chunk(c)
+            off = q["angle"][k] - t
+            there.append((c, k, cost, np.asarray(self.number[q["node"][k]]) - self.steps(t + off - np.round(off))))
+        level, cost = np.zeros((len(points), 12), int), np.full((len(points), 12), np.inf)
+        for j, (_, k, far, number) in enumerate(there):
+            level[j, : len(k)], cost[j, : len(k)] = number, far
+        return [(c, int(k[i])) if i >= 0 else None for (c, k, _, _), i in zip(there, one_sheet(level, cost))]
+
+    def onto(self, points, lift):
+        """Points that lie so far outside of their sheet, moved onto it"""
+        out = np.array(points, float)
+        for p in out:
+            found, way = self.under(p, lift), np.array([0, p[1] - np.interp(p[0], self.core[:, 0], self.core[:, 2]), p[2] - np.interp(p[0], self.core[:, 0], self.core[:, 1])])
+            p -= lift * (self.chunk(found[0])["normal"][found[1]] if found else way / max(np.linalg.norm(way), 1e-3))
+        return out
 
     def around(self, c, i, radius):
         """Pieces of the same sheet around one, by the numbers as they are now"""
@@ -196,7 +226,7 @@ class Live(Numbered):
         return np.fromfile(f"{self.folder}/{c}.id", np.int32)
 
     # ---- marks
-    def mark(self, points, numbers=None, weight=SURE, name="", source="", most=0, seconds=0, all_round=False, parts=None, nodes=None):
+    def mark(self, points, numbers=None, weight=SURE, name="", source="", most=0, seconds=0, all_round=False, parts=None, nodes=None, traced=False):
         """points: z y x in voxels of the run, in the order in which they were set. numbers: of their sheets, up to one level
         for all; None = all lie on one sheet. Answers what has changed, or None if fewer than two points lie on a sheet.
         "steps": so many counts from one point to the next; "missed": those that the numbers do not follow, although they were
@@ -204,7 +234,9 @@ class Live(Numbered):
         in `number` (-1 = not known); else the piece under every point is taken.
         most, seconds: a mark that raises the cost by more than this (in weights of a link), or whose search takes longer, is not
         set, and the answer says "stopped". all_round: this count holds all the way round the core (see go_along). parts: so many
-        points belong to the first line of this mark, so many to the second ...: the same said at several heights, in one search."""
+        points belong to the first line of this mark, so many to the second ...: the same said at several heights, in one search.
+        traced: the points are those of a fibre that was traced, one every half millimetre. Nobody has looked at each of them, so it is
+        followed from piece to piece (one_sheet in tl_marks.py), and a point that seems to lie on the next sheet is left out."""
         t0 = time.time()
         with self.lock:
             points, firm, along, lost, first, at, pairs = np.array(points, float), [], [], 0, 0, [], []
@@ -212,8 +244,9 @@ class Live(Numbered):
             for many in parts or [len(points)]:
                 line, some = points[first : first + many], wanted[first : first + many]
                 turn, groups, first = follow_line(self.angle(line)), [], first + many
-                for j, (p, t, w) in enumerate(zip(line, turn, some), first - many):  # for every point the pieces of its sheet
-                    found = self.under(p)  # around it: chunk, piece, the number that it should have (up to one level for all)
+                under = self.follow(line) if traced else map(self.under, line)
+                for j, (found, t, w) in enumerate(zip(under, turn, some), first - many):  # for every point the pieces of its sheet
+                    # around it: chunk, piece, the number that it should have (up to one level for all)
                     if nodes is not None and nodes[j] >= 0:
                         found = self.clicked(points, j, int(nodes[j]), found)
                     if found is None:
@@ -239,13 +272,13 @@ class Live(Numbered):
             before = np.array(self.number) if len(along) else None
             for t in (*r, *along):
                 self.solver.stdin.write("+ " + " ".join(str(v) for v in t) + "\n")
-            answer = self.named(self.ask(f"go {most} {seconds}", len(r)))
+            answer = self.named(self.ask(f"go {most} {seconds}", len(firm)))
             if answer["stopped"]:
                 return dict(answer, all_seconds=time.time() - t0)
             self.relations.append(np.concatenate([r, along]))
             numbers = None if numbers is None else [float(v) for v in numbers]
-            self.marks.append(dict(points=points.tolist(), numbers=numbers, name=name, source=source, all_round=bool(all_round), parts=parts))
-        about = dict(mark=len(self.marks) - 1, ties=len(r), lost=lost, all_seconds=time.time() - t0, steps=len(pairs), missed=[])
+            self.marks.append(dict(points=points.tolist(), numbers=numbers, name=name, source=source, all_round=bool(all_round), parts=parts, traced=traced))
+        about = dict(mark=len(self.marks) - 1, ties=len(firm), lost=lost, all_seconds=time.time() - t0, steps=len(pairs), missed=[])
         off = {q[0]: int(self.number[self.chunk(q[2])["node"][q[3]]]) - q[4] for q in at}
         for p, q in pairs:
             if off[q[0]] != off[p[0]]:
@@ -382,8 +415,9 @@ class Live(Numbered):
                 first += many
                 points = {str(k + 1): dict(p=q, wind_a=v, creation_time=0) for k, (q, v) in enumerate(zip(p, w))}
                 about = dict(metadata=dict(winding_is_absolute=False, source=m["source"]), color=[1, 0.8, 0.2])
-                if m["all_round"]:
-                    about["metadata"]["all_round"] = True
+                for way in ("all_round", "traced"):
+                    if m[way]:
+                        about["metadata"][way] = True
                 if m["parts"]:
                     about["metadata"]["part_of"] = m["name"] or f"live{i + 1}"
                 out[str(len(out) + 1)] = dict(about, name=(m["name"] or f"live{i + 1}") + (f", {j + 1}" if m["parts"] else ""), points=points)
@@ -789,7 +823,7 @@ def page(live, scan, port, um=None, browser=True):
             sent = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or "{}")
             what = self.path.strip("/")
             if what == "mark":
-                r = live.mark(sent["points"], sent.get("numbers"), name=str(sent.get("name") or ""), all_round=bool(sent.get("all_round")), parts=sent.get("parts"), nodes=sent.get("nodes"))
+                r = live.mark(sent["points"], sent.get("numbers"), name=str(sent.get("name") or ""), all_round=bool(sent.get("all_round")), parts=sent.get("parts"), nodes=sent.get("nodes"), traced=bool(sent.get("traced")))
             elif what == "quit":
                 live.quit()
                 r = {}
@@ -837,28 +871,31 @@ def page(live, scan, port, um=None, browser=True):
         server.shutdown()
 
 
-def watch(live, file, um):
-    """Takes in what is new or changed in a file of point collections, whenever it is saved"""
-    known, stamp, source = {}, None, os.path.abspath(file)
+def watch(live, place, um):
+    """Takes in what is new or changed in a file of point collections or of a fibre, whenever it is saved, or in all files of a folder"""
+    known, stamps = {}, {}
     while True:
-        try:
-            now = os.stat(file).st_mtime_ns
-            if now != stamp:
-                found, seen = collections(file, um, live.unit), set()
-                stamp = now
+        files = sorted(glob.glob(place + "/**/*.json", recursive=True)) if os.path.isdir(place) else [place]
+        for file in files + [f for f in stamps if f not in files]:
+            try:
+                now = os.stat(file).st_mtime_ns if file in files else None
+                if now == stamps.get(file, 0):
+                    continue
+                found, seen = collections(file, um, live.unit, scan=vesdata.voxel_um(live.about), onto=live.onto) if now else [], set()
+                traced, stamps[file] = bool(now) and is_fibre(file), now
                 for p, w, _, name in found:
-                    key = json.dumps([name, p.tolist(), w.tolist()])
+                    key = (file, json.dumps([name, p.tolist(), w.tolist()]))
                     seen.add(key)
                     if key not in known and len(p) > 1:
-                        r = live.mark(p, w if len(set(w)) > 1 else None, name=name, source=source, all_round=holds_all_round(name, {}))
+                        r = live.mark(p, w if len(set(w)) > 1 else None, name=name, source=os.path.abspath(place), all_round=holds_all_round(name, {}), traced=traced)
                         if r:
                             known[key] = r["mark"]
                             print(tell(name, len(p), r), flush=True)
-                for key in [k for k in known if k not in seen]:
+                for key in [k for k in known if k[0] == file and k not in seen]:
                     live.undo(known.pop(key))
                 live.save(live.folder + "/marks.json", um)
-        except (OSError, ValueError, KeyError):
-            pass  # it is being written
+            except (OSError, ValueError, KeyError):
+                pass  # it is being written
         time.sleep(0.5)
 
 
@@ -875,9 +912,9 @@ def tell(name, many, r):
 def take(live, file, um, talk=False, but=None):
     """All collections of a file, one after the other. but: not those that came from this file"""
     with open(file) as f:
-        about = {c.get("name", ""): c["metadata"] for c in json.load(f)["collections"].values()}
-    times, marks = [], []
-    for p, w, _, name in collections(file, um, live.unit):
+        about = {c.get("name", ""): c["metadata"] for c in json.load(f).get("collections", {}).values()}  # none in the file of a fibre
+    times, marks, fibre = [], [], is_fibre(file)
+    for p, w, _, name in collections(file, um, live.unit, scan=vesdata.voxel_um(live.about), onto=live.onto):
         said = about.get(name, {})
         if len(p) < 2 or not live.about["z0"] <= p[:, 0].mean() < live.about["z1"] or but and said.get("source", "") == but:
             continue
@@ -885,11 +922,11 @@ def take(live, file, um, talk=False, but=None):
         if whole and marks and marks[-1]["whole"] == whole:  # the same count at several heights is one mark
             marks[-1]["lines"].append((p, w))
         else:
-            marks.append(dict(name=whole or name, whole=whole, source=said.get("source", ""), all_round=holds_all_round(name, said), lines=[(p, w)]))
+            marks.append(dict(name=whole or name, whole=whole, source=said.get("source", ""), all_round=holds_all_round(name, said), traced=fibre or bool(said.get("traced")), lines=[(p, w)]))
     for m in marks:
         p, w = (np.concatenate(v) for v in zip(*m["lines"]))
         name, parts = m["name"], [len(q) for q, _ in m["lines"]] if m["whole"] else None
-        r = live.mark(p, w if len(set(w)) > 1 else None, name=name, source=m["source"], all_round=m["all_round"], parts=parts)
+        r = live.mark(p, w if len(set(w)) > 1 else None, name=name, source=m["source"], all_round=m["all_round"], parts=parts, traced=m["traced"])
         if r:
             times.append(r["seconds"])
             if talk:
@@ -902,7 +939,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("run")
     ap.add_argument("--marks", nargs="*", default=[], help="point collections of VC3D to begin with")
-    ap.add_argument("--watch", help="point collections that are being edited in VC3D")
+    ap.add_argument("--watch", help="point collections or a fibre that is being edited in VC3D, or a folder of such files")
     ap.add_argument("--um", type=float, help="voxel size of the positions in these files and in the saved one (default: that of the run)")
     ap.add_argument("--port", type=int, default=8770, help="0 = any free one")
     ap.add_argument("--no-browser", action="store_true")

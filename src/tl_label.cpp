@@ -82,8 +82,10 @@ static bool live(Tension& solver, const vector<vector<int>>& id_of, char** chunk
   if (shown == MAP_FAILED) return false;
   vector<vector<int>> marks;  // places of their relations; empty = taken away
   vector<int64_t> change;     // what the solver calls them
-  vector<int> mark;
+  vector<int> mark, line_of;  // the relations of the mark that is being made, and which "+" of it each was
+  int said = 0;
   solver.remember = std::max<size_t>(solver.relations.size() / 2, 4000000);  // 8 bytes each
+  if (const char* few = getenv("REMEMBER")) solver.remember = atoll(few);     // 0: no quick way back, half a gigabyte less for Scroll 1
   char line[256];
   auto asked_to_stop = [&]() {  // a line that came while the solver was at work
     pollfd p{fileno(stdin), POLLIN, 0};
@@ -124,9 +126,9 @@ static bool live(Tension& solver, const vector<vector<int>>& id_of, char** chunk
            s.cost / (double)cost.SC);
     printf("\"stopped\": %s, \"broken\": [", stopped ? "true" : "false");
     bool any = false;
-    for (int q : mark)
-      if (solver.relations[q].r) {
-        printf("%s%ld", any ? ", " : "", (long)(&q - mark.data()));
+    for (size_t k = 0; k < mark.size(); k++)
+      if (solver.relations[mark[k]].r) {
+        printf("%s%d", any ? ", " : "", line_of[k]);
         any = true;
       }
     printf("]}\n");
@@ -139,11 +141,13 @@ static bool live(Tension& solver, const vector<vector<int>>& id_of, char** chunk
     Mark m;
     int k;
     if (sscanf(line, "+ %d %d %d %d %d %f", &m.chunk_a, &m.a, &m.chunk_b, &m.b, &m.d, &m.weight) == 6) {
+      said++;
       auto p = chunk_of.find(m.chunk_a), q = chunk_of.find(m.chunk_b);
       if (p == chunk_of.end() || q == chunk_of.end()) continue;
       const auto &A = id_of[p->second], &B = id_of[q->second];
       if (m.a < 0 || m.b < 0 || m.a >= (int)A.size() || m.b >= (int)B.size() || A[m.a] == B[m.b]) continue;
       mark.push_back(solver.attach(A[m.a], B[m.b], m.d, cost.unit(m.weight)));
+      line_of.push_back(said - 1);
     } else if (!strncmp(line, "go", 2)) {
       double most = 0, seconds = 0;
       sscanf(line + 2, "%lf %lf", &most, &seconds);
@@ -152,6 +156,8 @@ static bool live(Tension& solver, const vector<vector<int>>& id_of, char** chunk
         marks.push_back(mark);
       }
       mark.clear();
+      line_of.clear();
+      said = 0;
     } else if (sscanf(line, "- %d", &k) == 1 && k >= 0 && k < (int)marks.size()) {
       const double t0 = omp_get_wtime();
       const bool back = change[k] && change[k] == solver.last();
@@ -813,7 +819,8 @@ int main(int argc, char** argv) {
     for (auto& e : steps) at[node(e.a) + 1]++;
     for (auto& e : extra) at[e.a + 1]++;
     for (int i = 0; i < nodes; i++) at[i + 1] += at[i];
-    if (getenv("LIVE")) solver.relations.reserve((size_t)at[nodes] + 500000);  // room for the marks
+    // Room for marks: a count that holds all the way round a whole scroll brings 300,000 relations. Only used room costs memory.
+    if (getenv("LIVE")) solver.relations.reserve((size_t)at[nodes] + 20000000);
     solver.relations.resize(at[nodes]);
     for (auto& relations : same) {
       for (auto& e : relations) {

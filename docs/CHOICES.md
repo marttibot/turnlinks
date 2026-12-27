@@ -159,3 +159,20 @@ So wishes that spread help where the count itself is lost, as at the rim of PHer
 So heavier marks are kept better. At the other marks they are no better: the pairs get a little worse, the patches better. On the whole of Scroll 1 (one half of the test) the pairs at the others were 90.8 % with the weights 12 and 6, and 90.0 % with 36 and 18.
 
 With witnesses we tried the weights 0.5, 1 and 2 (nearly the same on a slab of Scroll 1), votes only along the sheets (worse on PHerc0332), and no votes for "these two are one sheet" (no difference). A heavier voice (2 or 4) for scrollturns puts the count of PHerc0332 right up to the rim, and tears sheets: its patches keep to one number on 98 and 96 % of their area instead of 99.3 %.
+
+## Fibres that a model has traced: what we tried
+
+The team has traced [931,104 fibres](https://dl.ash2txt.org/datasets/spiral_datasets/PHercParis4/) in Scroll 1 with a model, 3.3 km of them, and 186,513 in PHerc0332. A fibre stays on one sheet, so they could tell which pieces of sheet belong together, also over gaps. We followed each of them through the pieces of sheet, one sample every 0.3 mm, and tied the two sides together wherever the number changed under it. The same slab of Scroll 1 (planes 5,184 to 6,336) with 235,000 of these fibres:
+
+| | pairs of marks right | large patches on one winding | small ones | fibres traced by hand: length on one winding |
+|---|---|---|---|---|
+| by itself | 77.5 % | 83.1 % | 96.8 % | 58.1 % |
+| with the fibres | 76.2 % | 85.8 % | 97.2 % | 61.3 % |
+| with four other unrollings as witnesses | 80.1 % | 85.8 % | 97.0 % | 63.7 % |
+| with the witnesses and the fibres | 79.0 % | 85.2 % | 97.0 % | 63.6 % |
+| *given these marks:* with the witnesses and all marks | 96.7 % | 96.7 % | 99.4 % | 75.4 % |
+| *given these marks:* the same and the fibres | 95.4 % | 95.3 % | 99.3 % | 74.8 % |
+
+By itself the numbers hang together better along the sheets with the fibres, beside witnesses or marks they do not. In PHerc0332 the team's 51 lines get better (82.6 → 86.4 % of their points within half a winding), but the count loses another winding (right or one off at the test fibres 91.4 → 77.6 %). So the program does not use them.
+
+**The two layers of a sheet lie at different heights.** The fibres that people have traced (402 in this slab, 253 in PHerc0332) hang together best if one expects those round the scroll 10 to 25 µm outside of the detected surface, and those along the scroll 40 µm outside of it. With this the length on one winding rises from 51.8 to 58.1 % for the fibres along Scroll 1, and from 40.3 to 45.4 % in PHerc0332. `tl_marks.py` knows these heights when a fibre is given as a mark (`LIFT`).

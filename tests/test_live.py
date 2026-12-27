@@ -147,6 +147,46 @@ def main():
             r["changed"] == np.count_nonzero(r["there"] != was) > 0 and np.array_equal(live.number, was) and np.array_equal(live.lately(), known),
         )
 
+        row = live.around(*live.under(found[0][0][0]), 60)  # a fibre that was traced in VC3D: a line from piece to piece of one sheet
+        row = live.chunk(live.near(found[0][0][0][0]))["place"][row]
+        way = np.concatenate([a + np.arange(0, 1, 0.05)[:, None] * (b - a) for a, b in zip(row, row[1:])])
+        with open(folder + "/fibre.json", "w") as f:
+            json.dump(dict(type="vc3d_fiber", filename="one.json", line_points=((way[:, ::-1] + 0.5) * live.unit / 2.4 - 0.5).tolist()), f)
+        ((p, w, _, name),) = tl_marks.collections(folder + "/fibre.json", 99.0, live.unit, scan=2.4)
+        ((low, *_),) = tl_marks.collections(folder + "/fibre.json", 99.0, live.unit, scan=2.4, onto=live.onto)
+        down = np.linalg.norm(p - low, axis=1)  # the layer in which it runs lies so far outside of the detected surface
+        off = np.linalg.norm(p[:, None] - way[None], axis=2).min(1).max()
+        step = np.linalg.norm(np.diff(p, axis=0), axis=1).max() * live.unit / 1000
+        check(f"a fibre from VC3D is a mark on one sheet: {len(way)} points, {len(p)} of them taken, at most {step:.2f} mm apart", name == "one.json" and off < 0.01 and 2 < len(p) < len(way) and step < 0.8 and not w.any() and np.abs(down[:, None] - np.array(tl_marks.LIFT)).min(1).max() < 0.02)
+
+        os.makedirs(folder + "/traced")  # a folder in which VC3D saves fibres: one is new, another one comes, the first is changed, both go
+        names, there, many = [folder + f"/traced/{k}.json" for k in (1, 2)], lambda: sum(m is not None for m in live.marks), []
+        threading.Thread(target=tl_live.watch, args=(live, folder + "/traced", 2.4), daemon=True).start()
+        for name, points in ((names[0], way), (names[1], way[::-1]), (names[0], way[:150]), (names[0], None), (names[1], None)):
+            if points is None:
+                os.remove(name)
+            else:
+                with open(name + ".part", "w") as f:
+                    json.dump(dict(type="vc3d_fiber", line_points=((points[:, ::-1] + 0.5) * live.unit / 2.4 - 0.5).tolist()), f)
+                os.replace(name + ".part", name)
+            time.sleep(1.5)
+            many.append(there())
+        check(f"fibres in a folder that is watched: {many} marks", many == [1, 2, 2, 1, 0])
+
+        num = lambda on: [int(live.number[live.chunk(c)["node"][i]]) for c, i in on]
+        slip = low.astype(float).copy()
+        for j in range(len(low) // 2, len(low) - 1):  # one point of it slips to the next sheet
+            c, i = live.under(low[j])
+            near = [(low[j] + d * live.chunk(c)["normal"][i]) for d in np.arange(3, 12, 0.5)]
+            near = [q for q in near if live.under(q) and abs(num([live.under(q)])[0] - num([(c, i)])[0]) == 1]
+            if near:
+                slip[j] = near[0]
+                break
+        plain, r = live.mark(slip), live.undo()
+        r = live.mark(slip, traced=True)
+        check(f"one point of a fibre that lies on the next sheet does no harm: {plain['changed']} numbers would change if it counted, {r['changed']} do", len(near) and plain["changed"] > 0 == r["changed"] and live.follow(slip)[j] is None and not r["missed"])
+        live.undo()
+
         r, now = live.mark(*found[0][:2]), np.array(live.number)
         (node, old), z = live.lately(), int(found[0][0][0][0])
         same = np.array_equal(node, np.flatnonzero(now != start)) and np.array_equal(old, start[now != start]) and np.array_equal(live.before(z), start[live.plane(z)[1]])

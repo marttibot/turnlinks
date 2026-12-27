@@ -313,6 +313,37 @@ The answer is not an approximation. On a slab of 11 mm we gave all 14,828 groups
 
 *To repeat it: `turnlinks.py marks OUT relative_windings.json abs_winding.json same_windings.json patches.npz --um 9.6 --part 0:2`, then `handmade.py score ... --part 1:2`.*
 
+### Fibres that people trace
+
+Annotators of the team trace single fibres in VC3D, over centimetres and sometimes several times round the scroll. [253 of them](https://dl.ash2txt.org/other/annotators/) lie in PHerc0332, 14.9 m together. A fibre stays on its sheet, so along it the winding number may only change at the cut where the counting begins anew. We follow every fibre from one piece of sheet to the next, with a point every half millimetre, and count where the number changes although it must not. (A few points that seem to lie on the next sheet, because the scan does not show the right one there, do not count; it takes several millimetres.)
+
+| PHerc0332, 253 fibres | points on a sheet with a number | wrong changes of the number | one in every | fibres of 1 cm or more without any |
+|---|---|---|---|---|
+| scrollturns | 49 % | 98 | 75 mm | 139 of 219 |
+| sheetwalk | 52 % | 137 | 57 mm | 119 of 219 |
+| TurnLinks | 54 % | 183 | 44 mm | 102 of 219 |
+| **TurnLinks, after these fibres were given as marks** | 55 % | **21** | **390 mm** | **200 of 219** |
+
+So the other two keep to a sheet better than we do in this scroll. Then we gave the fibres as marks, one after the other, as somebody would who traces them ([how](USAGE.md#one-after-the-other-live): `live --watch FOLDER` takes them in while they are traced). The answer took 0.3 s in the median and 30 s at most, 6 minutes for all 253, and 107 of them changed something. Of the 15,762 steps from one point to the next 22 are not kept at the end, because another mark says something else.
+
+The same question to the unrollings of Scroll 1, with 645 fibres that the team keeps for tests, 57.8 m together. Most of them run along patches that people have verified, so for the two results that were given these patches it is no test on new ground:
+
+| Scroll 1, 645 fibres | points on a sheet with a number | wrong changes of the number | one in every | fibres of 1 cm or more without any |
+|---|---|---|---|---|
+| scrollturns | 50 % | 389 | 74 mm | 381 of 645 |
+| VOLUTA | 54 % | 424 | 73 mm | 354 |
+| sheetwalk | 55 % | 683 | 47 mm | 265 |
+| TurnLinks, with the four others as witnesses | 59 % | 740 | 46 mm | 257 |
+| TurnLinks by itself | 58 % | 929 | 36 mm | 200 |
+| the team's segments, July 2026 | 49 % | 1,052 | 27 mm | 177 |
+| turncount | 46 % | 1,199 | 22 mm | 159 |
+| *given these patches:* the team's newest fit, September 2026 | 44 % | 139 | 181 mm | 532 |
+| *given these patches:* TurnLinks with the witnesses and all marks | 63 % | 259 | 140 mm | 447 |
+
+In PHerc0139 TurnLinks by itself changes the number wrongly once in every 35 mm (620 fibres, 44.6 m). So our numbers count the windings well and slip from one sheet to the next more often than those of VOLUTA and scrollturns. This is the kind of mistake that a mark puts right.
+
+A fibre says that it stays on one sheet, not how many sheets lie inside of it. So the count needs an answer of its own: at the points that the team has numbered in this scroll, 52 % of the numbers were exactly right before and 49 % after all fibres (right or one off: 92 and 95 %), and 63 % (95 %) with one count that holds [all the way round](#a-count-that-holds-all-the-way-round).
+
 ### Taking a sheet over from another unrolling
 
 `turnlinks.py live` can lay a sheet flat as other unrollings have it ([how](USAGE.md#one-after-the-other-live)), and take a part of 20 x 10 mm over as a mark. Is the result right? On two slabs of Scroll 1 (planes 4,608 to 4,800 and 5,184 to 6,336) we went to the 650 places that the program itself finds most doubtful, and took the sheet over from sheetwalk, VOLUTA or turncount wherever theirs was more whole by 4 points or more: 439 times, each time by itself and then undone again. Then we asked the verified patches where numbers had changed:
@@ -381,9 +412,7 @@ Where a whole winding is lost, one sheet after the other looks fine, and everyth
 
 One of the eight is our mistake, and that answer puts more right than all other marks that we have tried on this scroll. The others are windings that the other unrolling has lost or has too many, or places where the points do not decide. A wrong answer does as much harm as the right one does good. So these are questions for somebody who looks, and the program does not answer them.
 
-**Scroll 1 has three such rings that matter.** In our result with four witnesses and all marks, sheetwalk, VOLUTA and scrollturns count one winding more than we do between our windings 57 and 62, over 9 cm of height, and once more between 75 and 78, over 8 cm. VOLUTA and scrollturns do so a third time between 91 and 94, over 10 cm. This is why their unrollings have two or three windings more. Who is right is open: hardly a line of people crosses these rings at a place where the counts part. `turnlinks.py live` on the [solved Scroll 1](DATA.md#solved-scrolls) begins with these questions. An answer moves 4 to 6 of the 13.3 million pieces of sheet: 48 to 75 seconds on one CPU core, and about one second to take it back.
-
-**The marks of people do not decide it.** We gave such answers on two results that had seen no mark, each by itself, and asked the 254 lines and the verified patches (here at the pieces of sheet, not at closed surfaces):
+**Scroll 1 had three such rings.** With the four witnesses and all marks of people, sheetwalk, VOLUTA and scrollturns still counted one winding more than we did between our windings 57 and 62, over 9 cm of height, and once more between 75 and 78, over 8 cm. VOLUTA and scrollturns did so a third time between 91 and 94, over 10 cm. So we had 135 windings, where they have two or three more. The marks of people do not decide it. Hardly one of their lines crosses such a ring where the counts part, and with either answer the 254 lines and the verified patches agree about equally well. We tried it on two results that had seen no mark (here at the pieces of sheet, not at closed surfaces):
 
 | | pieces that move | white dots | pairs of marks right | large patches on one winding | small patches |
 |---|---|---|---|---|---|
@@ -395,7 +424,20 @@ One of the eight is our mistake, and that answer puts more right than all other 
 | one more: scrollturns, VOLUTA, the July segments (6.8 cm) | 4.7 million | +27,400 | 94.3 % | 87.9 % | 97.5 % |
 | one more: VOLUTA, scrollturns (4.6 cm) | 2.1 million | +22,800 | 94.0 % | 88.8 % | 97.6 % |
 
-A third or a half of the scroll moves, and the agreement changes by less than two points, up here and down there. Somebody has to count at these rings, at three or four sides of the core. That is a few minutes of work, and it settles whether Scroll 1 has 135 or 138 windings.
+A third or a half of the scroll moves, and the agreement changes by less than two points, up here and down there.
+
+**So somebody had to count.** AI agents did it who did not know what any unrolling says, two for every place, each by itself. A place is two marked sheets in the scan, pictures of it at five heights, and the question how many sheets lie between them. Among them were places where all unrollings agree.
+
+| | places | both see more sheets than our numbers say | one of the two does | neither |
+|---|---|---|---|---|
+| between our windings 75 and 78 | 16 | **15** | 1 | 0 |
+| between 57 and 62 | 16 | **16** | 0 | 0 |
+| between 91 and 94 | 16 | **13** | 1 | 2 |
+| *where all unrollings agree* | *10* | *4* | *3* | *3* |
+
+At 34 more places where all unrollings agree, one reader each: 25 times as many sheets as the numbers say, 8 times more, once fewer. So these readers sometimes see a sheet too many, where the two layers of one come apart. At the rings they see more nearly every time.
+
+The version of Scroll 1 that [can be downloaded](DATA.md) does not have these three windings yet. `turnlinks.py live` on the [solved Scroll 1](DATA.md#solved-scrolls) begins with the three questions, and one key takes the answer: 4 to 6 of the 13.3 million pieces of sheet move, in one to several minutes.
 
 ### One sheet at once, or all closed windings
 

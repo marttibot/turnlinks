@@ -4,6 +4,8 @@ Several programs give every piece of a scroll a whole number, and all of them en
 
 **What it minimises.** Every relation has a wanted difference `d` and two weights: `low` for every step that the difference is less, `high` for every step that it is more. The sum over all relations becomes as small as it can be with whole numbers. That covers "these two pieces lie on one sheet" (`d` = 0, both weights alike), "the next sheet lies one further out, or two if one is hidden" (`d` = 1, a large `low`, a small `high`), and, with several relations between the same two pieces, any convex cost.
 
+**Behind the team's winding graph, for example.** Its [winding stage](https://github.com/ScrollPrize/villa/blob/main/vesuvius/docs/wgraph.md) solves a graph of this kind, whose nodes are fibres and whose relations are their crossings, and says that the links that annotators set between fibres do not enter it yet. With this solver such a link is one `attach()` and one `settle()`: the exact answer for the whole graph, without another solve, and `back()` if it was wrong. In size it fits: their example has 3.5 million fibres and 135 million relations, the whole of Scroll 1 has 13.3 million pieces of sheet and 112 million relations here, and takes 4.5 GB of memory on one CPU core. (We have not tried it with their files.)
+
 ## Python
 
 ```python

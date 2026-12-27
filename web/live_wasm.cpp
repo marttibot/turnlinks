@@ -18,7 +18,7 @@ EXPORT(begin) int begin(int nodes, int relations, const int* label, const int* a
   delete T;
   T = new Tension(nodes);
   T->label.assign(label, label + nodes);
-  T->relations.reserve(relations + 100000);
+  T->relations.reserve(relations + 1000000);
   T->relations.resize(relations);
   for (int i = 0; i < relations; i++) T->relations[i] = {a[i], b[i], force[i], lo[i], hi[i], r[i]};
   T->remember = std::max(relations / 2, 4000000);

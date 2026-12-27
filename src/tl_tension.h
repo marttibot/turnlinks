@@ -777,6 +777,8 @@ int TensionT<Weight>::attach(int a, int b, int d, int64_t weight) {
     shift.assign(n, 0);
   }
   const int q = relations.size();
+  if (relations.size() == relations.capacity())  // not twice the memory, as push_back() would have it
+    relations.reserve(relations.size() + std::max<size_t>(1 << 16, relations.size() / 16));
   relations.push_back(relation(a, b, d, weight, weight));
   following.push_back(attached[a]);
   attached[a] = 2 * q;

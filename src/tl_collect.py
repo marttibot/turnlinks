@@ -74,6 +74,8 @@ def collect(found, scroll=None):
                 about, said = dict(winding_is_absolute=False, source=q.get("html_url", "")), c.get("metadata") if isinstance(c.get("metadata"), dict) else {}
                 if said.get("all_round"):  # its count holds all the way round; the parts of one mark belong together (tl_live.py)
                     about["all_round"] = True
+                if said.get("traced"):  # the points of a fibre
+                    about["traced"] = True
                 if said.get("part_of"):
                     about["part_of"] = f"#{q['number']} {who}: {str(said['part_of'])[:80]}"
                 out[str(len(out) + 1)] = dict(name=name, metadata=about, color=[1, 0.8, 0.2], points=points)

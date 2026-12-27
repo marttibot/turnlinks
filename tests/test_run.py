@@ -139,6 +139,9 @@ def in_browser(t, env):
     with open(t + "/seen.json") as f:
         seen = json.load(f)
     assert seen["proven"] and seen["same"] and seen["kept"] == 1 and [seen["again"][k] for k in ("set", "not")] == [1, 0], {k: v for k, v in seen.items() if k != "surface"}
+    fibre = seen["fibre"]  # a fibre from VC3D along the same row of pieces: it changes nothing, and it is kept as a mark with fewer points
+    assert [fibre[k] for k in ("set", "not", "back")] == [1, 0, True] and len(fibre["kept"]) == 1 and fibre["kept"][0][0] == "one.json" and fibre["kept"][0][1] >= 2, fibre
+    assert fibre["slip"][0] > 0 and fibre["slip"][1:] == [0, 1, True], fibre  # one point of it that lies on another sheet is left out
     assert seen["mark"]["changed"] == 0 and seen["wrong"]["changed"] > 0 and seen["undone"]["changed"] == seen["wrong"]["changed"], (seen["mark"], seen["wrong"], seen["undone"])
     assert (seen["wrong"]["places"] > 0) == (seen["wrong"]["torn_links"] > 0) and seen["wrong"]["near"], seen["wrong"]  # where it has torn sheets
     here, along = seen["here"], seen["round"]  # a count that is wrong here only, and one that is wrong all the way round
