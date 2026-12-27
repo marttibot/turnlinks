@@ -325,17 +325,17 @@ Annotators of the team trace single fibres in VC3D, over centimetres and sometim
 | scrollturns | 72 mm | 133 of 144 | 15 of 20 |  |  |  |
 | VOLUTA |  |  |  | 68 mm | 433 of 468 | 65 of 88 |
 | sheetwalk | 57 mm | 134 of 150 | 12 of 16 | 56 mm | 433 of 488 | 52 of 79 |
-| TurnLinks | 43 mm | 134 of 147 | 12 of 18 | 34 mm | 431 of 489 | 54 of 81 |
+| TurnLinks | 43 mm | 134 of 148 | 12 of 18 | 34 mm | 431 of 489 | 54 of 81 |
 
 So all of them count well across the links, and the others keep to a sheet better than we do. What a fibre or a link says goes in as a mark, one after the other, as somebody would who traces them ([how](USAGE.md#one-after-the-other-live): `live --watch FILE` takes in what VC3D exports). In PHerc0332:
 
 | TurnLinks in PHerc0332 | wrong changes along the fibres | one in every | fibres of 1 cm or more without any | links on one winding that fit | links to a neighbour |
 |---|---|---|---|---|---|
-| before | 188 | 43 mm | 104 of 219 | 134 of 147 | 12 of 18 |
-| **with the fibres as marks** | 26 | 316 mm | 195 of 219 | 134 of 151 | 12 of 22 |
-| **and the links** | 31 | 267 mm | 190 of 219 | 145 of 154 | 14 of 21 |
+| before | 188 | 43 mm | 104 of 219 | 134 of 148 | 12 of 18 |
+| **with the fibres as marks** | 25 | 328 mm | 196 of 219 | 134 of 150 | 12 of 22 |
+| **and the links** | 31 | 267 mm | 190 of 219 | 144 of 153 | 14 of 21 |
 
-The answer to a fibre took 0.2 s in the median and 37 s at most, 6 minutes for all of them, and 109 changed something. Of the 15,847 steps from one point to the next 25 are not kept at the end, because another mark says something else. The fibres alone do not help the links. With the links as marks, too, 50 s more, 159 of 175 fit. The rest contradict the fibres themselves: one of the two runs along another sheet there than the link says.
+The answer to a fibre took 0.1 s in the median and 18 s at most, 3 minutes for all of them, and 110 changed something. Of the 15,844 steps from one point to the next 24 are not kept at the end, because another mark says something else. The fibres alone do not help the links. With the links as marks, too, 20 s more, 158 of 174 fit. The rest contradict the fibres themselves: one of the two runs along another sheet there than the link says.
 
 The first question to the unrollings of Scroll 1, with 645 fibres that the team keeps for tests, 57.8 m together. Most of them run along patches that people have verified, so for the two results that were given these patches it is no test on new ground:
 

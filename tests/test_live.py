@@ -147,8 +147,10 @@ def main():
             r["changed"] == np.count_nonzero(r["there"] != was) > 0 and np.array_equal(live.number, was) and np.array_equal(live.lately(), known),
         )
 
-        row = live.around(*live.under(found[0][0][0]), 60)  # a fibre that was traced in VC3D: a line from piece to piece of one sheet
-        row = live.chunk(live.near(found[0][0][0][0]))["place"][row]
+        row = live.around(*live.under(found[0][0][0]), 220)  # a fibre that was traced in VC3D: a line from piece to piece of one sheet
+        whole = live.chunk(live.near(found[0][0][0][0]))
+        row = row[whole["layer"][row] == whole["layer"][row[0]]]
+        row = whole["place"][row[np.argsort(whole["angle"][row])]]
         way = np.concatenate([a + np.arange(0, 1, 0.05)[:, None] * (b - a) for a, b in zip(row, row[1:])])
         with open(folder + "/fibre.json", "w") as f:
             json.dump(dict(type="vc3d_fiber", filename="one.json", line_points=((way[:, ::-1] + 0.5) * live.unit / 2.4 - 0.5).tolist()), f)
@@ -207,6 +209,9 @@ def main():
             live.undo()
         dry = subprocess.run([sys.executable, T.SRC + "/tl_marks.py", folder, folder + "/all.json", "--dry"], capture_output=True, text=True, env=dict(os.environ, PYTHONWARNINGS="error"))
         check("and as marks for a solve: " + "; ".join(k.strip() for k in dry.stdout.splitlines()[:2]), dry.returncode == 0 and "3 fibres, and 2 of 2 links" in dry.stdout and "100.0 %" in dry.stdout)
+        threading.Thread(target=tl_live.watch, args=(live, folder + "/all.json", 2.4), daemon=True).start()
+        time.sleep(1.5)
+        check("a session that watches the same file does not set them once more", there() == 0)
         tl_marks.forget(folder)
         many, name = [], folder + "/exported.json"
         export(name)
@@ -332,6 +337,28 @@ def main():
             if done:
                 break
         check("Finish ends the page", done == [True])
+        live.close()
+
+        # all lines have been taken in by "turnlinks.py marks". Then, in the file that is watched, one goes and one is changed, then all go
+        with open(folder + "/lines.json") as f:
+            lines = json.load(f)
+        subprocess.run([sys.executable, T.SRC + "/tl_marks.py", folder, folder + "/lines.json", "--um", str(test_marks.UM)], check=True, capture_output=True)
+        live, news = tl_live.Live(folder), []
+        with_all = np.count_nonzero(live.number + (start[0] - live.number[0]) != start)
+        threading.Thread(target=tl_live.watch, args=(live, folder + "/lines.json", test_marks.UM), daemon=True).start()
+        for step in range(3):
+            if step:
+                one, other, *_ = lines["collections"]
+                lines["collections"].pop(one)
+                changed = lines["collections"][other]["points"]
+                changed.pop(list(changed)[-1])
+                lines["collections"] = lines["collections"] if step == 1 else {}
+                with open(folder + "/lines.part", "w") as f:
+                    json.dump(lines, f)
+                os.replace(folder + "/lines.part", folder + "/lines.json")
+            time.sleep(3)
+            news.append([live.news["turn"], live.news.get("came"), live.news.get("went")])
+        check(f"marks of an earlier solve go out with the file that is watched: {news}, {with_all} numbers had changed", news == [[0, None, None], [1, 1, 2], [2, 0, len(found) - 1]] and with_all > 0 and len(set((np.array(live.number) - start).tolist())) == 1)
         live.close()
     all_the_way_round(check)
     print("live:", "FAILED " + ", ".join(failed) if failed else "ok")

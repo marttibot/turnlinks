@@ -8,7 +8,7 @@ usage: python3 turnlinks.py run CONFIG.json OUT [--z0 A] [--z1 B] [--threads N] 
        python3 turnlinks.py page OUT [PAGE] [--ink VOLUME.zarr/LEVEL | --reader reader-v4] [more options of src/make_page.py]
        python3 turnlinks.py live OUT [--planes A:B] [--marks MARKS.json ...] [--watch FILE.json|FOLDER] [--um 9.6]
            [more options of src/tl_live.py]
-       python3 turnlinks.py marks OUT MARKS [MARKS ...] [--um 9.6] [more options of src/tl_marks.py]
+       python3 turnlinks.py marks OUT MARKS [MARKS ...] [--um 9.6] [--numbers] [more options of src/tl_marks.py]
        python3 turnlinks.py witness OUT NAME=FOLDER [NAME=FOLDER ...] [--um 2.4] [more options of src/tl_witness.py]
        python3 turnlinks.py constraints OUT constraints.json [--dz MM] [more options of src/tl_constraints.py]
        python3 turnlinks.py rays OUT FOLDER [--level N] [more options of src/tl_rays.py]
@@ -43,8 +43,9 @@ minimum. It also listens to marks that are set in VC3D (--watch). "Finish" write
 "segment" makes the sheet around one place into a surface for VC3D, within seconds, from the numbers alone. The page of
 "live" does the same with the sheet that it shows.
 
-"marks" takes many marks of people at once: lines across the sheets with numbers, points on one sheet, or patches, as VC3D
-saves them. All numbers are found again with these marks, then the surfaces.
+"marks" takes many marks of people at once: lines across the sheets with numbers, points on one sheet, traced fibres with the
+links between them, or patches, as VC3D saves them. All numbers are found again with these marks, then the surfaces; not with
+--numbers, for example if a live session comes next.
 
 "witness" lets other unrollings of the same scroll have a say (folders of tifxyz windings, for example the ones that others
 have published): where the scan leaves a number open, what they have found there decides. Then all numbers and the surfaces
@@ -261,6 +262,7 @@ def marks(out, options):
     if "label" not in state:
         sys.exit("the marks are for a finished run: stage label comes first")
     threads = options[options.index("--threads") + 1] if "--threads" in options else str(os.cpu_count())
+    alone, options = "--numbers" in options, [v for v in options if v != "--numbers"]
     if "--dry" not in options:
         for old in ("marks", "surfaces", "eval"):
             state.pop(old, None)
@@ -268,7 +270,7 @@ def marks(out, options):
         clear(a)
     stages = [("marks", [sys.executable, f"{SRC}/tl_marks.py", out, *options], "marks.bin")]
     stages += [("surfaces", [sys.executable, f"{SRC}/tl_surfaces.py", out, f"{out}/surfaces", "--threads", threads], "surfaces")]
-    for stage, cmd, wrote in stages[: 1 if "--dry" in options else 2]:
+    for stage, cmd, wrote in stages[: 1 if alone or "--dry" in options else 2]:
         print(f"[{stage}]")
         seconds, cpu, gb = call(stage, cmd, {})
         s = dict(seconds=seconds, cpu=cpu, gb=gb, wrote=f"{out}/{wrote}", result=result("label" if stage == "marks" else stage, out))

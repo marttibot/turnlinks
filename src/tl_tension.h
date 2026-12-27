@@ -77,7 +77,7 @@ class TensionT {
   // Writes labels and forces of a finished solve, for `start` of a later one. The file gets its name when it is complete.
   bool keep(const std::string& file) { return save(file, 0, 32); }
 
-  // ---- Changes after the solve. attach() adds a relation and detach() takes it away again; settle() then finds the
+  // ---- Changes after the solve. attach() adds a relation, detach() takes any away; settle() then finds the
   // minimum of the changed sum. It only visits the surroundings of the change, about twice as many nodes as have to
   // move, so it takes milliseconds to seconds, also with many millions of nodes. With `most` it stops as soon as it is
   // sure that the minimum rises by more than this: detach() the change then, and settle() again. With `pause` it returns
@@ -179,6 +179,7 @@ class TensionT {
     push(c, f);
   }
   void begin_change();
+  void first_change();
   void make_room();
   void end_change();
   // f(arc) for all arcs that leave node i; f returns true to end the loop.
@@ -768,14 +769,18 @@ typename TensionT<Weight>::Settled TensionT<Weight>::back() {
 }
 
 template <class Weight>
+void TensionT<Weight>::first_change() {
+  if (!attached.empty()) return;
+  attached.assign(n, NONE);
+  first_attached = relations.size();
+  node.assign(n, Node{0, NONE, 0, 0, FREE, false});
+  shift.assign(n, 0);
+}
+
+template <class Weight>
 int TensionT<Weight>::attach(int a, int b, int d, int64_t weight) {
   begin_change();
-  if (attached.empty()) {
-    attached.assign(n, NONE);
-    first_attached = relations.size();
-    node.assign(n, Node{0, NONE, 0, 0, FREE, false});
-    shift.assign(n, 0);
-  }
+  first_change();
   const int q = relations.size();
   if (relations.size() == relations.capacity())  // not twice the memory, as push_back() would have it
     relations.reserve(relations.size() + std::max<size_t>(1 << 16, relations.size() / 16));
@@ -796,6 +801,7 @@ int TensionT<Weight>::attach(int a, int b, int d, int64_t weight) {
 template <class Weight>
 void TensionT<Weight>::detach(int q) {
   begin_change();
+  first_change();
   Relation& t = relations[q];
   if (change == WRITING) steps.back().gone.push_back({q, t});
   node[t.b].excess -= t.force;

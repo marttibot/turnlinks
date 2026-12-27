@@ -33,6 +33,7 @@ numbers keep to these marks already (tl_live.py), only RUN/marks_points.npy is d
 
 import argparse
 import glob
+import hashlib
 import json
 import os
 import shutil
@@ -175,7 +176,7 @@ def keep_unmarked(run):
 
 def forget(run):
     """The marks no longer count: the numbers are to be made anew."""
-    for name in ["marks.bin", "marks_points.npy", "marks_points_packed.npy", "marks_from.json", *(n for n in os.listdir(run) if n.startswith("state_marks"))]:
+    for name in ["marks.bin", "marks_points.npy", "marks_points_packed.npy", "marks_from.json", "marks_taken.json", *(n for n in os.listdir(run) if n.startswith("state_marks"))]:
         if os.path.exists(f"{run}/{name}"):
             os.remove(f"{run}/{name}")
     shutil.rmtree(run + "/unmarked", ignore_errors=True)
@@ -223,6 +224,13 @@ def fibres(file):
 def called(fibre):
     """The name by which the links of other fibres call it"""
     return os.path.basename(fibre.get("filename") or fibre.get("uuid", "fibre") + ".json")
+
+
+def sign(found):
+    """A short name for a fibre, a link or a collection (its name, points, numbers) as it is now: another one as soon as something
+    about it has changed"""
+    text = [called(found), np.round(found["line_points"], 1).tolist()] if isinstance(found, dict) else [np.round(q, 1).tolist() if isinstance(q, np.ndarray) else q for q in found]
+    return hashlib.sha256(json.dumps(text).encode()).hexdigest()[:16]
 
 
 def voxel(fibre, scan):
@@ -329,14 +337,16 @@ def patches(source, um, unit):
     return tuple(np.concatenate(v) for v in zip(*rows))
 
 
-def tie(pieces, who, group, sheet, weight, records):
-    """Relations of the pieces `who` to one piece of their group. sheet = wanted number of each, up to one level per group"""
+def tie(pieces, who, group, sheet, weight, records, place=None):
+    """Relations of the pieces `who` to one piece of their group. sheet = wanted number of each, up to one level per group.
+    place: a dictionary that gets, for every group, its first relation in records and how many there are"""
     o = np.lexsort((-weight, who, group))  # the best mark on a piece comes first
     who, group, sheet, weight = who[o], group[o], sheet[o], weight[o]
     once = np.r_[True, (np.diff(group) != 0) | (np.diff(who) != 0)]
     who, group, sheet, weight = who[once], group[once], sheet[once], weight[once]
     edges = np.flatnonzero(np.r_[True, np.diff(group) != 0, True])
     kept = asked = 0
+    first = sum(map(len, records))
     for a, b in zip(edges[:-1], edges[1:]):
         if b - a < 2:
             continue
@@ -352,6 +362,9 @@ def tie(pieces, who, group, sheet, weight, records):
         r["chunk_b"], r["b"] = pieces.chunk[who[rest]], pieces.index[who[rest]]
         r["d"], r["weight"] = sheet[rest] - sheet[hub], weight[rest]
         records.append(r)
+        if place is not None:
+            place[int(group[a])] = first, len(r)
+        first += len(r)
         kept += count.max()
         asked += b - a
     return kept, asked
@@ -411,20 +424,24 @@ def from_core(pieces, p):
 def take_points(pieces, sources, um, unit, a, records):
     """All point collections and traced fibres: relations, and the marks themselves as points"""
     low, high = pieces.place[:, 0].min() - 14, pieces.place[:, 0].max() + 14
-    rows, k, scan, some = [], 0, vesdata.voxel_um(pieces.about), []
+    rows, k, scan, some, names = [], 0, vesdata.voxel_um(pieces.about), [], {}  # names: of every mark: the file, and its sign
     for source in sources:
         found = fibres(source)
-        some += found
+        some += [(f, os.path.abspath(source)) for f in found]
         lines = [] if found else collections(source, um, unit, a.part)
-        for p, w, whole, _ in lines:
+        for p, w, whole, name in lines:
             k += 1
+            if not whole:
+                names[k] = os.path.abspath(source), sign((name, p, w))
             turn = follow_line(pieces.turn(p))
             if whole:  # the numbers of the team begin at an angle of 0, and one level counts for all such collections
                 turn -= np.floor(turn[0])
             rows.append((p, np.full(len(p), 0 if whole else k), np.round(w).astype(np.int64), turn))
         if not found:
             print(f"  {os.path.basename(source)}: {len(lines)} collections", flush=True)
-    some = [f for f in some[a.part[0] :: a.part[1]] if len(f.get("line_points") or []) > 1]
+    some = [q for q in some[a.part[0] :: a.part[1]] if len(q[0].get("line_points") or []) > 1]
+    names.update({k + 1 + i: (source, sign(f)) for i, (f, source) in enumerate(some)})
+    some, of_file = [f for f, _ in some], {called(f): source for f, source in some}
     traced, lines = {called(f): k + 1 + i for i, f in enumerate(some)}, [way_of(f, scan, unit) for f in some]
     for lift in LIFT:  # all fibres of a layer at once: so the search trees through the run are made only once
         these = [i for i, q in enumerate(lines) if q[1] == lift]
@@ -450,6 +467,8 @@ def take_points(pieces, sources, um, unit, a, records):
                 at += [] if j is None else [i[j]]
             if len(at) == 2:
                 k += 1
+            names[k if len(at) == 2 else -1 - len(names)] = of_file[both[0]], sign((*both, more))
+            if len(at) == 2:
                 ends.append((points[at], np.full(2, k), np.array([0, more]), follow_line(pieces.turn(points[at])), m[at]))
         print(f"  {len(some)} fibres, and {len(ends)} of {len(there)} links between two of them", flush=True)
         if ends:
@@ -459,7 +478,9 @@ def take_points(pieces, sources, um, unit, a, records):
     mark, who = ok[near[:, 0]], near[:, 1]
     off = pieces.angle[who] - turn[mark]
     sheet, group = number[mark] + pieces.steps(turn[mark] + off - np.round(off)), of[mark]
-    kept, asked = tie(pieces, who, group, sheet, np.full(len(who), a.weight), records)
+    place = {}
+    kept, asked = tie(pieces, who, group, sheet, np.full(len(who), a.weight), records, place)
+    a.taken.update({name: [source, *place.get(i, (0, 0))] for i, (source, name) in names.items()})
     print(f"  {len(points)} marks in this run, {len(ok)} of them on a piece of sheet; {asked} pieces around them, {100 * kept / max(asked, 1):.1f} % have the wanted number already", flush=True)
     return [(who, group, sheet, points, of, number + pieces.steps(turn), np.where(m[:, None] >= 0, pieces.normal[m], 0))]
 
@@ -516,7 +537,7 @@ def tie_touching(pieces, points, normal, part, s, weight, records):
 
 def tie_marks(run, a):
     """RUN/marks.bin for the solver, and RUN/marks_groups.npz for write_points"""
-    pieces, before, calls = Pieces(run), run + "/marks_from.json", [a]
+    pieces, before, calls, a.taken = Pieces(run), run + "/marks_from.json", [a], {}
     if a.solved and os.path.exists(before):  # the marks of the last call without --solved count further
         with open(before) as f:
             calls.insert(0, argparse.Namespace(**{**vars(a), **json.load(f)}))
@@ -537,6 +558,10 @@ def tie_marks(run, a):
         print(f"  {len(records)} relations from the marks", flush=True)
         with open(before, "w") as f:
             json.dump(dict(marks=[os.path.abspath(m) for m in a.marks], um=a.um, part=a.part), f)
+        # A live session that watches the same file does not set these again, and takes them away when they go out of the file:
+        # "sign": [file, their first relation in marks.bin, how many]
+        with open(run + "/marks_taken.json", "w") as f:
+            json.dump(a.taken, f)
     np.savez(run + "/marks_groups.npz", *(v for g in groups for v in g))
 
 

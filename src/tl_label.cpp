@@ -167,6 +167,35 @@ static bool live(Tension& solver, const vector<vector<int>>& id_of, char** chunk
       marks[k].clear();
       answer(t0, 0, 0, back);
       if (!back) solver.forget();  // what came before can only be searched for from now on
+    } else if (long long from, many; sscanf(line, "x %lld %lld", &from, &many) == 2) {
+      // These records of the file MARKS do not count any more: they come from a mark that has been changed or taken away.
+      const double t0 = omp_get_wtime();
+      const char* file = getenv("MARKS");
+      const vector<Mark> all = file ? read_all<Mark>(file) : vector<Mark>();
+      std::unordered_multimap<int64_t, Tension::Relation> away;
+      vector<bool> mine(solver.label.size());  // is there one that begins here? So most relations need no search
+      auto key = [](int a, int b) { return (int64_t)a << 32 | (uint32_t)b; };
+      for (long long i = std::max(0LL, from); i < std::min((long long)all.size(), from + many); i++) {
+        auto p = chunk_of.find(all[i].chunk_a), q = chunk_of.find(all[i].chunk_b);
+        const uint16_t w = cost.unit(all[i].weight);
+        if (p == chunk_of.end() || q == chunk_of.end() || !w) continue;
+        const int a = id_of[p->second][all[i].a], b = id_of[q->second][all[i].b];
+        if (a == b) continue;
+        mine[a] = true;
+        away.insert({key(a, b), solver.relation(a, b, all[i].d, w, w)});
+      }
+      for (size_t i = 0; i < solver.relations.size() && !away.empty(); i++) {
+        const auto& t = solver.relations[i];
+        if (!mine[t.a] || !t.lo) continue;
+        for (auto [p, q] = away.equal_range(key(t.a, t.b)); p != q; ++p)
+          if (t.lo == p->second.lo && t.hi == p->second.hi && t.r == p->second.r) {
+            solver.detach(i);
+            away.erase(p);
+            break;
+          }
+      }
+      answer(t0);
+      solver.forget();
     } else if (!strncmp(line, "dump ", 5)) {  // the solved problem for the page that runs without a server
       string to = line + 5;
       while (!to.empty() && to.back() <= ' ') to.pop_back();

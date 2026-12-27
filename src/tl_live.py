@@ -53,7 +53,7 @@ sys.path[:0] = [HERE]
 import tl_parts
 import tl_witness
 import vesdata
-from tl_marks import BESIDE, HEIGHT, RECORD, called, collections, fibres, follow_line, heaviest_link, keep_unmarked, links, nearest, one_sheet
+from tl_marks import BESIDE, HEIGHT, RECORD, called, collections, fibres, follow_line, heaviest_link, keep_unmarked, links, nearest, one_sheet, sign, way_of
 
 SURE = 100.0  # weight of a mark that is set here; a link between two neighbouring pieces weighs up to 1
 PULL = 24000.0  # of all wishes on one side of a winding that comes in all the way round, in weights of the strongest link
@@ -83,7 +83,7 @@ class Numbered:
         self.core = np.array([[c[0], c[-2], c[-1]] for c in self.about["core"]], float)
         self.sense, self.cut = self.about["chirality"], float(self.about.get("cut", 0)) / 360
         self.kept, self.marks, self.relations, self.lock, self.room = OrderedDict(), [], [], threading.RLock(), 4
-        self.plane_links = (None, None)
+        self.plane_links, self.news = (None, None), dict(turn=0)
         self.load()
 
     def load(self):
@@ -119,7 +119,7 @@ class Numbered:
             side = np.fromfile(f"{self.run}/{c}.lab", np.int32).reshape(-1, 4)[:, 1:2]
             normal = s[:, 5:8] / np.linalg.norm(s[:, 5:8], axis=1, keepdims=True) * side
             good = np.flatnonzero(s[:, 9] > 0.15)
-            self.kept[c] = dict(q, normal=normal.astype(np.float32), good=good, tree=cKDTree(q["place"][good]), support=s[:, 9].copy())
+            self.kept[c] = dict(q, normal=normal.astype(np.float32), good=good, tree=cKDTree(q["place"][good], balanced_tree=False, compact_nodes=False), support=s[:, 9].copy())
             while len(self.kept) > self.room:
                 self.kept.popitem(last=False)
             return self.kept[c]
@@ -203,7 +203,7 @@ class Numbered:
     def around(self, c, i, radius):
         """Pieces of the same sheet around one, by the numbers as they are now"""
         q = self.chunk(c)
-        k = q["good"][q["tree"].query_ball_point(q["place"][i], radius)]
+        k = q["good"][q["tree"].query_ball_point(q["place"][i], radius, return_sorted=True)]
         off = np.abs((q["place"][k] - q["place"][i]) @ q["normal"][i])
         n, turn = np.asarray(self.number[q["node"][k]]), q["angle"][k] - q["angle"][i]
         sheet = n - self.steps(q["angle"][i] + turn - np.round(turn))
@@ -404,6 +404,11 @@ class Live(Numbered):
                 return None
             self.marks[k] = self.relations[k] = None
             return dict(self.named(self.ask(f"- {k}")), mark=k)
+
+    def loosen(self, first, many):
+        """These relations of RUN/marks.bin do not count any more: they are those of a mark that "turnlinks.py marks" has taken in"""
+        with self.lock:
+            return self.named(self.ask(f"x {first} {many}"))
 
     def named(self, answer):
         """The solver knows differences only, and moves the smaller side. On the page the windings are counted from the core: if nearly
@@ -807,8 +812,10 @@ def page(live, scan, port, um=None, browser=True):
     first, last = [int(c[1:]) for c in (live.chunks[0], live.chunks[-1])]
     about = dict(scroll=live.about.get("scroll", ""), unit=live.unit, z0=first * LAYER, z1=(last + live.layers) * LAYER - 1)
     about.update(size=scan.array(scan.level).shape, core=live.core.tolist(), pieces=live.ready["ready"], tile=TILE)
-    about["first"] = live.innermost
     about["levels"] = scan.levels()
+    if os.path.exists(live.run + "/marks_taken.json"):  # by "turnlinks.py marks"
+        with open(live.run + "/marks_taken.json") as f:
+            about["taken"] = len(json.load(f))
     about["witnesses"], about["cut"], about["sense"] = live.names, live.cut, live.sense
 
     class Answer(http.server.BaseHTTPRequestHandler):
@@ -837,6 +844,7 @@ def page(live, scan, port, um=None, browser=True):
                 with live.lock:
                     return self.numbers(what, int(rest[0]))
             if what == "":
+                about.update(first=live.innermost, watch=live.news.get("file"), news=live.news["turn"])
                 with open(HERE + "/live.html", encoding="utf-8") as f:
                     text = f.read().replace("/*ABOUT*/null", json.dumps(about))
                 return self.send(text.encode(), "text/html; charset=utf-8")
@@ -854,6 +862,8 @@ def page(live, scan, port, um=None, browser=True):
                 return self.send(live.tears())
             if what == "suggestions":
                 return self.send(ideas)
+            if what == "news":  # from a file that is being watched
+                return self.send(live.news)
             if what == "marks":
                 return self.send(dict(marks=live.marks, answers=answers[-1:]))
             if what == "flat":  # how far the reading is, or the strip
@@ -901,7 +911,10 @@ def page(live, scan, port, um=None, browser=True):
                     flat.after()
             self.send(r)
 
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", port), Answer)
+    try:
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", port), Answer)
+    except OSError:  # the port is taken, perhaps by another session
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Answer)
     server.daemon_threads = True
     threading.Thread(target=server.serve_forever, daemon=True).start()
     url = f"http://127.0.0.1:{server.server_address[1]}/"
@@ -920,14 +933,32 @@ def page(live, scan, port, um=None, browser=True):
 
 def watch(live, place, um):
     """Takes in what is new or changed in a file of point collections or of traced fibres, whenever it is saved, or in all files of a
-    folder; and the links between two of these fibres"""
-    known, stamps, traced, lines, scan = {}, {}, {}, {}, vesdata.voxel_um(live.about)
-    source = os.path.abspath(place)
+    folder; and the links between two of these fibres. What "turnlinks.py marks" has taken in from there counts already; it goes out
+    when it is not there any more"""
+    known, stamps, there, lines, scan = {}, {}, {}, {}, vesdata.voxel_um(live.about)
+    source, before = os.path.abspath(place), {}
+    if os.path.exists(live.run + "/marks_taken.json"):
+        with open(live.run + "/marks_taken.json") as f:
+            before = {key: v for key, v in json.load(f).items() if v[0] == source or v[0].startswith(source + os.sep)}
 
-    def add(key, name, many, r):
-        if r:
-            known[key] = r["mark"]
-            print(tell(name, many, r), flush=True)
+    def line(f):
+        """The points of a fibre, and where it runs"""
+        with live.along():
+            p = live.onto(*way_of(f, scan, live.unit))
+            r = None if sign(f) in before else live.mark(p, name=called(f), source=source, traced=True)
+            way = r["way"] if r else [-1 if q is None else int(live.chunk(q[0])["node"][q[1]]) for q in live.follow(p)]
+        lines[called(f)] = p, way
+        return called(f), len(p), r
+
+    def points(q):
+        p, w, _, name = q
+        return name, len(p), live.mark(p, w if len(set(w)) > 1 else None, name=name, source=source, all_round=holds_all_round(name, {}))
+
+    def link(q):
+        for name in (q[0], q[2]):
+            if name not in lines:  # it was taken in before this session
+                line(some[name])
+        return f"{q[0]} and {q[2]}, linked", 2, live.meet(*q, lines, source)
 
     while True:
         files, new = sorted(glob.glob(place + "/**/*.json", recursive=True)) if os.path.isdir(place) else [place], False
@@ -936,28 +967,34 @@ def watch(live, place, um):
                 now = os.stat(file).st_mtime_ns if file in files else None
                 if now == stamps.get(file, 0):
                     continue
-                found, seen = collections(file, um, live.unit, scan=scan, onto=live.onto) if now else [], set()
-                traced[file], stamps[file], new = fibres(file) if now else [], now, True
-                for p, w, _, name in found:
-                    key = (file, json.dumps([name, p.tolist(), w.tolist()]))
-                    seen.add(key)
-                    if key not in known and len(p) > 1:
-                        r = live.mark(p, w if len(set(w)) > 1 else None, name=name, source=source, all_round=holds_all_round(name, {}), traced=bool(traced[file]))
-                        add(key, name, len(p), r)
-                        if traced[file]:
-                            lines[name] = (p, r["way"] if r else [-1] * len(p))
-                for key in [k for k in known if k[0] == file and k not in seen]:
-                    live.undo(known.pop(key))
+                q = [f for f in fibres(file) if len(f.get("line_points") or []) > 1] if now else []
+                there[file], stamps[file], new = (q, [] if q or not now else collections(file, um, live.unit)), now, True
             except (OSError, ValueError, KeyError):
                 pass  # it is being written
         if new:
-            there = {str(q): q for q in links([f for some in traced.values() for f in some if called(f) in lines], scan, live.unit)}
-            for key, q in there.items():
-                if ("", key) not in known:
-                    add(("", key), f"{q[0]} and {q[2]}, linked", 2, live.meet(*q, lines, source))
-            for key in [k for k in known if not k[0] and k[1] not in there]:
-                live.undo(known.pop(key))
+            some, came, went, was, first, t0 = {called(f): f for q, _ in there.values() for f in q}, 0, 0, np.array(live.number), live.innermost, time.time()
+            now = {sign(f): (line, f) for f in some.values()}
+            now.update({sign((q[3], *q[:2])): (points, q) for _, found in there.values() for q in found if len(q[0]) > 1})
+            now.update({sign(q): (link, q) for q in links(list(some.values()), scan, live.unit)})
+            for key in [k for k in known if k not in now]:  # first out, then in: a fibre that has been changed is both
+                k = known.pop(key)
+                went += k is not None and live.undo(k) is not None
+            for key in [k for k in before if k not in now]:
+                _, at, many = before.pop(key)
+                went += bool(many and live.loosen(at, many))
+            for key, (how, q) in now.items():
+                if key not in known:
+                    known[key] = None
+                    if key not in before:
+                        name, many, r = how(q)
+                        if r:
+                            known[key], came = r["mark"], came + 1
+                            print(tell(name, many, r), flush=True)
             live.save(live.folder + "/marks.json", um)
+            if came or went:
+                moved = int(np.count_nonzero(was + (live.innermost - first) != live.number))
+                live.news = dict(turn=live.news["turn"] + 1, file=os.path.basename(source), came=came, went=went, changed=moved, seconds=time.time() - t0, first=live.innermost, torn=0)
+                print(f"  {live.news['file']}: {came} in, {went} out, {moved:,} pieces of sheet have another number", flush=True)
         time.sleep(0.5)
 
 
@@ -1045,6 +1082,7 @@ def main():
     for file in a.marks:
         take(live, file, um)
     if a.watch:
+        live.news["file"] = os.path.basename(os.path.abspath(a.watch))
         threading.Thread(target=watch, args=(live, a.watch, um), daemon=True).start()
     if not a.write and not page(live, Scan(live.about, live.folder), a.port, um, not a.no_browser):
         live.close()
