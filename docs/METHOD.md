@@ -152,7 +152,8 @@ and lifted so far that nothing lies below the table. Its shape stays the one in 
 
 ## Credits
 
-The idea of whole-number winding variables on surface pieces, with "equal" and "next winding" links, was published before by
+Whole-number winding variables with "equal" and "next winding" links were published before by [Thomas Kelly](https://github.com/tf-kelly/scrolls) (patches, exact, as a minimum-cost flow), by the team in the
+[winding graph](https://github.com/ScrollPrize/villa/blob/main/vesuvius/docs/wgraph.md) of villa (fibres, on the GPU), and by
 [lattice-unroll](https://github.com/mrwatts88/lattice-unroll) and [HerculeX](https://github.com/adambetka2/HerculeX). Our code is independent. The set-moving algorithm follows K. Murota and
 V. Kolmogorov and A. Shioura; the cut code follows Y. Boykov and V. Kolmogorov; joining blocks follows J. Liu and J. Sun. Surface predictions: Vesuvius Challenge team (m7).
 Spacing fields and lossy CT: Forrest McDonald's community uploads (ufsm, volcomp).
