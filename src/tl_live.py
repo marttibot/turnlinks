@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Set a mark, and all winding numbers follow at once.  Part of TurnLinks, MIT licence.
 
-usage: tl_live.py RUN [--marks MARKS.json ...] [--watch FILE.json|FOLDER] [--um 9.6] [--port 8770] [--no-browser] [--fresh]
+usage: tl_live.py RUN [--marks MARKS.json ...] [--watch STORE.vcobj|FILE.json|FOLDER] [--um 9.6] [--port 8770] [--no-browser] [--fresh]
        tl_live.py RUN --marks MARKS.json ... --write [--um 9.6]
        tl_live.py RUN --try MARKS.json [--um 9.6]
        tl_live.py RUN --suggest 400
@@ -14,8 +14,9 @@ this takes milliseconds to a second, also on a whole scroll.
 
 - Point collections of VC3D can be loaded (--marks) and are saved (RUN/live/marks.json, in voxels of --um). With --watch
   FILE the marks are set in VC3D itself: whenever the file is saved, the collections that are new or changed are taken in.
-  Fibres that are traced in VC3D are marks, too, and so are the links that people set between them: --watch FOLDER takes them in
-  while one traces, --watch FILE the file that VC3D's "Export Fibers" writes, whenever it is written again.
+  Fibres that are traced in VC3D are marks, too, and so are the links that people set between them: --watch STORE.vcobj takes them
+  in while one traces, from the object store in which VC3D keeps them (tl_store.py). It is only read. --watch FILE does the same
+  with the file that "Export Fibers" writes, whenever it is written again, --watch FOLDER with a folder of single fibres.
 - "Finish" writes the numbers of the run and RUN/marks_points.npy for the surfaces. --write does this at once, without a
   page. Ctrl-C ends without writing (exit code 3). The marks stay in RUN/live/marks.json, and the next session begins with
   them. --fresh begins without them.
@@ -36,6 +37,7 @@ import http.server
 import json
 import os
 import queue
+import sqlite3
 import subprocess
 import sys
 import threading
@@ -51,6 +53,7 @@ from scipy.spatial import cKDTree
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE]
 import tl_parts
+import tl_store
 import tl_witness
 import vesdata
 from tl_marks import BESIDE, HEIGHT, RECORD, called, collections, fibres, follow_line, heaviest_link, keep_unmarked, links, nearest, one_sheet, sign, way_of
@@ -964,12 +967,12 @@ def watch(live, place, um):
         files, new = sorted(glob.glob(place + "/**/*.json", recursive=True)) if os.path.isdir(place) else [place], False
         for file in files + [f for f in stamps if f not in files]:
             try:
-                now = os.stat(file).st_mtime_ns if file in files else None
-                if now == stamps.get(file, 0):
+                now = tl_store.stamp(file) if file in files else None
+                if now in (stamps.get(file, 0), ()):  # as it was, or not there yet
                     continue
-                q = [f for f in fibres(file) if len(f.get("line_points") or []) > 1] if now else []
+                q = fibres(file, live.about) if now else []
                 there[file], stamps[file], new = (q, [] if q or not now else collections(file, um, live.unit)), now, True
-            except (OSError, ValueError, KeyError):
+            except (OSError, ValueError, KeyError, sqlite3.Error):
                 pass  # it is being written
         if new:
             some, came, went, was, first, t0 = {called(f): f for q, _ in there.values() for f in q}, 0, 0, np.array(live.number), live.innermost, time.time()
@@ -982,19 +985,26 @@ def watch(live, place, um):
             for key in [k for k in before if k not in now]:
                 _, at, many = before.pop(key)
                 went += bool(many and live.loosen(at, many))
-            for key, (how, q) in now.items():
-                if key not in known:
-                    known[key] = None
-                    if key not in before:
-                        name, many, r = how(q)
-                        if r:
-                            known[key], came = r["mark"], came + 1
-                            print(tell(name, many, r), flush=True)
+
+            def news(left):  # for the page; left: so many are still to come
+                moved = int(np.count_nonzero(was + (live.innermost - first) != live.number))
+                live.news = dict(turn=live.news["turn"] + 1, file=os.path.basename(source), came=came, went=went, left=left, changed=moved, seconds=time.time() - t0, first=live.innermost, torn=0)
+
+            fresh, shown = [key for key in now if key not in known and key not in before], time.time()
+            known.update({key: None for key in now if key in before})
+            for i, key in enumerate(fresh):
+                how, q = now[key]
+                name, many, r = how(q)
+                known[key], came = r and r["mark"], came + bool(r)
+                if r:
+                    print(tell(name, many, r), flush=True)
+                if time.time() - shown > 4:
+                    news(len(fresh) - i - 1)
+                    shown = time.time()
             live.save(live.folder + "/marks.json", um)
             if came or went:
-                moved = int(np.count_nonzero(was + (live.innermost - first) != live.number))
-                live.news = dict(turn=live.news["turn"] + 1, file=os.path.basename(source), came=came, went=went, changed=moved, seconds=time.time() - t0, first=live.innermost, torn=0)
-                print(f"  {live.news['file']}: {came} in, {went} out, {moved:,} pieces of sheet have another number", flush=True)
+                news(0)
+                print(f"  {live.news['file']}: {came} in, {went} out, {live.news['changed']:,} pieces of sheet have another number", flush=True)
         time.sleep(0.5)
 
 
@@ -1011,10 +1021,11 @@ def tell(name, many, r):
 
 def take(live, file, um, talk=False, but=None):
     """All collections of a file, one after the other. but: not those that came from this file"""
-    with open(file) as f:
-        about = {c.get("name", ""): c["metadata"] for c in json.load(f).get("collections", {}).values()}  # none in the file of a fibre
-    times, marks, traced, scan = [], [], fibres(file), vesdata.voxel_um(live.about)
-    found = collections(file, um, live.unit, scan=scan, onto=live.onto)
+    times, marks, traced, scan, about = [], [], fibres(file, live.about), vesdata.voxel_um(live.about), {}
+    if not traced and not tl_store.is_one(file):
+        with open(file) as f:
+            about = {c.get("name", ""): c["metadata"] for c in json.load(f).get("collections", {}).values()}
+    found = collections(file, um, live.unit, scan=scan, onto=live.onto, traced=traced)
     for p, w, _, name in found:
         said = about.get(name, {})
         if len(p) < 2 or not live.about["z0"] <= p[:, 0].mean() < live.about["z1"] or but and said.get("source", "") == but:
@@ -1049,7 +1060,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("run")
     ap.add_argument("--marks", nargs="*", default=[], help="point collections or fibres of VC3D to begin with")
-    ap.add_argument("--watch", help="point collections or fibres that are being edited in VC3D, or a folder of such files")
+    ap.add_argument("--watch", help="the object store of VC3D, or point collections or fibres that are being edited, or a folder of such files")
     ap.add_argument("--um", type=float, help="voxel size of the positions in these files and in the saved one (default: that of the run)")
     ap.add_argument("--port", type=int, default=8770, help="0 = any free one")
     ap.add_argument("--no-browser", action="store_true")
@@ -1059,6 +1070,8 @@ def main():
     ap.add_argument("--suggest", type=int, metavar="N", help="look for rings where another unrolling counts otherwise, and for corrections at the N most doubtful places, for the page")
     ap.add_argument("--threads", type=int, default=1, help="of the solver, while it loads")
     a = ap.parse_args()
+    if a.watch and tl_store.is_one(a.watch):
+        tl_store.connect(a.watch).close()  # can it be read?
     live = Live(a.run, a.threads)
     um, last = a.um or live.unit, live.folder + "/marks.json"
     print(f"{live.ready['ready']:,} pieces of sheet are ready after {live.ready['seconds']:.0f} s", flush=True)

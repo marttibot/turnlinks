@@ -6,7 +6,7 @@ usage: python3 turnlinks.py run CONFIG.json OUT [--z0 A] [--z1 B] [--threads N] 
        python3 turnlinks.py sense CONFIG.json OUT [--blocks 6] [--curve] [--z0 A] [--z1 B] [--threads N]
        python3 turnlinks.py sense OUT [--blocks 6] [--curve] [more options of src/tl_sense.py]
        python3 turnlinks.py page OUT [PAGE] [--ink VOLUME.zarr/LEVEL | --reader reader-v4] [more options of src/make_page.py]
-       python3 turnlinks.py live OUT [--planes A:B] [--marks MARKS.json ...] [--watch FILE.json|FOLDER] [--um 9.6]
+       python3 turnlinks.py live OUT [--planes A:B] [--marks MARKS.json ...] [--watch STORE.vcobj|FILE.json|FOLDER]
            [more options of src/tl_live.py]
        python3 turnlinks.py marks OUT MARKS [MARKS ...] [--um 9.6] [--numbers] [more options of src/tl_marks.py]
        python3 turnlinks.py witness OUT NAME=FOLDER [NAME=FOLDER ...] [--um 2.4] [more options of src/tl_witness.py]
@@ -153,7 +153,7 @@ def call(stage, cmd, extra):
             print("stage eval failed: the public patches could not be compared; all results are there", flush=True)
             return None
         sys.exit(f"stage {stage} {what}; the same command goes on from here")
-    return round(time.time() - t), round(usage.ru_utime + usage.ru_stime), round(usage.ru_maxrss / 2**20, 2)
+    return round(time.time() - t), round(usage.ru_utime + usage.ru_stime), round(usage.ru_maxrss / (2**30 if sys.platform == "darwin" else 2**20), 2)
 
 
 def prepare(a):

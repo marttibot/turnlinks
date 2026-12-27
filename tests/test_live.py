@@ -4,9 +4,12 @@ the sector right, every answer must be the exact minimum that a solve from the b
 old numbers back. Then the page: it is served to this computer only, and a session goes on with the marks of the last one. In a second
 scroll a whole winding is miscounted at all heights: one count that holds all the way round must set most of it right."""
 
+import copy
+import hashlib
 import json
 import os
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -14,6 +17,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from contextlib import closing
 
 import numpy as np
 
@@ -33,6 +37,34 @@ def cost(folder):
         r = json.load(f)
     assert r["proven_minimum"]
     return r["cost"]
+
+
+def keep(file, fibres):
+    """Saves these fibres and their links in an object store of VC3D, as far as TurnLinks looks into one"""
+    new, key = not os.path.exists(file), lambda name: hashlib.md5(name.encode()).digest()
+    with closing(sqlite3.connect(file)) as c, c:
+        if new:
+            c.executescript("""PRAGMA journal_mode=WAL; PRAGMA user_version=22;
+                CREATE TABLE objects(id INTEGER PRIMARY KEY, uuid BLOB UNIQUE, state INTEGER, kind TEXT, name TEXT, geometry_manifest TEXT, meta TEXT);
+                CREATE TABLE fibers(object_id INTEGER PRIMARY KEY, family TEXT, manual_family INTEGER);
+                CREATE TABLE edges(uuid BLOB PRIMARY KEY, state INTEGER, a_uuid BLOB, b_uuid BLOB, kind INTEGER, approval_state INTEGER, meta TEXT,
+                    a_anchor_x REAL, a_anchor_y REAL, a_anchor_z REAL, b_anchor_x REAL, b_anchor_y REAL, b_anchor_z REAL);
+                CREATE TABLE geometry_chunks(hash BLOB PRIMARY KEY, data BLOB);""")
+        c.execute("UPDATE objects SET state=1")  # retired, if it does not come again
+        c.execute("DELETE FROM edges")
+        for name, f in fibres.items():
+            line = np.array(f["line_points"], "<f8")
+            parts = [q.tobytes() for q in np.array_split(line, 2)]
+            hashes = [hashlib.sha256(q).digest() for q in parts]
+            c.executemany("INSERT OR IGNORE INTO geometry_chunks VALUES (?, ?)", zip(hashes, parts))
+            about = json.dumps(dict(arrays=dict(line_points=dict(dtype="<f8", shape=line.shape, chunks=[h.hex() for h in hashes]))))
+            c.execute("INSERT INTO objects(uuid, state, kind, name, geometry_manifest, meta) VALUES (?, 0, 'fiber', ?, ?, '{}') ON CONFLICT(uuid) DO UPDATE SET state=0", (key(name), name, about))
+            c.execute("INSERT OR REPLACE INTO fibers SELECT id, ?, 0 FROM objects WHERE uuid=?", (f["hv_classification"]["automatic_tag"], key(name)))
+            for q in [dict(q, adjacent=k == "adjacent_branches") for k in ("branches", "adjacent_branches") for q in f[k]]:
+                other = q["branch_file"][:-5]
+                if name < other and other in fibres:  # both tell of it
+                    said = json.dumps(dict(adjacent=q["adjacent"], **({"auto": True} if q.get("auto") else {})))
+                    c.execute("INSERT INTO edges VALUES (?, 0, ?, ?, 5, 0, ?, ?, ?, ?, ?, ?, ?)", (key(name + other + said), key(name), key(other), said, *q["control_point_position"], *q["branch_control_point_position"]))
 
 
 class Picture:
@@ -213,20 +245,21 @@ def main():
         time.sleep(1.5)
         check("a session that watches the same file does not set them once more", there() == 0)
         tl_marks.forget(folder)
-        many, name = [], folder + "/exported.json"
-        export(name)
-        threading.Thread(target=tl_live.watch, args=(live, name, 2.4), daemon=True).start()
-        for step in range(3):
-            if step:  # the link to the neighbour goes, then the fibre
-                fibres["c"]["adjacent_branches"] = fibres["a"]["adjacent_branches"] = []
-                fibres = fibres if step == 1 else {k: v for k, v in fibres.items() if k != "c"}
-                export(name)
-            time.sleep(2.5)
-            many.append(there())
-        fibres = {}
-        export(name)
-        time.sleep(1.5)
-        check(f"and in a file that is watched: {[*many, there()]} marks", [*many, there()] == [5, 4, 3, 0])
+        whole = copy.deepcopy(fibres)
+        for name, save in ((folder + "/exported.json", export), (folder + "/project.vcobj", lambda name: keep(name, fibres))):  # and in the store in which VC3D keeps them
+            many, fibres = [], copy.deepcopy(whole)
+            save(name)
+            threading.Thread(target=tl_live.watch, args=(live, name, 2.4), daemon=True).start()
+            for step in range(4):
+                if step == 1:  # the link to the neighbour goes, then this fibre, then all
+                    fibres["c"]["adjacent_branches"] = fibres["a"]["adjacent_branches"] = []
+                elif step:
+                    fibres = {k: v for k, v in fibres.items() if k != "c" and step == 2}
+                if step:
+                    save(name)
+                time.sleep(2.5)
+                many.append(there())
+            check(f"and in a file that is watched, {os.path.basename(name)}: {many} marks", many == [5, 4, 3, 0])
 
         num = lambda on: [int(live.number[live.chunk(c)["node"][i]]) for c, i in on]
         slip = low.astype(float).copy()

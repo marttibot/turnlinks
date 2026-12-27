@@ -46,7 +46,7 @@ People have counted the sheets along 254 lines across Scroll 1, and verified 22,
 *The verified patches on the whole of Scroll 1, all windings side by side from the core to the rim. Red: this place lies on another winding than most of its patch, so a sheet is torn or two are mixed up here. Grey: no surface.*
 
 - **Joining the five** adds little to the pairs of marks and much to the patches. On the 702 large patches alone VOLUTA is still better ([all tables, all errors](docs/RESULTS.md#all-unrollings-of-scroll-1)).
-- **What people trace in VC3D goes straight in,** fibres and the links between them. All 255 fibres that the team's annotators have traced in PHerc0332 took 3 minutes, one after the other. Before, the winding number changed at 188 places along them where it must not, afterwards at 25 ([more, also of PHerc0139 and of other unrollings](docs/RESULTS.md#fibres-that-people-trace)).
+- **What people trace in VC3D goes straight in,** fibres and the links between them: TurnLinks reads VC3D's object store while somebody works in it. All 307 fibres that the team's annotators have traced in PHerc0332 took 4 minutes, one after the other. Before, the winding number changed at 197 places along them where it must not, afterwards at 43 ([more, also of PHerc0139 and of other unrollings](docs/RESULTS.md#fibres-that-people-trace)).
 - **Many marks help each other, a few do not.** With every second line and patch given to TurnLinks, the area of the other large patches that lies on one winding went from 80.3 to 87.7 %, the pairs of the other marks only from 92.6 to 93.2 %. After 127 lines without patches the other 127 were as good as before ([more](docs/RESULTS.md#with-the-marks-of-people)).
 - **One count can bring a whole winding back.** In PHerc0332 we lose one two thirds of the way out, and everything outside of it is wrong by one. The program compares its count with those of other unrollings, all the way round the core and over the height, and asks eight questions about this scroll. For one of them the other count is right: one key, and 350,000 pieces of sheet move. By the points that the team has numbered there, 63 instead of 52 % of the numbers are exactly right then, and 96 instead of 92 % right or one off. A wrong answer does as much harm, so somebody has to look ([all eight](docs/RESULTS.md#a-count-that-holds-all-the-way-round)). In Scroll 1 three windings had got lost like this, and three such answers, 40 s each, brought them back ([picture](docs/RESULTS.md#a-count-that-holds-all-the-way-round)).
 - **It says where to trust it.** `trust.tif` holds an estimate for every vertex. Where it is 90 % or more (19 % of the surface), 99 of 100 steps between marked sheets are right, where it is below 60 % (18 %), 60 of 100 ([table](docs/RESULTS.md#where-to-trust-it)).
@@ -75,7 +75,7 @@ There are 607 larger places where TurnLinks follows a detected sheet between two
 
 ## Quick start
 
-Linux, Python 3.10 or newer, g++ with OpenMP, no GPU.
+Linux (or Windows with WSL), Python 3.10 or newer, g++ with OpenMP, no GPU. On a Mac first `brew install libomp`.
 
 ```
 python3 -m venv .venv && . .venv/bin/activate
@@ -84,7 +84,7 @@ python3 turnlinks.py unpack PHerc0332 https://github.com/marttibot/turnlinks-dat
 python3 turnlinks.py live PHerc0332
 ```
 
-This is PHerc0332 with its solved state (283 MB). The page is ready after 6.0 s, with the scan in full resolution, and [the walkthrough](docs/WALKTHROUGH.md) holds here, too. **The whole of Scroll 1** is there in the same way ([16 files, 1.3 GB](docs/DATA.md#solved-scrolls); 4.5 GB of memory, ready after 168 s), solved with four other unrollings as witnesses and all marks of the team. With `--watch my_marks.json --um 2.4` it takes in the points that you set in VC3D whenever you save them, with `--watch my_fibres.json` the fibres and links that you export there.
+This is PHerc0332 with its solved state (283 MB). The page is ready after 6.0 s, with the scan in full resolution, and [the walkthrough](docs/WALKTHROUGH.md) holds here, too. **The whole of Scroll 1** is there in the same way ([16 files, 1.3 GB](docs/DATA.md#solved-scrolls); 4.5 GB of memory, ready after 168 s), solved with four other unrollings as witnesses and all marks of the team. With `--watch my_marks.json --um 2.4` it takes in the points that you set in VC3D whenever you save them, with `--watch project.vcobj` every fibre and every link as soon as VC3D has saved it in its object store.
 
 To number a scroll yourself, begin with a slab. This one takes 7 minutes of CPU time:
 

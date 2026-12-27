@@ -315,27 +315,22 @@ The answer is not an approximation. On a slab of 11 mm we gave all 14,828 groups
 
 ### Fibres that people trace
 
-Annotators of the team trace single fibres in VC3D, over centimetres and sometimes several times round the scroll, and link two fibres where they meet. [The team publishes them](https://dl.ash2txt.org/other/annotators/): 255 in PHerc0332 and 620 in PHerc0139, 15 and 45 m together, with 187 and 634 links that a person has set. We ask two things of the winding numbers.
+Annotators of the team trace single fibres in VC3D, over centimetres and sometimes several times round the scroll, and link two fibres where they meet. The team publishes [the stores in which VC3D keeps them](https://dl.ash2txt.org/other/annotators/fibers_db/). On 27 December 2026 there were 307 in PHerc0332 and 918 in PHerc0139, with the links that a person has set. We ask two things of the winding numbers.
 
 - *Along a fibre.* It stays on its sheet, so along it the number may only change at the cut where the counting begins anew. We follow every fibre from one piece of sheet to the next, with a point every half millimetre, and count where the number changes although it must not. (A few points that seem to lie on the next sheet, because the scan does not show the right one there, do not count; it takes several millimetres.)
 - *At a link.* The annotator says that both fibres lie on one winding there, or on two neighbouring ones. Do the numbers of the two fibres fit this? Links where one of the two has no number are left out.
 
-| | PHerc0332: one wrong change in every | links on one winding that fit | links to a neighbour | PHerc0139: one wrong change in every | links on one winding that fit | links to a neighbour |
-|---|---|---|---|---|---|---|
-| scrollturns | 72 mm | 133 of 144 | 15 of 20 |  |  |  |
-| VOLUTA |  |  |  | 68 mm | 433 of 468 | 65 of 88 |
-| sheetwalk | 57 mm | 134 of 150 | 12 of 16 | 56 mm | 433 of 488 | 52 of 79 |
-| TurnLinks | 43 mm | 134 of 148 | 12 of 18 | 34 mm | 431 of 489 | 54 of 81 |
+| | | one wrong change of the number in every | links on one winding that fit | links to a neighbour that fit |
+|---|---|---|---|---|
+| PHerc0332: 307 fibres, 18 m, 245 links | scrollturns | 92 mm | 170 of 188 | 15 of 19 |
+|  | sheetwalk | 66 mm | 168 of 197 | 12 of 16 |
+|  | TurnLinks by itself | 50 mm | 166 of 193 | 12 of 17 |
+|  | **TurnLinks, given these fibres and links** | 206 mm | 190 of 202 | 14 of 20 |
+| PHerc0139: 918 fibres, 65 m, 945 links | VOLUTA | 71 mm | 642 of 708 | 91 of 122 |
+|  | sheetwalk | 57 mm | 627 of 734 | 80 of 117 |
+|  | TurnLinks by itself | 36 mm | 635 of 730 | 78 of 117 |
 
-So all of them count well across the links, and the others keep to a sheet better than we do. What a fibre or a link says goes in as a mark, one after the other, as somebody would who traces them ([how](USAGE.md#one-after-the-other-live): `live --watch FILE` takes in what VC3D exports). In PHerc0332:
-
-| TurnLinks in PHerc0332 | wrong changes along the fibres | one in every | fibres of 1 cm or more without any | links on one winding that fit | links to a neighbour |
-|---|---|---|---|---|---|
-| before | 188 | 43 mm | 104 of 219 | 134 of 148 | 12 of 18 |
-| **with the fibres as marks** | 25 | 328 mm | 196 of 219 | 134 of 150 | 12 of 22 |
-| **and the links** | 31 | 267 mm | 190 of 219 | 144 of 153 | 14 of 21 |
-
-The answer to a fibre took 0.1 s in the median and 18 s at most, 3 minutes for all of them, and 110 changed something. Of the 15,844 steps from one point to the next 24 are not kept at the end, because another mark says something else. The fibres alone do not help the links. With the links as marks, too, 20 s more, 158 of 174 fit. The rest contradict the fibres themselves: one of the two runs along another sheet there than the link says.
+So all of them count well across the links, and VOLUTA and scrollturns keep to a sheet better than we do. What a fibre or a link says goes in as a mark ([how](USAGE.md#one-after-the-other-live): `live --watch` reads the store while somebody works in it). In PHerc0332 we gave them one after the other, as somebody would who traces them, on the version that is [ready to download](DATA.md). The answer to a fibre took 0.1 s in the median and 19 s at most, 4 minutes for all 307, and 110 changed something. The number changed wrongly at 197 places along the fibres before and at 43 after them. Of the 19,312 steps from one point to the next 34 are not kept at the end, because another mark says something else. The fibres alone do not help the links: 178 of 219 fit. With the links as marks, too, 53 s more, it is 204 of 222. At most of the others the fibre along the scroll runs between two sheets that lie close together, and the program has followed it on the other one.
 
 The first question to the unrollings of Scroll 1, with 645 fibres that the team keeps for tests, 57.8 m together. Most of them run along patches that people have verified, so for the two results that were given these patches it is no test on new ground:
 

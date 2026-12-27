@@ -213,7 +213,7 @@ def main():
     a = ap.parse_args()
     live = (tl_live.Live if a.give else tl_live.Numbered)(a.run)
     files = sorted(glob.glob(a.fibres + "/**/*.json", recursive=True)) if os.path.isdir(a.fibres) else [a.fibres]
-    found = {called(f): f for file in files for f in fibres_in(file) if len(f.get("line_points") or []) > 1}
+    found = {called(f): f for file in files for f in fibres_in(file, live.about)}
     fibres = [f for f in (Fibre(live, q) for q in found.values()) if len(f.points) > 1]
     look_up(live, fibres)
     there = links([found[f.name] for f in fibres], vesdata.voxel_um(live.about), live.unit)

@@ -1,4 +1,5 @@
-# make          builds the C++ programs and three libraries into src/ (needs g++ or clang++ with OpenMP, about 1 min)
+# make          builds the C++ programs and three libraries into src/ (needs g++ or clang++ with OpenMP, about 1 min;
+#               on a Mac Apple's compiler and "brew install libomp")
 # make check    quick self tests: the solver against exhaustive search, counting by mass, constraints, surfaces (no download)
 # make test     all self tests, also of the pages and of the evaluation, on artificial scrolls (no download)
 # make clean    removes what make has built
@@ -6,6 +7,12 @@
 # -march=native is quick, but the programs then run only on this kind of processor, and the last digits of some
 # intermediate files depend on it. Without it:
 #   make clean && make CXXFLAGS="-O3 -std=gnu++17"
+ifeq ($(shell uname -s),Darwin)
+LIBOMP ?= $(shell brew --prefix libomp)
+OPENMP ?= -Xpreprocessor -fopenmp -I$(LIBOMP)/include -L$(LIBOMP)/lib -lomp
+CXXFLAGS ?= -O3 -ffast-math -std=gnu++17
+endif
+OPENMP ?= -fopenmp
 CXXFLAGS ?= -O3 -march=native -ffast-math -std=gnu++17
 PYTHON ?= python3
 PROGRAMS = src/tl_sheetlets src/tl_texture src/tl_density src/tl_mass src/tl_label src/tl_join
@@ -14,19 +21,19 @@ VOLCOMP = src/third_party/volcomp
 all: $(PROGRAMS) src/libvolcomp.so src/libsurfaces.so src/libsolver.so
 
 src/tl_%: src/tl_%.cpp src/tl_common.h src/tl_cost.h src/tl_tension.h
-	$(CXX) $(CXXFLAGS) -fopenmp -o $@ $<
+	$(CXX) $(CXXFLAGS) $(OPENMP) -o $@ $<
 
 src/libvolcomp.so: $(VOLCOMP)/volcomp_lib.c $(VOLCOMP)/volcomp_lib.h $(VOLCOMP)/volcomp.h
 	$(CC) -O3 -fPIC -shared -o $@ $< -lm
 
 src/libsurfaces.so: src/tl_surfaces.cpp
-	$(CXX) $(CXXFLAGS) -fopenmp -shared -fPIC -o $@ $<
+	$(CXX) $(CXXFLAGS) $(OPENMP) -shared -fPIC -o $@ $<
 
 src/libsolver.so: src/tl_solver.cpp src/tl_tension.h
-	$(CXX) $(CXXFLAGS) -fopenmp -shared -fPIC -o $@ $<
+	$(CXX) $(CXXFLAGS) $(OPENMP) -shared -fPIC -o $@ $<
 
 tests/test_tension: tests/test_tension.cpp src/tl_tension.h
-	$(CXX) -O2 -std=gnu++17 -fopenmp -o $@ $<
+	$(CXX) -O2 -std=gnu++17 $(OPENMP) -o $@ $<
 
 check: all tests/test_tension
 	tests/test_tension

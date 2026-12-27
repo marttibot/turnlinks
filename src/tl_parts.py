@@ -81,8 +81,8 @@ def free_memory():
         except (OSError, ValueError):
             pass
         return max(1.0, round(0.75 * available / 2**20, 1))
-    except (OSError, StopIteration):
-        return 5.0
+    except (OSError, StopIteration):  # not Linux: half of what is built in
+        return max(1.0, round(0.5 * os.sysconf("SC_PHYS_PAGES") * os.sysconf("SC_PAGE_SIZE") / 2**30, 1))
 
 
 def memory(sheetlets, threads):

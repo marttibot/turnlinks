@@ -8,9 +8,9 @@ A finished run is numbered once more, now with marks. MARKS can be
 - a file with point collections of VC3D (*.json). Points with a winding number: the collection is a line across the
   sheets, and from point to point the number has to rise as the marks say. Points without a number, or all with the
   same: they lie on one sheet, in the order of the file. Collections with "winding_is_absolute" share one level.
-- fibres that were traced in VC3D (*.json): one, as it keeps them, or all together, as its "Export Fibers" writes them. A fibre
-  stays on one sheet, however often it goes round. The links that people have set between two fibres count, too: there both
-  lie on one winding, or on two neighbouring ones.
+- fibres that were traced in VC3D: its object store itself (*.vcobj, tl_store.py), all of them as its "Export Fibers" writes
+  them, or single ones (*.json). A fibre stays on one sheet, however often it goes round. The links that people have set
+  between two fibres count, too: there both lie on one winding, or on two neighbouring ones.
 - patches.npz of src/eval/handmade.py fetch, or a folder of tifxyz patches: every patch lies on one sheet, and two patches
   that touch each other lie on neighbouring sheets.
 --um is the voxel size of the positions in the *.json files (the volume that was open in VC3D), if they do not say it
@@ -36,6 +36,7 @@ import glob
 import hashlib
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -46,6 +47,7 @@ from scipy.spatial import cKDTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, HERE + "/eval"]
+import tl_store
 import vesdata
 
 HEIGHT = 2.2  # voxels: so far from the middle of a piece of sheet a mark still lies on it
@@ -211,14 +213,24 @@ def one_sheet(level, cost):
     return np.where(price[rows, way] < HEIGHT, piece[rows, way], -1)
 
 
-def fibres(file):
-    """The fibres that were traced in VC3D and are in this file: one, as it keeps them, or all, as its "Export Fibers" writes them;
-    none, if it is another file"""
-    with open(file) as f:
-        found = json.load(f)
-    if found.get("type") == "vc3d_fiber":
-        return [found if "filename" in found or "uuid" in found else dict(found, filename=os.path.basename(file))]
-    return found.get("point_collections", []) if found.get("type") == "vc3d_fiber_collection" else []
+def fibres(file, about=None):
+    """The fibres that were traced in VC3D and are in this file: one, all of them as its "Export Fibers" writes them, or the object
+    store in which it keeps them; none, if it is another file. about: of the run; what was traced in another scan is left out"""
+    if tl_store.is_one(file):
+        found = tl_store.fibres(file)
+    else:
+        with open(file) as f:
+            found = json.load(f)
+        if found.get("type") == "vc3d_fiber":
+            found = [found if "filename" in found or "uuid" in found else dict(found, filename=os.path.basename(file))]
+        else:
+            found = found.get("point_collections", []) if found.get("type") == "vc3d_fiber_collection" else []
+    scan = re.search(r"\d{14}", os.path.basename((about or {}).get("ct") or ""))
+    there = [f for f in found if f.get("line_points") is not None and len(f["line_points"]) > 1]
+    mine = [f for f in there if not scan or (f.get("coordinates") or {}).get("volume_uuid") in (None, "", scan.group())]
+    if len(mine) < len(there):
+        print(f"  {os.path.basename(file)}: {len(there) - len(mine)} of {len(there)} fibres were traced in another scan and are left out", flush=True)
+    return mine
 
 
 def called(fibre):
@@ -229,8 +241,11 @@ def called(fibre):
 def sign(found):
     """A short name for a fibre, a link or a collection (its name, points, numbers) as it is now: another one as soon as something
     about it has changed"""
-    text = [called(found), np.round(found["line_points"], 1).tolist()] if isinstance(found, dict) else [np.round(q, 1).tolist() if isinstance(q, np.ndarray) else q for q in found]
-    return hashlib.sha256(json.dumps(text).encode()).hexdigest()[:16]
+    if isinstance(found, dict):
+        text = called(found).encode() + np.round(np.asarray(found["line_points"], float), 1).tobytes()
+    else:
+        text = json.dumps([np.round(q, 1).tolist() if isinstance(q, np.ndarray) else q for q in found]).encode()
+    return hashlib.sha256(text).hexdigest()[:16]
 
 
 def voxel(fibre, scan):
@@ -290,13 +305,13 @@ def nearest(line, there, place):
     return min(near, key=lambda i: far[i]) if near else None
 
 
-def collections(file, um, unit, part=(0, 1), scan=None, onto=None):
+def collections(file, um, unit, part=(0, 1), scan=None, onto=None, traced=None):
     """[(positions z y x in voxels of the run, wanted sheets, absolute?, name)]. part: the k-th of every n collections.
     A fibre that was traced in VC3D is one collection of points on one sheet. Its positions are in voxels of the scan (scan: their
-    size), and `onto` moves them from the layer in which it runs to the detected surface"""
-    traced = fibres(file)
-    if traced:
-        lines = [(*way_of(f, scan or um, unit), called(f)) for f in traced if len(f.get("line_points") or []) > 1]
+    size), and `onto` moves them from the layer in which it runs to the detected surface. traced: fibres(file), if it is known"""
+    traced = fibres(file) if traced is None else traced
+    if traced or tl_store.is_one(file):
+        lines = [(*way_of(f, scan or um, unit), called(f)) for f in traced]
         return [(onto(p, lift) if onto else p, np.zeros(len(p)), False, name) for p, lift, name in lines]
     with open(file) as f:
         found = json.load(f)
@@ -426,7 +441,7 @@ def take_points(pieces, sources, um, unit, a, records):
     low, high = pieces.place[:, 0].min() - 14, pieces.place[:, 0].max() + 14
     rows, k, scan, some, names = [], 0, vesdata.voxel_um(pieces.about), [], {}  # names: of every mark: the file, and its sign
     for source in sources:
-        found = fibres(source)
+        found = fibres(source, pieces.about)
         some += [(f, os.path.abspath(source)) for f in found]
         lines = [] if found else collections(source, um, unit, a.part)
         for p, w, whole, name in lines:
@@ -439,7 +454,7 @@ def take_points(pieces, sources, um, unit, a, records):
             rows.append((p, np.full(len(p), 0 if whole else k), np.round(w).astype(np.int64), turn))
         if not found:
             print(f"  {os.path.basename(source)}: {len(lines)} collections", flush=True)
-    some = [q for q in some[a.part[0] :: a.part[1]] if len(q[0].get("line_points") or []) > 1]
+    some = some[a.part[0] :: a.part[1]]
     names.update({k + 1 + i: (source, sign(f)) for i, (f, source) in enumerate(some)})
     some, of_file = [f for f, _ in some], {called(f): source for f, source in some}
     traced, lines = {called(f): k + 1 + i for i, f in enumerate(some)}, [way_of(f, scan, unit) for f in some]
@@ -544,7 +559,7 @@ def tie_marks(run, a):
     scan, records, groups = vesdata.voxel_um(pieces.about), [], []
     unit = scan * 2 ** vesdata.ct_level(pieces.about)
     for b in calls:
-        lines = [q for q in b.marks if q.endswith(".json")]
+        lines = [q for q in b.marks if q.endswith((".json", ".vcobj"))]
         groups += take_points(pieces, lines, b.um or unit, unit, b, records) if lines else []
         for source in b.marks:
             if source not in lines:

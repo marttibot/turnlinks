@@ -44,6 +44,8 @@ docker build -t turnlinks .
 docker run --rm -v "$PWD/out:/work/out" -v "$PWD/cache:/work/cache" turnlinks run configs/PHerc1447.json out/slab --z0 6192 --z1 6336
 ```
 
+**On a Mac** the compiler that Apple gives does it, after `brew install libomp`. We have compiled all programs for Apple's processors, but had no Mac to run them on: if something fails there, please open an issue. The page in the browser we have also tried in WebKit, the engine of Safari.
+
 `make check` tests the solver, the live tool, the witnesses and a whole run on small artificial scrolls, `make test` also the pages and the evaluation, in about five minutes, without any data.
 
 ## Setting it right with marks
@@ -101,7 +103,16 @@ python3 turnlinks.py live OUT --watch my_marks.json --um 2.4
 
 Whenever the file is saved, collections that are new or changed are taken in, and those that are gone are taken out. Collections with winding numbers are lines across the sheets, collections without numbers lie on one sheet. If the name of a collection ends with `all round`, its count holds all the way round the core.
 
-**Fibres that you trace in VC3D** are marks as well, with the links between them. A fibre stays on one sheet, however often it goes round. A link says that two fibres lie on one winding where they meet, or, if it is one to an adjacent fibre, on two neighbouring ones: then the fibre along the scroll, on the back of its sheet, lies further in. *Export* in VC3D's fibre panel writes all of them into one file. With `live OUT --watch my_fibres.json` the numbers follow whenever you export again: what is new comes in, what has changed is put right, and what is gone goes out. The page shows it within seconds, so it can stay open beside VC3D. Single files (`"type": "vc3d_fiber"`) work, too, as the team publishes [those of its annotators](https://dl.ash2txt.org/other/annotators/), and `--watch` also takes a folder of them. The same files go into `live OUT --marks`, and into "Load marks" on the page in the browser. For a project with many fibres begin with `marks OUT my_fibres.json --numbers`: 75 s for the 255 fibres of PHerc0332. `live OUT --watch my_fibres.json` then starts with all of them in place, every time, and only takes in what has come since. Their positions are in voxels of the scan, so they need no `--um`.
+**Fibres that you trace in VC3D** are marks as well, with the links between them. A fibre stays on one sheet, however often it goes round. A link says that two fibres lie on one winding where they meet, or, if it is one to an adjacent fibre, on two neighbouring ones: then the fibre along the scroll, on the back of its sheet, lies further in. VC3D keeps all of them in its object store, a file that ends with `.vcobj`:
+
+```
+python3 turnlinks.py live OUT --watch project.vcobj
+```
+
+TurnLinks only reads it, also while VC3D or its server has it open. What you trace or link counts as soon as VC3D has saved it: new marks come in, a changed one is put right, and one that you delete goes out. The page shows it within seconds, so it can stay open beside VC3D. If the store is not on your computer, *Export* in VC3D's fibre panel writes all fibres into one file, and `--watch my_fibres.json` follows whenever you export again. `--watch` also takes a folder with single fibres (`"type": "vc3d_fiber"`). The same files go into `live OUT --marks`, and the exported ones into "Load marks" on the page in the browser.
+
+For a project with many fibres begin with `marks OUT project.vcobj --numbers`: 75 s for the 307 fibres and 245 links of PHerc0332. `live OUT --watch project.vcobj` then starts with all of them in place, every time, and only takes in what has come since, and out what has gone. The team publishes [the stores of its annotators](https://dl.ash2txt.org/other/annotators/fibers_db/), so you can begin with these: `objects-hosted-v22.vcobj` of a scroll. (Fibres that were traced in another scan of the scroll are left out. Their positions are in voxels of the scan, so they need no `--um`. `src/tl_store.py STORE.vcobj` says what is in a store.)
+
 Where the scan does not show the sheet, a few points of a fibre can seem to lie on the next one. They are left out, and the fibre counts for another sheet only if several millimetres of it say so. A link counts where the two fibres run, not where the nearest sheet is. Links that VC3D has set by itself and that nobody has looked at yet are left out.
 
 A mark counts 100 times as much as a link between two pieces, so it is kept unless another mark contradicts it; the page says so if this happens. It also holds the pieces of the same sheet within 0.6 mm. Every answer is the exact minimum for the whole run with all marks so far, the same as a solve from the beginning finds.
