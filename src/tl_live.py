@@ -1,0 +1,951 @@
+#!/usr/bin/env python3
+"""Set a mark, and all winding numbers follow at once.  Part of TurnLinks, MIT licence.
+
+usage: tl_live.py RUN [--marks MARKS.json ...] [--watch FILE.json] [--um 9.6] [--port 8770] [--no-browser] [--fresh]
+       tl_live.py RUN --marks MARKS.json ... --write [--um 9.6]
+       tl_live.py RUN --try MARKS.json [--um 9.6]
+       tl_live.py RUN --suggest 400
+
+RUN is a finished run, also a slab of a scroll. The solver keeps the solved problem in memory and shows a page in the
+browser: a plane of the scan with every piece of sheet in the colour of its winding. Where the numbers are wrong, click on
+the sheets one after the other from the core outward (or on places that lie on one sheet), and press Enter. The solver
+finds the exact minimum of the cost with this mark, for the whole run, and only visits what lies around the change. So
+this takes milliseconds to a second, also on a whole scroll.
+
+- Point collections of VC3D can be loaded (--marks) and are saved (RUN/live/marks.json, in voxels of --um). With --watch
+  FILE the marks are set in VC3D itself: whenever the file is saved, the collections that are new or changed are taken in.
+- "Finish" writes the numbers of the run and RUN/marks_points.npy for the surfaces. --write does this at once, without a
+  page. Ctrl-C ends without writing (exit code 3). The marks stay in RUN/live/marks.json, and the next session begins with
+  them. --fresh begins without them.
+- The sheet that the page shows laid flat can be saved as a surface for VC3D (S, tl_segment.py): RUN/live/surfaces.
+- --try takes the collections of a file one by one, without a page, and tells how long each took. It changes nothing.
+- --suggest N looks for corrections by itself, if other unrollings of the scroll have been looked up (tl_witness.py --look). At
+  the N most doubtful places it takes the sheet over from every unrolling that has more of it, looks at what follows, and takes
+  the mark away again. What makes the sheet more whole and does not tear others goes to RUN/live/suggestions.json, and the
+  page shows one after the other (P): T takes it, P goes on. So a person only says yes or no. Before these come the rings in
+  which another unrolling counts a winding more or fewer all the way round (tl_counts.py), as questions with places to count at.
+- A count that holds all the way round the core moves everything outside of it (O in the page; "all_round": true in the metadata
+  of a collection, or a name that ends with "all round"). Count at several sides of the core before you say so.
+"""
+
+import argparse
+import http.server
+import json
+import os
+import queue
+import subprocess
+import sys
+import threading
+import time
+import webbrowser
+from collections import OrderedDict
+
+import cv2
+import numpy as np
+from scipy.spatial import cKDTree
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [HERE]
+import tl_parts
+import tl_witness
+import vesdata
+from tl_marks import BESIDE, HEIGHT, RECORD, collections, follow_line, heaviest_link, keep_unmarked
+
+SURE = 100.0  # weight of a mark that is set here; a link between two neighbouring pieces weighs up to 1
+PULL = 24000.0  # of all wishes on one side of a winding that comes in all the way round, in weights of the strongest link
+AROUND = 0.6  # mm: a mark also holds the pieces of the same sheet within this distance
+LAYER = 24  # planes in one layer of windows
+INNER = 8  # windings next to the core
+NONE = -(2**15)  # no number
+TILE = 512
+
+
+class Numbered:
+    """A finished run to look at: its pieces of sheet and their numbers, of all chunks or of those around a plane"""
+
+    def __init__(self, run, around=None):
+        """around: a plane, and so many mm above and below it"""
+        self.run, self.folder = os.path.abspath(run), os.path.abspath(run) + "/live"
+        with open(self.run + "/run.json") as f:
+            self.about = json.load(f)
+        self.unit = vesdata.voxel_um(self.about) * 2 ** vesdata.ct_level(self.about)
+        self.layers, self.chunks = self.about.get("chunk_layers", 8), self.about["chunks"]
+        if around:
+            z, planes = around[0], around[1] * 1000 / self.unit + LAYER
+            self.chunks = [c for c in self.chunks if z - planes < (int(c[1:]) + self.layers + 1) * LAYER and int(c[1:]) * LAYER < z + planes]
+        self.names = tl_witness.names(self.about)  # other unrollings that have been looked up
+        self.pull = PULL * heaviest_link(self.run)
+        self.core = np.array([[c[0], c[-2], c[-1]] for c in self.about["core"]], float)
+        self.sense, self.cut = self.about["chirality"], float(self.about.get("cut", 0)) / 360
+        self.kept, self.marks, self.relations, self.lock = OrderedDict(), [], [], threading.RLock()
+        self.load()
+
+    def load(self):
+        parts = [np.fromfile(f"{self.run}/{c}.lab", np.int32).reshape(-1, 4)[:, 0] for c in self.chunks]
+        self.first = dict(zip(self.chunks, np.r_[0, np.cumsum([len(p) for p in parts])].tolist()))
+        self.number = np.concatenate(parts) if parts else np.zeros(0, np.int32)
+
+    def ids(self, c):
+        """Where the pieces of a chunk stand in `number`"""
+        return self.first[c] + np.arange(os.path.getsize(f"{self.run}/{c}.lab") // 16, dtype=np.int32)
+
+    # ---- pieces of sheet
+    def links(self, c):
+        """The clear links of one chunk, and what is needed to compare the numbers of their ends"""
+        s = np.fromfile(f"{self.run}/{c}.sl", np.float32).reshape(-1, 14)
+        links = np.fromfile(f"{self.run}/{c}.wrel", np.int32).reshape(-1, 3)
+        weight = links[:, 2].view(np.float32)
+        some, place = weight > 0.2, s[:, 2:5].copy()
+        q = dict(place=place, angle=self.angle(place), layer=s[:, 0].astype(int), node=self.ids(c))
+        return s, dict(q, links=links[some, :2].copy(), weight=weight[some].copy())
+
+    def chunk(self, c):
+        """The pieces of one chunk; the last ones that were asked for are kept"""
+        with self.lock:
+            if c in self.kept:
+                self.kept.move_to_end(c)
+                return self.kept[c]
+            s, q = self.links(c)
+            side = np.fromfile(f"{self.run}/{c}.lab", np.int32).reshape(-1, 4)[:, 1:2]
+            normal = s[:, 5:8] / np.linalg.norm(s[:, 5:8], axis=1, keepdims=True) * side
+            good = np.flatnonzero(s[:, 9] > 0.15)
+            self.kept[c] = dict(q, normal=normal.astype(np.float32), good=good, tree=cKDTree(q["place"][good]), support=s[:, 9].copy())
+            while len(self.kept) > 4:
+                self.kept.popitem(last=False)
+            return self.kept[c]
+
+    def lately(self):
+        """What the last answer of a live session has changed: places in `number`, and the numbers that they had before"""
+        return np.zeros((2, 0), np.int32)
+
+    def said(self, c):
+        """What the other unrollings say about every piece of a chunk: its number there, and how sure that is"""
+        return tl_witness.said(self.run, c, self.about)
+
+    def angle(self, p):
+        """Angle round the core in turns, without the whole ones"""
+        x = p[:, 2] - np.interp(p[:, 0], self.core[:, 0], self.core[:, 1])
+        y = p[:, 1] - np.interp(p[:, 0], self.core[:, 0], self.core[:, 2])
+        return np.arctan2(y, x) / (2 * np.pi)
+
+    def steps(self, angle):
+        return self.sense * np.floor(angle - self.cut).astype(np.int64)
+
+    def near(self, z):
+        """The chunk that holds a plane best"""
+        middle = [(int(c[1:]) + self.layers / 2) * LAYER for c in self.chunks]
+        return self.chunks[int(np.argmin([abs(m - z) for m in middle]))]
+
+    def under(self, point):
+        """The piece of sheet under a point: (chunk, piece) or None"""
+        c = self.near(point[0])
+        q = self.chunk(c)
+        d, k = q["tree"].query(point, k=min(12, len(q["good"])), distance_upper_bound=BESIDE + 2)
+        k = q["good"][k[np.isfinite(d)]]
+        if not len(k):
+            return None
+        way = point - q["place"][k]
+        h = np.abs((way * q["normal"][k]).sum(1))
+        cost = np.where(h < HEIGHT, h + 0.05 * np.sqrt(np.maximum((way * way).sum(1) - h * h, 0)), np.inf)
+        return (c, int(k[cost.argmin()])) if np.isfinite(cost.min()) else None
+
+    def around(self, c, i, radius):
+        """Pieces of the same sheet around one, by the numbers as they are now"""
+        q = self.chunk(c)
+        k = q["good"][q["tree"].query_ball_point(q["place"][i], radius)]
+        off = np.abs((q["place"][k] - q["place"][i]) @ q["normal"][i])
+        n, turn = np.asarray(self.number[q["node"][k]]), q["angle"][k] - q["angle"][i]
+        sheet = n - self.steps(q["angle"][i] + turn - np.round(turn))
+        same = sheet == self.number[q["node"][i]] - self.steps(q["angle"][i : i + 1])[0]
+        return k[(off < 3 + 0.08 * radius) & same]
+
+
+class Live(Numbered):
+    """A finished run whose numbers follow every mark at once."""
+
+    def __init__(self, run, threads=1):
+        self.threads = threads
+        super().__init__(run)
+
+    def load(self):
+        """Starts the solver, which goes on from the solved state of the run"""
+        for name, value in self.about.get("settings", {}).items():  # of this scroll, from its configuration
+            os.environ.setdefault(name, str(value))
+        begin = tl_parts.begin(self.run)
+        if begin is None:
+            sys.exit(f"{self.run} has no state of a solve in one piece. Number the run first: turnlinks.py run CONFIG {self.run} --stages label --redo")
+        os.makedirs(self.folder, exist_ok=True)
+        env = dict(os.environ, OMP_NUM_THREADS=str(self.threads), START=begin, LIVE=self.folder)
+        for name in ("MARKS", "KEEP", "CHECKPOINT", "INIT"):
+            env.pop(name, None)
+        if os.path.exists(self.run + "/marks.bin"):  # marks that "turnlinks.py marks" has taken in count further
+            env["MARKS"] = self.run + "/marks.bin"
+        command = [HERE + "/tl_label", self.run + "/solve.cfg", self.folder + "/solve.json"]
+        command += [f"{self.run}/{c}" for c in self.chunks]
+        self.solver = subprocess.Popen(command, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+        line = self.solver.stdout.readline()
+        if not line:
+            sys.exit("the solver ended")
+        self.ready = json.loads(line)
+        self.number = np.memmap(self.folder + "/numbers", np.int32, "r")
+        self.innermost = self.began = int(np.percentile(self.number[:: max(1, len(self.number) // 100000)], 0.1))
+        self.inner = np.flatnonzero(self.number < self.began + INNER)
+        self.inner_was, self.shift = np.array(self.number[self.inner]), 0
+
+    def ids(self, c):
+        return np.fromfile(f"{self.folder}/{c}.id", np.int32)
+
+    # ---- marks
+    def mark(self, points, numbers=None, weight=SURE, name="", source="", most=0, seconds=0, all_round=False, parts=None, nodes=None):
+        """points: z y x in voxels of the run, in the order in which they were set. numbers: of their sheets, up to one level
+        for all; None = all lie on one sheet. Answers what has changed, or None if fewer than two points lie on a sheet.
+        "steps": so many counts from one point to the next; "missed": those that the numbers do not follow, although they were
+        asked to: [first point, second point, wanted, what the numbers say]. nodes: the pieces that were clicked on, by their place
+        in `number` (-1 = not known); else the piece under every point is taken.
+        most, seconds: a mark that raises the cost by more than this (in weights of a link), or whose search takes longer, is not
+        set, and the answer says "stopped". all_round: this count holds all the way round the core (see go_along). parts: so many
+        points belong to the first line of this mark, so many to the second ...: the same said at several heights, in one search."""
+        t0 = time.time()
+        with self.lock:
+            points, firm, along, lost, first, at, pairs = np.array(points, float), [], [], 0, 0, [], []
+            wanted = np.zeros(len(points), int) if numbers is None else np.round(np.asarray(numbers, float)).astype(int)
+            for many in parts or [len(points)]:
+                line, some = points[first : first + many], wanted[first : first + many]
+                turn, groups, first = follow_line(self.angle(line)), [], first + many
+                for j, (p, t, w) in enumerate(zip(line, turn, some), first - many):  # for every point the pieces of its sheet
+                    found = self.under(p)  # around it: chunk, piece, the number that it should have (up to one level for all)
+                    if nodes is not None and nodes[j] >= 0:
+                        found = self.clicked(points, j, int(nodes[j]), found)
+                    if found is None:
+                        lost += 1
+                        continue
+                    c, i = found
+                    a, near = self.chunk(c)["angle"], self.around(c, i, AROUND * 1000 / self.unit)
+                    near = [i, *near[near != i]]
+                    groups.append([(c, int(k), int(w + self.steps(t + (a[k] - t) - np.round(a[k] - t)))) for k in near])
+                    at.append((j, w, *groups[-1][0]))
+                if len(groups) < 2:
+                    continue
+                pairs += list(zip(at[-len(groups) :], at[1 - len(groups) :]))
+                # every group hangs together, and every piece on one of the next group
+                firm += [(g[0], e) for g in groups for e in g[1:]]
+                firm += [(g[i % len(g)], h[i % len(h)]) for g, h in zip(groups, groups[1:]) for i in range(max(len(g), len(h)))]
+                if all_round:
+                    along.append(self.go_along([g[0] for g in groups]))
+            if not firm:
+                return None
+            r = np.array([(int(c[1:]), i, int(d[1:]), k, w - v, weight) for (c, i, v), (d, k, w) in firm], RECORD)
+            along = np.concatenate([r[:0], *along])
+            before = np.array(self.number) if len(along) else None
+            for t in (*r, *along):
+                self.solver.stdin.write("+ " + " ".join(str(v) for v in t) + "\n")
+            answer = self.named(self.ask(f"go {most} {seconds}", len(r)))
+            if answer["stopped"]:
+                return dict(answer, all_seconds=time.time() - t0)
+            self.relations.append(np.concatenate([r, along]))
+            numbers = None if numbers is None else [float(v) for v in numbers]
+            self.marks.append(dict(points=points.tolist(), numbers=numbers, name=name, source=source, all_round=bool(all_round), parts=parts))
+        about = dict(mark=len(self.marks) - 1, ties=len(r), lost=lost, all_seconds=time.time() - t0, steps=len(pairs), missed=[])
+        off = {q[0]: int(self.number[self.chunk(q[2])["node"][q[3]]]) - q[4] for q in at}
+        for p, q in pairs:
+            if off[q[0]] != off[p[0]]:
+                about["missed"].append([p[0], q[0], int(q[1] - p[1]), int(q[1] - p[1] + off[q[0]] - off[p[0]])])
+        if len(along) and answer["changed"]:
+            about["planes"] = self.extent(before)
+        return dict(answer, **about, along=len(along))
+
+    def clicked(self, points, j, node, found):
+        """The piece that somebody has clicked on: (chunk, piece). If the one under the point has another number, the point moves
+        to the middle of the piece, so that it is found again when the mark comes from a file"""
+        c = self.near(points[j, 0])
+        q = self.chunk(c)
+        i = np.flatnonzero(q["node"] == node)
+        if not len(i):
+            return found
+        here = (c, int(i[0]))
+        if found is None or not self.together(here, found):
+            place = q["place"][here[1]]
+            again = self.under(place)
+            if again is not None and self.together(here, again):
+                points[j] = place
+        return here
+
+    def together(self, one, other):
+        """Do two pieces close to each other have the same number, over the cut as well?"""
+        (a, i), (b, j) = one, other
+        a, b = self.chunk(a), self.chunk(b)
+        s, t = a["angle"][i], b["angle"][j]
+        t = s + (t - s) - np.round(t - s)
+        return int(self.number[a["node"][i]]) - self.steps(np.array([s]))[0] == int(self.number[b["node"][j]]) - self.steps(np.array([t]))[0]
+
+    def lately(self):
+        file = self.folder + "/changed"
+        v = np.fromfile(file, np.int32).reshape(-1, 2) if os.path.exists(file) else np.zeros((0, 2), np.int32)
+        return v[np.argsort(v[:, 0], kind="stable")].T
+
+    def extent(self, before):
+        """Between which planes numbers have changed, by chunks, all but 1 % of them at either end"""
+        other = before + self.shift != self.number
+        many = np.array([np.count_nonzero(other[i[i >= 0]]) for i in (self.ids(c) for c in self.chunks)])
+        there = np.flatnonzero((np.cumsum(many) > 0.01 * many.sum()) & (np.cumsum(many) - many < 0.99 * many.sum()))
+        return [int(self.chunks[there[0]][1:]) * LAYER, (int(self.chunks[there[-1]][1:]) + self.layers) * LAYER]
+
+    def go_along(self, points):
+        """For a count that holds all the way round. points: (chunk, piece, the number that it should have). Between two of them
+        there is a winding more, or fewer, than the numbers say. Then every piece of this layer that lies outside of the second
+        wants to move by as much, and every piece inside of the first wants to stay. These are light wishes: together they are
+        heavier than what holds the wrong count, but one of them gives way to a later mark. How far up and down the scroll this
+        goes, and where between the two sheets the winding goes in, is left to the solver."""
+        c = points[0][0]
+        q = self.chunk(c)
+        k = np.flatnonzero((q["layer"] == q["layer"][points[0][1]]) & (q["support"] > 0.12))
+        now, wish, free = np.asarray(self.number[q["node"][k]]).astype(int), np.zeros(len(k), int), np.zeros(len(k), bool)
+        at = [(int(self.number[self.chunk(d)["node"][i]]), w) for d, i, w in points]
+        for (n, w), (m, v) in zip(at, at[1:]):
+            more = (v - w) - (m - n)
+            if more and m > n:
+                wish[now >= m] += more
+                free |= (now > n) & (now < m)
+        k, now, wish = k[~free], now[~free], wish[~free]
+        if not wish.any() or wish.all():
+            return np.zeros(0, RECORD)
+        inside, weight = wish == 0, np.zeros(len(k))
+        for some in (inside, ~inside):  # both sides pull with the same force
+            weight[some] = min(self.pull / some.sum(), SURE)
+        r, ground = np.zeros(len(k), RECORD), points[0]
+        r["chunk_a"], r["a"], r["chunk_b"], r["b"] = int(c[1:]), ground[1], int(c[1:]), k
+        r["d"], r["weight"] = now + wish - at[0][0], weight
+        return r[k != ground[1]]
+
+    def undo(self, k=None):
+        """Takes a mark away again, the last one if none is named"""
+        with self.lock:
+            there = [i for i, m in enumerate(self.marks) if m]
+            k = there[-1] if k is None and there else k
+            if k not in there:
+                return None
+            self.marks[k] = self.relations[k] = None
+            return dict(self.named(self.ask(f"- {k}")), mark=k)
+
+    def named(self, answer):
+        """The solver knows differences only, and moves the smaller side. On the page the windings are counted from the core: if nearly
+        all pieces next to it have moved by one, then it is everything else that has another number. "first": what the innermost
+        winding is called in `number` now; "moved": so many pieces have another number, counted from there"""
+        now = np.asarray(self.number[self.inner]) - self.inner_was
+        step, many = np.unique(now, return_counts=True)
+        was = self.innermost
+        if len(now) and many.max() > 0.9 * len(now):
+            self.innermost = self.began + int(step[many.argmax()])
+        self.shift, moved = self.innermost - was, answer["changed"]
+        if self.shift:
+            node, before = self.lately()
+            moved = len(self.number) - int(np.count_nonzero(np.asarray(self.number)[node] - before == self.shift))
+        return dict(answer, first=self.innermost, moved=moved)
+
+    def effect(self, points, look=dict, seconds=4):
+        """What a mark "one sheet" on these points would do: it is set, looked at (look() answers a dict) and taken away at once"""
+        with self.lock:
+            file = self.folder + "/changed"
+            kept = open(file, "rb").read() if os.path.exists(file) else b""
+            answer = self.mark(points, None, seconds=seconds)
+            if answer and not answer["stopped"]:
+                answer.update(look())
+                self.undo(answer["mark"])
+            with open(file, "wb") as f:  # what the last mark has changed is still known
+                f.write(kept)
+            return answer
+
+    def ask(self, line, firm=None):
+        """firm: so many of the relations of the mark are its own, the others are wishes"""
+        self.solver.stdin.write(line + "\n")
+        self.solver.stdin.flush()
+        answer = json.loads(self.solver.stdout.readline())
+        many = len(answer["broken"])
+        answer["broken"] = many if firm is None else sum(k < firm for k in answer["broken"])
+        answer["not_along"] = many - answer["broken"]
+        return answer
+
+    def quit(self):
+        """Gives up the mark that is being searched for, from another thread"""
+        self.solver.stdin.write("stop\n")
+        self.solver.stdin.flush()
+
+    def save(self, file, um=None):
+        """All marks as point collections of VC3D, in voxels of um (default: those of the run)"""
+        um, out = um or self.unit, {}
+        f = self.unit / um
+        for i, m in enumerate(self.marks):
+            first = 0
+            for j, many in enumerate(m["parts"] or [len(m["points"])] if m else []):  # every line of a mark is a collection of its own
+                p = [[(v + 0.5) * f - 0.5 for v in q[::-1]] for q in m["points"][first : first + many]]
+                w = m["numbers"][first : first + many] if m["numbers"] else [None] * many
+                first += many
+                points = {str(k + 1): dict(p=q, wind_a=v, creation_time=0) for k, (q, v) in enumerate(zip(p, w))}
+                about = dict(metadata=dict(winding_is_absolute=False, source=m["source"]), color=[1, 0.8, 0.2])
+                if m["all_round"]:
+                    about["metadata"]["all_round"] = True
+                if m["parts"]:
+                    about["metadata"]["part_of"] = m["name"] or f"live{i + 1}"
+                out[str(len(out) + 1)] = dict(about, name=(m["name"] or f"live{i + 1}") + (f", {j + 1}" if m["parts"] else ""), points=points)
+        with open(file + ".part", "w") as f:
+            json.dump(dict(vc_pointcollections_json_version="1", voxel_size_um=um, collections=out), f)
+        os.replace(file + ".part", file)
+        return len(out)
+
+    def close(self, write=False):
+        """Ends the solver. write: the numbers go to the .lab files of the run, those without marks stay in RUN/unmarked"""
+        with self.lock:
+            if write:
+                keep_unmarked(self.run)
+            self.solver.stdin.write("write\n" if write else "quit\n")
+            self.solver.stdin.flush()
+            code = self.solver.wait()
+            if write and code == 0:
+                os.replace(self.folder + "/solve.json", self.run + "/solve.json")
+                tl_parts.note(self.run + "/solve.json", f"in one piece, then {sum(m is not None for m in self.marks)} marks, one after the other")
+            return code
+
+    # ---- for the page
+    def cut_by(self, z):
+        """The pieces that a plane cuts: chunk, its table, which of them"""
+        c = self.near(z)
+        q = self.chunk(c)
+        return c, q, np.flatnonzero((q["layer"] == int(z // LAYER)) & (q["support"] > 0.12))
+
+    def others(self, z, by):
+        """The numbers that another unrolling gives to them, NONE where it has no surface"""
+        c, _, k = self.cut_by(z)
+        said = self.said(c)[k, by].astype(np.int32)
+        return np.where(said[:, 1] > 0, said[:, 0], NONE)
+
+    def before(self, z):
+        """The numbers that they had before the last answer"""
+        _, q, k = self.cut_by(z)
+        node, (place, old) = q["node"][k], self.lately()
+        out = np.asarray(self.number)[node].astype(np.int32)
+        if len(place):
+            at = np.minimum(np.searchsorted(place, node), len(place) - 1)
+            out = np.where(place[at] == node, old[at], out)
+        return out
+
+    def plane(self, z):
+        """All pieces that a plane cuts: x, y, half their length along the sheet (x, y), and their place in `number`"""
+        _, q, k = self.cut_by(z)
+        if not len(k):
+            return np.zeros((0, 4), np.float32), np.zeros(0, np.int32)
+        p, n = q["place"][k], q["normal"][k]
+        flat = np.maximum((n[:, 1:] ** 2).sum(1), 0.05)
+        at = p[:, 1:] - n[:, 1:] * ((z - p[:, 0]) * n[:, 0] / flat)[:, None]  # where the sheet meets the plane
+        half = 13 / np.maximum(np.abs(n[:, 1:]).max(1) / np.sqrt(flat), 0.7)
+        way = np.stack([-n[:, 1], n[:, 2]], 1) / np.sqrt(flat)[:, None] * half[:, None]  # x, y
+        return np.concatenate([at[:, ::-1], way], 1).astype(np.float32), q["node"][k]
+
+    def apart(self, q, a, b, number):
+        """Do the two ends of these links have different numbers, over the cut as well? And the step of the cut at the other end"""
+        off = q["angle"][b] - q["angle"][a]
+        there = self.steps(q["angle"][a] + off - np.round(off))
+        return number[q["node"][a]] - self.steps(q["angle"][a]) != number[q["node"][b]] - there, there
+
+    def breaks(self, c, z=None):
+        """Links along a sheet whose two ends have different numbers: their middle, z y x, and their weight"""
+        q = self.links(c)[1] if z is None else self.chunk(c)  # doubts() goes through all chunks and must not hold up the page
+        a, b, w = q["links"][:, 0], q["links"][:, 1], q["weight"]
+        if z is not None:
+            some = (q["layer"][a] == int(z // LAYER)) & (q["layer"][b] == int(z // LAYER))
+            a, b, w = a[some], b[some], w[some]
+        bad, there = self.apart(q, a, b, np.asarray(self.number))
+        return self.rows(c, q, a[bad], b[bad], w[bad], there[bad], z is None)
+
+    def rows(self, c, q, a, b, w, there, asked):
+        """The middle of links and their weight. asked: what do the other unrollings say? The more of them have one sheet here, the
+        more it counts"""
+        if asked and self.names:
+            said = self.said(c).astype(np.int32)
+            k, sure = said[..., 0], said[..., 1] / 1000
+            one = k[a] - self.steps(q["angle"][a])[:, None] == k[b] - there[:, None]
+            w = w * (0.2 + (one * np.minimum(sure[a], sure[b])).sum(1))
+        return np.c_[(q["place"][a] + q["place"][b]) / 2, w].astype(np.float32)
+
+    def doubts(self, most=400):
+        """Places where many neighbouring pieces of one sheet have two numbers, the heaviest first: [z, y, x, weight]"""
+        return heaviest([self.breaks(c) for c in self.chunks], most)
+
+    def tears(self, most=30):
+        """Where the last answer has torn a sheet: such places again, but only of links whose ends had one number before"""
+        return heaviest(self.torn(), most)
+
+    def torn(self):
+        """These links, chunk by chunk: their middle, z y x, and their weight"""
+        node, before = self.lately()
+        now, rows = np.array(self.number), []
+        old, other = now.copy(), np.zeros(len(now), bool)
+        old[node], other[node] = before, True
+        for c in self.chunks:
+            i = self.ids(c)
+            if not other[i[i >= 0]].any():
+                continue
+            q = self.links(c)[1]
+            a, b = q["links"].T
+            some = np.flatnonzero(other[q["node"][a]] | other[q["node"][b]])
+            a, b, w = a[some], b[some], q["weight"][some]
+            bad, there = self.apart(q, a, b, now)
+            bad &= ~self.apart(q, a, b, old)[0]
+            rows.append(self.rows(c, q, a[bad], b[bad], w[bad], there[bad], True))
+        return rows
+
+
+def heaviest(rows, most, cell=60.0):
+    """The cells where most of the weight lies, no two of them close together: [z, y, x, weight]. rows: tables z y x weight"""
+    rows = np.concatenate([*rows, np.zeros((0, 4), np.float32)])
+    if not len(rows):
+        return []
+    key, back = np.unique((rows[:, :3] // cell).astype(np.int64), axis=0, return_inverse=True)
+    back = back.ravel()
+    heavy = np.bincount(back, rows[:, 3])
+    middle = np.stack([np.bincount(back, rows[:, i] * rows[:, 3]) for i in range(3)], 1) / heavy[:, None]
+    out = []
+    for i in np.argsort(-heavy):
+        if all(np.abs(middle[i] - o[:3]).max() > 1.5 * cell for o in out):
+            out.append([*middle[i], heavy[i]])
+        if len(out) == most:
+            break
+    return out
+
+
+class Scan:
+    """Tiles of the CT as JPEG. Blocks of the scan stay in memory, so the next planes come at once"""
+
+    def __init__(self, about, folder):
+        self.url, self.level, _ = vesdata.sources(about)
+        self.um = vesdata.voxel_um(about) * 2**self.level  # of a voxel of the run
+        self.arrays, self.blocks, self.lock, self.folder = {}, OrderedDict(), threading.Lock(), folder + "/tiles"
+        os.makedirs(self.folder, exist_ok=True)
+
+    def array(self, n):
+        if n not in self.arrays:
+            self.arrays[n] = vesdata.level(self.url, n, threads=max(4, os.cpu_count()))
+        return self.arrays[n]
+
+    def levels(self):
+        """The steps of coarseness that the scan has, seen from the run: 1 = half as fine, -1 = twice as fine"""
+        have, size = [], self.array(self.level).shape[2]
+        for k in (3, 2, 1, 0, -1, -2, -3):
+            try:
+                there = self.array(self.level + k).shape[2] if self.level + k >= 0 else 0
+            except (OSError, ValueError, KeyError, TypeError, AttributeError, SystemExit):
+                continue
+            if abs(there * 2.0**k / size - 1) < 0.02:  # a store without this level may answer with the nearest one
+                have.append(k)
+        return have
+
+    def tile(self, coarser, z, row, column):
+        """coarser: levels above that of the run (-2 = four times finer); z: plane of the run"""
+        n = self.level + coarser
+        name = f"{self.folder}/{coarser}_{z}_{row}_{column}.jpg"
+        if os.path.exists(name):
+            with open(name, "rb") as f:
+                return f.read()
+        a = self.array(n)
+        plane = int(np.clip(round((z + 0.5) / 2.0**coarser - 0.5), 0, a.shape[0] - 1))
+        deep, low = 32, plane // 32 * 32
+        key = (n, low, row, column)
+        with self.lock:
+            block = self.blocks.get(key)
+        if block is None:
+            box = [slice(low, min(low + deep, a.shape[0]))] + [slice(TILE * i, min(TILE * (i + 1), s)) for i, s in zip((row, column), a.shape[1:])]
+            if row < 0 or column < 0 or any(b.start >= b.stop for b in box):
+                return None
+            block = np.asarray(a[tuple(box)])
+            with self.lock:
+                self.blocks[key] = block
+                while len(self.blocks) > 16:
+                    self.blocks.popitem(last=False)
+        picture = block[plane - low]
+        full = np.zeros((TILE, TILE), np.uint8)
+        full[: picture.shape[0], : picture.shape[1]] = picture
+        data = cv2.imencode(".jpg", full, [cv2.IMWRITE_JPEG_QUALITY, 85])[1].tobytes()
+        with open(name + f".{threading.get_ident()}", "wb") as f:
+            f.write(data)
+        os.replace(name + f".{threading.get_ident()}", name)
+        return data
+
+
+def suggest(live, most, more=0.04, few=12, torn=100, cost=1500):
+    """Takes sheets over from the other unrollings at the most doubtful places, each by itself and only for a moment. Answers those
+    that make the sheet more whole and tear at most `torn` more links along other sheets, the best first: place, whose sheet, how
+    much of it is there now, in the other unrolling, and after the take, the change of the torn links, and how many numbers change.
+    What raises the cost of the whole by more than `cost` is given up at once: that takes the longest and was never good.
+    They are places to look at, not answers: docs/RESULTS.md says how often they are right"""
+    import tl_strip
+
+    high = (live.about["z1"] - live.about["z0"] + LAYER) * live.unit / 2000
+    strips, out, t0 = tl_strip.Strips(live, wide=45, high=min(6, high)), [], time.time()
+    places = live.doubts(most)
+    for i, (z, y, x, _) in enumerate(places):
+        found, best = live.under(np.array([z, y, x])), None
+        whole = strips.whole(*found, float(z)) if found else []
+        for by in range(len(live.names) if whole and whole[0] is not None else 0):
+            if (whole[by + 1] or 0) < whole[0] + more:
+                continue
+            points = strips.taken(*found, float(z), by)
+            r = live.mark(points, None, most=cost, seconds=60) if len(points) >= few else None
+            if not r or r["stopped"]:
+                continue
+            after = strips.whole(*found, float(z))[0] or 0
+            live.undo()
+            if r["changed"] and r["torn"] < torn and after > whole[0] and (best is None or r["torn"] < best["torn"]):
+                best = dict(place=[float(z), float(y), float(x)], by=by, name=live.names[by], now=whole[0], there=whole[by + 1], after=after, torn=r["torn"], changed=r["changed"])
+        if best:
+            out.append(best)
+        if i % 25 == 24 or i == len(places) - 1:
+            print(f"  {i + 1} of {len(places)} doubtful places, {len(out)} suggestions, {time.time() - t0:.0f} s", flush=True)
+    return sorted(out, key=lambda q: q["torn"])
+
+
+def counts(live, most=8, seconds=180):
+    """Where other unrollings count a winding more or fewer all the way round (tl_counts.py), as questions for the page: places to count
+    at, and how many numbers would change if they were right. They say nothing about who is right"""
+    import tl_counts
+
+    out = []
+    for q in tl_counts.questions(live)[:most]:
+        places, lines = tl_counts.places(live, q), tl_counts.heights(live, q)
+        if not places or not lines:
+            continue
+        r = answer(live, q["more"], lines, seconds=seconds)
+        if r and not r["stopped"]:
+            live.undo()
+        change = {k: r[k] for k in ("changed", "torn")} if r and not r["stopped"] else {}
+        out.append(dict(names=q["names"], more=q["more"], planes=q["planes"], places=places, heights=lines, **change))
+        print(f"  {' and '.join(q['names'])}: {q['more']:+d}, planes {q['planes'][0]} to {q['planes'][1]}, {len(places)} places to count at", *([f"{change['changed']:,} numbers would change"] if change else []), flush=True)
+    return out
+
+
+def answer(live, more, lines, **how):
+    """Takes the count of another unrolling: `more` windings than the run has, at all these heights, all the way round (tl_counts.heights)"""
+    points, numbers = [p for q in lines for p in q["points"]], [n for q in lines for n in (0, q["has"] + more)]
+    return live.mark(points, numbers, all_round=True, parts=[2] * len(lines), **how)
+
+
+def known(ideas, names):
+    """The suggestions of unrollings that this run knows, with their places among them"""
+    ideas = [q for q in ideas if set(q.get("names") or [q["name"]]) <= set(names)]
+    return [q if "places" in q else dict(q, by=names.index(q["name"])) for q in ideas]
+
+
+class Flat:
+    """The sheet that the page shows laid flat (tl_strip.py), read in the background; after a mark it is made again"""
+
+    def __init__(self, live):
+        self.live, self.strips, self.place, self.share, self.count, self.last, self.by, self.whole = live, None, None, 0.0, 0, None, None, []
+        self.lock, self.turn = threading.Lock(), 0
+
+    def show(self, point, by=None):
+        """Begins to read the sheet through a place, by our numbers or as another unrolling has it. Answers False if there is none"""
+        found = self.live.under(np.array(point, float))
+        if found:
+            self.place, self.by = (*found, float(point[0])), by
+            self.after()
+        return bool(found)
+
+    def take(self, column):
+        """Takes over a part of the sheet as another unrolling has it, as a mark "one sheet"; then our own numbers are shown again"""
+        if self.by is None or not self.last:
+            return None
+        points, name = self.strips.points(self.last, column), self.live.names[self.by]
+        answer = self.live.mark(points, None, name=f"as {name} has it", source=name) if len(points) > 1 else None
+        self.by = None
+        self.after()
+        return answer and dict(answer, points=len(points))
+
+    def effect(self, column):
+        """What take() would do: how whole our sheet would be, and the numbers in its plane"""
+        points = self.strips.points(self.last, column) if self.by is not None and self.last else []
+        look = lambda: dict(whole=self.strips.whole(*self.place)[0], numbers=np.asarray(self.live.number)[self.live.plane(int(self.place[2]))[1]].tolist())
+        return self.live.effect(points, look) if len(points) > 1 else None
+
+    def surface(self):
+        """Saves the sheet that the page shows, as our numbers are now, as a surface for VC3D (tl_segment.py)"""
+        import tl_segment
+
+        if not self.place or self.strips is None:
+            return None
+        folder, k = self.live.folder + "/surfaces", 1
+        os.makedirs(folder, exist_ok=True)
+        there = [f.rsplit("_", 1) for f in os.listdir(folder)]
+        k = max([int(b) for a, b in there if a.endswith(f"_z{int(self.place[2]):05d}") and b.isdigit()], default=0) + 1
+        r = tl_segment.make(self.strips, *self.place, f"{folder}/w{{winding}}_z{int(self.place[2]):05d}_{k}")
+        return r
+
+    def after(self):
+        """The numbers have changed"""
+        if self.place:
+            self.share, self.turn = 0.0, self.turn + 1
+            threading.Thread(target=self.make, args=(self.turn,), daemon=True).start()
+
+    def make(self, turn):
+        with self.lock:
+            place, by = self.place, self.by
+            if turn != self.turn:
+                return  # something else has been asked for in the meantime
+            if self.strips is None:
+                import tl_strip
+
+                about = self.live.about
+                high = (about["z1"] - about["z0"] + LAYER) * self.live.unit / 2000  # of a low run
+                self.strips = tl_strip.Strips(self.live, high=min(12, high))
+            strip = self.strips.lay(*place, said=lambda v: setattr(self, "share", 0.97 * v), by=by)
+            whole = self.strips.whole(*place) if self.live.names else []
+            if turn == self.turn:
+                self.last, self.whole, self.share, self.count = strip, whole, 1.0, self.count + 1
+
+    def answer(self):
+        """The strip for the page: a line of JSON, filled up to 4 bytes, then the pictures, where there is sheet, and the way"""
+        s = self.last
+        if s is None:
+            return json.dumps(dict(count=self.count, rows=0, by=self.by, whole=self.whole)).encode() + b"\n"
+        head = dict(count=self.count, rows=s["there"].shape[0], columns=s["there"].shape[1], pictures=len(s["pictures"]), way=len(s["path"]), by=self.by, whole=self.whole, winding=s["winding"], turns=s["turns"], wide=s["wide"], lit=1)
+        head.update(step=2, down=self.strips.down, outward=self.strips.outward, z=self.place[2])
+        text = json.dumps(head).encode()
+        text += b" " * (-(len(text) + 1) % 4) + b"\n"
+        return text + s["path"].astype(np.float32).tobytes() + s["pictures"].tobytes() + s["there"].astype(np.uint8).tobytes() + s["lit"].astype(np.uint8).tobytes()
+
+
+def page(live, scan, port, um=None, browser=True):
+    """Serves the page until "Finish" or Ctrl-C. Only this computer can reach it."""
+    done, answers, found, flat = queue.Queue(), [], {}, Flat(live)
+    ideas, file = [], live.folder + "/suggestions.json"
+    if os.path.exists(file):
+        with open(file) as f:
+            ideas = known(json.load(f), live.names)
+
+    def look():
+        found["doubts"] = live.doubts()
+
+    threading.Thread(target=look, daemon=True).start()
+    first, last = [int(c[1:]) for c in (live.chunks[0], live.chunks[-1])]
+    about = dict(scroll=live.about.get("scroll", ""), unit=live.unit, z0=first * LAYER, z1=(last + live.layers) * LAYER - 1)
+    about.update(size=scan.array(scan.level).shape, core=live.core.tolist(), pieces=live.ready["ready"], tile=TILE)
+    about["first"] = live.innermost
+    about["levels"] = scan.levels()
+    about["witnesses"], about["cut"], about["sense"] = live.names, live.cut, live.sense
+
+    class Answer(http.server.BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+
+        def log_message(self, *_):
+            pass
+
+        def send(self, data, kind="application/json", code=200, keep=False):
+            data = json.dumps(data).encode() if kind == "application/json" else data
+            self.send_response(code)
+            self.send_header("Content-Type", kind)
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "max-age=86400" if keep else "no-store")
+            self.end_headers()
+            self.wfile.write(data)
+
+        def mine(self):  # no other page may talk to this one
+            return self.headers.get("Host", "").split(":")[0] in ("127.0.0.1", "localhost")
+
+        def do_GET(self):
+            what, *rest = self.path.split("?")[0].strip("/").split("/")
+            if not self.mine():
+                return self.send({}, code=403)
+            if what in ("numbers", "before", "breaks"):  # not while a mark is only tried
+                with live.lock:
+                    return self.numbers(what, int(rest[0]))
+            if what == "":
+                with open(HERE + "/live.html", encoding="utf-8") as f:
+                    text = f.read().replace("/*ABOUT*/null", json.dumps(about))
+                return self.send(text.encode(), "text/html; charset=utf-8")
+            if what == "ct":
+                data = scan.tile(*(int(v) for v in rest[:4]))
+                return self.send(data or b"", "image/jpeg", 200 if data else 404, keep=True)
+            if what == "plane":
+                shape, node = live.plane(int(rest[0]))
+                return self.send(np.int32(len(node)).tobytes() + shape.tobytes() + node.tobytes(), "application/octet-stream")
+            if what == "others":
+                return self.send(live.others(int(rest[1]), int(rest[0])).astype(np.int32).tobytes(), "application/octet-stream")
+            if what == "doubts":
+                return self.send(found.get("doubts"))
+            if what == "tears":
+                return self.send(live.tears())
+            if what == "suggestions":
+                return self.send(ideas)
+            if what == "marks":
+                return self.send(dict(marks=live.marks, answers=answers[-1:]))
+            if what == "flat":  # how far the reading is, or the strip
+                return self.send(flat.answer(), "application/octet-stream") if rest else self.send(dict(share=flat.share, count=flat.count))
+            self.send({}, code=404)
+
+        def numbers(self, what, z):
+            data = live.breaks(live.near(z), z)[:, 2:0:-1] if what == "breaks" else live.before(z) if what == "before" else np.asarray(live.number)[live.plane(z)[1]]
+            return self.send(data.astype(np.float32 if what == "breaks" else np.int32).tobytes(), "application/octet-stream")
+
+        def do_POST(self):
+            if not self.mine() or self.headers.get("X-TurnLinks") != "live":
+                return self.send({}, code=403)
+            sent = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or "{}")
+            what = self.path.strip("/")
+            if what == "mark":
+                r = live.mark(sent["points"], sent.get("numbers"), name=str(sent.get("name") or ""), all_round=bool(sent.get("all_round")), parts=sent.get("parts"), nodes=sent.get("nodes"))
+            elif what == "quit":
+                live.quit()
+                r = {}
+            elif what == "undo":
+                r = live.undo(sent.get("mark"))
+            elif what == "flat":
+                r = dict(there=flat.show(sent["point"], sent.get("by")))
+            elif what == "take":
+                r = flat.take(float(sent["column"]))
+            elif what == "effect":  # a take that is only tried
+                r = flat.effect(float(sent["column"]))
+                return self.send(r and dict(r, gone=r["stopped"]))
+            elif what == "surface":
+                return self.send(flat.surface())
+            elif what == "save":
+                r = dict(saved=live.save(live.folder + "/marks.json", um), file=live.folder + "/marks.json")
+            elif what == "finish":
+                r = dict(saved=live.save(live.folder + "/marks.json", um), run=live.run)
+                self.send(r)
+                return done.put(True)
+            else:
+                return self.send({}, code=404)
+            if r and "seconds" in r:
+                r["gone"] = r["stopped"]
+                answers.append(r)
+                live.save(live.folder + "/marks.json", um)
+                if r["changed"] and what != "take":
+                    flat.after()
+            self.send(r)
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", port), Answer)
+    server.daemon_threads = True
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{server.server_address[1]}/"
+    print(f"open {url} in a browser. Ctrl-C ends without writing", flush=True)
+    if browser:
+        webbrowser.open(url)
+    try:
+        done.get()
+        time.sleep(0.3)  # for the last answer
+        return True
+    except KeyboardInterrupt:
+        return False
+    finally:
+        server.shutdown()
+
+
+def watch(live, file, um):
+    """Takes in what is new or changed in a file of point collections, whenever it is saved"""
+    known, stamp, source = {}, None, os.path.abspath(file)
+    while True:
+        try:
+            now = os.stat(file).st_mtime_ns
+            if now != stamp:
+                found, seen = collections(file, um, live.unit), set()
+                stamp = now
+                for p, w, _, name in found:
+                    key = json.dumps([name, p.tolist(), w.tolist()])
+                    seen.add(key)
+                    if key not in known and len(p) > 1:
+                        r = live.mark(p, w if len(set(w)) > 1 else None, name=name, source=source, all_round=holds_all_round(name, {}))
+                        if r:
+                            known[key] = r["mark"]
+                            print(tell(name, len(p), r), flush=True)
+                for key in [k for k in known if k not in seen]:
+                    live.undo(known.pop(key))
+                live.save(live.folder + "/marks.json", um)
+        except (OSError, ValueError, KeyError):
+            pass  # it is being written
+        time.sleep(0.5)
+
+
+def holds_all_round(name, about):
+    """Does this mark hold all the way round? The page says so in the file; in VC3D the name of the collection can end with it"""
+    return bool(about.get("all_round")) or name.lower().rstrip().endswith("all round")
+
+
+def tell(name, many, r):
+    text = f"  {name}: {many} points, {1000 * r['seconds']:.0f} ms, {r['changed']:,} pieces of sheet have another number"
+    return text + (f", {r['broken']} of {r['ties']} ties not kept" if r["broken"] else "")
+
+
+def take(live, file, um, talk=False, but=None):
+    """All collections of a file, one after the other. but: not those that came from this file"""
+    with open(file) as f:
+        about = {c.get("name", ""): c["metadata"] for c in json.load(f)["collections"].values()}
+    times, marks = [], []
+    for p, w, _, name in collections(file, um, live.unit):
+        said = about.get(name, {})
+        if len(p) < 2 or not live.about["z0"] <= p[:, 0].mean() < live.about["z1"] or but and said.get("source", "") == but:
+            continue
+        whole = said.get("part_of")
+        if whole and marks and marks[-1]["whole"] == whole:  # the same count at several heights is one mark
+            marks[-1]["lines"].append((p, w))
+        else:
+            marks.append(dict(name=whole or name, whole=whole, source=said.get("source", ""), all_round=holds_all_round(name, said), lines=[(p, w)]))
+    for m in marks:
+        p, w = (np.concatenate(v) for v in zip(*m["lines"]))
+        name, parts = m["name"], [len(q) for q, _ in m["lines"]] if m["whole"] else None
+        r = live.mark(p, w if len(set(w)) > 1 else None, name=name, source=m["source"], all_round=m["all_round"], parts=parts)
+        if r:
+            times.append(r["seconds"])
+            if talk:
+                print(tell(name, len(p), r), flush=True)
+    if times:
+        print(f"{len(times)} marks of {file}: {1000 * np.median(times):.0f} ms in the median, {1000 * max(times):.0f} ms at most, {sum(times):.1f} s for all", flush=True)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("run")
+    ap.add_argument("--marks", nargs="*", default=[], help="point collections of VC3D to begin with")
+    ap.add_argument("--watch", help="point collections that are being edited in VC3D")
+    ap.add_argument("--um", type=float, help="voxel size of the positions in these files and in the saved one (default: that of the run)")
+    ap.add_argument("--port", type=int, default=8770, help="0 = any free one")
+    ap.add_argument("--no-browser", action="store_true")
+    ap.add_argument("--fresh", action="store_true", help="leave the marks of the last session out")
+    ap.add_argument("--write", action="store_true", help="take the marks in and write the numbers, without a page")
+    ap.add_argument("--try", dest="test", help="take the collections of a file one by one, without a page, and change nothing")
+    ap.add_argument("--suggest", type=int, metavar="N", help="look for rings where another unrolling counts otherwise, and for corrections at the N most doubtful places, for the page")
+    ap.add_argument("--threads", type=int, default=1, help="of the solver, while it loads")
+    a = ap.parse_args()
+    live = Live(a.run, a.threads)
+    um, last = a.um or live.unit, live.folder + "/marks.json"
+    print(f"{live.ready['ready']:,} pieces of sheet are ready after {live.ready['seconds']:.0f} s", flush=True)
+    if a.test:
+        take(live, a.test, um, talk=True)
+        return live.close() != 4
+    if a.suggest is not None:
+        if not live.names:
+            sys.exit(f"no other unrolling has been looked up: turnlinks.py witness {a.run} NAME=FOLDER --look")
+        if os.path.exists(last) and not a.fresh:
+            take(live, last, um)
+        ideas = counts(live) + (suggest(live, a.suggest) if a.suggest else [])
+        with open(live.folder + "/suggestions.json", "w") as f:
+            json.dump(ideas, f)
+        live.close()
+        rings = sum("places" in q for q in ideas)
+        print(f"{rings} questions about the count and {len(ideas) - rings} suggestions. Look at them: turnlinks.py live {a.run}, then press P")
+        return 0
+    if os.path.exists(last) and not a.fresh:
+        take(live, last, um, but=a.watch and os.path.abspath(a.watch))
+    for file in a.marks:
+        take(live, file, um)
+    if a.watch:
+        threading.Thread(target=watch, args=(live, a.watch, um), daemon=True).start()
+    if not a.write and not page(live, Scan(live.about, live.folder), a.port, um, not a.no_browser):
+        live.close()
+        print(f"ended without writing; the marks are in {last}", flush=True)
+        return 3
+    many = live.save(last, um)
+    if live.close(write=True):
+        sys.exit("the numbers could not be written")
+    print(f"the numbers of the run keep to {many} marks now, saved in {last}", flush=True)
+    return subprocess.call([sys.executable, HERE + "/tl_marks.py", live.run, *([last] if many else []), "--solved"]) if many or os.path.exists(live.run + "/marks_from.json") else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

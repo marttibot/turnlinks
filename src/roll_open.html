@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roll the scroll open</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: dark; --table: #0e0d0e; --rail: #1b1917; --plate: #2a2623; --line: #4d463e; --text: #efe9dd; --quiet: #ada393; --mark: #e8694a; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; margin: 0; overflow: hidden; }
+  body { display: flex; flex-direction: column; background: var(--table); color: var(--text); font: 16px/1.45 "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 20px; padding: 14px 20px 10px; }
+  h1 { margin: 0; font-size: 24px; font-weight: 500; letter-spacing: .005em; }
+  header p { margin: 0; color: var(--quiet); font-size: 15px; max-width: 95ch; }
+  #tools { margin-left: auto; display: flex; gap: 6px 14px; align-items: center; flex-wrap: wrap; }
+  #tools label { display: flex; gap: 7px; align-items: center; font-size: 15px; }
+  #tools input { accent-color: var(--mark); width: 90px; }
+  button, #tools a { font: inherit; font-size: 15px; color: var(--text); background: var(--plate); border: 1px solid var(--line); border-radius: 4px; min-height: 36px; padding: 5px 12px; cursor: pointer; text-decoration: none; }
+  button:hover, #tools a:hover { border-color: var(--quiet); }
+  button:focus-visible, a:focus-visible, input:focus-visible, canvas:focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; }
+  main { position: relative; flex: 1; min-height: 0; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  canvas.held { cursor: grabbing; }
+  #card { position: absolute; background: var(--plate); border: 1px solid var(--line); border-radius: 4px; padding: 8px 12px; font-size: 15px; font-variant-numeric: tabular-nums; pointer-events: auto; max-width: 280px; }
+  #card a { color: var(--mark); }
+  #card span { display: block; color: var(--quiet); font-size: 14px; }
+  #wait { position: absolute; inset: 0; display: grid; place-items: center; color: var(--quiet); pointer-events: none; text-align: center; padding: 20px; }
+  footer { display: grid; grid-template-columns: auto 1fr auto; gap: 6px 18px; align-items: center; padding: 12px 20px 16px; background: var(--rail); border-top: 1px solid var(--line); }
+  #play { min-width: 74px; }
+  #open { width: 100%; accent-color: var(--mark); height: 28px; }
+  #say { font-variant-numeric: tabular-nums; min-width: 21ch; text-align: right; }
+  @media (max-width: 640px) {
+    h1 { font-size: 20px; } header { padding: 10px 14px 8px; } #tools { margin-left: 0; } header p { font-size: 14px; }
+    footer { grid-template-columns: auto 1fr; padding: 10px 14px 12px; } #say { grid-column: 1 / -1; text-align: left; min-width: 0; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <div id="tools">
+    <label id="inks">Ink <input id="ink" type="range" min="0" max="100" value="100"></label>
+    <button id="end">Look at the end</button>
+    <a id="read" hidden>Read the long sheet</a>
+  </div>
+  <p id="note"></p>
+</header>
+<main>
+  <canvas id="view" tabindex="0" aria-label="The scroll in three dimensions. Drag to turn it."></canvas>
+  <div id="wait">Unpacking the scroll</div>
+  <div id="card" hidden></div>
+</main>
+<footer>
+  <button id="play" aria-pressed="false">Play</button>
+  <input id="open" type="range" min="0" max="1" step="any" value="0" aria-label="How far the scroll is open">
+  <output id="say"></output>
+</footer>
+<script>
+const D = /*DATA*/null, PICTURES = /*PICTURES*/null, POINTS = "/*POINTS*/";
+const $ = id => document.getElementById(id), canvas = $("view"), W = D.way, SIGN = D.outer ? 1 : -1;
+document.title = D.title + ": roll it open"; $("title").textContent = D.title; $("note").textContent = D.note + " Drag to turn it, use the wheel or two fingers to come nearer, click on the sheet to see which winding it is.";
+if (D.link) { $("read").href = D.link; $("read").hidden = false; }
+if (PICTURES.length < 2) $("inks").hidden = true;
+
+const gl = canvas.getContext("webgl2", { antialias: true, alpha: false });
+if (!gl) $("wait").textContent = "This page needs WebGL 2, which this browser does not offer.";
+
+const COMMON = `#version 300 es
+precision highp float; precision highp sampler2DArray;`;
+const PLACE = COMMON + `
+layout(location = 0) in vec3 point; layout(location = 1) in vec3 normal;
+uniform mat4 view; uniform vec4 grid; uniform int cols; uniform float unit, open, side, lift, bend, dir, width; uniform vec2 at, along, down;
+out vec2 sheet; out vec3 facing, place; out float loose;
+void main() {
+  float c = float(gl_VertexID % cols), r = float(gl_VertexID / cols);
+  sheet = vec2(grid.x + c * grid.y, grid.z + r * grid.w);
+  vec3 p = point * unit; vec2 q = p.xy - at, inward = side * vec2(-along.y, along.x);
+  vec3 rolled = vec3(open + dir * dot(q, along), dot(q, inward) + lift, down.x * p.z + down.y);
+  float s = dir * (sheet.x - open);
+  loose = smoothstep(0., 1., s / bend);
+  place = mix(vec3(sheet.x, 0., sheet.y), rolled, loose);
+  vec3 n = vec3(dir * dot(normal.xy, along), dot(normal.xy, inward), down.x * normal.z);
+  facing = normalize(mix(vec3(0., 1., 0.), n, loose) + vec3(0., 1e-4, 0.));
+  gl_Position = view * vec4(place, 1.);
+}`;
+const PICTURE = `
+uniform float px, tile, edge, rows;
+vec4 look(sampler2DArray pictures, vec2 sheet) {
+  float x = sheet.x / px, inner = tile - 2. * edge, k = floor(x / inner);
+  vec2 size = vec2(tile, rows), dx = dFdx(sheet) / px / size, dy = dFdy(sheet) / px / size;
+  return textureGrad(pictures, vec3((x - k * inner + edge) / tile, sheet.y / px / rows, k), dx, dy);
+}`;
+const DRAW = COMMON + PICTURE + `
+uniform sampler2DArray paper, ink; uniform float inked; uniform vec3 eye;
+in vec2 sheet; in vec3 facing, place; in float loose; out vec4 color;
+void main() {
+  float tone = look(paper, sheet).r;
+  if (tone < .09) discard;
+  tone = clamp((tone - .157) / .843, 0., 1.);
+  bool inside = gl_FrontFacing;
+  vec3 base = mix(vec3(.50, .37, .25), vec3(.93, .83, .69), tone);
+  if (inside) base = mix(base, vec3(.10, .09, .10), look(ink, sheet).r * inked * .95);
+  else base *= vec3(.62, .58, .54);
+  vec3 n = normalize(inside ? facing : -facing), l = normalize(vec3(-.35, .9, .45)), e = normalize(eye - place);
+  float light = .50 + .22 * n.y + .38 * max(dot(n, l), 0.) + .10 * pow(max(dot(n, e), 0.), 2.);
+  color = vec4(pow(base, vec3(1.02)) * light, 1.);
+}`;
+const WHERE = COMMON + PICTURE + `
+uniform sampler2DArray paper; in vec2 sheet; in vec3 facing, place; in float loose; out uvec4 found;
+void main() { if (look(paper, sheet).r < .09) discard; found = uvec4(uint(sheet.x * 2.), uint(sheet.y * 16.), 1u, 1u); }`;
+const FLOOR = COMMON + `
+layout(location = 0) in vec2 corner; uniform mat4 view; uniform vec4 spot; uniform vec2 around; out vec3 place;
+void main() { place = vec3(around.x + corner.x * 1600., -.6, around.y + corner.y * 1100.); gl_Position = view * vec4(place, 1.); }`;
+const TABLE = COMMON + `
+in vec3 place; uniform vec4 spot; uniform vec3 far; uniform float night; out vec4 color;
+void main() {
+  vec2 d = vec2(max(abs(place.x - spot.x) - spot.y * .30, 0.) / (spot.y * .34 + 3.), max(abs(place.z - spot.z) - spot.w * .47, 0.) / (spot.y * .2 + 3.));
+  float shade = .42 * exp(-dot(d, d) * 2.2) * smoothstep(0., 6., spot.y);
+  float fog = smoothstep(500., 1500., distance(place, far));
+  vec3 day = mix(vec3(.905, .895, .877), vec3(.929, .922, .906), fog) * (1. - shade * (1. - fog));
+  float lamp = exp(-pow(distance(place, vec3(spot.x, 0., spot.z)) / 420., 2.));
+  vec3 dark = mix(vec3(.150, .135, .125) * (.35 + .9 * lamp) * (1. - 1.6 * shade * (1. - fog)), vec3(.055, .052, .055), fog);
+  float grain = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5;  // against bands in the dark
+  color = vec4(mix(day, dark, night) + grain / 128., 1.);
+}`;
+
+function program(...sources) {
+  const p = gl.createProgram();
+  sources.forEach((s, i) => { const h = gl.createShader(i ? gl.FRAGMENT_SHADER : gl.VERTEX_SHADER); gl.shaderSource(h, s); gl.compileShader(h);
+    if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(h)); gl.attachShader(p, h); });
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  const at = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i).name; at[n] = gl.getUniformLocation(p, n); }
+  return { p, at };
+}
+
+const bytes = text => Uint8Array.from(atob(text), c => c.charCodeAt(0));
+async function unpack() {
+  const raw = new Uint8Array(await new Response(new Blob([bytes(POINTS)]).stream().pipeThrough(new DecompressionStream("deflate"))).arrayBuffer());
+  let from = 0;
+  for (const m of D.strips) {
+    const n = m.rows * m.cols, p = m.points = new Int16Array(3 * n);
+    for (let c = 0; c < 3; c++) {
+      for (let r = 0, i = 0; r < m.rows; r++) for (let k = 0, v = 0; k < m.cols; k++, i++) { v = (v + raw[from + i] + 256 * raw[from + n + i]) & 65535; p[3 * i + c] = v; }
+      from += 2 * n;
+    }
+  }
+}
+
+const meshes = [];
+function mesh(m) {
+  const { rows, cols, points: p } = m, n = rows * cols, normal = new Int8Array(4 * n), index = [];
+  const there = i => p[3 * i + 2] !== -32768, most = (5 * Math.max(m.du, m.dv) / D.unit) ** 2;
+  const near = (i, j) => (p[3 * i] - p[3 * j]) ** 2 + (p[3 * i + 1] - p[3 * j + 1]) ** 2 + (p[3 * i + 2] - p[3 * j + 2]) ** 2 < most;
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const i = r * cols + c; if (!there(i)) continue;
+    const a = c > 0 && there(i - 1) ? i - 1 : i, b = c < cols - 1 && there(i + 1) ? i + 1 : i, d = r > 0 && there(i - cols) ? i - cols : i, e = r < rows - 1 && there(i + cols) ? i + cols : i;
+    const u = [0, 1, 2].map(k => p[3 * b + k] - p[3 * a + k]), v = [0, 1, 2].map(k => p[3 * e + k] - p[3 * d + k]);
+    const x = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...x) || 1;
+    for (let k = 0; k < 3; k++) normal[4 * i + k] = Math.round(127 * x[k] / l * NORMAL);
+    if (r === rows - 1 || c === cols - 1) continue;
+    const s = i + 1, t = i + cols, q = t + 1;
+    if (there(s) && there(t) && near(i, s) && near(i, t) && near(s, t)) index.push(i, t, s);
+    if (there(s) && there(t) && there(q) && near(s, t) && near(s, q) && near(t, q)) index.push(s, t, q);
+  }
+  const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, p, gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.SHORT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, normal, gl.STATIC_DRAW); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.BYTE, true, 4, 0);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(index), gl.STATIC_DRAW);
+  gl.bindVertexArray(null); meshes.push({ m, vao, count: index.length });
+}
+
+function pictures(list, unit) {
+  const t = gl.createTexture(), levels = Math.floor(Math.log2(Math.max(D.tile, D.rows))) + 1; gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t);
+  gl.texStorage3D(gl.TEXTURE_2D_ARRAY, levels, gl.R8, D.tile, D.rows, list ? list.length : 1);
+  if (!list) return Promise.resolve();
+  const more = gl.getExtension("EXT_texture_filter_anisotropic"); if (more) gl.texParameteri(gl.TEXTURE_2D_ARRAY, more.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+  gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return Promise.all(list.map(async (one, k) => {
+    const image = await createImageBitmap(new Blob([bytes(one)], { type: "image/webp" }), { premultiplyAlpha: "none", colorSpaceConversion: "none" });
+    gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, k, D.tile, D.rows, 1, gl.RED, gl.UNSIGNED_BYTE, image);
+  })).then(() => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); });
+}
+
+// the state of the picture: how far open (0 to 1), and where we look from
+const now = { open: 0, turn: -28 * -SIGN, up: 34, far: Math.max(120, 2.5 * D.height), x: 0, z: 0, ink: 1, night: 1 }, wish = { open: 0 };
+const NORMAL = D.normal;
+let draws, finds, floors, quad, spot, ready = false, playing = false, stale = true, seen = null;
+
+function value(list, s) { const k = Math.min(Math.max(s / W.step, 0), list.length - 1), i = Math.min(Math.floor(k), list.length - 2), f = k - i; return list[i] * (1 - f) + list[i + 1] * f; }
+function matrix(w, h) {  // from place to screen: a camera that turns around a point on the table
+  const s = now.open * D.width, u = D.outer ? s : D.width - s, a = now.turn * Math.PI / 180, b = now.up * Math.PI / 180, left = Math.min(1, s / 260), size = value(W.size, s);
+  const goal = [u + SIGN * (value(W.mid, s) * (1 - left) - .55 * D.height * left) + now.x, size * .3 * (1 - left) + 4, D.height / 2 + now.z];
+  const eye = [goal[0] + now.far * Math.sin(a) * Math.cos(b), goal[1] + now.far * Math.sin(b), goal[2] + now.far * Math.cos(a) * Math.cos(b)];
+  const f = goal.map((v, k) => v - eye[k]), fl = Math.hypot(...f), F = f.map(v => v / fl), R = [-F[2], 0, F[0]], rl = Math.hypot(...R), S = R.map(v => v / rl);
+  const U = [S[1] * F[2] - S[2] * F[1], S[2] * F[0] - S[0] * F[2], S[0] * F[1] - S[1] * F[0]], dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+  const V = [S[0], U[0], -F[0], 0, S[1], U[1], -F[1], 0, S[2], U[2], -F[2], 0, -dot(S, eye), -dot(U, eye), dot(F, eye), 1];
+  const k = 1 / Math.tan(16 * Math.PI / 180) * Math.min(1, w / h / 1.2), n = 8, r = 6000, P = [k * h / w, 0, 0, 0, 0, k, 0, 0, 0, 0, (r + n) / (n - r), -1, 0, 0, 2 * r * n / (n - r), 0], M = new Float32Array(16);
+  for (let c = 0; c < 4; c++) for (let q = 0; q < 4; q++) for (let j = 0; j < 4; j++) M[4 * c + q] += P[4 * j + q] * V[4 * c + j];
+  return { M, eye, goal, u, s, size };
+}
+function sheets(q, c) {
+  gl.useProgram(q.p); const a = q.at, angle = value(W.angle, c.s) * Math.PI / 180;
+  gl.uniformMatrix4fv(a.view, false, c.M); gl.uniform1f(a.unit, D.unit); gl.uniform1f(a.open, c.u); gl.uniform1f(a.dir, SIGN); gl.uniform1f(a.side, W.side); gl.uniform1f(a.lift, value(W.lift, c.s)); gl.uniform1f(a.bend, 1 + .3 * c.size);
+  gl.uniform2f(a.at, value(W.x, c.s), value(W.y, c.s)); gl.uniform2f(a.along, Math.cos(angle), Math.sin(angle)); gl.uniform2f(a.down, ...D.down); gl.uniform1i(a.paper, 0);
+  gl.uniform1f(a.px, D.px); gl.uniform1f(a.tile, D.tile); gl.uniform1f(a.edge, D.edge); gl.uniform1f(a.rows, D.rows);
+  if (a.ink) { gl.uniform1i(a.ink, 1); gl.uniform1f(a.inked, PICTURES.length > 1 ? now.ink : 0); gl.uniform3f(a.eye, ...c.eye); }
+  for (const { m, vao, count } of meshes) { gl.uniform4f(a.grid, m.u, m.du, m.v, m.dv); gl.uniform1i(a.cols, m.cols); gl.bindVertexArray(vao); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, 0); }
+}
+function draw() {
+  const w = canvas.width, h = canvas.height, c = seen = matrix(w, h);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clearColor(...[.929, .922, .906].map((v, k) => v + ([.055, .052, .055][k] - v) * now.night), 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+  gl.useProgram(floors.p); gl.uniformMatrix4fv(floors.at.view, false, c.M); gl.uniform2f(floors.at.around, c.goal[0], c.goal[2]); gl.uniform4f(floors.at.spot, c.u + SIGN * value(W.mid, c.s), c.size, D.height / 2, D.height); gl.uniform3f(floors.at.far, ...c.goal); gl.uniform1f(floors.at.night, now.night); gl.bindVertexArray(quad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  sheets(draws, c); gl.bindVertexArray(null);
+}
+function find(x, y) {  // the place on the sheet under a point of the window
+  const w = canvas.width, h = canvas.height;
+  if (!spot) { spot = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, spot); [[gl.COLOR_ATTACHMENT0, gl.RGBA16UI], [gl.DEPTH_ATTACHMENT, gl.DEPTH_COMPONENT24]].forEach(([to, kind]) => {
+    const b = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, b); gl.renderbufferStorage(gl.RENDERBUFFER, kind, 1, 1); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, to, gl.RENDERBUFFER, b); }); }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, spot); gl.viewport(-x, -(h - 1 - y), w, h); gl.clearBufferuiv(gl.COLOR, 0, [0, 0, 0, 0]); gl.clearBufferfi(gl.DEPTH_STENCIL, 0, 1, 0); gl.enable(gl.DEPTH_TEST);
+  sheets(finds, matrix(w, h)); const out = new Uint32Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA_INTEGER, gl.UNSIGNED_INT, out); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  return out[2] ? [out[0] / 2, out[1] / 16] : null;
+}
+
+const WINDINGS = [...new Set(D.strips.flatMap(s => s.turns))].sort((a, b) => b - a), named = t => (t < 0 ? "w-" : "w+") + String(Math.abs(t)).padStart(3, "0");  // from the outside; as in the files
+function turnAt(m, c) { let t = null; for (const [from, turn] of m.number) if (t === null || from <= c) t = turn; return t; }
+function say() { const s = now.open * D.width; $("say").textContent = s < 1 ? "closed" : `${(s / 1000).toFixed(2)} m of ${(D.width / 1000).toFixed(1)} m open`; }
+function frame() {
+  if (!ready) return;
+  const k = Math.min(2, devicePixelRatio || 1), w = Math.round(canvas.clientWidth * k), h = Math.round(canvas.clientHeight * k);
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; stale = true; }
+  if (playing) { wish.open = Math.min(1, wish.open + (performance.now() - playing) / 1000 / SECONDS); playing = performance.now(); $("open").value = wish.open; if (wish.open >= 1) play(false); }
+  const d = wish.open - now.open; if (Math.abs(d) > 1e-6) { now.open += playing ? d : d * .2; if (Math.abs(d) < 2e-5) now.open = wish.open; stale = true; say(); }
+  if (stale) { draw(); stale = false; }
+  requestAnimationFrame(frame);
+}
+const SECONDS = Math.max(40, D.width / 160);
+function play(on) { playing = on ? performance.now() : false; $("play").textContent = on ? "Pause" : "Play"; $("play").setAttribute("aria-pressed", on); if (on && wish.open >= 1) wish.open = 0; if (on) $("card").hidden = true; }
+$("play").onclick = () => play(!playing);
+$("open").oninput = () => { play(false); wish.open = +$("open").value; $("card").hidden = true; };
+$("ink").oninput = () => { now.ink = $("ink").value / 100; stale = true; };
+const ENDS = [{ turn: -28 * -SIGN, up: 34 }, { turn: 0, up: 8 }, { turn: 0, up: 78 }], NAMES = ["Look at the end", "Look from above", "Look from the side"]; let which = 0;
+$("end").onclick = () => { which = (which + 1) % 3; Object.assign(now, ENDS[which]); $("end").textContent = NAMES[which]; stale = true; $("card").hidden = true; };
+
+const held = new Map(); let moved = 0;
+canvas.onpointerdown = e => { canvas.setPointerCapture(e.pointerId); held.set(e.pointerId, [e.clientX, e.clientY]); moved = held.size > 1 ? 99 : 0; canvas.classList.add("held"); };
+canvas.onpointermove = e => {
+  const old = held.get(e.pointerId); if (!old) return; const dx = e.clientX - old[0], dy = e.clientY - old[1]; moved += Math.hypot(dx, dy); if (moved > 5) $("card").hidden = true;
+  if (held.size > 1) { const other = [...held].find(([k]) => k !== e.pointerId)[1], a = Math.hypot(old[0] - other[0], old[1] - other[1]), b = Math.hypot(e.clientX - other[0], e.clientY - other[1]); if (a > 0) zoom(a / b); shift(dx / 2, dy / 2); }
+  else if (e.buttons & 2 || e.shiftKey) shift(dx, dy);
+  else { now.turn -= dx * .3; now.up = Math.min(89, Math.max(2, now.up + dy * .25)); }
+  held.set(e.pointerId, [e.clientX, e.clientY]); stale = true;
+};
+canvas.onpointerup = canvas.onpointercancel = e => { held.delete(e.pointerId); if (!held.size) canvas.classList.remove("held"); if (e.type === "pointerup" && moved < 5 && ready) show(e); };
+canvas.oncontextmenu = e => e.preventDefault();
+canvas.addEventListener("wheel", e => { e.preventDefault(); if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) shift(-e.deltaX, 0); else zoom(Math.exp(e.deltaY * .0012)); stale = true; }, { passive: false });
+canvas.onkeydown = e => { const k = { ArrowLeft: [-6, 0], ArrowRight: [6, 0], ArrowUp: [0, 4], ArrowDown: [0, -4] }[e.key]; if (k) { now.turn += k[0]; now.up = Math.min(89, Math.max(2, now.up + k[1])); } else if (e.key === "+") zoom(.85); else if (e.key === "-") zoom(1.18); else return; stale = true; e.preventDefault(); };
+function zoom(f) { now.far = Math.min(2600, Math.max(40, now.far * f)); $("card").hidden = true; }
+function shift(dx, dy) { const k = now.far * .574 / canvas.clientHeight, a = now.turn * Math.PI / 180, b = Math.max(.25, Math.sin(now.up * Math.PI / 180)); now.x -= (dx * Math.cos(a) + dy / b * Math.sin(a)) * k; now.z -= (-dx * Math.sin(a) + dy / b * Math.cos(a)) * k; }
+function show(e) {
+  const box = canvas.getBoundingClientRect(), k = canvas.width / box.width, at = find(Math.round((e.clientX - box.left) * k), Math.round((e.clientY - box.top) * k)), card = $("card"); stale = true;
+  if (!at) { card.hidden = true; return; }
+  const m = D.strips.reduce((a, s) => { const out = Math.max(s.u - at[0], at[0] - s.u - s.cols * s.du, 0); return out < a[1] ? [s, out] : a; }, [null, 1e9])[0];
+  const c = Math.min(m.cols - 1, Math.max(0, Math.round((at[0] - m.u) / m.du))), r = Math.min(m.rows - 1, Math.max(0, Math.round((at[1] - m.v) / m.dv))), i = 3 * (r * m.cols + c);
+  const p = [0, 1, 2].map(j => Math.round((m.points[i + j] * D.unit + D.middle[j]) / D.voxel));
+  const t = turnAt(m, c); card.innerHTML = `Winding ${WINDINGS.indexOf(t) + 1} of ${WINDINGS.length}<span>counted from the outside; ${named(t)} in the files</span><span>place in the scan: z ${p[2]}, y ${p[1]}, x ${p[0]}</span>`;
+  if (D.link) { const a = document.createElement("a"); a.href = `${D.link}#${Math.round(at[0])}`; a.textContent = "Read this place"; card.append(a); }
+  card.hidden = false; card.style.left = Math.min(box.width - 292, Math.max(8, e.clientX - box.left + 14)) + "px"; card.style.top = Math.min(box.height - 124, Math.max(8, e.clientY - box.top + 14)) + "px";
+}
+
+(async () => {
+  if (!gl) return;
+  try {
+    draws = program(PLACE, DRAW); finds = program(PLACE, WHERE); floors = program(FLOOR, TABLE);
+    quad = gl.createVertexArray(); gl.bindVertexArray(quad); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null);
+    await unpack(); D.strips.forEach(mesh); await pictures(PICTURES[0], 0); await pictures(PICTURES[1], 1);
+    const start = location.hash.match(/open=([\d.]+)/); if (start) { now.open = wish.open = Math.min(1, +start[1]); $("open").value = now.open; }
+    ready = true; $("wait").hidden = true; say(); addEventListener("resize", () => { stale = true; }); requestAnimationFrame(frame);
+    window.scene = { now, wish, redraw: () => { ready = false; canvas.width = canvas.clientWidth; canvas.height = canvas.clientHeight; draw(); gl.finish(); } };  // for films
+  } catch (e) { $("wait").textContent = "The scroll could not be drawn: " + e.message; }
+})();
+</script>
+</body>
+</html>

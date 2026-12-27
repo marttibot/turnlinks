@@ -1,0 +1,252 @@
+#!/usr/bin/env python3
+"""tl_live.py on an artificial scroll in which all sheets of a sector have slipped by one number: marks set one after the other must set
+the sector right, every answer must be the exact minimum that a solve from the beginning finds, and taking a mark away must bring the
+old numbers back. Then the page: it is served to this computer only, and a session goes on with the marks of the last one. In a second
+scroll a whole winding is miscounted at all heights: one count that holds all the way round must set most of it right."""
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import urllib.error
+import urllib.request
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import test_join as T  # noqa: E402
+import test_marks  # noqa: E402
+
+sys.path.insert(0, T.SRC)
+import tl_counts  # noqa: E402
+import tl_live  # noqa: E402
+import tl_marks  # noqa: E402
+
+
+def cost(folder):
+    with open(folder + "/solve.json") as f:
+        r = json.load(f)
+    assert r["proven_minimum"]
+    return r["cost"]
+
+
+class Picture:
+    """Stands for the scan"""
+
+    level = 0
+
+    def array(self, _):
+        return np.zeros((400, 512, 512), np.uint8)
+
+    def levels(self):
+        return [1, 0]
+
+    def tile(self, *_):
+        return b"a picture"
+
+
+def all_the_way_round(check):
+    """Every sheet outside of one radius has slipped by one number. A person counts once, on two points at one height"""
+    with tempfile.TemporaryDirectory() as folder:
+        truth = T.artificial_scroll(folder, seed=5, slip=(-1, 7, 140, 1e9))
+        chunks = T.chunks_of(folder)
+        about = dict(chunks=chunks, core=[[0, 0, 0], [400, 0, 0]], chirality=1, cut=0, ct="x-2.400um-y.zarr", surface="s-L2-x", level=1, z0=0, z1=400, chunk_layers=2)
+        with open(folder + "/run.json", "w") as f:
+            json.dump(about, f)
+        subprocess.run([sys.executable, T.SRC + "/tl_parts.py", folder, "--threads", "1"], check=True, capture_output=True)
+        p = np.concatenate([np.fromfile(f"{folder}/{c}.sl", np.float32).reshape(-1, 14) for c in chunks])[:, 2:5]
+        radius, angle = np.hypot(p[:, 1], p[:, 2]), np.arctan2(p[:, 1], p[:, 2])
+        here = (np.abs(p[:, 0] - 168) < 13) & (np.abs(angle - 1) < 0.15)
+        i, j = (np.flatnonzero(here & (np.abs(radius - r) < 6))[0] for r in (115, 170))
+        live = tl_live.Live(folder)
+        numbers = lambda: np.concatenate([np.array(live.number)[live.ids(c)] for c in chunks])
+        right = lambda: 100 * T.equal(numbers(), truth)
+        before, first, began, count = right(), numbers(), live.innermost, [0, int(truth[j] - truth[i])]
+        was, here_only, r = np.array(live.number), live.mark(p[[i, j]], count), live.undo()
+        check("a mark taken away leaves the numbers as they were", len(set((numbers() - first).tolist())) == 1)
+        r = live.mark(p[[i, j]], count, all_round=True)
+        after = right()
+        shown, moved = numbers() - r["first"] - (first - began), np.count_nonzero(np.array(live.number) - r["first"] != was - began)  # as the page writes them: the innermost winding is 1
+        check(
+            f"counted from the core {r['moved']} have another number, the {np.mean(shown[radius < 110] == 0):.1%} inside keep theirs",
+            np.mean(shown[radius < 110] == 0) > 0.98 and np.mean(shown[radius > 180] == 1) > 0.8 and moved == r["moved"],
+        )
+        check(
+            f"one count of {count[1]} windings, the numbers say {first[j] - first[i]}: {here_only['changed']} numbers changed here, {r['changed']} all the way round,"
+            f" planes {r['planes'][0]}-{r['planes'][1]}; right {before:.1f} -> {after:.1f} %",
+            after > before + 12 and r["changed"] > 50 * here_only["changed"] and not r["broken"] and r["not_along"] < 0.1 * r["along"],
+        )
+        now = numbers()
+        live.save(folder + "/live/marks.json")
+        live.undo()
+        tl_live.take(live, folder + "/live/marks.json", live.unit)
+        check("the file of the marks says that it holds all the way round", T.equal(numbers(), now) == 1 and live.marks[-1]["all_round"])
+        late = live.mark(p[[i, j]], [0, count[1] + 3], all_round=True, most=1)
+        check("a mark that costs too much is given up", late["stopped"] and T.equal(numbers(), now) == 1)
+        live.close()
+
+        # another unrolling that counts right: the program finds the ring by itself, and asks
+        about["witnesses"] = dict(other="elsewhere")
+        with open(folder + "/run.json", "w") as f:
+            json.dump(about, f)
+        for c in chunks:
+            np.stack([np.load(f"{folder}/{c}.npy") + 100, np.full(len(np.load(f"{folder}/{c}.npy")), 900)], 1).astype(np.int16).tofile(f"{folder}/{c}.wit")
+        live = tl_live.Live(folder)
+        asked = tl_counts.questions(live, least=0.5)
+        ring = 140 / 9  # the winding at the radius where the numbers slip
+        inner, outer = asked[0]["rows"][sorted(asked[0]["rows"])[2]] if asked else (0, 0)
+        low = np.median(numbers() - truth) if asked else 0
+        check(f"{len(asked)} question: {asked[0]['more']:+d} between {inner} and {outer}", len(asked) == 1 and asked[0]["more"] == 1 and inner - low <= ring + 1 and outer - low >= ring - 2)
+        places = tl_counts.places(live, asked[0])
+        r = live.mark(places[0]["points"], [0, places[0]["has"] + 1], all_round=True)
+        one = right()
+        check(f"{len(places)} places to count at; right with the answer {one:.1f} %", len(places) >= 3 and r["changed"] > 1000 and one > before + 12)
+        live.undo()
+        lines = tl_counts.heights(live, asked[0], every=0.4)
+        r = tl_live.answer(live, 1, lines, name="counted as other")
+        check(f"the same said at {len(lines)} heights: {right():.1f} %", len(lines) >= 4 and right() > one + 2 and r["broken"] < 0.1 * r["ties"])
+        now = numbers()
+        many = live.save(folder + "/live/marks.json")
+        live.undo()
+        tl_live.take(live, folder + "/live/marks.json", live.unit)
+        check(f"in the file these are {many} collections, and one mark again, {100 * T.equal(numbers(), now):.1f} % the same", many == len(lines) and len(live.marks) == 3 and T.equal(numbers(), now) > 0.999)
+        live.close()
+
+
+def main():
+    failed = []
+
+    def check(what, ok):
+        print(f"{'ok  ' if ok else 'FAIL'}  {what}", flush=True)
+        failed.extend([] if ok else [what])
+
+    with tempfile.TemporaryDirectory() as folder:
+        truth = T.artificial_scroll(folder, seed=5, slip=(1.3, 2.7, 130, 200))
+        chunks = T.chunks_of(folder)
+        about = dict(chunks=chunks, core=[[0, 0, 0], [400, 0, 0]], chirality=1, cut=0, ct="x-2.400um-y.zarr", surface="s-L2-x", level=1, z0=0, z1=400, chunk_layers=2)
+        with open(folder + "/run.json", "w") as f:
+            json.dump(about, f)
+        subprocess.run([sys.executable, T.SRC + "/tl_parts.py", folder, "--threads", "1"], check=True, capture_output=True)
+        numbers = lambda where: np.concatenate([np.fromfile(f"{where}/{c}.lab", np.int32).reshape(-1, 4)[:, 0] for c in chunks])
+        before = numbers(folder)
+        sl = np.concatenate([np.fromfile(f"{folder}/{c}.sl", np.float32).reshape(-1, 14) for c in chunks])
+        test_marks.lines(folder, sl, truth, (1.7, 2.0, 2.3), range(1, 12, 2))
+
+        live = tl_live.Live(folder)
+        start = np.array(live.number)
+        found = tl_marks.collections(folder + "/lines.json", test_marks.UM, live.unit)
+        was, known = np.array(live.number), live.lately()
+        r = live.effect(found[0][0][::3], lambda: dict(there=np.array(live.number)))
+        check(
+            f"what a mark would do is known before it is set: {r['changed']} numbers, and then all is as it was",
+            r["changed"] == np.count_nonzero(r["there"] != was) > 0 and np.array_equal(live.number, was) and np.array_equal(live.lately(), known),
+        )
+
+        r, now = live.mark(*found[0][:2]), np.array(live.number)
+        (node, old), z = live.lately(), int(found[0][0][0][0])
+        same = np.array_equal(node, np.flatnonzero(now != start)) and np.array_equal(old, start[now != start]) and np.array_equal(live.before(z), start[live.plane(z)[1]])
+        check(f"the {r['changed']} numbers that a mark has changed are known, and what they were", r["changed"] == len(node) > 0 and same)
+        live.undo()
+        check("and the other way round when it is taken away", np.array_equal(live.lately()[0], node) and np.array_equal(live.lately()[1], now[node]) and np.array_equal(live.number, start))
+        answers = [live.mark(p, w, name=name) for p, w, _, name in found]
+        moved = sum(a["changed"] for a in answers)
+        check(f"{len(answers)} marks, {moved} numbers changed, all marks kept", moved > 0 and not any(a["broken"] for a in answers))
+
+        p, w = found[0][:2]  # one more step than the first mark says, on the same sheets
+        z, torn = int(p[0][0]), lambda: {tuple(np.round(q, 3)) for c in chunks for q in live.breaks(c).tolist()}
+        r = live.mark(p, np.asarray(w) + (np.arange(len(p)) == len(p) - 1), weight=3)
+        a, b, wanted, says = (r["missed"] or [[0, 0, 0, 0]])[0]
+        check(f"a count that others hold is not kept, and the answer says so: {r['steps']} steps, points {a} and {b}, {wanted} wanted, {says} there", len(r["missed"]) == 1 and b == len(p) - 1 and wanted == says + 1)
+        live.undo()
+        whole = torn()
+        angle, radius = np.arctan2(sl[:, 3], sl[:, 4]), np.hypot(sl[:, 3], sl[:, 4])
+        at = lambda r, a, h: (np.abs(radius - r) + 100 * np.abs(angle - a) + np.abs(sl[:, 2] - h)).argmin()
+        one = at(150, -1, 150)  # where no mark holds the numbers
+        live.mark([sl[k, 2:5] for k in (one, at(radius[one] + 9, angle[one], sl[one, 2]))], None)  # two sheets are said to be one
+        new, places = [tuple(np.round(q, 3)) for rows in live.torn() for q in rows.tolist()], live.tears()
+        near = all(min(np.abs(np.array(q[:3]) - k[:3]).max() for k in new) < 60 for q in places)
+        check(f"a wrong mark: {len(new)} links along sheets are torn now, in {len(places)} places", set(new) == torn() - whole and len(places) > 0 and near)
+        live.undo()
+        middle = p.mean(0)
+        xy, node = live.plane(z)
+        i = np.linalg.norm(xy[:, :2] - middle[[2, 1]], axis=1).argmin()  # a piece that is clicked on, at its end
+        near = xy[i, :2] + 0.9 * xy[i, 2:]
+        clicked = live.under(np.array([z, near[1], near[0]])), live.clicked(np.array([[z, near[1], near[0]]]), 0, int(node[i]), None)
+        check("a click takes the piece that was shown", live.chunk(clicked[1][0])["node"][clicked[1][1]] == node[i])
+
+        live.undo(answers[3]["mark"])
+        live.mark(*found[3][:2], name=found[3][3])
+        again = np.concatenate([r for r in live.relations if r is not None])
+        many = live.save(folder + "/live/marks.json", um=2.0)
+        assert live.close(write=True) == 0
+        after, settled = numbers(folder), cost(folder)
+        a, b = (100 * T.equal(v, truth) for v in (before, after))
+        check(f"right numbers: {a:.1f} % without marks, {b:.1f} % with marks", b > a + 2 and b > 98)
+        check("the numbers without marks are kept", np.array_equal(numbers(folder + "/unmarked"), before))
+        again.tofile(folder + "/again.bin")
+        os.makedirs(folder + "/alone")
+        shutil.copytree(folder, folder + "/alone/run", ignore=shutil.ignore_patterns("alone", "live", "*.lab"))
+        env = dict(os.environ, MARKS=folder + "/again.bin", OMP_NUM_THREADS="1")
+        for name in ("START", "INIT", "KEEP", "LIVE"):
+            env.pop(name, None)
+        command = [T.SRC + "/tl_label", folder + "/alone/run/solve.cfg", folder + "/alone/run/solve.json", *(f"{folder}/alone/run/{c}" for c in chunks)]
+        subprocess.run(command, env=env, check=True, capture_output=True)
+        alone = cost(folder + "/alone/run")
+        check(f"cost {settled} mark by mark, {alone} in a solve from the beginning with the same marks", settled == alone)
+
+        live = tl_live.Live(folder)  # the next session
+        tl_live.take(live, folder + "/live/marks.json", live.unit)
+        same = np.concatenate([np.array(live.number)[np.fromfile(f"{folder}/live/{c}.id", np.int32)] for c in chunks])
+        check(f"the next session begins with the {many} marks", many == len(found) and T.equal(same, after) == 1)
+        for _ in range(many):
+            live.undo()
+        check("without all marks the numbers are the old ones", live.undo() is None and len(set((np.array(live.number) - start).tolist())) == 1)
+
+        done = []
+        threading.Thread(target=lambda: done.append(tl_live.page(live, Picture(), 8779, None, False)), daemon=True).start()
+
+        def ask(path, data=None, **header):
+            r = urllib.request.Request("http://127.0.0.1:8779/" + path, None if data is None else json.dumps(data).encode(), header)
+            try:
+                with urllib.request.urlopen(r, timeout=20) as f:
+                    return f.read()
+            except urllib.error.HTTPError as e:
+                return e.code
+
+        for _ in range(100):
+            time.sleep(0.05)
+            try:
+                text = ask("").decode()
+                break
+            except OSError:
+                pass
+        check("the page comes, with what it must know", '"scroll"' in text and "/*ABOUT*/" not in text)
+        plane = ask("plane/60")
+        n = int(np.frombuffer(plane, np.int32, 1)[0])
+        check(f"plane 60: {n} pieces and their numbers", n > 50 and len(plane) == 4 + 20 * n and len(ask("numbers/60")) == 4 * n)
+        points = dict(points=found[0][0].tolist(), numbers=found[0][1].tolist())
+        check("no other page can set a mark", ask("mark", points) == 403 and ask("plane/60", Host="elsewhere.org") == 403)
+        r = json.loads(ask("mark", points, **{"X-TurnLinks": "live"}))
+        kept = json.loads(ask("marks"))["marks"]
+        check("a mark that comes from the page is kept and saved", r["broken"] == 0 and len([m for m in kept if m]) == 1 and os.path.exists(folder + "/live/marks.json"))
+        r = json.loads(ask("undo", {}, **{"X-TurnLinks": "live"}))
+        check("and can be taken away", r["seconds"] >= 0 and not any(json.loads(ask("marks"))["marks"]))
+        ask("finish", {}, **{"X-TurnLinks": "live"})
+        for _ in range(100):
+            time.sleep(0.05)
+            if done:
+                break
+        check("Finish ends the page", done == [True])
+        live.close()
+    all_the_way_round(check)
+    print("live:", "FAILED " + ", ".join(failed) if failed else "ok")
+    sys.exit(bool(failed))
+
+
+if __name__ == "__main__":
+    main()

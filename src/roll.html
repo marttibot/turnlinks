@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unrolled scroll</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --table: #edebe7; --rail: #dedbd5; --line: #bdb8ae; --text: #211f1c; --quiet: #625d55; --mark: #c2371d; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { display: flex; flex-direction: column; background: var(--table); color: var(--text); font: 16px/1.45 "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; overflow: hidden; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 20px; padding: 14px 20px 10px; }
+  h1 { margin: 0; font-size: 24px; font-weight: 500; letter-spacing: .005em; }
+  header p { margin: 0; color: var(--quiet); font-size: 15px; max-width: 95ch; }
+  #tools { margin-left: auto; display: flex; gap: 6px; align-items: center; font-variant-numeric: tabular-nums; }
+  button { font: inherit; font-size: 15px; color: var(--text); background: #f7f6f3; border: 1px solid var(--line); border-radius: 4px; min-width: 40px; height: 36px; padding: 0 11px; cursor: pointer; }
+  #tools a { font-size: 15px; color: var(--text); background: #f7f6f3; border: 1px solid var(--line); border-radius: 4px; height: 36px; padding: 6px 11px; text-decoration: none; white-space: nowrap; }
+  button:hover, #tools a:hover { border-color: var(--quiet); }
+  button:focus-visible, #sheet:focus-visible, #rail:focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; }
+  #sheet { flex: 1; min-height: 0; overflow: auto; cursor: grab; position: relative; scrollbar-width: none; touch-action: pan-x pan-y; }
+  #sheet::-webkit-scrollbar { display: none; }
+  #sheet.held { cursor: grabbing; }
+  #paper { position: relative; margin: 0 auto; }
+  #paper img { position: absolute; user-select: none; -webkit-user-drag: none; }
+  #paper svg { position: absolute; display: none; pointer-events: none; overflow: visible; }
+  #paper.marked svg { display: block; }
+  #paper path { fill: none; stroke: var(--mark); stroke-width: 2px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+  footer { display: grid; grid-template-columns: 148px 1fr; gap: 6px 22px; align-items: center; padding: 10px 20px 14px; background: var(--rail); border-top: 1px solid var(--line); }
+  #roll { width: 148px; height: 128px; display: block; }
+  #where { margin: 0 0 8px; font-size: 16px; font-variant-numeric: tabular-nums; }
+  #where b { font-weight: 600; }
+  #where span { color: var(--quiet); margin-left: 14px; }
+  #rail { position: relative; cursor: pointer; touch-action: none; }
+  #rail img { display: block; width: 100%; height: 34px; }
+  #sure { display: block; width: 100%; height: 7px; margin-top: 2px; }
+  #frame { position: absolute; top: -4px; bottom: 18px; border: 2px solid var(--mark); border-radius: 2px; min-width: 6px; pointer-events: none; }
+  #marks { position: relative; height: 22px; color: var(--quiet); font-size: 13px; font-variant-numeric: tabular-nums; }
+  #marks i { position: absolute; top: 5px; font-style: normal; transform: translateX(-50%); white-space: nowrap; }
+  #marks i:first-child { transform: none; }
+  @media (max-width: 640px) {
+    h1 { font-size: 20px; } header { padding: 10px 14px 8px; } #tools { margin-left: 0; flex-wrap: wrap; } button, #tools a { padding-left: 8px; padding-right: 8px; white-space: nowrap; }
+    footer { grid-template-columns: 84px 1fr; gap: 4px 14px; padding: 8px 14px 10px; } #roll { width: 84px; height: 84px; }
+    #where span { display: block; margin-left: 0; font-size: 14px; } #marks i:nth-child(even) { display: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <div id="tools">
+    <button id="out" aria-label="Smaller">−</button>
+    <button id="in" aria-label="Larger">+</button>
+    <button id="first">Outer end</button>
+    <button id="last">Inner end</button>
+    <button id="lines" aria-pressed="false" hidden></button>
+    <a id="open" href="open.html">Roll it open</a>
+  </div>
+  <p id="note"></p>
+</header>
+<div id="sheet" tabindex="0" aria-label="The unrolled sheet. Drag it, or use the arrow keys."><div id="paper"></div></div>
+<footer>
+  <canvas id="roll" aria-label="The rolled-up scroll in cross-section, with the part that is shown above"></canvas>
+  <div>
+    <p id="where"></p>
+    <div id="rail" tabindex="-1"><img id="whole" src="overview.webp" alt="The whole sheet"><canvas id="sure" hidden></canvas><div id="frame"></div><div id="marks"></div></div>
+  </div>
+</footer>
+<script>
+const D = /*DATA*/null;
+const $ = id => document.getElementById(id), sheet = $("sheet"), paper = $("paper"), roll = $("roll"), rail = $("rail");
+document.title = D.title; $("title").textContent = D.title; $("note").textContent = D.note + (D.pale ? " Pale: no sheet was detected there, the surface follows its neighbours." : "");
+$("first").textContent = D.outer ? "Outer end" : "Inner end"; $("last").textContent = D.outer ? "Inner end" : "Outer end";
+let scale = 1;
+const images = D.strips.map(s => { const i = new Image(); i.alt = "Windings " + s.turns.join(", "); i.draggable = false; paper.append(i); return i; });
+
+const drawn = D.strips.map(s => {  // lines on the sheet that can be switched on, for example what another unrolling leaves out
+  if (!s.outline) return null;
+  const v = document.createElementNS("http://www.w3.org/2000/svg", "svg"), p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  v.setAttribute("viewBox", `0 0 ${s.w} ${s.h}`); v.setAttribute("preserveAspectRatio", "none"); p.setAttribute("d", s.outline); v.append(p); paper.append(v); return v;
+});
+const lines = on => { paper.classList.toggle("marked", on); $("lines").setAttribute("aria-pressed", on); $("lines").textContent = (on ? "Hide: " : "Show: ") + D.outline; };
+if (D.outline) { $("lines").hidden = false; lines(location.hash.includes("lines")); $("lines").onclick = () => { lines(!paper.classList.contains("marked")); show(); }; }
+
+function size(next, at = 0.5) {  // at: the place in the window that stays where it is
+  const mid = (sheet.scrollLeft + sheet.clientWidth * at) / scale, up = (sheet.scrollTop + sheet.clientHeight / 2) / scale;
+  scale = Math.min(2, Math.max(Math.min(1, sheet.clientHeight / D.H * 0.6), next));
+  paper.style.width = D.W * scale + "px"; paper.style.height = D.H * scale + "px";
+  paper.style.top = Math.max(0, (sheet.clientHeight - D.H * scale) / 2) + "px";
+  D.strips.forEach((s, k) => { for (const i of [images[k], drawn[k]]) if (i) Object.assign(i.style, { left: s.x * scale + "px", top: s.y * scale + "px", width: s.w * scale + "px", height: s.h * scale + "px" }); });
+  sheet.scrollLeft = mid * scale - sheet.clientWidth * at; sheet.scrollTop = up * scale - sheet.clientHeight / 2; show();
+}
+
+const ends = D.strips.flatMap(s => s.path), reach = Math.max(...ends.map(p => Math.hypot(p[1], p[2])));
+const middle = [1, 2].map(k => (Math.min(...ends.map(p => p[k])) + Math.max(...ends.map(p => p[k]))) / 2);
+const spread = [1, 2].map(k => Math.max(...ends.map(p => p[k])) - Math.min(...ends.map(p => p[k])));
+let still = null;
+function drawRoll(from, to) {
+  const q = devicePixelRatio || 1, w = roll.clientWidth, h = roll.clientHeight, c = roll.getContext("2d");
+  if (roll.width !== Math.round(w * q)) { roll.width = Math.round(w * q); roll.height = Math.round(h * q); still = null; }
+  const f = Math.min((w - 6) / spread[0], (h - 6) / spread[1]), X = p => w / 2 + (p[1] - middle[0]) * f, Y = p => h / 2 + (p[2] - middle[1]) * f;
+  const line = (g, some) => { for (const s of D.strips) { g.beginPath(); let last = null; for (const p of s.path) { if (some(s.x + p[0])) { last && Math.hypot(p[1] - last[1], p[2] - last[2]) < 6 ? g.lineTo(X(p), Y(p)) : g.moveTo(X(p), Y(p)); last = p; } else last = null; } g.stroke(); } };  // no line over a gap of more than 6 mm
+  if (!still) { still = document.createElement("canvas"); still.width = roll.width; still.height = roll.height; const g = still.getContext("2d"); g.scale(q, q); g.strokeStyle = "#57524a"; g.lineWidth = 0.35; line(g, () => true); }
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, roll.width, roll.height); c.drawImage(still, 0, 0); c.scale(q, q);
+  c.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue("--mark"); c.lineWidth = 2; line(c, x => x >= from && x <= to);
+}
+
+const told = D.strips.some(s => s.path.length && s.path[0].length > 3);  // is there an estimate of how sure a place is?
+function drawSure() {  // the redder, the less sure
+  const c = $("sure"), g = c.getContext("2d"); c.hidden = !told; if (!told) return;
+  c.width = Math.max(300, c.clientWidth); c.height = 7; g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--mark");
+  const sum = new Float64Array(c.width), many = new Float64Array(c.width);  // many places fall on one pixel: their mean counts
+  for (const s of D.strips) for (const p of s.path) { const x = Math.min(c.width - 1, Math.max(0, Math.floor((s.x + p[0]) / D.W * c.width))); sum[x] += p[3]; many[x]++; }
+  const wide = Math.max(1, Math.ceil(1.6 / D.mm / D.W * c.width));  // a place every 1.6 mm
+  sum.forEach((v, x) => { if (many[x]) { g.globalAlpha = Math.min(1, Math.max(0, (92 - v / many[x]) / 45)); g.fillRect(x, 0, wide, 7); } });
+}
+if (told) $("note").textContent += " Red line at the bottom: here it is less sure that the winding has kept to its sheet.";
+
+let waiting = 0, later = 0;
+function show() {
+  const from = sheet.scrollLeft / scale, wide = sheet.clientWidth / scale, to = Math.min(D.W, from + wide), mid = (from + to) / 2;
+  D.strips.forEach((s, k) => { if (!images[k].src && s.x < to + wide && s.x + s.w > from - wide) images[k].src = s.name + ".webp"; });
+  $("frame").style.left = from / D.W * 100 + "%"; $("frame").style.width = (to - from) / D.W * 100 + "%";
+  let s = D.strips[0]; for (const t of D.strips) if (t.x <= mid) s = t;
+  let k = 0; s.path.forEach((p, i) => { if (s.x + p[0] <= mid) k = i; });
+  let turned = 0; for (let i = 1; i <= k; i++) { const a = s.path[i - 1], b = s.path[i]; turned += Math.atan2(a[1] * b[2] - a[2] * b[1], a[1] * b[1] + a[2] * b[2]); }
+  const own = [...s.turns].sort((a, b) => D.outer ? b - a : a - b), turn = own[Math.min(own.length - 1, Math.floor(Math.abs(turned) / 2 / Math.PI))];
+  const cm = (D.outer ? mid : D.W - mid) * D.mm / 10, core = Math.hypot(s.path[k][1], s.path[k][2]);
+  $("where").innerHTML = `<b>Winding ${D.turns.indexOf(turn) + 1}</b> of ${D.turns.length}, counted from the outside<span>${(turn < 0 ? "w-" : "w+") + String(Math.abs(turn)).padStart(3, "0")} in the files</span><span>${cm.toFixed(0)} cm from the outer end</span><span>${core.toFixed(1)} mm from the core</span>${told ? `<span>on its sheet: ${s.path[k][3].toFixed(0)} % sure</span>` : ""}`;
+  drawRoll(from, to); clearTimeout(later); later = setTimeout(() => history.replaceState(null, "", "#" + Math.round(mid * D.mm) + (paper.classList.contains("marked") ? ",lines" : "")), 300);
+}
+sheet.addEventListener("scroll", () => { if (!waiting) waiting = requestAnimationFrame(() => { waiting = 0; show(); }); });
+sheet.addEventListener("wheel", e => {
+  if (e.ctrlKey || e.metaKey) { e.preventDefault(); size(scale * Math.exp(-e.deltaY * 0.004), e.clientX / sheet.clientWidth); }
+  else if (!e.shiftKey && Math.abs(e.deltaY) > Math.abs(e.deltaX) && D.H * scale <= sheet.clientHeight + 2) { e.preventDefault(); sheet.scrollLeft += e.deltaY; }
+}, { passive: false });
+let held = null;
+sheet.addEventListener("pointerdown", e => { if (e.pointerType === "mouse" && e.button === 0) { held = [e.clientX, e.clientY, sheet.scrollLeft, sheet.scrollTop]; sheet.setPointerCapture(e.pointerId); sheet.classList.add("held"); } });
+sheet.addEventListener("pointermove", e => { if (held) { sheet.scrollLeft = held[2] + held[0] - e.clientX; sheet.scrollTop = held[3] + held[1] - e.clientY; } });
+for (const end of ["pointerup", "pointercancel"]) sheet.addEventListener(end, () => { held = null; sheet.classList.remove("held"); });
+sheet.addEventListener("keydown", e => {
+  if (e.key === "Home" || e.key === "End") e.preventDefault();
+  const step = { ArrowRight: 0.25, ArrowLeft: -0.25, PageDown: 0.9, PageUp: -0.9 }[e.key];
+  if (step) { sheet.scrollBy({ left: step * sheet.clientWidth, behavior: "smooth" }); e.preventDefault(); }
+  if (e.key === "Home") sheet.scrollLeft = 0; if (e.key === "End") sheet.scrollLeft = D.W * scale;
+  if (e.key === "+" || e.key === "=") size(scale * 1.25); if (e.key === "-") size(scale / 1.25);
+});
+const jump = e => { const b = $("whole").getBoundingClientRect(); sheet.scrollLeft = (e.clientX - b.left) / b.width * D.W * scale - sheet.clientWidth / 2; };
+let sliding = false;
+rail.addEventListener("pointerdown", e => { sliding = true; rail.setPointerCapture(e.pointerId); jump(e); });
+rail.addEventListener("pointermove", e => { if (sliding) jump(e); });
+for (const end of ["pointerup", "pointercancel"]) rail.addEventListener(end, () => sliding = false);
+$("in").onclick = () => size(scale * 1.25); $("out").onclick = () => size(scale / 1.25);
+$("first").onclick = () => sheet.scrollTo({ left: 0 }); $("last").onclick = () => sheet.scrollTo({ left: D.W * scale });
+const metres = D.W * D.mm / 1000;
+for (let m = 0; m <= metres - 0.2; m++) { const i = document.createElement("i"); i.style.left = (D.outer ? m / metres : 1 - m / metres) * 100 + "%"; i.textContent = m ? m + " m" : "0"; $("marks").append(i); }
+addEventListener("resize", () => { size(scale); drawSure(); });
+show(); size(sheet.clientHeight / D.H);  // the texts below have their height now
+const place = parseFloat(location.hash.slice(1));
+drawSure();
+sheet.scrollLeft = (place ? place / D.mm : D.W * (D.outer ? 0.9 : 0.1)) * scale - sheet.clientWidth / 2;  // else near the core, where the sheet is whole
+show();
+</script>
+</body>
+</html>

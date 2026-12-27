@@ -1,0 +1,62 @@
+# make          builds the C++ programs and three libraries into src/ (needs g++ or clang++ with OpenMP, about 1 min)
+# make check    quick self tests: the solver against exhaustive search, counting by mass, constraints, surfaces (no download)
+# make test     all self tests, also of the pages and of the evaluation, on artificial scrolls (no download)
+# make clean    removes what make has built
+#
+# -march=native is quick, but the programs then run only on this kind of processor, and the last digits of some
+# intermediate files depend on it. Without it:
+#   make clean && make CXXFLAGS="-O3 -std=gnu++17"
+CXXFLAGS ?= -O3 -march=native -ffast-math -std=gnu++17
+PYTHON ?= python3
+PROGRAMS = src/tl_sheetlets src/tl_texture src/tl_density src/tl_mass src/tl_label src/tl_join
+VOLCOMP = src/third_party/volcomp
+
+all: $(PROGRAMS) src/libvolcomp.so src/libsurfaces.so src/libsolver.so
+
+src/tl_%: src/tl_%.cpp src/tl_common.h src/tl_cost.h src/tl_tension.h
+	$(CXX) $(CXXFLAGS) -fopenmp -o $@ $<
+
+src/libvolcomp.so: $(VOLCOMP)/volcomp_lib.c $(VOLCOMP)/volcomp_lib.h $(VOLCOMP)/volcomp.h
+	$(CC) -O3 -fPIC -shared -o $@ $< -lm
+
+src/libsurfaces.so: src/tl_surfaces.cpp
+	$(CXX) $(CXXFLAGS) -fopenmp -shared -fPIC -o $@ $<
+
+src/libsolver.so: src/tl_solver.cpp src/tl_tension.h
+	$(CXX) $(CXXFLAGS) -fopenmp -shared -fPIC -o $@ $<
+
+tests/test_tension: tests/test_tension.cpp src/tl_tension.h
+	$(CXX) -O2 -std=gnu++17 -fopenmp -o $@ $<
+
+check: all tests/test_tension
+	tests/test_tension
+	$(PYTHON) tests/test_solver.py
+	$(PYTHON) tests/test_mass.py
+	$(PYTHON) tests/test_place.py
+	$(PYTHON) tests/test_marks.py
+	$(PYTHON) tests/test_collect.py
+	$(PYTHON) tests/test_live.py
+	$(PYTHON) tests/test_witness.py
+	$(PYTHON) tests/test_join.py
+	$(PYTHON) tests/test_rays.py
+	$(PYTHON) tests/test_handmade.py
+	$(PYTHON) tests/test_next_to.py
+	$(PYTHON) tests/test_fibres.py
+	$(PYTHON) tests/test_rhythm.py
+	$(PYTHON) tests/test_left_out.py
+	$(PYTHON) tests/test_who_is_right.py
+	$(PYTHON) tests/test_surfaces.py
+	$(PYTHON) tests/test_run.py
+
+test: check
+	$(PYTHON) tests/test_sense.py
+	$(PYTHON) tests/test_flatten.py
+	$(PYTHON) tests/test_layers.py
+	$(PYTHON) tests/test_page.py
+	$(PYTHON) tests/test_paris4.py
+	$(PYTHON) src/eval/selftest.py
+
+clean:
+	rm -f $(PROGRAMS) src/libvolcomp.so src/libsurfaces.so src/libsolver.so tests/test_tension
+
+.PHONY: all check test clean

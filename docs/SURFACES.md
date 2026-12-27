@@ -1,0 +1,114 @@
+# Surfaces: every winding closed
+
+Code: `src/tl_surfaces.py` and `src/tl_surfaces.cpp`. `turnlinks.py run` calls it as its last big stage; by hand it is `python3 src/tl_surfaces.py RUN OUT`. It reads the numbered pieces of sheet, not the CT.
+
+The numbers say on which winding every detected piece of sheet lies. But sheets are torn, the surface prediction has gaps, and some numbers contradict each other. A winding that is put together from its own pieces has holes, and pieces with a wrong number make it jump. So we do not join pieces. We ask one smooth field about the whole scroll.
+
+![Pieces of sheet with their numbers, and the closed windings](figures/pherc0332_closed.jpg)
+
+*One plane of PHerc0332. Left: the detected pieces of sheet, coloured by their winding (the colours come back every 12 windings). Right: the closed windings, on the CT. Pale: no sheet was detected there. The same picture of Scroll 1 is in the [README](../README.md).*
+
+## What it writes
+
+| in `OUT/surfaces/` | |
+|---|---|
+| `windings/w+012/` | one winding, from cut to cut: `x.tif y.tif z.tif support.tif trust.tif meta.json` (tifxyz, for VC3D). A vertex every 10 voxels of the surface level, 0.17 to 0.19 mm. A row is a plane of the scan, the first column is the outer end of the winding |
+| `strips/w+012_w+015/` | four windings joined to one sheet |
+| `field.npz` | the field itself. `tl_surfaces.Field.load(file).turn(points)` tells the winding, with its fraction, of any place in the scroll (points: z, y, x in voxels of the surface level) |
+| `surfaces.json` | area of every winding, and what it rests on |
+
+`support.tif` says what a vertex rests on. **Please look at it before you believe a place.**
+
+| value | |
+|---|---|
+| 2 | a detected sheet that has this number |
+| 3 | a detected sheet with another number; the sheets all around it overrule it |
+| 1 | no detected sheet, only the field |
+| 0 | outside: further out or further in than every detected sheet at this height and angle |
+
+`trust.tif` says how likely it is, in percent, that the winding has kept to its sheet at a vertex. It is an estimate from two things: do the numbers of the detected sheets close by (a quarter of a millimetre) agree with the field, and how tight do the sheets lie? The weights of the two were fitted on the 51 hand-traced lines of PHerc0332.
+
+There is no `mask.tif`, because the official readers take a file of that name for "invalid here". `normal_outward_sign` in `meta.json`: sign · (dP/dcolumn × dP/drow) points away from the core.
+
+## How it works
+
+1. **The field.** At a sheet of winding k the field U should have the value k, plus the part of a winding since the numbering cut. So U grows evenly along the sheet and by one from sheet to sheet, and it has no step anywhere. It is a cubic B-spline with cells of 12 × 6 × 6 voxels, and all numbered points are fitted at once (conjugate gradients, from coarse cells to fine ones). U is held stiff along the sheets, 30 times less across them, because their distance changes from place to place. The directions come from the coarser field. Where there are no points, it takes over the slope of the coarser field.
+2. **Wrong numbers.** After a first round, a point that does not fit to those around it loses its weight, and so does a piece of sheet that is off as a whole (Geman and McClure 1987). The tolerance goes from nine windings down to 0.4 of a winding.
+3. **Order.** Where numbers contradict each other, or where there are none, the field could fall outward for a stretch, or have a hill. So in the whole roll it is held to rise outward: where it rises by less than a winding in 100 voxels (2 mm), it is held to at least one in 25.
+4. **Torn edges.** Outside the roll there is nothing to fit. There U goes on from the edge of the roll, higher the further out. So a winding that is torn off on one side finds its way round to the place where its sheet begins again. Such a stretch is not written into the files (support 0).
+5. **The windings.** Winding k is where U has the value of winding k. In every plane this curve is followed from the cut once round the core back to the cut, and the next winding begins where it arrives. **So every winding is closed, neighbouring windings keep apart, and none ends inside the roll.** It cannot be otherwise, because U has one value at every place. In a few planes the curve can still lose its way, mostly where the roll is torn and U has hardly any slope. Where it is far from its own value for long inside the roll, that stretch is thrown away and taken from the planes above and below.
+6. **Onto the papyrus.** Every vertex moves along its normal onto the detected sheet, if there is one closer than 0.45 of the way to the next winding. Over a hole this shift fades out within about 2 mm.
+
+The finest grid is solved in slabs of up to 1,200 planes, so the memory does not grow with the height of a scroll.
+
+## How good it is
+
+- **Artificial roll** (`tests/test_surfaces.py`): squeezed, wavy, with holes through three windings, 4 % wrong pieces, a larger wrong place, and an outer winding that is torn off half way. 98 % of the vertices on a detected sheet are closer than 0.3 voxels to the true one; the next winding is 8 voxels away.
+- **Neighbours keep apart.** Curves of one field at different values cannot cross. But the windings have a vertex every 0.19 mm only, and they are moved onto the sheets. In 40 planes of Scroll 1 there are 5,308 pairs of neighbouring windings, and they cross at 67 places; in 40 planes of PHerc0332 2,558 pairs, at 17.
+- **Hand-made marks.** On Scroll 1 the number of windings between two marks is right for 94.9 % of the pairs, over up to 51 windings; on PHerc0332 83 % of the points of the hand-traced lines lie on the winding of their line ([RESULTS.md](RESULTS.md)).
+- **The files say where to trust them.** The same marks of Scroll 1, by `trust.tif` and by `support.tif` (a step counts for the weaker of its two marks). None of these marks was used to fit the estimate:
+
+| our surface there | steps from one marked sheet to the next | right | area of the verified patches | on the winding of the patch |
+|---|---|---|---|---|
+| **trust 90 % or more** | 1,094 | 99 % | 3,620 cm² | 95 % |
+| 80 to 89 % | 692 | 96 % | 3,156 cm² | 90 % |
+| 60 to 79 % | 112 | 79 % | 874 cm² | 80 % |
+| below 60 % | 30 | 60 % | 176 cm² | 61 % |
+| **on a detected sheet** with this number | 1,833 | 97 % | 7,359 cm² | 92 % |
+| on a detected sheet with another number | 10 | 30 % | 89 cm² | 46 % |
+| no detected sheet, only the field | 85 | 87 % | 378 cm² | 77 % |
+
+- **Holes on purpose** (`src/eval/holes.py`). We took detected sheets of PHerc0332 out of round holes, laid the field through the rest, and asked on which winding they are then:
+
+| radius of the hole | right winding, hole in one winding | hole through all windings |
+|---|---|---|
+| 0.5 mm | 98 % | 96 % |
+| 1 mm | 94 % | 87 % |
+| 2 mm | 87 % | 61 % |
+| 3 mm | 90 % | 56 % |
+
+- **What the windings rest on.**
+
+| | PHercParis4 | PHerc0332 | PHerc1447 |
+|---|---|---|---|
+| closed windings | 138 | 75 | 108 |
+| surface | 19,146 cm² | 1,783 cm² | 10,319 cm² |
+| on a detected sheet with this number | 67 % | 78 % | 76 % |
+| on a detected sheet with another number | 3 % | 3 % | 3 % |
+| no detected sheet, only the field | 30 % | 19 % | 21 % |
+| trust of 90 % or more | 19 % | 27 % | 32 % |
+| 80 to 89 % | 36 % | 41 % | 42 % |
+| 60 to 79 % | 28 % | 23 % | 15 % |
+| below 60 % | 18 % | 8 % | 11 % |
+
+## One sheet at once (`tl_segment.py`)
+
+The field hangs on the whole scroll. After a mark one wants to see and use one sheet, and not wait. `turnlinks.py segment`, and S in `turnlinks.py live`, make it from its own pieces, in seconds:
+
+1. How far from the core does the sheet lie, at every height and angle? The middles of its pieces say it, in windows of about 0.5 x 0.2 mm. In a hole the two sheets on either side say it with less weight, two windings inward and outward: this sheet lies between them. Pieces that do not fit to the rest lose their weight. The result is a rough sheet without holes.
+2. At every vertex the pieces around say how far off they lie, each by its own plane. The height counts on which most of them agree. Where two sheets have the same number by mistake, the surface so stays on one of them.
+3. Every vertex moves onto the surface points of this sheet, with the same code as for the closed windings.
+
+A run that was handed on without its points (`pack --no-points`) leaves the last step out: then the surface is 16 µm away from the closed windings in the median instead of 6, and 99 % of it within 100 µm (25 sheets of PHerc0332). On detected sheets the result is as good as the closed windings ([test](RESULTS.md#one-sheet-at-once-or-all-closed-windings)). In large holes, in folds and in crushed parts they are better.
+
+## Patches for the spiral fit
+
+The team's spiral fit takes patches, pieces of surface on which all points lie on one winding. `src/tl_patches.py` cuts them out of the closed windings: where a sheet with this number was detected on 70 % of the vertices in a window of 1.5 mm, and the mean of `trust.tif` there is 85 % or more.
+A patch is about 24 mm wide and high, with a strip of 1.5 mm that it shares with the next one. On Scroll 1, against the marks of people:
+
+| | pieces | area | small verified patches: area on one winding | large ones | pairs of marks: right |
+|---|---|---|---|---|---|
+| all windings | 138 | 19,146 cm² | 95.7 % | 81.4 % | 94.9 % of 16,009 |
+| patches, trust 80 % | 5,119 | 7,087 cm² | 96.8 % | 84.7 % | 95.9 % of 15,060 |
+| **patches, trust 85 % (used)** | 4,093 | 4,338 cm² | 97.6 % | 88.5 % | 97.4 % of 13,709 |
+| patches, trust 90 % | 1,547 | 1,195 cm² | 99.1 % | 95.7 % | 98.9 % of 8,265 |
+
+*The first row is all of the closed windings. "On one winding": of the area of a verified patch of the team that meets our patches, the part on its commonest number. Pairs: two marks on a line across the sheets, both on our patches; the right number of windings between them.*
+
+## What it cannot do
+
+- **It is no better than the numbers.** If a whole region is miscounted by one, the field follows it. How often that happens: [RESULTS.md](RESULTS.md).
+- **A large place without a detected sheet is a guess.** The winding is closed there and looks as good as everywhere else in a picture. `support.tif` is 1 there, and `trust.tif` is low.
+- **The papyrus itself can be missing.** A closed winding goes on over a hole in the papyrus, over a crack and over a torn edge inside the roll.
+- Rows are planes of the scan. Where a roll was squeezed, writing runs bent through them. `src/flatten.py` lays the windings flat without stretching.
+- At the very core, inside the innermost detected sheet, there is nothing.

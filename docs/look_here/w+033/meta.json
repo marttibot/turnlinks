@@ -1,0 +1,41 @@
+{
+ "format": "tifxyz",
+ "type": "seg",
+ "uuid": "w+033",
+ "scale": [
+  0.0125,
+  0.0125
+ ],
+ "bbox": [
+  [
+   7568.75,
+   19015.0,
+   43443.5
+  ],
+  [
+   27346.0,
+   28213.25,
+   58243.5
+  ]
+ ],
+ "area_vx2": 324179392.0,
+ "area_cm2": 18.672733306884766,
+ "area_cm2_by_support": {
+  "field_only": 2.1875,
+  "detected": 16.3253,
+  "other_number": 0.16
+ },
+ "voxel_size_um": 2.4,
+ "area_cm2_by_trust": {
+  "trust_90": 6.4315,
+  "trust_80": 9.8119,
+  "trust_60": 1.9841,
+  "trust_below_60": 0.4453
+ },
+ "scroll": "PHercParis4",
+ "winding": 33,
+ "normal_outward_sign": -1,
+ "normal_note": "sign * cross(dP/dcolumn, dP/drow) in (x, y, z) points away from the scroll core",
+ "support_note": "2 detected sheet with this number, 3 detected sheet with another number of its own, 1 no detected sheet, only the field, 0 outside",
+ "trust_note": "how likely it is, in percent, that the turn has kept to its sheet here (an estimate)"
+}

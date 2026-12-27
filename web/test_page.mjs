@@ -1,0 +1,39 @@
+// The programs of the page without a page: node web/test_page.mjs FOLDER Z Y X OUT   (FOLDER: made by web/export_live.py --whole)
+// Sets a mark on the sheet at this place, takes it away, saves and loads it, makes the sheet into a surface, and writes what came
+// out to OUT.json and OUT.zip.  Part of TurnLinks, MIT licence.
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
+
+const [folder, z, y, x, out] = process.argv.slice(2), here = path.dirname(fileURLToPath(import.meta.url));
+globalThis.A = JSON.parse(fs.readFileSync(folder + "/index.html", "utf8").match(/const A = (\{.*?\}), \$ = id/s)[1]);
+const element = () => ({ append() {}, remove() {}, click() {}, textContent: "", innerHTML: "" }), store = {}, saved = {};
+globalThis.document = { createElement: element, body: element() };
+globalThis.localStorage = { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; } };
+globalThis.window = { open: address => { globalThis.opened = address; } }; Object.defineProperty(globalThis, "navigator", { value: { clipboard: { writeText: async text => { globalThis.clipboardText = text; } } }, configurable: true });
+A.send = "https://example.org/issues/new"; globalThis.$ = element; globalThis.N = String; globalThis.S = {};
+globalThis.fetch = async name => new Response(fs.readFileSync(`${folder}/${name}`), { headers: { "Content-Type": name.endsWith("wasm") ? "application/wasm" : "application/octet-stream" } });
+const test = async place => {
+  await loaded; await smallPictures();
+  const seed = under(...place), before = [...numberOf()], row = around(seed, 30).slice(0, 8), points = row.map(i => [Q.z[i], Q.y[i], Q.x[i]]);
+  const good = { points, numbers: null, name: "one sheet" }, mark = await S.mark(good); await S.undo();
+  const beside = [6, 7, 8, 9, 10, 11, 12].map(d => [Q.z[seed] + d * Q.nz[seed] / 127, Q.y[seed] + d * Q.ny[seed] / 127, Q.x[seed] + d * Q.nx[seed] / 127]).find(p => under(...p) >= 0 && !row.includes(under(...p)));
+  const wrong = await S.mark({ points: [[Q.z[seed], Q.y[seed], Q.x[seed]], beside], numbers: [1, 3], name: "a sheet too many" }), now = [...numberOf()], places = await S.tears(), new_ = [...Q.a.keys()].filter(q => Q.link[q] && apart(now, q) && !apart(before, q));
+  wrong.places = places.length; wrong.torn_links = new_.length; wrong.near = places.every(p => new_.some(q => Math.max(Math.abs(Q.z[Q.a[q]] - p[0]), Math.abs(Q.y[Q.a[q]] - p[1]), Math.abs(Q.x[Q.a[q]] - p[2])) < 60));
+  const undone = await S.undo(), same = numberOf().every((v, i) => v === before[i]);
+  // a count that holds all the way round: a sheet further out on the same ray, with one winding more between the two than the numbers say
+  const number = i => numberOf()[i], ray = layerOf[Q.layer[seed]].filter(i => Math.abs(near1(turnOf(i) - turnOf(seed))) < 0.04 && number(i) > number(seed) + 2).sort((a, b) => number(a) - number(b))[0];
+  const count = { points: [seed, ray].map(i => [Q.z[i], Q.y[i], Q.x[i]]), numbers: [0, number(ray) - number(seed) + 1], name: "a winding too many" };
+  const here = await S.mark(count); await S.undo(); const round = await S.mark({ ...count, all_round: true }); round.proven = X_.optimal(); round.shown = [...numberOf()].filter((v, i) => v - round.first !== before[i] - A.first).length; round.said = Object.values(collected().collections)[0].metadata.all_round; await S.undo();
+  const up = [seed, ray].map(i => layerOf[Q.layer[i] + 1].filter(k => number(k) === number(i) && Math.abs(near1(turnOf(k) - turnOf(i))) < 0.04)[0]);  // the same at two heights, in one mark
+  const two = await S.mark({ points: [...count.points, ...up.map(i => [Q.z[i], Q.y[i], Q.x[i]])], numbers: [...count.numbers, ...count.numbers], parts: [2, 2], all_round: true, name: "at two heights" }); round.heights = Object.values(collected().collections).map(c => [c.name, Object.keys(c.points).length]); round.two = [two.changed, two.along, two.broken]; const numbers = [...numberOf()], text = JSON.stringify(collected()); await S.undo(); round.opened = await S.open(text); round.once_more = numberOf().every((v, i) => v === numbers[i]) && kept.filter(Boolean).length === 1; await S.undo(); round.back = numberOf().every((v, i) => v === before[i]);
+  await S.mark(good); const file = JSON.stringify(collected()), short = await S.send(), address = globalThis.opened; await S.mark({ points: Array.from({ length: 300 }, (_, i) => points[i % points.length]), numbers: null, name: "many" }); const long = await S.send(), pasted = globalThis.clipboardText; await S.undo(); await S.undo(); const again = await S.open(file); await S.undo();
+  const surface = makeSurface(seed, place[0], 3, 1.2), files = surfaceFiles(seed, place[0]);
+  return { here, round, sent: { short, address, long, pasted }, proven: X_.optimal(), mark, wrong, undone, same, again, kept: Object.keys(JSON.parse(file).collections).length, seed: [Q.z[seed], Q.y[seed], Q.x[seed]],
+    surface: { ...surface, y: [...surface.y], x: [...surface.x], support: [...surface.support] }, zip: Buffer.from(await zip(files.files).arrayBuffer()).toString("base64"), folder: files.folder };
+};
+const source = ["in_page.js", "surface.js", "for_work.js"].map(f => fs.readFileSync(`${here}/${f}`, "utf8")).join("\n");
+const answer = await new Function("place", `${source};\nreturn (${test})(place);`)([z, y, x].map(Number));
+fs.writeFileSync(out + ".zip", Buffer.from(answer.zip, "base64"));
+delete answer.zip;
+fs.writeFileSync(out + ".json", JSON.stringify(answer));

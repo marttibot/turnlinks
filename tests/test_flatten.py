@@ -1,0 +1,66 @@
+"""flatten.py on a sheet whose flat shape is known: paper rolled on a cone. Its rows of constant height are arcs on the paper, so
+the grid of the surfaces stage is wrong by several percent; after flattening every length must be right again, also
+around a hole. A strip of three turns must then come out straight."""
+
+import os
+import sys
+
+import numpy as np
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
+import flatten
+
+STEP = 80.0  # voxels per grid step, as in the surfaces stage
+
+
+def cone(rows, cols, half_angle, radius):
+    """Points on a cone: rows of constant height, columns equally wide on the middle row; and their true flat positions."""
+    s, c = np.sin(half_angle), np.cos(half_angle)
+    middle = radius / s  # distance from the tip, in grid steps
+    r = middle + (np.arange(rows) - rows / 2) / c  # rows are one step of height apart
+    phi = (np.arange(cols) - cols / 2) / middle  # angle on the paper
+    r, phi = np.meshgrid(r, phi, indexing="ij")
+    points = np.stack([r * s * np.cos(phi / s), r * s * np.sin(phi / s), r * c], -1)
+    return points * STEP, np.stack([r * np.sin(phi), r * np.cos(phi)], -1)
+
+
+def strip():
+    """Three turns on a slim cone: an arc on flat paper, straight after straighten()."""
+    half_angle = np.radians(1.5)
+    grid, paper = cone(80, 480, half_angle, 25)
+    turn = np.broadcast_to(np.arange(480) / 25 / (2 * np.pi), grid.shape[:2])
+    half = np.ptp(paper[40, :, 1]) / 2
+    flat, ends = flatten.straighten(paper.reshape(-1, 2), turn.ravel(), grid[..., 2].ravel())
+    flat = flat.reshape(paper.shape)
+    print(f"strip on a cone: the middle row leaves a straight line by {half:.1f} grid steps, straightened by {np.ptp(flat[40, :, 1]):.2f}; ends turned by {ends[0]:.1f} and {ends[1]:.1f} degrees")
+    assert half > 10 and np.ptp(flat[40, :, 1]) < 0.3, "the strip is not straight"
+    steps = np.diff(flat[40, :, 0])
+    assert abs(steps - np.diff(np.arange(480)) * np.hypot(*(paper[40, 1] - paper[40, 0]))).max() < 0.02, "lengths on the middle line"
+    assert np.ptp(flat[:, 100, 0]) < 0.3, "columns are not at right angles"
+
+
+def main():
+    strip()
+    grid, paper = cone(60, 240, np.radians(12), 25)
+    there = np.ones(grid.shape[:2], bool)
+    there[20:35, 90:120] = False
+    flat, tri, real, _, before, after = flatten.lay_flat(grid, there, there, STEP, 10)
+    print("length errors before", before.round(4), "after", after.round(4))
+    assert before[1] > 0.05 and after[1] < 0.005, "lengths are not restored"
+    # the whole piece, not only neighbours: compare with the true paper after the best rotation
+    a, b = flat[there.ravel()], paper.reshape(-1, 2)[there.ravel()]
+    a, b = a - a.mean(0), b - b.mean(0)
+    u, _, v = np.linalg.svd(a.T @ b)
+    error = np.linalg.norm(a @ (u @ v) - b, axis=1).max()
+    print(f"largest position error {error:.3f} grid steps on a piece of 240 x 60")
+    assert error < 1, "the flat shape is wrong"
+    out = np.full((80, 260, 1), np.nan)
+    flatten.raster(flat + 8, tri, real, np.ones((there.size, 1)), out)
+    share = np.isfinite(out).sum() / there.sum()
+    print(f"pixels per vertex {share:.3f}")
+    assert 0.9 < share < 1.15, "holes or overlaps on the flat grid"
+    print("test_flatten: ok")
+
+
+if __name__ == "__main__":
+    main()

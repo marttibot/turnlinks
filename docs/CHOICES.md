@@ -1,0 +1,161 @@
+# How the settings were chosen
+
+TurnLinks is not trained, but its settings were chosen by looking at results. This page says which reference was used for which setting. A reference that was used for choosing is no independent test for the result.
+
+| Setting | Chosen with | Used for |
+|---|---|---|
+| cost of a step (`Odds` in `tl_cost.h`), weight of the fibre evidence | 20,000 steps and matches on published windings of PHerc0139 | all scrolls |
+| `SHARE` = 2, `SKIP` = 1 | slabs of Scroll 1 (July segments), PHerc0139 (published windings), PHerc1218 (ATLAS patches), PHerc0332 (hand-traced lines) | scans at 9 µm |
+| `TILT` = 5, `RHO` = 1.05, `RHO_LOW` = 0.97 | four blocks of Scroll 1 (July segments), hand-traced lines of PHerc0332 | scrolls that are counted with the spacing field |
+| `RHO` = 1.08, `RHO_LOW` = 0.93 for the count by mass | hand-traced lines of PHerc0332 | PHerc0826 |
+| `SHARE` = 4, `TILT` = 25, `RHO` = 1, `RHO_LOW` = 0.9, `count_beyond` = 200 | the team's winding anchors, the hand-traced lines and the ATLAS patches of PHerc0332 | PHerc0332 and, unchanged, Scroll 1 and PHerc0139 (scans at 2.4 µm) |
+| the field behind the surfaces: size of its cells, stiffness, tolerance for numbers that do not fit (`BEND`, `ROUNDS`, `RISE`, `REACH` in `tl_surfaces.py`) | an artificial roll with known windings; the hand-traced lines and the anchors of PHerc0332 | all scrolls |
+| the estimate in `trust.tif` (`TRUST` in `tl_surfaces.py`: two weights and a constant) | the 51 hand-traced lines of PHerc0332 | all scrolls |
+| the limits of the patches for the spiral fit (`tl_patches.py`: trust of 85 %, 24 mm) | the anchors of PHerc0332 | all scrolls |
+| `air_level`, `sheet_mass` | measured by `tl_weigh.py` in the scan itself: 43 and 285 on PHerc0332, 43 and 299 on Scroll 1, 39 and 276 on PHerc0139. There 309 is used instead of 276, [chosen on a slab](#the-mass-of-a-sheet) | scrolls that are counted by mass |
+
+**No setting was fitted to the marks of Scroll 1.** We took the values of PHerc0332 and the measured mass of a sheet, and tried them on two blocks of Scroll 1 (planes 4208 to 5033 and 7376 to 8104) before the whole. There we also looked at [a second mass and at a count by place](#the-mass-of-a-sheet); neither is used. The stage that makes the surfaces was built on the artificial roll and PHerc0332. The limit of 85 % for the patches was set with PHerc0332; one block of Scroll 1 (planes 5088 to 5600), which we had looked at before, says the same.
+These marks were not out of sight, though. About ten other versions of the numbers and the surfaces of Scroll 1 were scored on all marks while the program was written (from 92.6 to 94.9 % of the pairs were right). Two faults of the surface stage were found on this scroll and repaired: windings that ended where the roll is torn, and neighbours that crossed. After one version that scored worse (93.7 %) we changed how the windings are traced and tried `RISE` again. The verified patches were looked at as well while this was repaired. So the result is no blind test, but no setting was picked for its score on these marks.
+Never used for choosing: the absolute and same-winding marks of Scroll 1, neural rays, and the fits of others except the July segments. The direction of the fibres was used only for [the mass of a sheet of PHerc0139](#the-mass-of-a-sheet). The ink was looked at once: an earlier version gave many neighbouring sheets at the rim of Scroll 1 the same number, and the ink showed that they carry different writing. That confirmed the change to the count by mass, which had been made the same day; no value was set with it. When the surfaces were finished we asked the ink once more, whether it shows sheets that are counted twice. It does not ([results](RESULTS.md#who-is-right-at-the-rim)).
+
+The count by mass is not more accurate on Scroll 1 than the count with the public spacing field: an earlier version with the field had 92.9 % of the pairs of marks right on the numbers, the count by mass has 92.6 %. What it saves is the neural network.
+
+## `SHARE` and `SKIP`
+
+Where sheets are pressed together, the prediction hides some of them; where a sheet has split into layers, it shows one sheet twice.
+Neither can be seen in one window, so the ratio of `SHARE` to `SKIP` decides how many windings are counted there. Over a few windings this hardly shows, over 120 windings it adds up:
+
+| `SHARE`, `SKIP` | Scroll 1, slab of 7.4 mm, 120 published windings: right / within one winding | PHerc0139, slab, published windings: right | PHerc1218, slab: area of the patches on one number | PHerc0332: hand-traced lines |
+|---|---|---|---|---|
+| 1, 1 (as measured on PHerc0139) | 21 / 55 % | 89.8 % | 91.4 % | 73.3 % |
+| **2, 1 (the default)** | 48 / 77 % | 93.3 % | 90.4 % | 80.9 % |
+| 2, 2 | 57 / 86 % | 90.0 % | 90.1 % | 71.1 % |
+| 4, 1 | 29 / 42 % | 93.3 % | 88.9 % | 83.4 % |
+
+"Right" means with one constant for all the windings. We chose 2 and 1 with this table, so these slabs are not an independent test of the two weights. No single pair is best for every scroll.
+
+## `TILT`, `RHO` and `RHO_LOW` with the spacing field
+
+What the field counts for one sheet is not the same in every scan: about 1.05 on Scroll 1, 1.00 or less on PHerc0332. A tilt towards a wrong value would add or remove windings everywhere. So by default there is no tilt as long as the field counts
+between `RHO_LOW` = 0.97 and `RHO` = 1.05 per expected sheet; above it sheets are hidden, below it sheets have split. We chose these numbers with four blocks of Scroll 1 and with PHerc0332:
+
+| Windings too many or too few from the inner windings (12-49) to the rim (100-129), against the July segments | plane 1870 | 3200 | 5330 | 7440 | hand-traced lines of PHerc0332 | patches of PHerc0332 with >= 98 % on one winding |
+|---|---|---|---|---|---|---|
+| no tilt | -12 | -7 | -4 | +3 | 77.9 % | 84.5 % |
+| `TILT` = 4, upward only | -3 | -2 | 0 | +4 | 77.9 % | 84.5 % |
+| `TILT` = 5, no tilt from 0.97 to 1.05 (the default) | -2 | 0 | +2 | +4 | 77.9 % | 85.6 % |
+| `TILT` = 5, value set to 1.05 | -2 | -1 | 0 | +2 | 70.6 % | 90.7 % |
+
+On the published windings of PHerc0139 (55 mm, 37 windings) the tilt changes next to nothing: 22.0 % of the area is wrong without and 21.9 % with it.
+
+## The mass of a sheet
+
+How many sheets lie between two neighbours? The papyrus between them is divided by the mass of one sheet. `src/tl_weigh.py` measures it in the scan itself: at 5.7 million places of Scroll 1 two sheets touch each other, their centres 90 to 145 µm apart, so that one sheet lies between them.
+
+**Scroll 1: 299, as measured.** Before the whole roll was numbered, we tried this mass and 322 on two blocks (planes 4208 to 5033 and 7376 to 8104). With 322 only 10 instead of 17 of 18 long lines of marks were right in the first block, so it was not used.
+
+**PHerc0139: 309, which is 1.12 times what was measured.** With 276 a slab had too many windings. The judge was the papyrus itself, with the two tests of [`rhythm.py`](EVALUATION.md) in the same columns of the scan for all versions, and the wraps that people have traced.
+
+*PHerc0139*, planes 2,208 to 2,496:
+
+| mass of a sheet | closed windings | steps over the traced wraps (34 are there) | the same number along a wrap | fibres: strength of one swing (x 10,000) | columns with four windings in a row |
+|---|---|---|---|---|---|
+| 276 (1.04 times) | 133 | 38 | 84.3 % | 80 | 91 % |
+| **309** (1.16 times) | 124 | 34 | 85.9 % | 95 | 88 % |
+| 345 (1.30 times) | 117 | 32 | 83.4 % | 102 | 84 % |
+| 378 (1.42 times) | 107 | 29 | 78.9 % | 105 | 79 % |
+| *AndreasHad's unrolling* | 107 | 33 | 89.8 % | 103 | 78 % |
+
+Of the 1,036 windings that the mass 276 has here and 309 has not, a share of 0.25 ± 0.14 is there by the fibres. In these planes the wraps are no independent test any more.
+
+**One mass for a whole scan is not quite the truth.** In Scroll 1 sheets are heavy at the lower end and near the rim, and light at the upper end:
+
+![What one sheet weighs, by winding and height](figures/sheet_mass.png)<br>
+*The mass of one sheet, measured at sheets that touch, against the mean of the scan. White: fewer than 60 pairs. (`python3 src/tl_place.py RUN` prints the mean by height.)*
+
+So we built a count that divides by the mass at its own place, times a factor (`"sheet_by_place"`, `src/tl_place.py`), and tried it on two slabs of 11 mm:
+
+| | one mass for the scan | by place, 1.0 times | **by place, 1.12 times** | by place, 1.25 times |
+|---|---|---|---|---|
+| closed windings, planes 4,896 to 5,472 | 135 | 139 | 126 | 114 |
+| pairs of marks (973): the count is right | 86.4 % | 85.4 % | 87.8 % | 81.5 % |
+| large / small verified patches: area on one winding | 76.7 / 93.5 % | 76.2 / 94.5 % | 79.3 / 94.6 % | 81.1 / 93.5 % |
+| verified sheets that touch: one winding apart | 85.9 % | 85.6 % | 88.4 % | 92.2 % |
+| closed windings, planes 6,912 to 7,488 | 136 | 146 | 136 | 129 |
+| pairs of marks (649): the count is right | 100 % | 99.1 % | 99.7 % | 100 % |
+| large / small verified patches: area on one winding | 88.3 / 97.6 % | 84.9 / 97.2 % | 86.8 / 97.6 % | 87.7 / 96.6 % |
+| verified sheets that touch: one winding apart | 93.7 % | 89.9 % | 93.8 % | 94.4 % |
+
+With the factor 1.12 this looked better, also at the rim by the fibres. So we numbered the whole roll in this way. **There it was worse**: by the numbers of the pieces of sheet 89.9 % of the pairs of marks are right, against 92.6 % with one mass, and 63 of 84 long lines against 66. On large and small verified patches it lost 1.9 and 1.0 points, and only sheets that touch were a little better (89.9 against 89.5 %). So the published windings of Scroll 1 are made with one mass, and `sheet_by_place` stays an option that nothing here uses. Two slabs are not enough to choose a setting for a whole roll.
+
+## The count by mass on PHerc0332
+
+| what was changed, line after line | anchors: same number | anchors: within one winding | rays, 8 or more windings apart: right | lines | patches |
+|---|---|---|---|---|---|
+| `TILT` = 5, `RHO_LOW` = 0.93, `RHO` = 1.08, `SHARE` = 2, mass of a sheet 290 | 20.6 % | 46.4 % | 12.4 % | 84.8 % | 88.7 % |
+| `RHO_LOW` = `RHO` = 1 | 31.6 % | 54.5 % | 20.3 % | | |
+| `TILT` = 15 | 39.1 % | 63.4 % | 27.3 % | | |
+| `TILT` = 50 | 47.2 % | 80.8 % | 35.2 % | | |
+| `RHO_LOW` = 0.9 | 50.6 % | 89.5 % | 37.5 % | | |
+| nothing counted within 200 voxels of the umbilicus | 52.4 % | 91.1 % | 40.8 % | 80.1 % | 84.5 % |
+| `SHARE` = 4 | 51.8 % | 90.8 % | 39.4 % | 83.0 % | 86.6 % |
+| mass of a sheet 285, as `tl_weigh.py` measures it | 61.6 % | 95.2 % | 43.7 % | 80.0 % | 82.5 % |
+| **`TILT` = 25 (chosen)** | 52.5 % | 91.8 % | 41.8 % | 83.0 % | 88.7 % |
+
+*Anchors: 24,452 points of the team with the number of their winding; one constant for the whole scroll. Rays: pairs of anchors that lie 8 or more windings apart on nearly one ray, share with the right count. Lines: 51 hand-traced lines, points within half a winding of the median of their line.
+Patches: 97 ATLAS patches with 98 % or more of their area on one winding.*
+
+Two things can be seen. The count of the windings is right only if it pulls hard. And the harder it pulls, the more often a sheet changes its number on the way round: two sheets that were detected as one cannot both keep theirs.
+So we took a value in between. It loses one or two windings near the rim, and its lines and patches are nearly as good as before. We tried 27 settings on the whole scroll; these are the ones that led there.
+
+## `RISE`: how the field is held to rise
+
+The field behind the surfaces must rise outward, or a winding would pass a place twice. But a real gap between two sheets is a place where it hardly rises. `RISE` has two numbers: where the field rises by less than the first (windings per voxel), it is held to at least the second.
+
+| `RISE` | PHerc0332: numbered points within a quarter / half a winding of the field | hand-traced lines: within a quarter / half a winding | crossings, in about 3,750 pairs of neighbouring windings | jumps in 1,000 points of the lines |
+|---|---|---|---|---|
+| 0.03, 0.06 | 90.7 / 95.4 % | 56.5 / 82.5 % | 16 | 2.7 |
+| 0.03, 0.06, not on the middle grid | 91.1 / 95.7 % | 56.5 / 82.5 % | 17 | 3.1 |
+| **0.01, 0.04 (chosen)** | 92.1 / 96.1 % | 56.7 / 82.6 % | 28 | 2.9 |
+| 0, 0.03 | 92.4 / 96.2 % | 56.7 / 82.6 % | 31 | 4.1 |
+| 0, 0.03, not on the middle grid | 92.4 / 96.2 % | 56.6 / 82.6 % | 44 | 3.4 |
+| 0, 0.06 | 91.7 / 95.8 % | 56.5 / 82.4 % | 33 | 3.8 |
+
+A gentler hold fits the sheets better and lets a few more neighbours touch. We also looked at one slab of Scroll 1, without any marks: the points fit better (90.3 → 91.5 % within a quarter of a winding), and 1.6 instead of 1.2 % of the pairs of neighbours cross somewhere.
+
+## Marks and witnesses: what we tried
+
+A mark ties the pieces of the same sheet within 1 mm to each other (`--radius`, `--weight`), and a witness has a weight of 0.5 (`SAY`). We tried others, on a slab of Scroll 1 (planes 5,184 to 6,336: every second mark given, the other half asked) and on PHerc0332 (the team's 172 training fibres given, its 51 lines and 22 test fibres asked). None of them is in the program:
+
+| Scroll 1, slab, at the marks that were not given | pairs of marks right | large patches on one winding | small ones |
+|---|---|---|---|
+| no marks | 75.1 % | 82.4 % | 95.9 % |
+| **as in the program** | 76.0 % | 87.1 % | 96.9 % |
+| only the piece under the mark, without its surroundings | 71.9 % | 88.0 % | 97.0 % |
+| the errors at the marks spread as soft wishes, over 10 mm and two windings | 72.9 % | 86.5 % | 96.9 % |
+| the same over 4 mm and one winding | 74.0 % | 86.5 % | 96.9 % |
+
+| PHerc0332 | test fibres: right winding | right or one off | lines: within half a winding |
+|---|---|---|---|
+| no marks | 58.7 % | 91.4 % | 82.6 % |
+| **as in the program** | 66.9 % | 97.3 % | 78.7 % |
+| soft wishes, over 10 mm and two windings | 70.1 % | 98.0 % | 81.6 % |
+| the same with 43 of the 172 fibres, over 20 mm and three windings | 68.1 % | 96.9 % | 82.1 % |
+
+*Soft wishes: every piece of sheet gets the wish to change its number as the marks around it ask, with a weight of 0.1. Points on the fibres are read off between the sheet below and the sheet above, like those on the lines.*
+
+So wishes that spread help where the count itself is lost, as at the rim of PHerc0332. In Scroll 1 most errors are a few millimetres wide, and there they do harm. Longer reach of a mark (2, 4 or 8 mm of its sheet moved with it) changed nothing.
+
+**A count that holds all the way round** (`PULL` in `tl_live.py`, 24,000). On PHerc0332, with the lost winding near our winding 45: if every piece of the layer pulls with 0.25, nearly nothing moves (601 pieces); with 0.5 or 1 the solver puts the winding in further outside, where it is cheaper (83,775 and 89,160 pieces, right or one off 95.2 %); with the present weights, about 5 and 8, it goes where the person has counted (243,460 pieces, 96.1 %); with 50, over 1.2 mm of height, the result is nearly the same (244,112 pieces, 96.2 %). A person who counts at 100 random places of PHerc0332, once each, and lets every count hold for more than its place makes the numbers worse, whether it is 5, 15 or 40 mm along the sheet or all the way round: the counts between pairs of other points, 3 to 12 windings apart, were right for 47 % before, and for 45, 44, 43 and 43 % afterwards. (With marks for their place only it stayed at 47 %.) So the program never does this by itself.
+
+**Marks beside witnesses.** With four witnesses a link between two pieces can weigh three times as much as without. A mark that still weighed 12 was often overruled. So a mark now weighs 12 times what a link can weigh at most, and a patch 6 times. The same slab, with the four witnesses, every second mark given, then the others, both together:
+
+| | at the marks that were given: pairs, large, small patches | at the others: pairs, large, small patches |
+|---|---|---|
+| witnesses, no marks | 80.1, 85.8, 97.0 % | the same |
+| marks with the weight 12, patches 6 | 91.4, 92.6, 98.2 % | 78.3, 88.3, 97.3 % |
+| 30 and 15 (the program now takes 36 and 18 here) | 96.8, 94.5, 98.5 % | 78.0, 88.1, 97.2 % |
+
+So heavier marks are kept better. At the other marks they are no better: the pairs get a little worse, the patches better. On the whole of Scroll 1 (one half of the test) the pairs at the others were 90.8 % with the weights 12 and 6, and 90.0 % with 36 and 18.
+
+With witnesses we tried the weights 0.5, 1 and 2 (nearly the same on a slab of Scroll 1), votes only along the sheets (worse on PHerc0332), and no votes for "these two are one sheet" (no difference). A heavier voice (2 or 4) for scrollturns puts the count of PHerc0332 right up to the rim, and tears sheets: its patches keep to one number on 98 and 96 % of their area instead of 99.3 %.

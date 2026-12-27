@@ -1,0 +1,14 @@
+# built by make
+src/tl_sheetlets
+src/tl_texture
+src/tl_density
+src/tl_mass
+src/tl_label
+src/tl_join
+tests/test_tension
+*.so
+# made by the programs
+__pycache__/
+cache/
+out/
+.venv/

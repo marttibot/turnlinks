@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<!-- Template of viewer.py. Part of TurnLinks, MIT licence. -->
+<html lang="en"><head><meta charset="utf-8"><title>{{TITLE}}</title><link rel="icon" href="data:,">
+<meta name="description" content="Interactive view of a scanned, rolled papyrus scroll: a cross-section with every winding in its own colour above, the whole unrolled sheet as one long strip below. Pointing at one shows the same place on the other; a slider changes the height.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark;--bg:#0d0b0a;--ink:#f2ebe0;--dim:#a99f91;--line:#3a332c;--hot:#fff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Commissioner,"Segoe UI",system-ui,sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{display:flex;flex-wrap:wrap;gap:6px 28px;align-items:baseline;padding:14px 20px 8px}
+h1{font:600 clamp(24px,3.2vw,38px)/1.05 "GFS Didot",Didot,Georgia,serif;margin:0}
+header p{margin:0;color:var(--dim);max-width:70ch}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(190px,250px);gap:0 20px;padding:0 20px}
+#box{position:relative;display:grid;place-items:center;min-height:0;overflow:hidden}
+#sec{display:block;cursor:crosshair;touch-action:none}
+aside{align-self:center;display:grid;gap:14px}
+dl{margin:0;display:grid;gap:8px}dt{color:var(--dim);font-size:14px}dd{margin:0;font:600 26px/1.1 "GFS Didot",Didot,Georgia,serif;font-variant-numeric:tabular-nums}
+dd small{font:400 15px Commissioner,"Segoe UI",system-ui,sans-serif;color:var(--dim)}
+label{color:var(--dim);font-size:14px;display:grid;gap:4px}input[type=range]{width:100%;height:44px;margin:0;accent-color:#e7b768}
+nav{display:flex;gap:8px}button{flex:1;min-height:44px;background:#1d1916;color:var(--ink);border:1px solid var(--line);border-radius:6px;font:inherit;cursor:pointer}button:hover{background:#2a241f}:focus-visible{outline:2px solid #e7b768;outline-offset:2px}
+@media(max-width:640px){body{display:block;height:auto}main{grid-template-columns:minmax(0,1fr)}#box{height:62vw}aside{padding:12px 0}dl{grid-template-columns:repeat(3,minmax(0,1fr))}dd{font-size:20px}}
+</style>
+<header><h1>{{TITLE}}</h1><p id="lead"></p><p>{{NOTE}}</p></header>
+<main><div id="box"><canvas id="sec" aria-label="Cross-section of the scroll, every winding in its own colour"></canvas></div>
+<aside><dl><div><dt>Winding, counted from the core</dt><dd id="r1"></dd></div><div><dt>Along the unrolled sheet</dt><dd id="r2"></dd></div><div><dt>Height in the scroll</dt><dd id="r3"></dd></div></dl>
+<label>Height of the cross-section<input type="range" id="lev" min="0" step="1"></label><nav><button id="prev">Winding inward</button><button id="next">Winding outward</button></nav></aside></main>
+<style>
+#roll{overflow-x:auto;overflow-y:hidden;background:#000;border-top:1px solid var(--line);margin-top:10px;overscroll-behavior-x:contain}
+#in{position:relative;height:var(--h);cursor:crosshair}#in img{position:absolute;top:22px;height:calc(var(--h) - 22px);display:block;user-select:none;-webkit-user-drag:none}
+#in span{position:absolute;top:0;height:100%;border-left:2px solid;padding:1px 0 0 5px;font-size:13px;line-height:18px;font-weight:600;pointer-events:none}
+#x,#y{position:absolute;background:#fff;pointer-events:none;opacity:.75}#x{width:1px;top:22px;bottom:0}#y{height:1px;width:120px;margin-left:-60px}
+</style>
+<div id="roll" tabindex="0" aria-label="The unrolled sheet, core on the left"><div id="in"><i id="x"></i><i id="y"></i></div></div>
+<script>
+{/*DATA*/
+const $=i=>document.getElementById(i),raw=atob(P64),u8=Uint8Array.from(raw,c=>c.charCodeAt(0)),P=new Uint16Array(u8.buffer),T=D.turns,N=T.length,nz=D.z.length;
+let o=0;for(const t of T){t.o=o;o+=t.n}
+const col=(i,l=0)=>{const h=275-275*i/Math.max(1,N-1);return `hsl(${h} ${i%2?72:78}% ${(i%2?70:52)+l}%)`};
+const cv=$('sec'),g=cv.getContext('2d'),roll=$('roll'),inn=$('in');let lev=nz>>1,cur={i:Math.round(N*.55),c:0},S=1,q=1,cw=0,ch=0;
+const cuts=CUTS.map(s=>{const m=new Image;m.src='data:image/jpeg;base64,'+s;m.onload=()=>draw();return m});
+$('lead').textContent=`${N} windings, side by side ${(D.W*D.px/1000).toFixed(1)} metres long, ${D.area.toLocaleString('en')} cm² of surface. Point at the scroll and see the place on the sheet, or at the sheet and see where it lies in the scroll. Darker: no sheet was detected there, the surface follows its neighbours.`;
+$('lev').max=nz-1;$('lev').value=lev;
+const at=(l,i,c)=>{const k=2*(l*D.points+T[i].o+c);return P[k]?[(P[k]-1)/D.F/D.box[0],(P[k+1]-1)/D.F/D.box[1]]:null};
+function draw(){if(!cw)return;g.setTransform(q,0,0,q,0,0);g.clearRect(0,0,cw,ch);const m=cuts[lev];if(m&&m.complete&&m.naturalWidth){g.globalAlpha=.55;g.drawImage(m,0,0,cw,ch);g.globalAlpha=1}
+ const gap=6*D.k/(D.um/1000)/D.box[0]*cw;
+ for(let r=0;r<2;r++)for(let i=0;i<N;i++){if((i===cur.i)!==!!r)continue;g.beginPath();let a=null;for(let c=0;c<T[i].n;c++){const p=at(lev,i,c);if(!p){a=null;continue}const X=p[0]*cw,Y=p[1]*ch;a&&Math.hypot(X-a[0],Y-a[1])<gap?g.lineTo(X,Y):g.moveTo(X,Y);a=[X,Y]}g.strokeStyle=r?'#fff':col(i);g.lineWidth=r?2.6:Math.max(1,cw/700);g.stroke()}
+ const p=at(lev,cur.i,cur.c);if(p){g.beginPath();g.arc(p[0]*cw,p[1]*ch,7,0,7);g.strokeStyle='#000';g.lineWidth=5;g.stroke();g.strokeStyle='#fff';g.lineWidth=2.5;g.stroke()}}
+function show(move){const t=T[cur.i],u=t.x+Math.min(t.W-1,cur.c*D.k/D.px);$('r1').innerHTML=`${cur.i+1} <small>of ${N}</small>`;$('r2').innerHTML=`${(u*D.px/1000).toFixed(2)} <small>m from the core</small>`;$('r3').innerHTML=`${D.z[lev].toFixed(1)} <small>cm</small>`;$('lev').value=lev;
+ $('x').style.left=$('y').style.left=u*S+'px';$('y').style.top=22+D.zy[lev]*S+'px';if(move){const v=roll.clientWidth;if(u*S<roll.scrollLeft+40||u*S>roll.scrollLeft+v-40)roll.scrollLeft=u*S-v/2}draw()}
+function size(){const b=$('box'),r=D.box[0]/D.box[1],w=Math.min(b.clientWidth,b.clientHeight*r);cw=Math.floor(w);ch=Math.floor(w/r);q=devicePixelRatio||1;cv.width=cw*q;cv.height=ch*q;cv.style.width=cw+'px';cv.style.height=ch+'px';
+ const h=Math.min(D.H+22,Math.max(170,innerHeight*.4));S=(h-22)/D.H;inn.style.setProperty('--h',h+'px');inn.style.width=D.W*S+'px';inn.querySelectorAll('img').forEach((m,k)=>{m.style.left=k*D.tile*S+'px';m.style.width=Math.min(D.tile,D.W-k*D.tile)*S+'px'});inn.querySelectorAll('span').forEach((m,k)=>m.style.left=T[k].x*S+'px');show()}
+TILES.forEach(s=>{const m=new Image;m.alt='';m.decoding='async';m.src='data:image/jpeg;base64,'+s;inn.prepend(m);inn.insertBefore(m,$('x'))});T.forEach((t,i)=>{const s=document.createElement('span');s.textContent=i+1;s.style.color=s.style.borderColor=col(i);inn.append(s)});
+const pick=e=>{const b=cv.getBoundingClientRect(),X=(e.clientX-b.left)/cw,Y=(e.clientY-b.top)/ch;let m=1e9;for(let i=0;i<N;i++)for(let c=0;c<T[i].n;c++){const p=at(lev,i,c);if(!p)continue;const d=((p[0]-X)*cw)**2+((p[1]-Y)*ch)**2;if(d<m){m=d;cur={i,c}}}show(true)};
+cv.addEventListener('pointermove',pick);cv.addEventListener('pointerdown',pick);
+const sheet=e=>{const b=inn.getBoundingClientRect(),u=(e.clientX-b.left)/S,y=(e.clientY-b.top-22)/S;let i=T.findIndex(t=>u<t.x+t.W);if(i<0)i=N-1;cur={i,c:Math.max(0,Math.min(T[i].n-1,Math.round((u-T[i].x)*D.px/D.k)))};let m=1e9;D.zy.forEach((z,l)=>{if(Math.abs(z-y)<m){m=Math.abs(z-y);lev=l}});show()};
+inn.addEventListener('pointermove',e=>e.pointerType==='mouse'&&sheet(e));inn.addEventListener('click',sheet);
+$('lev').addEventListener('input',e=>{lev=+e.target.value;show()});const go=d=>{const f=cur.c/T[cur.i].n;cur.i=Math.max(0,Math.min(N-1,cur.i+d));cur.c=Math.floor(f*T[cur.i].n);show(true)};$('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);
+cur.c=T[cur.i].n>>1;const ro=new ResizeObserver(size);ro.observe($('box'));size();show(true);
+}
+</script></body></html>

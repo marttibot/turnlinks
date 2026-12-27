@@ -1,0 +1,266 @@
+#!/usr/bin/env python3
+"""turnlinks.py from the volumes to the page, on an artificial scroll in Zarr folders on this computer: all stages but eval, without a
+network. The configuration does not say in which direction the sheet turns. Every piece of sheet must get its true number."""
+
+import base64
+import glob
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+
+import numpy as np
+import tifffile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+TOOL = os.path.join(HERE, "..", "turnlinks.py")
+CORE, PITCH, TURNS, SIZE, HEIGHT, SENSE = 40.0, 9.0, 10, 304, 216, -1  # voxels of 19.2 um; the sheet runs counter-clockwise outward
+
+
+def volume(folder, voxels, chunk=64):
+    """One level of a Zarr group (version 2)."""
+    os.makedirs(folder)
+    with open(folder + "/.zarray", "w") as f:
+        json.dump(dict(zarr_format=2, shape=voxels.shape, chunks=[chunk] * 3, dtype="|u1", compressor=None, fill_value=0, order="C", filters=None, dimension_separator="/"), f)
+    whole = np.pad(voxels, [(0, -n % chunk) for n in voxels.shape])
+    for i in np.ndindex(*(n // chunk for n in whole.shape)):
+        os.makedirs(f"{folder}/{i[0]}/{i[1]}", exist_ok=True)
+        whole[tuple(slice(chunk * k, chunk * k + chunk) for k in i)].tofile(f"{folder}/{i[0]}/{i[1]}/{i[2]}")
+
+
+def turn_of(y, x):
+    """How often the sheet has gone round the core at a place, with the fraction, and voxels outward from its middle."""
+    part, r = SENSE * np.arctan2(y - SIZE / 2, x - SIZE / 2) / (2 * np.pi) % 1, np.hypot(x - SIZE / 2, y - SIZE / 2)
+    turn = np.round((r - CORE) / PITCH - part) + part
+    return turn, r - CORE - PITCH * turn
+
+
+def seams(file):
+    """The page of viewer.py: millimetres in the scan between the end of a winding and the beginning of the one that is drawn next to it."""
+    with open(file) as f:
+        text = f.read()
+    d = json.loads(re.search(r"const D=(\{.*?\}),P64=", text).group(1))
+    p = np.frombuffer(base64.b64decode(re.search(r'P64="([^"]*)"', text).group(1)), "<u2").reshape(len(d["z"]), -1, 2).astype(float)
+    ends = np.cumsum([w["n"] for w in d["turns"]])[:-1]  # the first point of every winding but the first
+    a, b = p[:, ends - 1], p[:, ends]
+    there = (a > 0).all(-1) & (b > 0).all(-1)
+    return np.median(np.hypot(*np.moveaxis(a - b, -1, 0))[there]) / d["F"] * d["um"] / 1000
+
+
+def marks(file):
+    """Marks as VC3D saves them: a line across the sheets with the true numbers, and points along one sheet, through the cut."""
+    place = lambda turn, angle: [float(v) for v in (SIZE / 2 + (CORE + PITCH * turn - 1.5) * np.cos(angle), SIZE / 2 + (CORE + PITCH * turn - 1.5) * np.sin(angle), 100)]
+    across = [dict(p=place(n + SENSE * 0.8 / (2 * np.pi) % 1, 0.8), wind_a=float(n + 3)) for n in range(1, 9)]
+    along = [dict(p=place(5 + SENSE * a / (2 * np.pi), a), wind_a=None) for a in np.arange(-0.6, 0.6, 0.1)]
+    named = {str(k): dict(name=n, metadata=dict(winding_is_absolute=False), points={str(i): q for i, q in enumerate(p)}) for k, (n, p) in enumerate((("line", across), ("arc", along)))}
+    with open(file, "w") as f:
+        json.dump(dict(collections=named), f)
+
+
+def flat(run):
+    """A sheet laid flat by tl_strip.py: does its way stay on one turn, and do the fibres of the scan, which change with the height, lie in rows?
+    The other unrolling is right, too: it must have the same sheet there, and nothing may change when a part of it is taken over"""
+    sys.path.insert(0, os.path.join(HERE, "..", "src"))
+    import tl_live
+    import tl_strip
+
+    live = tl_live.Live(run)
+    n, angle, z = 6, 2.0, 100
+    r = CORE + PITCH * (n + SENSE * angle / (2 * np.pi) % 1) - 1.5
+    strips, place = tl_strip.Strips(live, wide=1.5, high=1.2), live.under(np.array([z, SIZE / 2 + r * np.sin(angle), SIZE / 2 + r * np.cos(angle)]))
+    strip, other, whole = strips.lay(*place, z), strips.lay(*place, z, by=0), strips.whole(*place, z)
+    assert live.names == ["self"] and (strip["there"] != other["there"]).mean() < 0.05 and len(whole) == 2 and min(whole) > 0.95, whole
+    points = strips.points(other, other["there"].shape[1] / 2)
+    numbers = np.array(live.number)
+    tl_live.suggest(live, 10)  # tries takes and undoes them
+    assert (np.array(live.number) == numbers).all(), "looking for suggestions must not change the numbers"
+    taken = live.mark(points)
+    assert len(points) > 8 and taken["changed"] == 0 and taken["broken"] == 0, taken
+    live.close()
+    segment(run, z, r, angle, n)
+    out = turn_of(strip["path"][:, 1], strip["path"][:, 2])
+    height = z - (np.arange(strip["there"].shape[0]) + 0.5 - strip["there"].shape[0] / 2) * 2 * (1 if live.sense > 0 else -1)
+    rows = strip["pictures"][0].astype(float).mean(1)
+    middle = np.abs(strip["path"][:, 0] - strip["there"].shape[1] / 2) < strip["there"].shape[1] / 2
+    return np.ptp(out[0][middle]), np.abs(out[1][middle] + 1.5).max(), np.corrcoef(rows, np.sin(height / 3))[0, 1], strip["there"].mean()
+
+
+def segment(run, z, r, angle, n):
+    """The same sheet as a surface for VC3D, by the command and from the numbers alone: it must lie on the inner side of the sheet, where
+    the prediction is, also across a hole that is cut into it here"""
+    import tl_live
+    import tl_segment
+    import tl_strip
+
+    import tifxyz
+
+    at = [str(v) for v in (z, SIZE / 2 + r * np.sin(angle), SIZE / 2 + r * np.cos(angle))]
+    said = subprocess.run([sys.executable, TOOL, "segment", run, *at, run + "/segment_w{winding}", "--wide", "3", "--high", "1.2"], capture_output=True, text=True)
+    assert said.returncode == 0, said.stdout + said.stderr
+    p, support, meta = tifxyz.load(json.loads(said.stdout.splitlines()[-1])["folder"])
+    turn, off = turn_of(p[..., 1], p[..., 2])
+    inside = np.isfinite(off)
+    assert inside.mean() > 0.9 and (support[inside] == 2).mean() > 0.9 and np.abs(off[inside] + 1.5).max() < 0.7, (inside.mean(), off[inside].min(), off[inside].max())
+    assert abs(turn[inside].mean() - n - SENSE * angle / (2 * np.pi) % 1) < 0.1 and (np.diff(turn, axis=1)[:, 2:-2] < 0).all(), "the outermost end must come first"
+    assert abs(meta["scale"][0] - 0.1) < 1e-9 and abs(np.nanmedian(np.linalg.norm(np.diff(p, axis=1), axis=-1)) - 10) < 1, "uneven vertices"
+    live = tl_live.Numbered(run)
+    for c in live.chunks:  # half a millimetre of the sheet gets a wrong number
+        q = live.chunk(c)
+        near = np.linalg.norm(q["place"] - np.array([float(v) for v in at]), axis=1) < 45
+        near &= np.linalg.norm(q["place"] - np.array([float(v) for v in at]), axis=1) > 14
+        live.number[q["node"][near & (np.abs(turn_of(q["place"][:, 1], q["place"][:, 2])[1] + 1.5) < 3) & (np.round(turn_of(q["place"][:, 1], q["place"][:, 2])[0]) == np.round(turn[inside].mean()))]] += 50
+    out = tl_segment.lay(tl_strip.Strips(live, wide=3, high=1.2), *live.under(np.array([float(v) for v in at])), z)
+    off, hole = turn_of(out["place"][..., 1], out["place"][..., 2])[1], out["support"] == 1
+    assert hole.sum() > 5 and np.abs(off[hole] + 1.5).max() < 2, (hole.sum(), np.abs(off[hole] + 1.5).max())
+
+
+def in_browser(t, env):
+    """The same run as a page: the solver, the marks and the surface that the page makes itself, in node, if it is installed"""
+    import shutil
+    import zipfile
+
+    if not shutil.which("node"):
+        return print("  node is not installed: the page is not tested")
+    import urllib.parse
+
+    import tifxyz
+    import tl_collect
+
+    env, web = dict(env, SC="32"), os.path.join(HERE, "..", "web")
+    shutil.copytree(t + "/out", t + "/rounded", symlinks=True, ignore=shutil.ignore_patterns("live", "marks*", "state*", "surfaces", "segment*"))
+    n, angle, z = 6, 2.0, 100
+    r = CORE + PITCH * (n + SENSE * angle / (2 * np.pi) % 1) - 1.5
+    place = [str(v) for v in (z, SIZE / 2 + r * np.sin(angle), SIZE / 2 + r * np.cos(angle))]
+    for command in ([sys.executable, HERE + "/../src/tl_parts.py", t + "/rounded", "--mem", "1"], [sys.executable, web + "/export_live.py", t + "/rounded", t + "/site", "--whole", "--tiles", "0"], ["node", web + "/test_page.mjs", t + "/site", *place, t + "/seen"]):
+        said = subprocess.run(command, env=env, capture_output=True, text=True)
+        assert said.returncode == 0, said.stdout[-3000:] + said.stderr[-3000:]
+    with open(t + "/seen.json") as f:
+        seen = json.load(f)
+    assert seen["proven"] and seen["same"] and seen["kept"] == 1 and [seen["again"][k] for k in ("set", "not")] == [1, 0], {k: v for k, v in seen.items() if k != "surface"}
+    assert seen["mark"]["changed"] == 0 and seen["wrong"]["changed"] > 0 and seen["undone"]["changed"] == seen["wrong"]["changed"], (seen["mark"], seen["wrong"], seen["undone"])
+    assert (seen["wrong"]["places"] > 0) == (seen["wrong"]["torn_links"] > 0) and seen["wrong"]["near"], seen["wrong"]  # where it has torn sheets
+    here, along = seen["here"], seen["round"]  # a count that is wrong here only, and one that is wrong all the way round
+    assert along["shown"] == along["moved"], (along["shown"], along["moved"])  # counted from the core
+    assert along["proven"] and along["said"] and along["back"] and along["along"] > 100 and here["along"] == 0 and along["changed"] > 3 * here["changed"] > 0 and along["planes"][0] < along["planes"][1], (here, along)
+    assert along["heights"] == [["at two heights, 1", 2], ["at two heights, 2", 2]] and along["two"][0] >= along["changed"] / 2 and along["two"][1] > along["along"] and along["two"][2] == 0 and [along["opened"][k] for k in ("set", "not")] == [1, 0] and along["once_more"], along
+    sent = seen["sent"]  # "Send marks": a form with the marks in it, or in the clipboard if they are many; both can be gathered
+    assert sent["short"] == {"n": 1, "paste": False} and sent["long"] == {"n": 2, "paste": True}, (sent["short"], sent["long"])
+    form = urllib.parse.parse_qs(sent["address"].split("?", 1)[1])
+    issues = [dict(number=k, title=form["title"][0], body=text) for k, text in enumerate((form["body"][0], sent["pasted"]))]
+    marks = [list(c["points"].values()) for c in tl_collect.collect(issues, form["title"][0].split()[2])[0]["collections"].values()]
+    assert [len(p) for p in marks] == [8, 8, 300] and np.allclose(marks[0][0]["p"], [(v + 0.5) * 1 - 0.5 for v in marks[1][0]["p"]], atol=0.06), [len(p) for p in marks]
+    s = seen["surface"]
+    y, x, support = (np.array(s[k], float).reshape(s["rows"], s["columns"]) for k in ("y", "x", "support"))
+    turn, off = turn_of(y, x)
+    far = np.abs(off[support > 0] + 1.5)  # the page has only the middles of the pieces
+    assert (support == 2).mean() > 0.9 and np.median(far) < 0.6 and far.max() < 1.3, ((support == 2).mean(), np.median(far), far.max())
+    with zipfile.ZipFile(t + "/seen.zip") as box:
+        assert box.testzip() is None
+        box.extractall(t + "/seen")
+    p, support, meta = tifxyz.load(f"{t}/seen/{seen['folder']}")
+    turn, off = turn_of(p[..., 1], p[..., 2])
+    assert np.nanmax(np.abs(off + 1.5)) < 1.5 and (np.diff(turn, axis=1)[:, 2:-2] < 0).mean() > 0.95 and meta["voxel_size_um"] == 19.2, (np.nanmax(np.abs(off + 1.5)), (np.diff(turn, axis=1)[:, 2:-2] < 0).mean(), meta)
+
+
+def packed(t, env, chunks):
+    """A run that was packed and opened again is the same run, and a session goes on with it."""
+    names = lambda: sorted(glob.glob(t + "/solved*.zip"))
+    for command in (lambda: ["pack", t + "/out", t + "/solved.zip", "--mb", "0.1"], lambda: ["unpack", t + "/back", *names()], lambda: ["live", t + "/back", "--planes", "60:100", "--marks", t + "/marks.json", "--write"]):
+        said = subprocess.run([sys.executable, TOOL, *command()], env=env, capture_output=True, text=True)
+        assert said.returncode == 0, said.stdout[-3000:] + said.stderr[-3000:]
+    assert len(np.load(t + "/back/marks_points.npy")) > len(np.load(t + "/back/marks_points_packed.npy")) > 0, "the points of older marks are lost"
+    assert len(names()) > 1 and os.path.isdir(t + "/back/planes_60_100/surfaces/windings"), [(f, os.path.getsize(f)) for f in names()]
+    for name in [c + end for c in chunks for end in (".sl", ".wrel", ".ori", ".lab", ".wit", ".nd")] + ["state_marks", "marks.bin", "solve.cfg"]:
+        old, new = (open(f"{t}/{folder}/{name}", "rb").read() for folder in ("out", "back"))
+        if name.endswith(".nd"):
+            old, new = (np.frombuffer(v, np.float32).reshape(-1, 8) for v in (old, new))
+            assert len(old) == len(new) and (np.abs(old - new).max(0) < [0.04, 0.04, 0.04, 0.005, 0.005, 0.005, 0.5, 0.003]).all(), name
+        else:
+            assert old == new, name
+    import tl_pack
+
+    tl_pack.BLOCK = 5000  # the state of a whole roll is cut into several tables
+    tl_pack.unpack(t + "/blocks", tl_pack.pack(t + "/out", t + "/blocks.zip", points=False)[::-1])
+    for name in ("state_marks", "marks.bin"):
+        old, new = (open(f"{t}/{folder}/{name}", "rb").read() for folder in ("out", "blocks"))
+        assert len(old) > 4 * tl_pack.BLOCK and old == new and not os.path.exists(f"{t}/blocks/{name}.1"), name
+    said = subprocess.run([sys.executable, TOOL, "unpack", t + "/half", names()[-1]], env=env, capture_output=True, text=True)
+    assert said.returncode != 0 and "missing" in said.stderr, "a part of the pack is not there"
+
+
+def main():
+    rng = np.random.default_rng(0)
+    turn, out = turn_of(*np.mgrid[0:SIZE, 0:SIZE])
+    on = (turn >= 0) & (turn < TURNS)
+    surface = np.broadcast_to(np.where(on & (abs(out + 1.5) < 1), 255, 0), (HEIGHT, SIZE, SIZE)).astype(np.uint8)  # the inner side, as in m7
+    fibres = 20 * np.sin(np.arange(HEIGHT) / 3)[:, None, None] + 12 * np.sin(2 * np.pi * (CORE * turn + PITCH * turn**2 / 2) / 5)
+    ct = np.clip(np.where(on & (abs(out) < 2.5), 125 + fibres, 30) + rng.normal(0, 4, surface.shape), 1, 255).astype(np.uint8)
+    with tempfile.TemporaryDirectory() as t:
+        volume(t + "/surface.zarr/0", surface)
+        volume(t + "/scan-19.2um.zarr/0", ct)
+        volume(t + "/scan-19.2um.zarr/1", ct[::2, ::2, ::2])
+        core = [[z, SIZE / 2, SIZE / 2] for z in (0, HEIGHT)]
+        config = dict(scroll="artificial", surface=t + "/surface.zarr", ct=t + "/scan-19.2um.zarr", level=0, ct_mask_level=1, ct_mask_ratio=2, air=65, cut=0, core=core)
+        with open(t + "/config.json", "w") as f:
+            json.dump(config, f)
+        env = dict(os.environ, VZ_CACHE=t + "/cache")
+        for command in (["run", t + "/config.json", t + "/out", "--mem", "1", "--stages", "sheets,orient,evidence,label,surfaces"], ["page", t + "/out"]):
+            said = subprocess.run([sys.executable, TOOL, *command], env=env, capture_output=True, text=True)
+            assert said.returncode == 0, said.stdout[-3000:] + said.stderr[-3000:]
+        with open(t + "/out/run.json") as f:
+            run = json.load(f)
+        assert run["chirality"] == SENSE, "wrong turning sense"
+        os.rename(t + "/out/surfaces/windings", t + "/patches")
+        marks(t + "/marks.json")  # true marks must agree with the numbers, also at the cut and for this turning sense, and change nothing
+        said = subprocess.run([sys.executable, TOOL, "marks", t + "/out", t + "/marks.json", t + "/patches", "--mem", "1"], env=env, capture_output=True, text=True)
+        assert said.returncode == 0, said.stdout[-3000:] + said.stderr[-3000:]
+        agree = [float(v) for v in re.findall(r"([\d.]+) % have the", said.stdout)]
+        assert len(agree) == 2 and min(agree) > 99.5, said.stdout
+        many = len(np.load(t + "/out/marks_points.npy"))
+        said = subprocess.run([sys.executable, TOOL, "live", t + "/out", "--marks", t + "/marks.json", "--write"], env=env, capture_output=True, text=True)
+        assert said.returncode == 0, said.stdout[-3000:] + said.stderr[-3000:]
+        assert len(np.load(t + "/out/marks_points.npy")) == many + 20, "the surfaces must go through the marks of both calls"
+        said = subprocess.run([sys.executable, TOOL, "live", t + "/out", "--planes", "60:100", "--write"], env=env, capture_output=True, text=True)
+        assert said.returncode == 0, said.stdout[-3000:] + said.stderr[-3000:]
+        some = sorted(os.listdir(t + "/out/planes_60_100/surfaces/windings"))
+        assert TURNS <= len(some) <= TURNS + 1 and os.path.isdir(t + "/out/surfaces_before") and not os.path.exists(t + "/out/surfaces"), some
+        said = subprocess.run([sys.executable, TOOL, "witness", t + "/out", f"self={t}/patches", "--mem", "1"], env=env, capture_output=True, text=True)
+        assert said.returncode == 0, said.stdout[-3000:] + said.stderr[-3000:]
+        with open(t + "/out/run.json") as f:
+            assert json.load(f)["witnesses"]["self"]["share"] > 0.9, said.stdout
+        turns, away, fibres, full = flat(t + "/out")
+        assert turns < 0.5 and away < 2.5 and fibres > 0.8 and full > 0.95, (turns, away, fibres, full)
+        packed(t, env, run["chunks"])
+        in_browser(t, env)
+        off, wrong = [], 0
+        for c in run["chunks"]:
+            s, number = np.fromfile(f"{t}/out/{c}.sl", np.float32).reshape(-1, 14), np.fromfile(f"{t}/out/{c}.lab", np.int32).reshape(-1, 4)[:, 0]
+            # the numbers step at the cut (+x) by the turning sense: the way round the core in the direction of growing angle takes part
+            own, part = turn_of(s[:, 3], s[:, 4])[0], np.arctan2(s[:, 3] - SIZE / 2, s[:, 4] - SIZE / 2) / (2 * np.pi) % 1
+            clear = np.hypot(s[:, 3] - SIZE / 2, s[:, 4] - SIZE / 2) > CORE + PITCH  # the innermost turn is bent so much that a piece's centre lies inside it
+            off.append((np.round(own - SENSE * part) - number)[clear])
+        off = np.concatenate(off)
+        most = np.median(off)
+        wrong = (off != most).mean()
+        assert wrong < 0.002, f"{100 * wrong:.2f} % wrong numbers"
+        windings = sorted(os.listdir(t + "/out/surfaces/windings"))
+        assert TURNS <= len(windings) <= TURNS + 1, windings
+        away = []
+        for w in windings:
+            x, y, z = (tifffile.imread(f"{t}/out/surfaces/windings/{w}/{c}.tif") for c in "xyz")
+            there = (z >= 0) & (tifffile.imread(f"{t}/out/surfaces/windings/{w}/support.tif") == 2)
+            away.append(np.abs(turn_of(y[there], x[there])[1] + 1.5))
+        away = np.percentile(np.concatenate(away), 95)
+        assert away < 1, f"the windings lie {away:.1f} voxels beside the sheet"
+        for f in ("index.html", "open.html"):
+            assert os.path.getsize(f"{t}/out/page/{f}") > 10000
+        said = subprocess.run([sys.executable, os.path.join(HERE, "..", "src", "viewer.py"), t + "/out/surfaces", t + "/view.html", "--step", "0.2"], capture_output=True, text=True)
+        assert said.returncode == 0, said.stderr
+        assert seams(t + "/view.html") < 0.15, "the windings on the page of viewer.py do not follow each other"
+    print(f"test_run: ok, {len(off)} pieces of sheet, {100 * wrong:.2f} % wrong numbers, {len(windings)} closed windings, 95 % of them within {away:.1f} voxels of the sheet")
+
+
+if __name__ == "__main__":
+    main()

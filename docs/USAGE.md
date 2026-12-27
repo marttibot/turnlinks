@@ -1,0 +1,208 @@
+# Running TurnLinks
+
+The first steps are in the [README](../README.md) and in [examples/README.md](../examples/README.md).
+
+## One command
+
+```
+python3 turnlinks.py run CONFIG.json OUT [--z0 A] [--z1 B] [--threads N] [--mem GB] [--stages LIST] [--redo]
+```
+
+| Stage | What it does | Writes |
+|---|---|---|
+| `sheets` | surface prediction to sheetlets and links | `OUT/c*.sl .rel .nd .hg` |
+| `orient` | which side of a sheetlet points outward | `OUT/c*.ori` |
+| `evidence` | fibres across the links; sheet count between neighbours, by mass or by a public spacing field | `OUT/c*.wrel .den .mas` |
+| `label` | one winding number per sheetlet | `OUT/c*.lab`, `OUT/solve.json` |
+| `surfaces` | every winding as one closed surface (tifxyz) | `OUT/surfaces/` |
+| `eval` | the numbers against public reference patches | `OUT/eval_patches.json` |
+
+- Without `--z0` and `--z1` the whole scroll is done. Positions are voxels of the surface level (level 1 of the prediction).
+- The same command goes on after an interruption (Ctrl-C is fine). Finished stages, chunks and parts are kept.
+- `label` solves the whole scroll in one piece if it fits into `--mem` (default: three quarters of the free memory). This is the exact minimum. PHerc0332 with 1.4 million sheetlets takes 0.5 GB and 3 minutes on one core.
+  Only with too little memory the scroll is cut into parts, which are then joined. That is less exact ([docs/METHOD.md](METHOD.md)). The output and `solve.json` say which way was taken.
+- `surfaces` works on the numbered points alone and downloads nothing. It writes single windings and strips of four joined windings ([docs/SURFACES.md](SURFACES.md)).
+- `--stages label,surfaces --redo` makes the numbers again, for example with other [settings](SETTINGS.md).
+- `configs/*.json` are ready to run, one file per scroll.
+
+**A whole scroll**, and what comes after it:
+
+```
+python3 turnlinks.py run configs/PHercParis4.json out/scroll1 --z0 1536 --z1 9120
+python3 turnlinks.py witness out/scroll1 sheetwalk=FOLDER voluta=FOLDER     # tifxyz windings of others, if there are any
+python3 turnlinks.py live out/scroll1
+python3 turnlinks.py fit-inputs out/scroll1 FOLDER
+python3 turnlinks.py page out/scroll1
+```
+
+The run takes about 8 hours on two cores, 5.5 GB of free memory and 20 GB of disk. `OUT/surfaces/windings/w+012` and the others are ordinary tifxyz folders. The [tools](TOOLS.md) for a finished run draw sections, read any volume along the surfaces, say on which windings your own patches lie, and compare two unrollings.
+
+**In a container:**
+
+```
+docker build -t turnlinks .
+docker run --rm -v "$PWD/out:/work/out" -v "$PWD/cache:/work/cache" turnlinks run configs/PHerc1447.json out/slab --z0 6192 --z1 6336
+```
+
+`make check` tests the solver, the live tool, the witnesses and a whole run on small artificial scrolls, `make test` also the pages and the evaluation, in about five minutes, without any data.
+
+## Setting it right with marks
+
+Where a number is wrong, a mark corrects it. There are two ways: one mark after the other with an answer at once, or many marks together.
+
+### One after the other: `live`
+
+(The same [step by step, with pictures](WALKTHROUGH.md), on a scroll that is ready to download.)
+
+```
+python3 turnlinks.py live OUT
+```
+
+This loads the solved run (Scroll 1: 70 s, 0.35 GB per million pieces of sheet) and opens a page in the browser. It shows one plane of the scan, with every piece of sheet in the colour of its winding. Windings are counted from 1 at the core here.
+
+1. Press **N** for the next doubtful place. These are places where one sheet has two numbers, the heaviest first. The page says which two. White dots show them on the plane. Red dots show the opposite: two sheets that lie on each other and have one number. Or look around: drag, wheel, Shift + wheel for the next planes. If your last mark has torn a sheet at some other place (many new white dots), N goes there first, to the worst of these places: either the mark was wrong, and Z takes it back, or there is a second mistake there, and you go on with it.
+2. **Count sheets** (E): click on one sheet after the other, from the core outward. Each click counts one more; `+` and `−` change the count, for example where a sheet has come loose. Yellow is the number by your count, red the one that the sheet has now. Or **follow a sheet** (Q): click on several places of the same sheet.
+3. **Lay a sheet flat** (U, with the mouse on it): a strip of 12 cm and 24 mm of height, with the papyrus of the scan and, where there is one, the 3D ink prediction. It is put together from the pieces of sheet that have this winding at the moment, so where a number is wrong, there is a hole in it or a part of another sheet, and fibres and letters break off. The first time the scan is read along the sheet, which takes some seconds. The sheet that the strip shows has a white edge in the section. The wheel zooms into the strip, and a click goes to that place in the section. After every mark the strip is there again within a tenth of a second, and as long as it is open, N shows the sheet at the next doubtful place in it. It is a quick view and not one of the surfaces: in tight folds the pieces lie one over the other.
+4. **See the same sheet as others have it.** If there are other unrollings of this scroll, `witness ... --look` looks them up once ([below](#other-unrollings-as-witnesses)). Then there are buttons under the strip, one for each of them (keys 1, 2, 3 ...), with the share of the sheet that is there within 3 cm to either side. The section has the colours and numbers of the other one then. Where it is right, **T** takes over what lies in the frame, 20 x 10 mm, as a mark; it has a yellow edge in the section. Drag the strip to choose the part. The page tries every such take at once, takes it back, and says over the strip what T would do: so many pieces move, so much of our sheet is there then, so many white and red dots come or go. (After four seconds it gives up and says that much would move.)
+   **Or let the program look.** `turnlinks.py live OUT --suggest 400` goes to the 400 most doubtful places, takes the sheet over from every unrolling that has more of it, looks at what follows, and undoes it again (PHerc0332: three minutes on one core). Afterwards the page has a button "Next suggestion" (**P**): it shows the sheet as it is and as it would be taken over. T takes it, X says no, P goes on, Shift + P goes back. Every one keeps its number. Those that another mark has settled are passed over, and those that would tear a sheet elsewhere by now. They are places to look at, not answers: [how often they are right](RESULTS.md#taking-a-sheet-over-from-another-unrolling).
+5. **Enter** sets the mark. All numbers follow. The page says how many have changed, how long it took, whether the mark is kept, and about how many white and red dots there are fewer or more now. What has changed lights up, and new dots in the plane have a ring. Hold **B** to see the section and the strip as they were before. **Z** takes back what you did last, at once, however many pieces it has moved, and **Shift + Z** does it again. "Remove" in the list takes any mark away; if it is not the last one, that is a new search and can take longer.
+
+   *What the dots tell.* A white dot is a place where two pieces look like one sheet and have two numbers. A right mark mostly takes some away. If there are many more afterwards, the sheet has been closed here and torn elsewhere: look again ([how often this is so](RESULTS.md#taking-a-sheet-over-from-another-unrolling)). Red dots show where to look closer, but they did not tell right marks from wrong ones when we tested it.
+   **Has a whole winding been lost?** Then a mark at one place does not help. If your count and the numbers part in the same way at three or four sides of the core, press **O** instead of Enter: this count holds all the way round. Everything outside moves along, as far up and down as the scan agrees. This can take a minute on a whole scroll, and "Give it up" (Z) ends the search. [How much it brings, and when it does harm](RESULTS.md#a-count-that-holds-all-the-way-round).
+   With other unrollings looked up, `--suggest` also finds the rings where one of them counts a winding more or fewer all the way round. They come first when you press **P**, as questions: two sheets, and how many windings lie between them by either count. A red line between them shows where the other one has its winding more or fewer: is there one sheet, or are there two? **1**, **2**, **3** ... show the section with the numbers of each unrolling, and **R** the same question at other sides of the core. O takes the other count, at all heights where the two differ, X says no, and P goes on.
+6. **Save the sheet for VC3D** (S): the sheet in the strip becomes a surface, 12 cm wide and 24 mm high, as the numbers are now. It is there after a few seconds, a tifxyz folder like `OUT/live/surfaces/w-027_z01484_1`: copy it into the `paths` of your volume package, or read the scan or an ink prediction along it ([more](#one-sheet-as-a-surface-at-once-segment)).
+7. **Finish** writes the numbers into the run and makes the surfaces again, through the marks. Ctrl-C ends without this. For a whole roll the surfaces take long (Scroll 1: 110 minutes). `turnlinks.py live OUT --planes 5000:5400` makes only those of these planes, in minutes, in the run folder `OUT/planes_5000_5400`. `page`, `fit-inputs` and the other tools work on it as on any run.
+
+All keys:
+
+| | |
+|---|---|
+| N | the next doubtful place. If the last answer has torn a sheet elsewhere, first there |
+| P, Shift + P | the next suggestion, the one before |
+| X | no: this suggestion is wrong |
+| 1, 2, 3 ... | our numbers, those of the other unrollings |
+| T | takes over what has a yellow edge |
+| U, S | lays the sheet under the mouse flat, saves it for VC3D |
+| E, Q | count sheets, follow one sheet |
+| + and −, Backspace, Esc | change the count at the last point, take this point back, take all back |
+| Enter, O | sets the mark, sets it for all the way round |
+| R | the same question at another side of the core |
+| Z, Shift + Z | undo, redo |
+| B, Space, while held | before the last mark, only the scan |
+| arrows up and down, Page Up and Down | the next planes, 48 planes further |
+
+The marks are in `OUT/live/marks.json`, as point collections of VC3D, and the next session begins with them. The numbers without marks stay in `OUT/unmarked`. These files are small and hold only positions in the scan. So several people can work on one scroll and put their marks together: `--marks A.json B.json` takes in the files of others.
+
+**Marks that you set in VC3D.** VC3D can save its point collections to a file. Name this file, and the voxel size of the volume that is open there:
+
+```
+python3 turnlinks.py live OUT --watch my_marks.json --um 2.4
+```
+
+Whenever the file is saved, collections that are new or changed are taken in, and those that are gone are taken out. Collections with winding numbers are lines across the sheets, collections without numbers lie on one sheet. If the name of a collection ends with `all round`, its count holds all the way round the core.
+
+A mark counts 100 times as much as a link between two pieces, so it is kept unless another mark contradicts it; the page says so if this happens. It also holds the pieces of the same sheet within 0.6 mm. Every answer is the exact minimum for the whole run with all marks so far, the same as a solve from the beginning finds.
+The address of the page names the place that is laid flat, `#plane,x,y`: keep it, or send it to somebody who has the same scroll.
+Only this computer can reach the page. For a run on another one: `ssh -L 8770:127.0.0.1:8770 HOST`, and `--no-browser` there.
+`--marks FILE.json --write` takes marks from a file in this way without opening the page, and `--try FILE.json` only tells what each of them would change.
+
+### In the browser alone
+
+A solved run can become a page that needs no server and no installation. The solver runs in it, and nothing is sent by itself: [the whole of PHerc0332](https://marttibot.github.io/turnlinks-data/pherc0332/), 1.4 million pieces of sheet, is such a page. It loads 45 MB, takes about 1 GB of memory, and is ready after that. A second one holds [22 mm of Scroll 1](https://marttibot.github.io/turnlinks-data/scroll1_slab/), 2.2 million pieces with the writing (79 MB, 2 GB of memory). All keys are the same there. Marks stay in the browser; "Save marks" makes a file that VC3D and `turnlinks.py live --marks` read, "Load marks" takes one in. "Send marks" opens an issue on GitHub with the marks in it, and `turnlinks.py collect OWNER/REPOSITORY marks.json` gathers all that people have sent, each with its author. `live OUT --try marks.json` then tells what each of them would change. What it cannot do: closed windings, the full resolution of the scan, and numbering a scroll. So a team can hand out a link, and collect the marks.
+
+How to make such a page of a scroll of your own: [web/README.md](../web/README.md).
+
+### One sheet as a surface, at once: `segment`
+
+```
+python3 turnlinks.py segment OUT Z Y X FOLDER --um 9.6
+```
+
+This makes the sheet around one place into a surface for VC3D: 60 mm to either side and 12 mm up and down, or as much as `--wide` and `--high` say. Z Y X is a place on the sheet, in voxels of `--um` (without it, in those of the run). It needs a finished numbering and not its solver, so it also works on a scroll that was [handed on](#hand-a-numbered-scroll-on-pack-and-unpack). S in `live` does the same with the sheet that is shown.
+
+It takes only the pieces of this sheet. Where the sheet has a hole, the surface goes on between the sheets on either side; `support.tif` says where that is, and further than 2 mm from the sheet there is no surface. On detected sheets it is nearly the same as the closed windings: 5 µm away in the median on Scroll 1, 96 % within 40 µm ([test](RESULTS.md#one-sheet-at-once-or-all-closed-windings)). Where a sheet is folded or crushed, take the closed windings.
+
+To see the papyrus and the writing along all sheets that you have saved:
+
+```
+python3 src/unroll_volume.py OUT/live/surfaces CT.zarr/2 fibres --um 9.6 --px 0.03 --depth=-5:35 --mean
+python3 src/unroll_volume.py OUT/live/surfaces INK.zarr/2 ink --um 9.6 --px 0.03 --depth=-45:35
+```
+
+### Many together: `marks`
+
+```
+python3 turnlinks.py marks OUT relative_windings.json MY_PATCHES --um 9.6
+```
+
+- Points **with a winding number** are a line across the sheets: from point to point the number has to rise as the marks say. Only the differences count, except in collections marked as absolute.
+- Points **without a number**, or all with the same, lie on one sheet, in the order in which they were set. This helps where the sheet is hard to follow.
+- **Patches** are tifxyz folders. Every patch lies on one sheet.
+- `--um` is the voxel size of the volume in which the points were set, unless the file says it itself (`voxel_size_um`, as the files of `live` do). Patches are in voxels of the scan, unless their `meta.json` says something else.
+
+All numbers are then found again, for the whole run at once and in about a quarter of the time of the first solve: every mark ties the pieces of sheet around it (within `--radius` 1 mm) to the others of its collection, with the weight 12, or up to 6 for patches (a link between two neighbouring pieces weighs at most 1; with witnesses it can weigh more, and marks then count as much more). A mark that contradicts everything around it is left alone.
+After that the surfaces are made again. They go through the marks, also where the surface prediction shows no sheet.
+For a few dozen marks `live` is quicker, for thousands of patches `marks` is: it moves everything at once. Both find the exact minimum.
+
+To add more marks later with `marks`, give all of them again, also `OUT/live/marks.json`. What marks bring on Scroll 1 is in [RESULTS.md](RESULTS.md#with-the-marks-of-people).
+
+### Hand a numbered scroll on: `pack` and `unpack`
+
+Numbering a whole scroll takes hours, correcting it does not. So one person can number it, and others go on from there:
+
+```
+python3 turnlinks.py pack OUT my_scroll.zip
+python3 turnlinks.py unpack FOLDER my_scroll_*.zip
+```
+
+`pack` writes files of at most 95 MB (`--mb`), about 65 bytes for every piece of sheet, with the solved state, the marks so far and the other unrollings that were looked up. `unpack` makes the run folder of them again (it also takes their addresses, `https://...`), and `live FOLDER` is ready at once. Everything on which the numbers depend comes back bit by bit. The points of the sheets are rounded to 1/16 voxel; only the surfaces need them, and `--no-points` leaves them out. Then marks can be set, but surfaces are made on the computer that has the points: `turnlinks.py live OUT --marks marks.json`. `--planes 5000:5400` packs only a slab. The state fits the version of TurnLinks that has packed it; if the cost has changed since then, `unpack` says so.
+
+[Two solved scrolls](DATA.md#solved-scrolls) are ready to download.
+
+## Other unrollings as witnesses
+
+Somebody else has unrolled the same scroll? Then let that result have a say:
+
+```
+python3 turnlinks.py witness OUT sheetwalk=FOLDER_1 voluta=FOLDER_2
+```
+
+Each folder holds one tifxyz folder per winding. The last whole number in its name is the number of the winding (`w+012`, `turn_012`). The voxel size of the positions comes from the `meta.json` files (`voxel_size_um` or `scale_factor`), else it is that of the scan; `NAME=FOLDER@9.6` says it yourself. All must belong to the scan of the run. The numbers may begin anywhere and at any angle, and may also fall on the way outward: only differences between places close to each other count.
+Every piece of sheet of the run is looked up on every unrolling. Where two neighbours both lie on it, it says how many windings are between them, and this enters the cost with a weight of up to 0.5 per unrolling (`SAY`); a link that the scan shows weighs up to 1. So where the scan is clear, the scan decides, and where it leaves a number open, the others do.
+A witness that has lost sheets takes the numbers with it. The command says how many windings each one has; look at it first with `--look`, and see [what happened on PHerc0332](RESULTS.md#several-unrollings-in-one-solve).
+Then all numbers and the surfaces are made again. `turnlinks.py witness OUT --none` goes back. Marks that you have given before count further. What this brings on Scroll 1: [RESULTS.md](RESULTS.md#several-unrollings-in-one-solve).
+**Only to look at them**, for example at a spiral fit of your own: `turnlinks.py witness OUT fit=FOLDER --look`. The numbers stay as they are, and the solver does not hear this one. But `live` [shows every sheet as it has it](#one-after-the-other-live), and asks where the two count differently all the way round. It comes beside those that are there already, also beside the witnesses.
+Please name the unrollings that you have used, and mind their licences.
+
+## A new scroll
+
+You need three things:
+
+- **A surface prediction** as OME-Zarr (version 2). Every voxel above 0 counts as surface, so cut off a probability map at a threshold first. The level that is used must have voxels of 17 to 19 µm.
+- **The CT scan** that it was made on, as OME-Zarr with 8 bits per voxel and pyramid levels down to 4 or 5. Both can be a path in the bucket of the Vesuvius Challenge, a URL, or a folder on your computer.
+- **A umbilicus**: some points along the inner end of the roll, one row every 100-200 planes. You can place them in any viewer. `configs/core/*.json` are examples with notes.
+
+This makes the run configuration from them (level 1 for scans at 8.6 to 9.4 µm, 3 for scans at 2.4 µm):
+
+```
+python3 src/mkcfg.py CORE.json SURFACE.zarr CT.zarr my.json --level 1
+```
+
+The configuration also says whether the sheet runs clockwise or counter-clockwise on its way outward. You can leave this out: `run` then finds it from the data before it numbers the sheets.
+You can also find or check it by itself:
+
+```
+python3 turnlinks.py sense CONFIG.json OUT     # makes six chunks for this; a later run in the same folder keeps them
+python3 turnlinks.py sense OUT --curve         # for a run folder that exists
+```
+
+A few chunks are numbered with both directions, and the right one costs less. The answer can also be "not decided". Then few links hold whole windings together
+([docs/METHOD.md](METHOD.md)), and you have to read the direction from a cross-section.
+
+## Requirements
+
+- Memory, measured on PHerc1447: 2 GB for `sheets` and for `evidence`; 0.3 GB per million sheetlets for `label` (a whole scroll has 1 to 20 million); 3 to 4 GB for `surfaces` of a whole scroll. No GPU.
+- Disk: about 1 MB per plane on PHerc1447 for the run folder, so roughly 10 GB for the whole scroll, plus the surfaces.
+- Downloads for a whole scroll of this size (10,100 planes), extrapolated from the example: about 18 GB.
+- Only free packages, see `requirements.txt`. PyTorch only for reading ink from the scan. The CT must have 8 bits per voxel.
+

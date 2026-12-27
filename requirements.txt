@@ -1,0 +1,12 @@
+# Python 3.10 or newer. Tested with Python 3.13 and the versions in brackets.
+numpy                    # 2.5.3
+scipy                    # 1.18.1
+numcodecs                # 0.17.1
+requests                 # 2.34.2
+tifffile                 # 2026.9.20
+imagecodecs              # 2026.11.11  the surfaces are written with predictor 3; the ATLAS patches are LZW
+opencv-python-headless   # 5.0.0.93
+numba                    # 0.68.1   flatten.py, unroll_volume.py, layers.py, tl_rays.py and the evaluation
+matplotlib               # 3.11.2   --figure of src/eval/papyrus_per_turn.py
+pyarrow                  # 27.0.0   evaluation only: ATLAS-30K patches
+# torch                  # 2.16.0   only for src/read_ink.py; the CPU version: pip install torch --index-url https://download.pytorch.org/whl/cpu

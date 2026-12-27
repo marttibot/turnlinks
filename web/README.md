@@ -1,0 +1,41 @@
+# A live session without a server
+
+`export_live.py` turns a small run into a folder of files that any web server can hand out, for example GitHub Pages. The solver itself runs in the page (`live.wasm`, 60 KB), and nothing is sent by itself. [Scroll 1, 4.1 mm](https://marttibot.github.io/turnlinks/live/) is made like this:
+
+```
+SC=32 python3 turnlinks.py run configs/PHercParis4.json out/small --z0 4608 --z1 4800 --stages sheets,orient,evidence,label
+SC=32 python3 web/export_live.py out/small FOLDER --fine 4692 4716 --um 9.6 --example web/examples.json:patch583@10 --example web/examples.json:patch6433@3 --example relative_windings.json:col63@3
+python3 -m http.server --directory FOLDER 8000          # then open http://127.0.0.1:8000
+```
+
+**A whole scroll, for work.** With `--whole` the page is not a demonstration but a tool: every sheet can be laid flat, "Save for VC3D" makes a tifxyz surface of it, and marks are kept, saved and taken in. [PHerc0332](https://marttibot.github.io/turnlinks-data/pherc0332/) and [22 mm of Scroll 1](https://marttibot.github.io/turnlinks-data/scroll1_slab/) are made like this, the first one from the [solved scroll](../docs/DATA.md#solved-scrolls):
+
+```
+python3 turnlinks.py unpack scroll PHerc0332_solved_{1,2,3}.zip
+SC=32 python3 src/tl_parts.py scroll                               # solved once more with rounded weights: 4 minutes
+SC=32 python3 web/export_live.py scroll FOLDER --whole --tiles 2,0,-1 --start 3511,757,1098
+```
+
+If other unrollings have been looked up in the run, `SC=32 python3 turnlinks.py live scroll --suggest 400` before the export finds the rings where one of them counts another number of windings all the way round, and places where one of them has more of a sheet. The page then goes through them with P. With `--send https://github.com/OWNER/REPOSITORY/issues/new` it gets a button "Send marks", which opens this form with the marks in it (or puts them into the clipboard if they are many). `python3 turnlinks.py collect OWNER/REPOSITORY marks.json` gathers what people have sent.
+
+Where somebody will look closely, at the suggestions, the questions and the 100 most doubtful places (`--close 100`), the page has the scan in its full resolution as well, 2.6 x 1.6 mm around each, 0.1 MB that come when somebody goes there.
+
+The export takes a few minutes, most of it for reading the scan. For 1.4 million pieces of sheet the page loads 45 MB at the beginning, and later only what somebody looks at: a plane of the scan (about 2 MB), or the small pictures of a sheet that is laid flat (2 to 5 MB, `ct/p*.jpg`, a file for every winding and four layers of windows). The browser needs about 1 GB of memory. Two or three million pieces are the limit (2.2 million: 79 MB at the beginning, 2 GB of memory, and up to 3 when a mark moves a large part of the scroll); of a larger scroll take a slab (`python3 src/tl_cut.py`).
+
+`SC=32` rounds the weights to 1/32, which makes the files three times as small and changes few numbers. The page of the slab loads 13 MB for 400,000 pieces, and about 1.8 MB of pictures for every plane that somebody looks at.
+`examples.json` holds rows of points from two of the patches that people have verified for the team (PHercParis4, CC BY-NC 4.0); `relative_windings.json` is the team's own file ([where to get it](../docs/EVALUATION.md)). `--example FILE:NAME` puts a button into the page that sets this point collection by itself; with `NAME@3` the page first lays the sheet of point 3 flat, so that one sees it change. The sheets around the examples can be laid flat in the page (`--flat 4`: four on either side; about 6 MB of small pictures, which only come when somebody asks for them). If other unrollings have been looked up in the run (`turnlinks.py witness out/small sheetwalk=FOLDER voluta=FOLDER --um 2.4 --look`), the page lays a sheet flat as each of them has it, too (about 1 MB more for three of them), and `--take NAME@Z,Y,X` puts a button into it that takes the sheet at this place over from one of them. `--fine PLANE` gives a plane pictures in twice the resolution. `--about` is a sentence for the head of the page.
+
+| File | Content |
+|---|---|
+| `live_wasm.cpp` | the few functions that the page calls; everything else is `src/tl_tension.h`, the same solver as in `turnlinks.py live` |
+| `live.wasm` | made from it, without threads or other libraries |
+| `in_page.js` | loads the problem, and answers what `src/tl_live.py` answers on a computer of your own. The page itself is `src/live.html` in both cases |
+| `surface.js` | the sheet that is laid flat as a surface for VC3D, the same steps as in `src/tl_segment.py` |
+| `for_work.js` | keeps the marks in the browser, saves them as a file, takes files in, and opens the form that sends them |
+| `test_node.mjs` | a short test: `node web/test_node.mjs FOLDER` |
+
+To make `live.wasm` again, with [Zig](https://ziglang.org) (`pip install ziglang`) as the compiler:
+
+```
+cd web && python3 -m ziglang c++ -target wasm32-wasi -O3 -g0 -s -std=gnu++20 -fno-exceptions -Istub -mexec-model=reactor -o live.wasm live_wasm.cpp
+```
