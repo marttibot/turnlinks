@@ -22,7 +22,8 @@
 //
 // With CHECKPOINT=file the state is saved there now and then. SIGTERM or Ctrl-C saves it too and ends with exit code 3;
 // the same command goes on from there. KEEP=file saves the state of the finished solve; with START=that file the same run
-// is solved again in much less time after marks have been added or costs have changed a little.
+// is solved again in much less time after marks have been added or costs have changed a little. KNOWN=N: that state has been
+// solved with the first N relations of MARKS.
 // All settings are environment variables, see docs/SETTINGS.md.
 //
 // A whole scroll is solved in one piece, with about 0.3 GB per million sheetlets. For less memory see tl_join.cpp.
@@ -781,14 +782,18 @@ int main(int argc, char** argv) {
       }
     }
   }
+  size_t fresh = 0;  // the state of START does not know the relations in `extra` from here on
   if (const char* file = getenv("MARKS")) {
+    const i64 known = getenv("KNOWN") ? atoll(getenv("KNOWN")) : 0;
     std::unordered_map<int, int> chunk_of;
     for (int c = 0; c < chunks; c++) {
       const string name = argv[3 + c];
       chunk_of[atoi(name.c_str() + name.find_last_of("/c") + 1)] = c;
     }
-    i64 used = 0, elsewhere = 0;
+    i64 used = 0, elsewhere = 0, place = 0;
     for (const Mark& m : read_all<Mark>(file)) {
+      if (known && place == known) fresh = extra.size();
+      place++;
       auto p = chunk_of.find(m.chunk_a), q = chunk_of.find(m.chunk_b);
       if (p == chunk_of.end() || q == chunk_of.end()) {  // a run in parts: the other end lies in another part
         elsewhere++;
@@ -804,6 +809,7 @@ int main(int argc, char** argv) {
       extra.push_back(solver.relation(node(A[m.a]), node(B[m.b]), m.d, w, w));
       used++;
     }
+    if (known && place <= known) fresh = extra.size();
     say("%lld relations from marks, %lld to other parts of the roll left out", (long long)used, (long long)elsewhere);
   }
   // Relations are sorted by their first node: same_of[i] relations along the sheet, then the steps, then the others.
@@ -835,8 +841,9 @@ int main(int argc, char** argv) {
       e.r = solver.label[e.b] - solver.label[e.a] - e.r;
       solver.relations[at[e.a]++] = e;
     }
-    for (auto& e : extra) {
-      solver.added.push_back(at[e.a]);
+    for (size_t i = 0; i < extra.size(); i++) {
+      const auto& e = extra[i];
+      if (i >= fresh) solver.added.push_back(at[e.a]);
       solver.relations[at[e.a]++] = e;
     }
     std::sort(solver.added.begin(), solver.added.end());

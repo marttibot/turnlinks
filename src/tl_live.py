@@ -58,6 +58,7 @@ PULL = 24000.0  # of all wishes on one side of a winding that comes in all the w
 AROUND = 0.6  # mm: a mark also holds the pieces of the same sheet within this distance
 LAYER = 24  # planes in one layer of windows
 INNER = 8  # windings next to the core
+WIDE = 8  # windings on either side of a count that holds all the way round: these are asked to stay or to come along
 NONE = -(2**15)  # no number
 TILE = 512
 
@@ -325,21 +326,26 @@ class Live(Numbered):
 
     def go_along(self, points):
         """For a count that holds all the way round. points: (chunk, piece, the number that it should have). Between two of them
-        there is a winding more, or fewer, than the numbers say. Then every piece of this layer that lies outside of the second
-        wants to move by as much, and every piece inside of the first wants to stay. These are light wishes: together they are
-        heavier than what holds the wrong count, but one of them gives way to a later mark. How far up and down the scroll this
-        goes, and where between the two sheets the winding goes in, is left to the solver."""
+        there is a winding more, or fewer, than the numbers say. Then every piece of this layer that lies on one of the next windings
+        outside of the second wants to move by as much, and every piece on one of the next windings inside of the first wants to stay.
+        These are light wishes: together they are heavier than what holds the wrong count, but one of them gives way to a later
+        mark. What lies further away hangs on these windings and follows by itself; so several such counts in one scroll do not
+        speak against each other. How far this goes up and down the scroll, and where between the two sheets the winding goes in,
+        is left to the solver."""
         c = points[0][0]
         q = self.chunk(c)
         k = np.flatnonzero((q["layer"] == q["layer"][points[0][1]]) & (q["support"] > 0.12))
-        now, wish, free = np.asarray(self.number[q["node"][k]]).astype(int), np.zeros(len(k), int), np.zeros(len(k), bool)
+        now, wish = np.asarray(self.number[q["node"][k]]).astype(int), np.zeros(len(k), int)
+        asked, free = np.zeros(len(k), bool), np.zeros(len(k), bool)
         at = [(int(self.number[self.chunk(d)["node"][i]]), w) for d, i, w in points]
         for (n, w), (m, v) in zip(at, at[1:]):
             more = (v - w) - (m - n)
             if more and m > n:
                 wish[now >= m] += more
-                free |= (now > n) & (now < m)
-        k, now, wish = k[~free], now[~free], wish[~free]
+                asked |= (now > n - WIDE) & (now <= n) | (now >= m) & (now < m + WIDE)
+                free |= (now > n) & (now < m)  # nobody knows between which of these the winding comes in
+        asked &= ~free
+        k, now, wish = k[asked], now[asked], wish[asked]
         if not wish.any() or wish.all():
             return np.zeros(0, RECORD)
         inside, weight = wish == 0, np.zeros(len(k))
@@ -905,7 +911,8 @@ def holds_all_round(name, about):
 
 
 def tell(name, many, r):
-    text = f"  {name}: {many} points, {1000 * r['seconds']:.0f} ms, {r['changed']:,} pieces of sheet have another number"
+    lost = f" ({r['lost']} of them on no sheet)" if r.get("lost") else ""
+    text = f"  {name}: {many} points{lost}, {1000 * r['seconds']:.0f} ms, {r['changed']:,} pieces of sheet have another number"
     return text + (f", {r['broken']} of {r['ties']} ties not kept" if r["broken"] else "")
 
 

@@ -338,7 +338,7 @@ The same question to the unrollings of Scroll 1, with 645 fibres that the team k
 | the team's segments, July 2026 | 49 % | 1,052 | 27 mm | 177 |
 | turncount | 46 % | 1,199 | 22 mm | 159 |
 | *given these patches:* the team's newest fit, September 2026 | 44 % | 139 | 181 mm | 532 |
-| *given these patches:* TurnLinks with the witnesses and all marks | 63 % | 259 | 140 mm | 447 |
+| *given these patches:* TurnLinks with the witnesses and all marks | 62 % | 259 | 139 mm | 448 |
 
 In PHerc0139 TurnLinks by itself changes the number wrongly once in every 35 mm (620 fibres, 44.6 m). So our numbers count the windings well and slip from one sheet to the next more often than those of VOLUTA and scrollturns. This is the kind of mistake that a mark puts right.
 
@@ -380,16 +380,16 @@ Their reports were worth more than their marks. The first one asked for a real u
 
 ### A count that holds all the way round
 
-Where a whole winding is lost, one sheet after the other looks fine, and everything outside is wrong by one. A mark at one place does not help: the solver keeps it at the least cost, with a small tear beside it. So a count can also be said to hold **all the way round the core** (key O, [how](USAGE.md#one-after-the-other-live)). Then everything outside of it is asked, lightly, to move along. How far this goes up and down the scroll, and where between the two sheets the winding comes in, is left to the solver, and the answer is again the exact minimum.
+Where a whole winding is lost, one sheet after the other looks fine, and everything outside is wrong by one. A mark at one place does not help: the solver keeps it at the least cost, with a small tear beside it. So a count can also be said to hold **all the way round the core** (key O, [how](USAGE.md#one-after-the-other-live)). Then the next eight windings on either side of it are asked, lightly: those outside to move along, those inside to stay. What lies further away hangs on them and follows. How far this goes up and down the scroll, and where between the two sheets the winding comes in, is left to the solver, and the answer is again the exact minimum.
 
 **PHerc0332 is such a case.** By the team's numbered points we lose a winding near our winding 45 ([section 4](#4-pherc0332-against-the-teams-anchors)). Here these points play a person who counts the sheets from the core to the rim, first at one height and then at another, and sets a mark of two points wherever his count and the numbers part ([counts.py](../src/eval/counts.py)):
 
 | | pieces of sheet that move | right number | right or one off | the same, only at points more than 4.8 mm above or below the two heights |
 |---|---|---|---|---|
 | the numbers as they are | | 51.5 % | 91.9 % | 53.3 and 92.7 % |
-| at about 2.3 cm of height he counts 5 windings where the numbers say 4 | 237,511, between 0.6 and 5.1 cm of height, 11 s | 59.7 % | 96.0 % | 61.1 and 96.1 % |
-| at 2.3 cm, near the core: 1 where they say 2 | 3,871 | 59.9 % | 96.0 % | 61.1 and 96.1 % |
-| at about 4.6 cm: 6 where they say 5 | 105,692, 4 s | **61.6 %** | **96.3 %** | **62.0 and 96.3 %** |
+| at about 2.3 cm of height he counts 5 windings where the numbers say 4 | 237,419, between 0.6 and 5.1 cm of height, 14 s | 59.7 % | 96.0 % | 61.1 and 96.1 % |
+| at 2.3 cm, near the core: 1 where they say 2 | 3,846 | 59.9 % | 96.0 % | 61.1 and 96.1 % |
+| at about 4.6 cm: 6 where they say 5 | 97,323, 6 s | **61.5 %** | **96.2 %** | **61.8 and 96.2 %** |
 | *the same three marks, each only for its place* | *79 in all* | *51.5 %* | *91.9 %* | *53.3 and 92.7 %* |
 
 (Times of the program on one CPU core; the page in the browser takes about half as long again. To take such a mark back needs no search, only 0.05 s: so one can try an answer, look at a few sheets, and press Z.)
@@ -401,14 +401,14 @@ Where a whole winding is lost, one sheet after the other looks fine, and everyth
 | who counts differently, and where | how | pieces that would move | right number | right or one off |
 |---|---|---|---|---|
 | *the numbers as they are* | | | *51.5 %* | *91.9 %* |
-| **scrollturns, between our windings 43 and 47, over 4.1 cm of height** | +1 | 350,014 | **62.8 %** | **96.4 %** |
-| scrollturns, 11 and 14, 2.6 cm | +1 | 62,892 | 50.5 % | 89.0 % |
-| scrollturns, 11 and 17, 1.5 cm | +2 | 24,348 | 51.5 % | 91.9 % |
-| sheetwalk, 44 and 51, 5.9 cm | -1 | 489,773 | 43.9 % | 76.5 % |
-| sheetwalk, 50 and 52, 1.1 cm | -1 | 131,984 | 49.1 % | 89.9 % |
-| sheetwalk, 25 and 29, 1.5 cm | -1 | 52,443 | 51.6 % | 92.0 % |
-| sheetwalk, 12 and 16, 1.5 cm | -1 | 17,029 | 51.5 % | 91.9 % |
-| sheetwalk, 58 and 61, 1.8 cm | -1 | 7,600 | 51.4 % | 91.7 % |
+| **scrollturns, between our windings 43 and 47, over 4.1 cm of height** | +1 | 350,000 | **62.8 %** | **96.4 %** |
+| scrollturns, 11 and 14, 2.6 cm | +1 | 62,957 | 50.5 % | 89.0 % |
+| scrollturns, 11 and 17, 1.5 cm | +2 | 29,872 | 51.5 % | 91.9 % |
+| sheetwalk, 44 and 51, 5.9 cm | -1 | 489,614 | 43.9 % | 76.6 % |
+| sheetwalk, 50 and 52, 1.1 cm | -1 | 132,082 | 49.1 % | 89.9 % |
+| sheetwalk, 25 and 29, 1.5 cm | -1 | 52,073 | 51.6 % | 92.0 % |
+| sheetwalk, 12 and 16, 1.5 cm | -1 | 17,020 | 51.5 % | 91.9 % |
+| sheetwalk, 58 and 61, 1.8 cm | -1 | 15,735 | 51.4 % | 91.5 % |
 
 One of the eight is our mistake, and that answer puts more right than all other marks that we have tried on this scroll. The others are windings that the other unrolling has lost or has too many, or places where the points do not decide. A wrong answer does as much harm as the right one does good. So these are questions for somebody who looks, and the program does not answer them.
 
@@ -437,7 +437,7 @@ A third or a half of the scroll moves, and the agreement changes by less than tw
 
 At 34 more places where all unrollings agree, one reader each: 25 times as many sheets as the numbers say, 8 times more, once fewer. So these readers sometimes see a sheet too many, where the two layers of one come apart. At the rings they see more nearly every time.
 
-The version of Scroll 1 that [can be downloaded](DATA.md) does not have these three windings yet. `turnlinks.py live` on the [solved Scroll 1](DATA.md#solved-scrolls) begins with the three questions, and one key takes the answer: 4 to 6 of the 13.3 million pieces of sheet move, in one to several minutes.
+The version of Scroll 1 that [can be downloaded](DATA.md) does not have these three windings yet. `turnlinks.py live` on the [solved Scroll 1](DATA.md#solved-scrolls) begins with the three questions, and one key takes the answer: 4 to 6 of the 13.3 million pieces of sheet move, in about 40 s on one CPU core.
 
 ### One sheet at once, or all closed windings
 

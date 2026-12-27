@@ -168,8 +168,8 @@ The team has traced [931,104 fibres](https://dl.ash2txt.org/datasets/spiral_data
 |---|---|---|---|---|
 | by itself | 77.5 % | 83.1 % | 96.8 % | 58.1 % |
 | with the fibres | 76.2 % | 85.8 % | 97.2 % | 61.3 % |
-| with four other unrollings as witnesses | 80.1 % | 85.8 % | 97.0 % | 63.7 % |
-| with the witnesses and the fibres | 79.0 % | 85.2 % | 97.0 % | 63.6 % |
+| with four other unrollings as witnesses | 80.5 % | 87.9 % | 97.9 % | 63.7 % |
+| with the witnesses and the fibres | 79.6 % | 87.2 % | 97.9 % | 63.6 % |
 | *given these marks:* with the witnesses and all marks | 96.7 % | 96.7 % | 99.4 % | 75.4 % |
 | *given these marks:* the same and the fibres | 95.4 % | 95.3 % | 99.3 % | 74.8 % |
 
