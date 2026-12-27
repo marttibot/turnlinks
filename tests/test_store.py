@@ -17,6 +17,7 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.parse
 import uuid
 from contextlib import closing
 
@@ -33,10 +34,11 @@ EDGE = "kind tag approval_states endpoint_uuids uuids both_endpoints limit after
 
 
 class Stand:
-    """Serves the store in a file. limit: bytes in one answer; old: a server that cannot answer for many geometries at once"""
+    """Serves the store in a file. limit: bytes in one answer; old: a server that cannot answer for many geometries at once;
+    history: does it know what has changed?"""
 
-    def __init__(self, file, limit=1 << 26, old=False):
-        self.file, self.limit, self.old, self.asked, self.versions, self.seen, self.sequence = file, limit, old, [], {}, None, 0
+    def __init__(self, file, limit=1 << 26, old=False, history=True):
+        self.file, self.limit, self.old, self.history, self.asked, self.versions, self.seen, self.sequence, self.commits = file, limit, old, history, [], {}, None, 0, []
         stand = self
 
         class Handler(http.server.BaseHTTPRequestHandler):
@@ -64,6 +66,7 @@ class Stand:
             def do_POST(self):
                 self.reply(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
 
+        self.fail = None  # a question that is not answered, once
         self.http = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self.port = self.http.server_port
         threading.Thread(target=self.http.serve_forever, daemon=True).start()
@@ -83,15 +86,26 @@ class Stand:
             if self.versions.get(q[0], (0, None))[1] != q:
                 self.versions[q[0]] = self.versions.get(q[0], (0, None))[0] + 1, q
         if self.seen != (objects, edges):
+            was = [{q[0]: q for q in v} for v in self.seen or ((), ())]
             self.seen, self.sequence = (objects, edges), self.sequence + 1
+            now = [{q[0]: q for q in v} for v in self.seen]
+            self.commits.append(dict(sequence=self.sequence, complete=True, changes=[dict(kind=k, uuid=u, version=1, deleted=u not in b) for k, a, b in zip(("object", "relationship"), was, now) for u in {**a, **b} if a.get(u) != b.get(u)]))
         return objects, edges, chunks
 
     def answer(self, path, body):
         objects, edges, chunks = self.rows()
         self.asked.append((path, body))
+        if path == self.fail:
+            self.fail = None
+            return 503, dict(error="server busy; retry")
         status = dict(store=STORE, generation=GENERATION, commit_sequence=self.sequence, feed_start=0, history_enabled=True, extensions_present=False)
         if path == "/v1/status":
             return 200, status
+        if path.startswith("/v1/changes?"):  # one commit in every answer
+            q = {k: v[0] for k, v in urllib.parse.parse_qs(path.split("?")[1]).items()}
+            known = self.history and (q["store"], q["generation"]) == (STORE, GENERATION)
+            new = [c for c in self.commits if c["sequence"] > int(q["sequence"])]
+            return 200, dict(cursor_valid=known, more=len(new) > 1, commits=new[:1] if known else [], next=dict(store=STORE, generation=GENERATION, sequence=new[0]["sequence"] if new else int(q["sequence"]), offset=0))
         geometry = {str(uuid.UUID(hashlib.md5((q[0] + q[5]).encode()).hexdigest())): (q[0], json.loads(q[5])["arrays"]) for q in objects}
         revision = {q[0]: str(uuid.UUID(hashlib.md5((q[0] + q[5]).encode()).hexdigest())) for q in objects}
         data = lambda a: b"".join(chunks[bytes.fromhex(h)] for h in a["chunks"])
@@ -104,7 +118,7 @@ class Stand:
         def page(some, choice):
             if not 0 < int(choice["limit"]) <= 10000:
                 raise ValueError("query limit is required and at most 10000; page larger selections")
-            return [q for q in some if q[0] > (choice.get("after_uuid") or "")][: choice["limit"]]
+            return [q for q in some if q[0] > (choice.get("after_uuid") or "") and (not choice.get("uuids") or q[0] in choice["uuids"])][: choice["limit"]]
 
         if path == "/v1/query/objects":
             known(body, ["selection", "fields"])
@@ -231,12 +245,12 @@ def main():
         check("a file: 7 of 9 fibres, 2 links on one winding and 1 to the next, each told by both", (len(there), links) == (7, [4, 2]))
         check("a link that VC3D has set counts once somebody has approved it", all(not q["auto"] for f in there for q in f["branches"]))
         tl_store.PAGE, tl_store.MANY, tl_store.EVERY = 2, 3, 0
-        for name, how in (("a server", {}), ("answers with little room", dict(limit=9000)), ("an older server", dict(old=True))):
+        for name, how in (("a server", {}), ("answers with little room", dict(limit=9000)), ("an older server", dict(old=True)), ("a server that keeps no history", dict(history=False))):
             stand = Stand(file, **how)
             address = f"http://127.0.0.1:{stand.port}"
             check(f"{name}: the same as from the file", tl_store.is_one(address) and same(sorted_out(tl_store.fibres(address)), there))
             before, asked = tl_store.stamp(address), len(stand.asked)
-            check(f"{name}: nothing new, no points are fetched", tl_store.stamp(address) == before and same(sorted_out(tl_store.fibres(address)), there) and not any("versions" in p or "geometry" in p for p, _ in stand.asked[asked:]))
+            check(f"{name}: nothing new, nothing is fetched", tl_store.stamp(address) == before and same(sorted_out(tl_store.fibres(address)), there) and not any("versions" in p or "geometry" in p or "query" in p and stand.history for p, _ in stand.asked[asked:]))
             stand.close()
         stand = Stand(file)
         address = f"http://127.0.0.1:{stand.port}"
@@ -247,9 +261,24 @@ def main():
             h = hashlib.sha256(line.tobytes()).digest()
             c.execute("INSERT INTO geometry_chunks VALUES (?, ?)", (h, line.tobytes()))
             c.execute("UPDATE objects SET geometry_manifest=? WHERE name='fibre4'", (json.dumps(dict(arrays=dict(line_points=dict(dtype="<f8", shape=[20, 3], chunks=[h.hex()])))),))
+        tl_store.stamp(address)  # two changes one after the other
+        with closing(sqlite3.connect(file)) as c, c:
+            c.execute("UPDATE objects SET state=1 WHERE name='fibre6'")
+            c.execute("UPDATE objects SET state=0 WHERE name='fibre8'")
+            c.execute("DELETE FROM edges WHERE a_uuid=? AND b_uuid=?", [hashlib.md5(n).digest() for n in (b"fibre0", b"fibre1")])
+            c.execute("UPDATE edges SET approval_state=0 WHERE approval_state=2")
         there = sorted_out(tl_store.fibres(file))
-        check("somebody has changed a fibre: it is seen", tl_store.stamp(address) != before and same(sorted_out(tl_store.fibres(address)), there))
-        check("and only this one is fetched", [len(b["revisions"]) for p, b in stand.asked[asked:] if p == "/v1/query/geometry"] == [1])
+        check("fibres and links have changed, come and gone: it is seen", tl_store.stamp(address) != before and same(sorted_out(tl_store.fibres(address)), there))
+        new = [(p.split("/")[-1], len((b["selection"].get("uuids") or "all") if "selection" in b else b.get("revisions", b.get("versions")))) for p, b in stand.asked[asked:] if b]
+        check(f"and only this is asked for: {new}", new == [("objects", 2), ("objects", 1), ("versions", 2), ("geometry", 2), ("edges", 2)])
+        with closing(sqlite3.connect(file)) as c, c:
+            c.execute("UPDATE objects SET name='another name' WHERE name='fibre4'")
+        stand.fail, there, said = "/v1/query/geometry", sorted_out(tl_store.fibres(file)), None
+        try:
+            tl_store.fibres(address)
+        except OSError as e:
+            said = str(e)
+        check(f"a server that is busy in between ({said}): the next time all of it is there", "503" in (said or "") and same(sorted_out(tl_store.fibres(address)), there))
         tunnel(check, folder, stand.port, there)
         stand.close()
         tl_store.server(address).line.close()

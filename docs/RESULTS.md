@@ -315,23 +315,31 @@ The answer is not an approximation. On a slab of 11 mm we gave all 14,828 groups
 
 ### Fibres that people trace
 
-Annotators of the team trace single fibres in VC3D, over centimetres and sometimes several times round the scroll, and link two fibres where they meet. The team publishes [the stores in which VC3D keeps them](https://dl.ash2txt.org/other/annotators/fibers_db/). On 27 December 2026 there were 307 in PHerc0332 and 918 in PHerc0139, with the links that a person has set. We ask two things of the winding numbers.
+Annotators of the team trace single fibres in VC3D, over centimetres and sometimes several times round the scroll, and link two fibres where they meet. The team publishes [the stores in which VC3D keeps them](https://dl.ash2txt.org/other/annotators/fibers_db/). On 27 December 2026 there were 307 in PHerc0332, 918 in PHerc0139 and 912 in PHercParis4 (Scroll 1: the copy of 18 December), with the links that a person has set. We ask two things of the winding numbers.
 
 - *Along a fibre.* It stays on its sheet, so along it the number may only change at the cut where the counting begins anew. We follow every fibre from one piece of sheet to the next, with a point every half millimetre, and count where the number changes although it must not. (A few points that seem to lie on the next sheet, because the scan does not show the right one there, do not count; it takes several millimetres.)
 - *At a link.* The annotator says that both fibres lie on one winding there, or on two neighbouring ones. Do the numbers of the two fibres fit this? Links where one of the two has no number are left out.
 
-| | | one wrong change of the number in every | links on one winding that fit | links to a neighbour that fit |
-|---|---|---|---|---|
-| PHerc0332: 307 fibres, 18 m, 245 links | scrollturns | 92 mm | 170 of 188 | 15 of 19 |
-|  | sheetwalk | 66 mm | 168 of 197 | 12 of 16 |
-|  | TurnLinks by itself | 50 mm | 166 of 193 | 12 of 17 |
-|  | **TurnLinks, given these fibres and links** | 206 mm | 190 of 202 | 14 of 20 |
-| PHerc0139: 918 fibres, 65 m, 945 links | VOLUTA | 71 mm | 642 of 708 | 91 of 122 |
-|  | sheetwalk | 57 mm | 627 of 734 | 80 of 117 |
-|  | TurnLinks by itself | 36 mm | 635 of 730 | 78 of 117 |
-|  | **TurnLinks, given these fibres and links** | 804 mm | 671 of 742 | 95 of 123 |
+| | | points of the fibres on a sheet with a number | one wrong change of the number in every | links on one winding that fit | links to a neighbour that fit |
+|---|---|---|---|---|---|
+| PHerc0332: 307 fibres, 18 m, 245 links | scrollturns | 49 % | 92 mm | 170 of 188 | 15 of 19 |
+|  | sheetwalk | 51 % | 66 mm | 168 of 197 | 12 of 16 |
+|  | TurnLinks by itself | 53 % | 50 mm | 166 of 193 | 12 of 17 |
+|  | **TurnLinks, given these fibres and links** | 55 % | 206 mm | 190 of 202 | 14 of 20 |
+| PHerc0139: 918 fibres, 65 m, 945 links | VOLUTA | 59 % | 71 mm | 642 of 708 | 91 of 122 |
+|  | sheetwalk | 60 % | 57 mm | 627 of 734 | 80 of 117 |
+|  | TurnLinks by itself | 62 % | 36 mm | 635 of 730 | 78 of 117 |
+|  | **TurnLinks with the others as witnesses, given these fibres and links** | 65 % | 804 mm | 671 of 742 | 95 of 123 |
+| PHercParis4: 912 fibres, 74 m, 411 links | the team's newest fit, September 2026 | 44 % | 113 mm | 161 of 198 | 67 of 101 |
+|  | TurnLinks with these four as witnesses, given the lines and patches | 62 % | 101 mm | 221 of 245 | 98 of 122 |
+|  | scrollturns | 50 % | 72 mm | 205 of 214 | 91 of 108 |
+|  | VOLUTA | 54 % | 68 mm | 216 of 228 | 99 of 115 |
+|  | sheetwalk | 56 % | 46 mm | 201 of 224 | 95 of 114 |
+|  | TurnLinks by itself | 58 % | 37 mm | 211 of 229 | 97 of 124 |
+|  | the team's segments, July 2026 | 49 % | 28 mm | 179 of 199 | 75 of 99 |
+|  | turncount | 47 % | 23 mm | 175 of 199 | 80 of 104 |
 
-So all of them count well across the links, and VOLUTA and scrollturns keep to a sheet better than we do. What a fibre or a link says goes in as a mark ([how](USAGE.md#one-after-the-other-live): `live --watch` reads the store while somebody works in it). In PHerc0332 we gave them one after the other, as somebody would who traces them, on the version that is [ready to download](DATA.md). The answer to a fibre took 0.1 s in the median and 19 s at most, 4 minutes for all 307, and 110 changed something. The number changed wrongly at 197 places along the fibres before and at 43 after them. Of the 19,312 steps from one point to the next 34 are not kept at the end, because another mark says something else. The fibres alone do not help the links: 178 of 219 fit. With the links as marks, too, 53 s more, it is 204 of 222. At most of the others the fibre along the scroll runs between two sheets that lie close together, and the program has followed it on the other one.
+So all of them count well across the links, and VOLUTA and scrollturns keep to a sheet better than we do before any mark. (An unrolling that has numbers for fewer points has it easier: where a sheet is hard to follow it often has none.) What a fibre or a link says goes in as a mark ([how](USAGE.md#one-after-the-other-live): `live --watch` reads the store while somebody works in it). In PHerc0332 we gave them one after the other, as somebody would who traces them, on the version that is [ready to download](DATA.md). The answer to a fibre took 0.1 s in the median and 19 s at most, 4 minutes for all 307, and 110 changed something. The number changed wrongly at 197 places along the fibres before and at 43 after them. Of the 19,312 steps from one point to the next 34 are not kept at the end, because another mark says something else. The fibres alone do not help the links: 178 of 219 fit. With the links as marks, too, 53 s more, it is 204 of 222. At most of the others the fibre along the scroll runs between two sheets that lie close together, and the program has followed it on the other one.
 
 The first question to the unrollings of Scroll 1, with 645 fibres that the team keeps for tests, 57.8 m together. Most of them run along patches that people have verified, so for the two results that were given these patches it is no test on new ground:
 

@@ -103,7 +103,7 @@ Whole scrolls, new scrolls, containers and all options: [docs/USAGE.md](docs/USA
 4. For a mark the flow goes on from where it was. Two searches start at the mark, one on either side, and only the smaller side moves. So the time depends on the size of the change, not of the scroll. The last marks go again without any search.
 5. A smooth field is laid through all numbered pieces, every closed winding is one of its level surfaces, and then each moves onto its detected sheet.
 
-It needs the umbilicus: the published one for PHerc0139, PHerc0332 and PHercParis4; for the other scrolls an AI model placed its points by eye. [docs/METHOD.md](docs/METHOD.md) explains all this.
+It needs the umbilicus: the published one for PHerc0139, PHerc0332, PHerc1451 and PHercParis4; for the other scrolls an AI model placed its points by eye. [docs/METHOD.md](docs/METHOD.md) explains all this.
 
 ## Data
 
@@ -120,4 +120,4 @@ Scroll 1 is under a [publication notice](https://scrollprize.org/data_browser/PH
 
 What we have not seen elsewhere is that marks change the exact solution of a whole scroll while one looks on. We would be glad to see it in the other programs, too.
 
-The code and the documents were written with AI assistance (Claude) under the direction of the authors. The code is under the [MIT licence](LICENSE). The data it reads have their own licences, and the umbilici of PHerc0139, PHerc0332 and PHercParis4 come from data under CC BY-NC 4.0.
+The code and the documents were written with AI assistance (Claude) under the direction of the authors. The code is under the [MIT licence](LICENSE). The data it reads have their own licences, and the umbilici of PHerc0139, PHerc0332, PHerc1451 and PHercParis4 come from data under CC BY-NC 4.0.

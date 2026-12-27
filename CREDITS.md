@@ -7,7 +7,7 @@ TurnLinks contains no scan volumes. It reads public data over HTTPS; each source
 | Data | Source | Licence |
 |---|---|---|
 | CT volumes, surface predictions (m7), ink predictions, published segments and wraps | [Vesuvius Challenge open data on AWS](https://registry.opendata.aws/vesuvius-challenge-herculaneum-scrolls/) | CC BY-NC 4.0 |
-| Umbilici of PHerc0139, PHerc0332 and PHercParis4: the published umbilicus points, moved to the grid of the surface prediction (`configs/PHerc0139.json`, `configs/PHerc0139_2um.json`, `configs/PHerc0332.json`, `configs/PHercParis4.json`) | the same bucket | CC BY-NC 4.0 |
+| Umbilici of PHerc0139, PHerc0332, PHerc1451 and PHercParis4: the published umbilicus points, moved to the grid of the surface prediction (`configs/PHerc0139.json`, `configs/PHerc0139_2um.json`, `configs/PHerc0332.json`, `configs/PHerc1451.json`, `configs/PHercParis4.json`) | the same bucket | CC BY-NC 4.0 |
 | Lossy copies of the CT (volcomp) and sheet spacing fields (ufsm) | community uploads by Forrest McDonald on [dl.ash2txt.org](https://dl.ash2txt.org/community-uploads/forrest/volcomp/) | [data licence of the Vesuvius Challenge](https://dl.ash2txt.org/LICENSE.txt) |
 | Hand-traced lines, winding anchors and published spiral fits of PHerc0332 (evaluation; the anchors also to choose settings) | [dl.ash2txt.org](https://dl.ash2txt.org/datasets/spiral_datasets/PHerc0332/20251211183505/) | the same |
 | Fibres that the team's annotators have traced in VC3D, and the links between them (evaluation, and marks in the data named `_best`) | [dl.ash2txt.org](https://dl.ash2txt.org/other/annotators/fibers_db/) | the same |

@@ -29,7 +29,7 @@ CT: Vesuvius Challenge open data, CC BY-NC 4.0.*
 "Sure" is the judgement of the model that looked. For 11 of these scrolls the open-data catalogue holds the same information in two flags, `z_direction_is_top_to_bottom` and `left_handed_coordinates` (equal means clockwise);
 it agrees with every line of this table, also with the uncertain one of PHerc0268. For PHerc0125 and PHerc1203 the first flag is empty in the catalogue (December 2026).
 
-Of the scrolls with published windings, PHercParis4 runs clockwise, PHerc0139 and PHerc0332 counter-clockwise. `turnlinks.py sense` can also find the sense from the cost of the numbering; how sure this is on which scroll: [RESULTS.md](RESULTS.md#9-which-way-does-it-turn).
+Of the scrolls with published windings, PHercParis4 and PHerc1451 run clockwise, PHerc0139 and PHerc0332 counter-clockwise. `turnlinks.py sense` can also find the sense from the cost of the numbering; how sure this is on which scroll: [RESULTS.md](RESULTS.md#9-which-way-does-it-turn).
 
 ## Published surfaces that go the other way
 

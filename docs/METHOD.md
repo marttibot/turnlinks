@@ -147,7 +147,7 @@ and lifted so far that nothing lies below the table. Its shape stays the one in 
 - The proof concerns the cost, not the scroll. A cheap wrong answer is still wrong; [RESULTS.md](RESULTS.md) shows how often that happens.
 - Where sheets are broken or pressed together on the way round, few links hold whole windings together. Neighbouring sheets are still numbered well there, but a count over many windings must not be trusted.
   PHerc1218 is such a scroll: not even its turning sense can be told from the data.
-- It needs an umbilicus. For PHerc0139, PHerc0332 and PHercParis4 the published umbilicus points were enough.
+- It needs an umbilicus. For PHerc0139, PHerc0332, PHerc1451 and PHercParis4 the published umbilicus points were enough.
   For the other scrolls the points were placed by eye on cross-sections by an AI model (64 to 151 planes per scroll, 6 or 10 points in each) and checked on overlays.
 
 ## Credits

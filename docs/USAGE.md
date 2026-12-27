@@ -117,7 +117,7 @@ If several people share a store on a server, as the annotators of the Vesuvius C
 python3 turnlinks.py live OUT --watch ssh://YOUR_USER@dl.ash2txt.org:8770
 ```
 
-`ssh` makes the tunnel as it does for VC3D, with your key. Then every two seconds TurnLinks asks the server whether something is new, and fetches only the fibres that have changed, whoever has traced them. Nothing is written there. (We have no login on that server. So this is tried, through a real `ssh`, with a stand-in that answers as [the team's description](https://github.com/ScrollPrize/villa/blob/main/vc_object_store/docs/hosted.md) and the source of its server say: [test](../tests/test_store.py).)
+`ssh` makes the tunnel as it does for VC3D, with your key. Then TurnLinks asks the server every two seconds whether something is new, and fetches only the fibres and links that have changed, whoever has traced them. Nothing is written there. (We have no login on that server. So this is tried, through a real `ssh`, with a stand-in that answers as [the team's description](https://github.com/ScrollPrize/villa/blob/main/vc_object_store/docs/hosted.md) and the source of its server say: [test](../tests/test_store.py).)
 
 Without VC3D's store, *Export* in VC3D's fibre panel writes all fibres into one file, and `--watch my_fibres.json` follows whenever you export again. `--watch` also takes a folder with single fibres (`"type": "vc3d_fiber"`). The same files go into `live OUT --marks`, and the exported ones into "Load marks" on the page in the browser.
 

@@ -87,7 +87,7 @@ class Served:
 
     def __init__(self, address):
         self.address, self.place, self.tunnel, self.line, self.last = address, urllib.parse.urlsplit(address), None, None, (0, None)
-        self.known = {}  # fibre -> (its version, its record, its points)
+        self.known, self.links, self.at = {}, {}, None  # fibre -> its version, record and points; link -> its record; the last change that is in them
 
     def open(self):
         """A connection: straight, or through a tunnel that ssh keeps from a free port here to the port of the server there"""
@@ -141,14 +141,33 @@ class Served:
             self.last = time.time(), (s["store"], s["generation"], s["commit_sequence"])
         return self.last[1]
 
-    def all(self, what, kind, fields):
-        """All fibres or all links, page by page in the order of their uuid"""
-        some = []
+    def all(self, what, kind, these=None):
+        """All fibres or all links, page by page in the order of their uuid; or, of these, all that are still there"""
+        some, fields = [], ["name", "meta", "approval_state", "fiber"] if what == "objects" else None
+        ask = lambda **more: [dict(v, version_store=v.get("version_store") or q["status"]["store"]) for q in [self.ask(f"/v1/query/{what}", selection=dict(kind=kind, **more), fields=fields)] for v in q[what]]
+        if these is not None:
+            these = sorted(these)
+            return [q for i in range(0, len(these), PAGE) for q in ask(uuids=these[i : i + PAGE], limit=len(these[i : i + PAGE]))]
         while True:
-            q = self.ask(f"/v1/query/{what}", selection=dict(kind=kind, limit=PAGE, after_uuid=some[-1]["uuid"] if some else None), fields=fields)
-            some += [dict(v, version_store=v.get("version_store") or q["status"]["store"]) for v in q[what]]
-            if len(q[what]) < PAGE:
+            page = ask(limit=PAGE, after_uuid=some[-1]["uuid"] if some else None)
+            some += page
+            if len(page) < PAGE:
                 return some
+
+    def changed(self):
+        """What has changed since the last time: {"object": uuids, "relationship": uuids}, and how far the list went. None if the
+        server cannot say it"""
+        out, at = dict(object=set(), relationship=set()), self.at
+        while at:
+            q = self.ask("/v1/changes?" + urllib.parse.urlencode(dict(zip(("store", "generation", "sequence", "offset"), at))))
+            if not q["cursor_valid"]:
+                break
+            for change in (v for c in q["commits"] for v in c["changes"]):
+                out.setdefault(change["kind"], set()).add(change["uuid"])
+            at = tuple(q["next"][k] for k in ("store", "generation", "sequence", "offset"))
+            if not q["more"]:
+                return out, at
+        return None, None
 
     def points(self, revisions):
         """{geometry revision: points x y z}. Many at once; one by one what does not go into such an answer"""
@@ -170,20 +189,33 @@ class Served:
         return out
 
     def records(self):
-        """What assemble() needs. Only fibres that have changed since the last time are fetched"""
-        there = {q["uuid"]: q for q in self.all("objects", "fiber", ["name", "meta", "approval_state", "fiber"]) if q["approval_state"] != "rejected"}
-        self.known = {k: v for k, v in self.known.items() if k in there}
-        new = [q for k, q in there.items() if k not in self.known or self.known[k][0] != q["version"]]
-        for i in range(0, len(new), MANY):
-            these = [dict(store=q["version_store"], generation=q["version_generation"], object=q["uuid"], version=q["version"]) for q in new[i : i + MANY]]
-            shape = {r["object"]: r["geometry_revision"] for r in self.ask("/v1/query/versions", versions=these)["revisions"] if r}
-            points = self.points(sorted({g for g in shape.values() if g}))
-            for q in new[i : i + MANY]:
-                if q["uuid"] in shape:  # not if somebody has just changed it: it comes with the next look
-                    self.known[q["uuid"]] = q["version"], q, points.get(shape[q["uuid"]], np.zeros((0, 3)))
+        """What fibres() needs. After the first time only what has changed is asked for"""
+        news, at = self.changed()
+        if news is None:
+            s = self.ask("/v1/status")  # what changes from now on is in the next list of changes
+            at = s["store"], s["generation"], s["commit_sequence"], 0
+            if self.at and self.at[:2] != at[:2]:
+                self.known = {}
+        for what, kind, keep in (("objects", "fiber", self.known), ("edges", "fiber_branch", self.links)):
+            these = None if news is None else news["object" if what == "objects" else "relationship"]
+            there = {q["uuid"]: q for q in self.all(what, kind, these) if q["approval_state"] != "rejected"} if these is None or these else {}
+            for k in list(keep) if these is None else these:
+                if k not in there:
+                    keep.pop(k, None)
+            if what == "edges":
+                keep.update(there)
+                continue
+            new = [q for k, q in there.items() if k not in keep or keep[k][0] != q["version"]]
+            for i in range(0, len(new), MANY):
+                ask = [dict(store=q["version_store"], generation=q["version_generation"], object=q["uuid"], version=q["version"]) for q in new[i : i + MANY]]
+                shape = {r["object"]: r["geometry_revision"] for r in self.ask("/v1/query/versions", versions=ask)["revisions"] if r}
+                points = self.points(sorted({g for g in shape.values() if g}))
+                for q in new[i : i + MANY]:
+                    if q["uuid"] in shape:  # not if somebody has just changed it once more: it comes with the next look
+                        keep[q["uuid"]] = q["version"], q, points.get(shape[q["uuid"]], np.zeros((0, 3)))
+        self.at = at  # only now: if the server has gone in between, all of it is asked for again
         rows = [(k, q["name"], (q.get("fiber") or {}).get("family"), (q.get("fiber") or {}).get("manual_family"), q["meta"], line) for k, (_, q, line) in sorted(self.known.items())]
-        ends = ((q["a"], q["b"], q["approval_state"] == "approved", q["meta"], q["a_anchor"].get("position"), q["b_anchor"].get("position")) for q in self.all("edges", "fiber_branch", None) if q["approval_state"] != "rejected")
-        return rows, list(ends)
+        return rows, [(q["a"], q["b"], q["approval_state"] == "approved", q["meta"], q["a_anchor"].get("position"), q["b_anchor"].get("position")) for _, q in sorted(self.links.items())]
 
 
 def connect(file):
@@ -219,7 +251,7 @@ def array(c, about, name, places):
 
 
 def records(file):
-    """What assemble() needs, from a file"""
+    """What fibres() needs, from a file"""
     name = lambda b: str(uuid.UUID(bytes=b))
     with closing(connect(file)) as c:
         c.execute("BEGIN")  # all of it as it is at one moment
