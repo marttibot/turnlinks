@@ -329,6 +329,7 @@ Annotators of the team trace single fibres in VC3D, over centimetres and sometim
 | PHerc0139: 918 fibres, 65 m, 945 links | VOLUTA | 71 mm | 642 of 708 | 91 of 122 |
 |  | sheetwalk | 57 mm | 627 of 734 | 80 of 117 |
 |  | TurnLinks by itself | 36 mm | 635 of 730 | 78 of 117 |
+|  | **TurnLinks, given these fibres and links** | 804 mm | 671 of 742 | 95 of 123 |
 
 So all of them count well across the links, and VOLUTA and scrollturns keep to a sheet better than we do. What a fibre or a link says goes in as a mark ([how](USAGE.md#one-after-the-other-live): `live --watch` reads the store while somebody works in it). In PHerc0332 we gave them one after the other, as somebody would who traces them, on the version that is [ready to download](DATA.md). The answer to a fibre took 0.1 s in the median and 19 s at most, 4 minutes for all 307, and 110 changed something. The number changed wrongly at 197 places along the fibres before and at 43 after them. Of the 19,312 steps from one point to the next 34 are not kept at the end, because another mark says something else. The fibres alone do not help the links: 178 of 219 fit. With the links as marks, too, 53 s more, it is 204 of 222. At most of the others the fibre along the scroll runs between two sheets that lie close together, and the program has followed it on the other one.
 

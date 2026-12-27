@@ -109,9 +109,19 @@ Whenever the file is saved, collections that are new or changed are taken in, an
 python3 turnlinks.py live OUT --watch project.vcobj
 ```
 
-TurnLinks only reads it, also while VC3D or its server has it open. What you trace or link counts as soon as VC3D has saved it: new marks come in, a changed one is put right, and one that you delete goes out. The page shows it within seconds, so it can stay open beside VC3D. If the store is not on your computer, *Export* in VC3D's fibre panel writes all fibres into one file, and `--watch my_fibres.json` follows whenever you export again. `--watch` also takes a folder with single fibres (`"type": "vc3d_fiber"`). The same files go into `live OUT --marks`, and the exported ones into "Load marks" on the page in the browser.
+TurnLinks only reads it, also while VC3D or its server has it open. What you trace or link counts as soon as VC3D has saved it: new marks come in, a changed one is put right, and one that you delete goes out. The page shows it within seconds, so it can stay open beside VC3D.
 
-For a project with many fibres begin with `marks OUT project.vcobj --numbers`: 75 s for the 307 fibres and 245 links of PHerc0332. `live OUT --watch project.vcobj` then starts with all of them in place, every time, and only takes in what has come since, and out what has gone. The team publishes [the stores of its annotators](https://dl.ash2txt.org/other/annotators/fibers_db/), so you can begin with these: `objects-hosted-v22.vcobj` of a scroll. (Fibres that were traced in another scan of the scroll are left out. Their positions are in voxels of the scan, so they need no `--um`. `src/tl_store.py STORE.vcobj` says what is in a store.)
+If several people share a store on a server, as the annotators of the Vesuvius Challenge do, give the address that you paste in VC3D under *Attach Hosted Store*. This is the one for Scroll 1:
+
+```
+python3 turnlinks.py live OUT --watch ssh://YOUR_USER@dl.ash2txt.org:8770
+```
+
+`ssh` makes the tunnel as it does for VC3D, with your key. Then every two seconds TurnLinks asks the server whether something is new, and fetches only the fibres that have changed, whoever has traced them. Nothing is written there. (We have no login on that server. So this is tried, through a real `ssh`, with a stand-in that answers as [the team's description](https://github.com/ScrollPrize/villa/blob/main/vc_object_store/docs/hosted.md) and the source of its server say: [test](../tests/test_store.py).)
+
+Without VC3D's store, *Export* in VC3D's fibre panel writes all fibres into one file, and `--watch my_fibres.json` follows whenever you export again. `--watch` also takes a folder with single fibres (`"type": "vc3d_fiber"`). The same files go into `live OUT --marks`, and the exported ones into "Load marks" on the page in the browser.
+
+For a store with many fibres begin with `marks OUT project.vcobj --numbers`, or with the address instead of the file: 75 s for the 307 fibres and 245 links of PHerc0332. `live OUT --watch project.vcobj` then starts with all of them in place, every time, and only takes in what has come since, and out what has gone. The team publishes [the stores of its annotators](https://dl.ash2txt.org/other/annotators/fibers_db/), so you can begin with these: `objects-hosted-v22.vcobj` of a scroll, and for Scroll 1 the copy of 18 December. (Fibres that were traced in another scan of the scroll are left out. Their positions are in voxels of the scan, so they need no `--um`. `src/tl_store.py STORE` says what is in a store, and with a second name writes its fibres into a file.)
 
 Where the scan does not show the sheet, a few points of a fibre can seem to lie on the next one. They are left out, and the fibre counts for another sheet only if several millimetres of it say so. A link counts where the two fibres run, not where the nearest sheet is. Links that VC3D has set by itself and that nobody has looked at yet are left out.
 

@@ -84,7 +84,7 @@ python3 turnlinks.py unpack PHerc0332 https://github.com/marttibot/turnlinks-dat
 python3 turnlinks.py live PHerc0332
 ```
 
-This is PHerc0332 with its solved state (283 MB). The page is ready after 6.0 s, with the scan in full resolution, and [the walkthrough](docs/WALKTHROUGH.md) holds here, too. **The whole of Scroll 1** is there in the same way ([16 files, 1.3 GB](docs/DATA.md#solved-scrolls); 4.5 GB of memory, ready after 168 s), solved with four other unrollings as witnesses and all marks of the team. With `--watch my_marks.json --um 2.4` it takes in the points that you set in VC3D whenever you save them, with `--watch project.vcobj` every fibre and every link as soon as VC3D has saved it in its object store.
+This is PHerc0332 with its solved state (283 MB). The page is ready after 6.0 s, with the scan in full resolution, and [the walkthrough](docs/WALKTHROUGH.md) holds here, too. **The whole of Scroll 1** is there in the same way ([16 files, 1.3 GB](docs/DATA.md#solved-scrolls); 4.5 GB of memory, ready after 168 s), solved with four other unrollings as witnesses and all marks of the team. With `--watch my_marks.json --um 2.4` it takes in the points that you set in VC3D whenever you save them, with `--watch project.vcobj` every fibre and every link as soon as VC3D has saved it in its object store. If you share a store on a server, give the address that you paste in VC3D: `--watch ssh://YOUR_USER@dl.ash2txt.org:8770`.
 
 To number a scroll yourself, begin with a slab. This one takes 7 minutes of CPU time:
 

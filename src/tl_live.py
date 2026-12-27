@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Set a mark, and all winding numbers follow at once.  Part of TurnLinks, MIT licence.
 
-usage: tl_live.py RUN [--marks MARKS.json ...] [--watch STORE.vcobj|FILE.json|FOLDER] [--um 9.6] [--port 8770] [--no-browser] [--fresh]
+usage: tl_live.py RUN [--marks MARKS.json ...] [--watch STORE|FILE.json|FOLDER] [--um 9.6] [--port 8770] [--no-browser] [--fresh]
        tl_live.py RUN --marks MARKS.json ... --write [--um 9.6]
        tl_live.py RUN --try MARKS.json [--um 9.6]
        tl_live.py RUN --suggest 400
@@ -14,8 +14,9 @@ this takes milliseconds to a second, also on a whole scroll.
 
 - Point collections of VC3D can be loaded (--marks) and are saved (RUN/live/marks.json, in voxels of --um). With --watch
   FILE the marks are set in VC3D itself: whenever the file is saved, the collections that are new or changed are taken in.
-  Fibres that are traced in VC3D are marks, too, and so are the links that people set between them: --watch STORE.vcobj takes them
-  in while one traces, from the object store in which VC3D keeps them (tl_store.py). It is only read. --watch FILE does the same
+  Fibres that are traced in VC3D are marks, too, and so are the links that people set between them: --watch STORE takes them in
+  while one traces, from the object store in which VC3D keeps them (tl_store.py): a file (*.vcobj), or the address of one that a
+  server keeps for several people (ssh://NAME@HOST:PORT, as it is pasted in VC3D). It is only read. --watch FILE does the same
   with the file that "Export Fibers" writes, whenever it is written again, --watch FOLDER with a folder of single fibres.
 - "Finish" writes the numbers of the run and RUN/marks_points.npy for the surfaces. --write does this at once, without a
   page. Ctrl-C ends without writing (exit code 3). The marks stay in RUN/live/marks.json, and the next session begins with
@@ -938,8 +939,8 @@ def watch(live, place, um):
     """Takes in what is new or changed in a file of point collections or of traced fibres, whenever it is saved, or in all files of a
     folder; and the links between two of these fibres. What "turnlinks.py marks" has taken in from there counts already; it goes out
     when it is not there any more"""
-    known, stamps, there, lines, scan = {}, {}, {}, {}, vesdata.voxel_um(live.about)
-    source, before = os.path.abspath(place), {}
+    known, stamps, there, lines, scan, trouble = {}, {}, {}, {}, vesdata.voxel_um(live.about), None
+    source, before = tl_store.where(place), {}
     if os.path.exists(live.run + "/marks_taken.json"):
         with open(live.run + "/marks_taken.json") as f:
             before = {key: v for key, v in json.load(f).items() if v[0] == source or v[0].startswith(source + os.sep)}
@@ -971,9 +972,11 @@ def watch(live, place, um):
                 if now in (stamps.get(file, 0), ()):  # as it was, or not there yet
                     continue
                 q = fibres(file, live.about) if now else []
-                there[file], stamps[file], new = (q, [] if q or not now else collections(file, um, live.unit)), now, True
-            except (OSError, ValueError, KeyError, sqlite3.Error):
-                pass  # it is being written
+                there[file], stamps[file], new, trouble = (q, [] if q or not now else collections(file, um, live.unit)), now, True, None
+            except (OSError, ValueError, KeyError, sqlite3.Error) as e:  # it is being written, or a server does not answer
+                if tl_store.served(file) and trouble != str(e):
+                    trouble = str(e)
+                    print(f"  {file}: {e}; it is tried again and again", flush=True)
         if new:
             some, came, went, was, first, t0 = {called(f): f for q, _ in there.values() for f in q}, 0, 0, np.array(live.number), live.innermost, time.time()
             now = {sign(f): (line, f) for f in some.values()}
@@ -1071,7 +1074,7 @@ def main():
     ap.add_argument("--threads", type=int, default=1, help="of the solver, while it loads")
     a = ap.parse_args()
     if a.watch and tl_store.is_one(a.watch):
-        tl_store.connect(a.watch).close()  # can it be read?
+        tl_store.check(a.watch)
     live = Live(a.run, a.threads)
     um, last = a.um or live.unit, live.folder + "/marks.json"
     print(f"{live.ready['ready']:,} pieces of sheet are ready after {live.ready['seconds']:.0f} s", flush=True)
@@ -1091,11 +1094,11 @@ def main():
         print(f"{rings} questions about the count and {len(ideas) - rings} suggestions. Look at them: turnlinks.py live {a.run}, then press P")
         return 0
     if os.path.exists(last) and not a.fresh:
-        take(live, last, um, but=a.watch and os.path.abspath(a.watch))
+        take(live, last, um, but=a.watch and tl_store.where(a.watch))
     for file in a.marks:
         take(live, file, um)
     if a.watch:
-        live.news["file"] = os.path.basename(os.path.abspath(a.watch))
+        live.news["file"] = os.path.basename(tl_store.where(a.watch))
         threading.Thread(target=watch, args=(live, a.watch, um), daemon=True).start()
     if not a.write and not page(live, Scan(live.about, live.folder), a.port, um, not a.no_browser):
         live.close()

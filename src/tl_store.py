@@ -1,17 +1,28 @@
 #!/usr/bin/env python3
-"""Fibres, and the links between them, as VC3D keeps them: in its object store (*.vcobj).  Part of TurnLinks, MIT licence.
+"""Fibres, and the links between them, as VC3D keeps them: in its object store.  Part of TurnLinks, MIT licence.
 
-usage: tl_store.py STORE.vcobj [OUT.json]      says what is in it; OUT.json: its fibres as VC3D's "Export Fibers" writes them
+usage: tl_store.py STORE [OUT.json]      says what is in it; OUT.json: its fibres as VC3D's "Export Fibers" writes them
 
-A store is an SQLite file, and VC3D saves everything in it at once that somebody traces or links. It is only read here, also while
-VC3D or its server has it open. Fibres that are retired or deleted, and links that somebody has rejected, are left out. The format
-is schema 22 of the team's vc_object_store (docs/store-format.md there); the program says so if a store has another one.
+STORE is a file (*.vcobj), or the address of a store that a server keeps for several people (vc_object_server): the one that is
+pasted in VC3D under "Attach Hosted Store" (ssh://NAME@HOST:PORT, a tunnel is made with the program ssh), or http://127.0.0.1:PORT
+for a tunnel that is open already.
+
+VC3D saves everything in its store at once that somebody traces or links. The store is only read here, also while VC3D or its
+server has it open. Fibres that are retired or deleted, and fibres and links that somebody has rejected, are left out. The format
+is schema 22 of the team's vc_object_store (docs/store-format.md there), and the program says so if a file has another one; a
+server is asked by version 1 of its protocol (docs/hosted.md there).
 """
 
+import atexit
+import http.client
 import json
 import os
+import re
+import socket
 import sqlite3
+import subprocess
 import sys
+import time
 import urllib.parse
 import uuid
 from contextlib import closing
@@ -20,24 +31,163 @@ import numpy as np
 
 SCHEMA = 22
 BRANCH, APPROVED, REJECTED = 5, 1, 2  # kind of an edge between two fibres; what somebody has said about it
+PAGE, MANY = 2000, 500  # fibres or links in one answer of a server; fibres whose points are asked for at once
+EVERY = 2  # seconds: a server is not asked more often whether something is new
+servers = {}  # address -> Served
+
+
+def served(file):
+    """Is this the address of a server?"""
+    return re.match(r"(ssh|sftp|http)://", file) is not None
 
 
 def is_one(file):
-    """Is this file a store?"""
+    """Is this a store?"""
+    if served(file):
+        return True
     if not os.path.isfile(file):
         return False
     with open(file, "rb") as f:
         return f.read(16) == b"SQLite format 3\0"
 
 
+def where(file):
+    """The whole name of a file, also from another folder"""
+    return file.rstrip("/") if served(file) else os.path.abspath(file)
+
+
+def server(address):
+    address = where(address)
+    if address not in servers:
+        servers[address] = Served(address)
+    return servers[address]
+
+
+def check(file):
+    """Can it be read? If not, the program ends and says why"""
+    if served(file):
+        try:
+            server(file).ask("/v1/status")
+        except (OSError, ValueError) as e:
+            sys.exit(f"{file} does not answer as a store of VC3D's: {e}")
+    else:
+        connect(file).close()
+
+
 def stamp(file):
     """Changes whenever something is saved: a store keeps what is new in a second file beside it for a while"""
+    if served(file):
+        return server(file).stamp()
     s = [os.stat(f) for f in (file, file + "-wal") if os.path.exists(f)]
     return tuple((q.st_mtime_ns, q.st_size) for q in s)
 
 
+class Served:
+    """A store that a server keeps, asked by HTTP. Nothing is written there"""
+
+    def __init__(self, address):
+        self.address, self.place, self.tunnel, self.line, self.last = address, urllib.parse.urlsplit(address), None, None, (0, None)
+        self.known = {}  # fibre -> (its version, its record, its points)
+
+    def open(self):
+        """A connection: straight, or through a tunnel that ssh keeps from a free port here to the port of the server there"""
+        q = self.place
+        if not q.hostname or not q.port or not re.fullmatch(r"[\w.-]+", q.hostname) or q.hostname[0] == "-" or not re.fullmatch(r"[\w.-]*", q.username or "") or (q.username or "")[:1] == "-":
+            raise ValueError("an address looks like ssh://NAME@HOST:PORT or http://127.0.0.1:PORT")
+        if q.scheme == "http":
+            return http.client.HTTPConnection(q.hostname, q.port, timeout=300)
+        if self.tunnel is None or self.tunnel.poll() is not None:
+            with socket.socket() as s:
+                s.bind(("127.0.0.1", 0))
+                self.port = s.getsockname()[1]
+            way = f"127.0.0.1:{self.port}:127.0.0.1:{q.port}"
+            print(f"  a tunnel to {q.hostname}, made with ssh", flush=True)
+            self.tunnel = subprocess.Popen(["ssh", "-N", "-o", "ExitOnForwardFailure=yes", "-o", "ServerAliveInterval=15", "-L", way, (q.username + "@" if q.username else "") + q.hostname])
+            atexit.register(self.tunnel.terminate)
+        while True:  # until ssh has asked what it has to ask, and is through
+            try:
+                socket.create_connection(("127.0.0.1", self.port), 1).close()
+                return http.client.HTTPConnection("127.0.0.1", self.port, timeout=300)
+            except OSError:
+                if self.tunnel.poll() is not None:
+                    raise ConnectionError(f"ssh to {q.hostname} has ended") from None
+                time.sleep(0.2)
+
+    def ask(self, path, raw=False, **body):
+        """The answer to one question. A server closes a line that has been quiet for a while: then once more on a new one"""
+        for again in (True, False):
+            fresh = self.line is None
+            try:
+                self.line = self.line or self.open()
+                self.line.request("POST" if body else "GET", path, json.dumps(body) if body else None, {"Content-Type": "application/json"} if body else {})
+                r = self.line.getresponse()
+                text = r.read()
+                break
+            except (OSError, http.client.HTTPException) as e:
+                if self.line:
+                    self.line.close()
+                self.line = None
+                if fresh or not again:
+                    raise ConnectionError(f"no answer ({e or type(e).__name__})") from None
+        if r.status == 404 and raw:
+            return None
+        if r.status != 200:
+            raise ConnectionError(f"{path}: {r.status} {text[:300].decode(errors='replace')}")
+        return text if raw else json.loads(text)
+
+    def stamp(self):
+        if time.time() - self.last[0] > EVERY:
+            s = self.ask("/v1/status")
+            self.last = time.time(), (s["store"], s["generation"], s["commit_sequence"])
+        return self.last[1]
+
+    def all(self, what, kind, fields):
+        """All fibres or all links, page by page in the order of their uuid"""
+        some = []
+        while True:
+            q = self.ask(f"/v1/query/{what}", selection=dict(kind=kind, limit=PAGE, after_uuid=some[-1]["uuid"] if some else None), fields=fields)
+            some += [dict(v, version_store=v.get("version_store") or q["status"]["store"]) for v in q[what]]
+            if len(q[what]) < PAGE:
+                return some
+
+    def points(self, revisions):
+        """{geometry revision: points x y z}. Many at once; one by one what does not go into such an answer"""
+        out, left = {}, list(revisions)
+        while left:
+            text, answered = self.ask("/v1/query/geometry", raw=True, revisions=left[:MANY], arrays=["line_points"], annotations=[]), []
+            if text is not None:
+                end = 8 + int.from_bytes(text[:8], "little")
+                answered = json.loads(text[8:end])["revisions"]
+            for q in answered or [dict(uuid=left[0], arrays={})]:
+                about, at = q.get("descriptor"), q["arrays"].get("line_points")
+                if at is None:
+                    about = self.ask(f"/v1/geometry/{q['uuid']}")
+                a = next((a for a in about["arrays"] if a["name"] == "line_points"), None)
+                if a:
+                    data = text[end + at["offset"] :][: at["length"]] if at else self.ask(f"/v1/geometry/{q['uuid']}/arrays/line_points", raw=True)
+                    out[q["uuid"]] = np.frombuffer(data, a["dtype"]).reshape(a["shape"])
+            left = left[len(answered) or 1 :]
+        return out
+
+    def records(self):
+        """What assemble() needs. Only fibres that have changed since the last time are fetched"""
+        there = {q["uuid"]: q for q in self.all("objects", "fiber", ["name", "meta", "approval_state", "fiber"]) if q["approval_state"] != "rejected"}
+        self.known = {k: v for k, v in self.known.items() if k in there}
+        new = [q for k, q in there.items() if k not in self.known or self.known[k][0] != q["version"]]
+        for i in range(0, len(new), MANY):
+            these = [dict(store=q["version_store"], generation=q["version_generation"], object=q["uuid"], version=q["version"]) for q in new[i : i + MANY]]
+            shape = {r["object"]: r["geometry_revision"] for r in self.ask("/v1/query/versions", versions=these)["revisions"] if r}
+            points = self.points(sorted({g for g in shape.values() if g}))
+            for q in new[i : i + MANY]:
+                if q["uuid"] in shape:  # not if somebody has just changed it: it comes with the next look
+                    self.known[q["uuid"]] = q["version"], q, points.get(shape[q["uuid"]], np.zeros((0, 3)))
+        rows = [(k, q["name"], (q.get("fiber") or {}).get("family"), (q.get("fiber") or {}).get("manual_family"), q["meta"], line) for k, (_, q, line) in sorted(self.known.items())]
+        ends = ((q["a"], q["b"], q["approval_state"] == "approved", q["meta"], q["a_anchor"].get("position"), q["b_anchor"].get("position")) for q in self.all("edges", "fiber_branch", None) if q["approval_state"] != "rejected")
+        return rows, list(ends)
+
+
 def connect(file):
-    """The store, read only"""
+    """The store in a file, read only"""
     address = "file:" + urllib.parse.quote(os.path.abspath(file))
     for way in ("?mode=ro", "?mode=ro&immutable=1"):  # the second where nothing may be written beside the file, for a copy
         try:
@@ -68,35 +218,48 @@ def array(c, about, name, places):
     return np.frombuffer(b"".join(parts), a["dtype"]).reshape(a["shape"])
 
 
-def fibres(file):
-    """All fibres of a store with their links, in the form in which VC3D exports them, but line_points are an array"""
-    out, called = {}, {}
+def records(file):
+    """What assemble() needs, from a file"""
+    name = lambda b: str(uuid.UUID(bytes=b))
     with closing(connect(file)) as c:
         c.execute("BEGIN")  # all of it as it is at one moment
         places = [n for n in ("geometry_chunks", "geometry_current_chunks") if c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (n,)).fetchone()]
-        rows = c.execute("SELECT o.uuid, o.name, o.geometry_manifest, o.meta, f.family, f.manual_family FROM objects o LEFT JOIN fibers f ON f.object_id=o.id WHERE o.kind='fiber' AND o.state=0 ORDER BY o.id").fetchall()
-        for key, name, about, meta, family, manual in rows:
-            about, meta = json.loads(about or "{}"), json.loads(meta or "{}")
-            source, name = meta.get("source") or {}, name or str(uuid.UUID(bytes=key))
-            called[key] = name if name.endswith(".json") else name + ".json"
+        rows = []
+        for key, called, about, meta, family, manual in c.execute(
+            "SELECT o.uuid, o.name, o.geometry_manifest, o.meta, f.family, f.manual_family FROM objects o LEFT JOIN fibers f ON f.object_id=o.id "
+            "WHERE o.kind='fiber' AND o.state=0 AND o.approval_state<>'rejected' ORDER BY o.id").fetchall():
+            about = json.loads(about or "{}")
             line = array(c, about, "line_points", places) if "line_points" in about.get("arrays", {}) else np.zeros((0, 3))
-            out[key] = dict(
-                type="vc3d_fiber", version=4, uuid=str(uuid.UUID(bytes=key)), filename=called[key], line_points=line.astype(float), coordinates=meta.get("coordinates") or {},
-                hv_classification=dict(source.get("hv_classification") or {}, **({"manual_tag" if manual else "automatic_tag": family} if family else {})), branches=[], adjacent_branches=[])
-        for a, b, said, meta, *place in c.execute(
-            "SELECT a_uuid, b_uuid, approval_state, meta, a_anchor_x, a_anchor_y, a_anchor_z, b_anchor_x, b_anchor_y, b_anchor_z FROM edges WHERE kind=? AND state=0 AND approval_state<>?", (BRANCH, REJECTED)):
-            if a in out and b in out and None not in place:
-                about = json.loads(meta or "{}")
-                kind = "adjacent_branches" if about.get("adjacent") else "branches"
-                auto = bool(about.get("auto")) and said != APPROVED  # set by VC3D, and nobody has looked at it
-                for one, other, p, q in ((a, b, place[:3], place[3:]), (b, a, place[3:], place[:3])):
-                    out[one][kind].append(dict(branch_file=called[other], target_uuid=out[other]["uuid"], control_point_position=p, branch_control_point_position=q, pending=said != APPROVED, auto=auto))
+            rows.append((name(key), called, family, manual, meta, line))
+        ends = [(name(a), name(b), said == APPROVED, meta, place[:3], place[3:]) for a, b, said, meta, *place in c.execute(
+            "SELECT a_uuid, b_uuid, approval_state, meta, a_anchor_x, a_anchor_y, a_anchor_z, b_anchor_x, b_anchor_y, b_anchor_z FROM edges "
+            "WHERE kind=? AND state=0 AND approval_state<>?", (BRANCH, REJECTED))]
+    return rows, ends
+
+
+def fibres(file):
+    """All fibres of a store with their links, in the form in which VC3D exports them, but line_points are an array"""
+    out, (rows, ends), read = {}, server(file).records() if served(file) else records(file), lambda meta: meta if isinstance(meta, dict) else json.loads(meta or "{}")
+    for key, name, family, manual, meta, line in rows:
+        meta, name = read(meta), name or key
+        hv = dict((meta.get("source") or {}).get("hv_classification") or {}, **({"manual_tag" if manual else "automatic_tag": family} if family else {}))
+        out[key] = dict(
+            type="vc3d_fiber", version=4, uuid=key, filename=name if name.endswith(".json") else name + ".json", line_points=line.astype(float),
+            coordinates=meta.get("coordinates") or {}, hv_classification=hv, branches=[], adjacent_branches=[])
+    for a, b, approved, meta, p, q in ends:
+        if a in out and b in out and p and q and None not in (*p, *q):
+            about = read(meta)
+            kind = "adjacent_branches" if about.get("adjacent") else "branches"
+            auto = bool(about.get("auto")) and not approved  # set by VC3D, and nobody has looked at it
+            for one, other, near, far in ((a, b, p, q), (b, a, q, p)):
+                out[one][kind].append(dict(branch_file=out[other]["filename"], target_uuid=other, control_point_position=list(near), branch_control_point_position=list(far), pending=not approved, auto=auto))
     return list(out.values())
 
 
 def main():
     if len(sys.argv) not in (2, 3):
         sys.exit(__doc__)
+    check(sys.argv[1])
     some = fibres(sys.argv[1])
     many = {k: sum(not q["auto"] for f in some for q in f[k]) // 2 for k in ("branches", "adjacent_branches")}
     auto = sum(q["auto"] for f in some for k in many for q in f[k]) // 2

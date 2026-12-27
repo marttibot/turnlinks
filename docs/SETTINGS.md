@@ -21,7 +21,7 @@ A voxel is a voxel of the surface level (about 17-19 µm). A window is the box o
 | `spacing_unit` | what the public spacing field counts for one sheet |
 
 With `air_level` and `sheet_mass` the evidence stage counts the sheets between two neighbours by the mass of the papyrus between them. Without them the public spacing field is used, where one exists for the scan. With all three keys the mean of the two counts is taken.
-`python3 src/tl_weigh.py OUT` measures both numbers as soon as the `sheets` stage is done. Then put them into the configuration and start with a new `OUT` folder, or count the finished run again with `tl_recount.py` ([TOOLS.md](TOOLS.md)).
+`python3 src/tl_weigh.py OUT` measures both numbers as soon as the `sheets` stage is done. Then put them into the configuration, and the same command goes on with the evidence. So for a new scroll: `turnlinks.py run CONFIG OUT --stages sheets,orient`, `src/tl_weigh.py OUT`, both numbers into CONFIG, `turnlinks.py run CONFIG OUT`. A run that has its evidence already can be counted again with `tl_recount.py` ([TOOLS.md](TOOLS.md)).
 
 How hard the count pulls is set by `TILT`, `RHO` and `RHO_LOW`. On PHerc0332 the soft default (`TILT` = 5) lost seven of 62 windings, `TILT` = 25 with `RHO` = 1, `RHO_LOW` = 0.9 and `SHARE` = 4 one or two near the rim. Scroll 1 has the same values.
 How all this was chosen: [CHOICES.md](CHOICES.md).

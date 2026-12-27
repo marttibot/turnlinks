@@ -211,6 +211,15 @@ def main():
         with open(t + "/config.json", "w") as f:
             json.dump(config, f)
         env = dict(os.environ, VZ_CACHE=t + "/cache")
+        # first the sheets. What the count needs may come into the configuration until the evidence is made, but not after it
+        begin = [sys.executable, TOOL, "run", t + "/config.json", t + "/out", "--stages", "sheets,orient"]
+        for more, fine in (({}, True), (dict(settings=dict(TILT=5)), True), (dict(air=66), False)):
+            with open(t + "/config.json", "w") as f:
+                json.dump(dict(config, **more), f)
+            said = subprocess.run(begin, env=env, capture_output=True, text=True)
+            assert (said.returncode == 0) == fine, said.stdout[-1500:] + said.stderr[-1500:]
+        with open(t + "/config.json", "w") as f:
+            json.dump(dict(config, settings=dict(TILT=5)), f)
         for command in (["run", t + "/config.json", t + "/out", "--mem", "1", "--stages", "sheets,orient,evidence,label,surfaces"], ["page", t + "/out"]):
             said = subprocess.run([sys.executable, TOOL, *command], env=env, capture_output=True, text=True)
             assert said.returncode == 0, said.stdout[-3000:] + said.stderr[-3000:]

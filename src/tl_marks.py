@@ -8,8 +8,8 @@ A finished run is numbered once more, now with marks. MARKS can be
 - a file with point collections of VC3D (*.json). Points with a winding number: the collection is a line across the
   sheets, and from point to point the number has to rise as the marks say. Points without a number, or all with the
   same: they lie on one sheet, in the order of the file. Collections with "winding_is_absolute" share one level.
-- fibres that were traced in VC3D: its object store itself (*.vcobj, tl_store.py), all of them as its "Export Fibers" writes
-  them, or single ones (*.json). A fibre stays on one sheet, however often it goes round. The links that people have set
+- fibres that were traced in VC3D: its object store itself (*.vcobj, or ssh://NAME@HOST:PORT for one that a server keeps,
+  tl_store.py), all of them as its "Export Fibers" writes them, or single ones (*.json). A fibre stays on one sheet, however often it goes round. The links that people have set
   between two fibres count, too: there both lie on one winding, or on two neighbouring ones.
 - patches.npz of src/eval/handmade.py fetch, or a folder of tifxyz patches: every patch lies on one sheet, and two patches
   that touch each other lie on neighbouring sheets.
@@ -442,12 +442,12 @@ def take_points(pieces, sources, um, unit, a, records):
     rows, k, scan, some, names = [], 0, vesdata.voxel_um(pieces.about), [], {}  # names: of every mark: the file, and its sign
     for source in sources:
         found = fibres(source, pieces.about)
-        some += [(f, os.path.abspath(source)) for f in found]
+        some += [(f, tl_store.where(source)) for f in found]
         lines = [] if found else collections(source, um, unit, a.part)
         for p, w, whole, name in lines:
             k += 1
             if not whole:
-                names[k] = os.path.abspath(source), sign((name, p, w))
+                names[k] = tl_store.where(source), sign((name, p, w))
             turn = follow_line(pieces.turn(p))
             if whole:  # the numbers of the team begin at an angle of 0, and one level counts for all such collections
                 turn -= np.floor(turn[0])
@@ -559,7 +559,7 @@ def tie_marks(run, a):
     scan, records, groups = vesdata.voxel_um(pieces.about), [], []
     unit = scan * 2 ** vesdata.ct_level(pieces.about)
     for b in calls:
-        lines = [q for q in b.marks if q.endswith((".json", ".vcobj"))]
+        lines = [q for q in b.marks if q.endswith((".json", ".vcobj")) or tl_store.served(q)]
         groups += take_points(pieces, lines, b.um or unit, unit, b, records) if lines else []
         for source in b.marks:
             if source not in lines:
@@ -572,7 +572,7 @@ def tie_marks(run, a):
         os.replace(run + "/marks.bin.part", run + "/marks.bin")
         print(f"  {len(records)} relations from the marks", flush=True)
         with open(before, "w") as f:
-            json.dump(dict(marks=[os.path.abspath(m) for m in a.marks], um=a.um, part=a.part), f)
+            json.dump(dict(marks=[tl_store.where(m) for m in a.marks], um=a.um, part=a.part), f)
         # A live session that watches the same file does not set these again, and takes them away when they go out of the file:
         # "sign": [file, their first relation in marks.bin, how many]
         with open(run + "/marks_taken.json", "w") as f:

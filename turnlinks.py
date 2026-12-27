@@ -6,7 +6,7 @@ usage: python3 turnlinks.py run CONFIG.json OUT [--z0 A] [--z1 B] [--threads N] 
        python3 turnlinks.py sense CONFIG.json OUT [--blocks 6] [--curve] [--z0 A] [--z1 B] [--threads N]
        python3 turnlinks.py sense OUT [--blocks 6] [--curve] [more options of src/tl_sense.py]
        python3 turnlinks.py page OUT [PAGE] [--ink VOLUME.zarr/LEVEL | --reader reader-v4] [more options of src/make_page.py]
-       python3 turnlinks.py live OUT [--planes A:B] [--marks MARKS.json ...] [--watch STORE.vcobj|FILE.json|FOLDER]
+       python3 turnlinks.py live OUT [--planes A:B] [--marks MARKS.json ...] [--watch STORE|FILE.json|FOLDER]
            [more options of src/tl_live.py]
        python3 turnlinks.py marks OUT MARKS [MARKS ...] [--um 9.6] [--numbers] [more options of src/tl_marks.py]
        python3 turnlinks.py witness OUT NAME=FOLDER [NAME=FOLDER ...] [--um 2.4] [more options of src/tl_witness.py]
@@ -37,8 +37,10 @@ papyrus and with the writing: from a 3D ink prediction, or read from the CT by a
 
 "live" shows a finished run in the browser, plane by plane, with every sheet in the colour of its number. Where a number is
 wrong, click on the sheets one after the other: all numbers follow within milliseconds to a second, and are again the exact
-minimum. It also listens to marks that are set in VC3D (--watch). "Finish" writes the numbers and makes the surfaces, with
---planes only those of some planes, in a run folder of their own, which is quick also for a whole roll (src/tl_cut.py).
+minimum. It also listens to marks that are set in VC3D, and to fibres that are traced there (--watch): STORE is its object store,
+a file (project.vcobj) or the address of one that a server keeps (ssh://NAME@HOST:PORT). "Finish" writes the numbers and makes
+the surfaces, with --planes only those of some planes, in a run folder of their own, which is quick also for a whole roll
+(src/tl_cut.py).
 
 "segment" makes the sheet around one place into a surface for VC3D, within seconds, from the numbers alone. The page of
 "live" does the same with the sheet that it shows.
@@ -83,6 +85,8 @@ import vesdata
 
 NEEDS = dict(sheets=[], orient=["sheets"], evidence=["sheets", "orient"], label=["sheets", "orient"])
 NEEDS.update(surfaces=["label"], eval=["label"])
+LATER = ("chirality", "page", "ink")  # of a configuration: may change at any time, the sheets and the evidence do not need them
+COUNT = ("air_level", "sheet_mass", "sheet_by_place", "count_beyond", "spacing_unit", "settings")  # may change until the evidence begins
 AGAIN = ("label", "surfaces", "eval")  # stages that --redo repeats
 TALL = 1500  # planes: above this, only every third point of the sheets is kept for the surfaces (THIN)
 SETTINGS = """SHARE SKIP TILT RHO RHO_LOW DOWN FOLD SC DEN WREL WCUT NEAR UH LOW BASE INIT EVERY CUBE FREE SHIFT GAP AIR DSTEP CNT LAG
@@ -164,18 +168,25 @@ def prepare(a):
     os.makedirs(a.out, exist_ok=True)
     file = f"{a.out}/stages.json"
     state = json.load(open(file)) if os.path.exists(file) else {}
-    fixed = {k: v for k, v in cfg.items() if k not in ("chirality", "page", "ink")}  # may change: the sheets do not need them
-    digest = hashlib.sha256(json.dumps(fixed, sort_keys=True).encode()).hexdigest()[:12]
-    request = state.setdefault("request", dict(scroll=cfg["scroll"], config=digest, z0=a.z0, z1=a.z1))
+    counted = "evidence" in state or bool(glob.glob(a.out + "/c*.wrel"))
+    digests = []
+    for but in (LATER, LATER if counted else LATER + COUNT):  # as it is written down, and what the sheets depend on
+        fixed = json.dumps({k: v for k, v in cfg.items() if k not in but}, sort_keys=True)
+        digests.append(hashlib.sha256(fixed.encode()).hexdigest()[:12])
+    request = state.setdefault("request", dict(scroll=cfg["scroll"], config=digests[0], sheets=digests[1], z0=a.z0, z1=a.z1))
+    if not counted and request.get("sheets") == digests[1]:
+        request["config"] = digests[0]
+    sheets = {"sheets": request["sheets"]} if "sheets" in request else {}
     layers = request.setdefault("layers", a.layers or 8)
     z0, z1 = request["z0"] if a.z0 is None else a.z0, request["z1"] if a.z1 is None else a.z1
-    given = dict(scroll=cfg["scroll"], config=digest, z0=z0, z1=z1, layers=a.layers or layers)
+    given = dict(scroll=cfg["scroll"], config=digests[0], **sheets, z0=z0, z1=z1, layers=a.layers or layers)
     if given != request:
-        sys.exit(f"{a.out} holds a run of {request}; use another folder for {given}")
+        hint = " (or count it again with other values: src/tl_recount.py)" if counted else ""
+        sys.exit(f"{a.out} holds a run of {request}; use another folder for {given}{hint}")
     done = f"{a.out}/run.json"
     if os.path.exists(done):  # what the page needs may have changed in the configuration since then
-        old = json.load(open(done))
-        new = {**{k: v for k, v in old.items() if k not in ("page", "ink")}, **{k: cfg[k] for k in ("page", "ink") if k in cfg}}
+        old, may = json.load(open(done)), ("page", "ink", *(() if counted else COUNT))
+        new = {**{k: v for k, v in old.items() if k not in may}, **{k: cfg[k] for k in may if k in cfg}}
         if new != old:
             with open(done + ".part", "w") as f:
                 json.dump(new, f)

@@ -30,6 +30,7 @@ sys.path.insert(0, T.SRC)
 import tl_counts  # noqa: E402
 import tl_live  # noqa: E402
 import tl_marks  # noqa: E402
+import tl_store  # noqa: E402
 
 
 def cost(folder):
@@ -45,7 +46,7 @@ def keep(file, fibres):
     with closing(sqlite3.connect(file)) as c, c:
         if new:
             c.executescript("""PRAGMA journal_mode=WAL; PRAGMA user_version=22;
-                CREATE TABLE objects(id INTEGER PRIMARY KEY, uuid BLOB UNIQUE, state INTEGER, kind TEXT, name TEXT, geometry_manifest TEXT, meta TEXT);
+                CREATE TABLE objects(id INTEGER PRIMARY KEY, uuid BLOB UNIQUE, state INTEGER, kind TEXT, name TEXT, geometry_manifest TEXT, meta TEXT, approval_state TEXT DEFAULT 'pending');
                 CREATE TABLE fibers(object_id INTEGER PRIMARY KEY, family TEXT, manual_family INTEGER);
                 CREATE TABLE edges(uuid BLOB PRIMARY KEY, state INTEGER, a_uuid BLOB, b_uuid BLOB, kind INTEGER, approval_state INTEGER, meta TEXT,
                     a_anchor_x REAL, a_anchor_y REAL, a_anchor_z REAL, b_anchor_x REAL, b_anchor_y REAL, b_anchor_z REAL);
@@ -246,10 +247,16 @@ def main():
         check("a session that watches the same file does not set them once more", there() == 0)
         tl_marks.forget(folder)
         whole = copy.deepcopy(fibres)
-        for name, save in ((folder + "/exported.json", export), (folder + "/project.vcobj", lambda name: keep(name, fibres))):  # and in the store in which VC3D keeps them
-            many, fibres = [], copy.deepcopy(whole)
+        in_store = lambda name: keep(name, fibres)  # as VC3D does it
+        for name, save in ((folder + "/exported.json", export), (folder + "/project.vcobj", in_store), (folder + "/shared.vcobj", in_store)):
+            many, fibres, place = [], copy.deepcopy(whole), name
             save(name)
-            threading.Thread(target=tl_live.watch, args=(live, name, 2.4), daemon=True).start()
+            if "shared" in name:  # by a server, for several people
+                import test_store
+
+                stand, tl_store.EVERY = test_store.Stand(name), 0.3
+                place = f"http://127.0.0.1:{stand.port}"
+            threading.Thread(target=tl_live.watch, args=(live, place, 2.4), daemon=True).start()
             for step in range(4):
                 if step == 1:  # the link to the neighbour goes, then this fibre, then all
                     fibres["c"]["adjacent_branches"] = fibres["a"]["adjacent_branches"] = []
@@ -259,7 +266,7 @@ def main():
                     save(name)
                 time.sleep(2.5)
                 many.append(there())
-            check(f"and in a file that is watched, {os.path.basename(name)}: {many} marks", many == [5, 4, 3, 0])
+            check(f"and in what is watched, {os.path.basename(place)}: {many} marks", many == [5, 4, 3, 0])
 
         num = lambda on: [int(live.number[live.chunk(c)["node"][i]]) for c, i in on]
         slip = low.astype(float).copy()

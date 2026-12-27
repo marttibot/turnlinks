@@ -5,14 +5,14 @@ All commands take the run folder (`OUT`, with `solve.json` and the `.lab` files)
 | I want to ... | Command |
 |---|---|
 | see the numbers in a cross-section | `python3 src/section.py OUT 6264 section.jpg --gradient --numbers 0` |
-| set wrong numbers right, and see at once what follows | `python3 turnlinks.py live OUT`: click on the sheets in the browser, or set marks and trace fibres in VC3D (`--watch project.vcobj` reads its object store while you work in it); all numbers follow within milliseconds to a second ([how](USAGE.md#setting-it-right-with-marks)) |
+| set wrong numbers right, and see at once what follows | `python3 turnlinks.py live OUT`: click on the sheets in the browser, or set marks and trace fibres in VC3D (`--watch project.vcobj`, or `--watch ssh://YOUR_USER@HOST:PORT` for one on a server, reads its object store while you work in it); all numbers follow within milliseconds to a second ([how](USAGE.md#setting-it-right-with-marks)) |
 | bring a lost winding back | press O in `turnlinks.py live OUT` after a count that holds all the way round the core ([how](USAGE.md#one-after-the-other-live)) |
 | see where another unrolling counts another number of windings, all the way round | `python3 src/tl_counts.py OUT`, after `turnlinks.py witness OUT NAME=FOLDER --look`; `turnlinks.py live OUT --suggest 0` makes questions of them for the page (P) |
 | give it many marks or patches at once | `python3 turnlinks.py marks OUT MARKS.json PATCHES --um 9.6`: all numbers and surfaces again, with these marks |
 | see one sheet laid flat at once, as the numbers are now | press U in `turnlinks.py live OUT`, or `python3 src/tl_strip.py OUT Z Y X strip.jpg` (a place on the sheet, in voxels of the run) |
 | have one sheet as a surface for VC3D, at once | press S in `turnlinks.py live OUT`, or `python3 turnlinks.py segment OUT Z Y X FOLDER` ([how](USAGE.md#one-sheet-as-a-surface-at-once-segment)) |
 | have surfaces, pages or fit inputs of some planes of a whole roll, quickly | `python3 src/tl_cut.py OUT BAND --z0 5000 --z1 5400`, then `python3 src/tl_surfaces.py BAND BAND/surfaces`; every tool for a finished run works on `BAND` |
-| see what is in an object store of VC3D, or take its fibres out of it | `python3 src/tl_store.py STORE.vcobj [OUT.json]` |
+| see what is in an object store of VC3D, a file or one on a server, or take its fibres out of it | `python3 src/tl_store.py STORE [OUT.json]` |
 | know what a file of marks would change, without changing anything | `python3 src/tl_live.py OUT --try MARKS.json --um 9.6`: each collection by itself, with its time |
 | let other unrollings of the scroll have a say | `python3 turnlinks.py witness OUT NAME=FOLDER NAME=FOLDER` ([how](USAGE.md#other-unrollings-as-witnesses)) |
 | see every sheet as other unrollings have it, and take a part over by hand | the same with `--look`, then `python3 turnlinks.py live OUT` |
