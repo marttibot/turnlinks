@@ -32,6 +32,37 @@ def one_more(p):
     return np.where((np.isnan(p[..., 2]) & (votes > 0))[..., None], total / np.maximum(votes, 1)[..., None], p).astype(np.float32)
 
 
+def round_the_core(s, place, where):
+    """The sheet as a line round the core, at the places s. Known are its points `where` (from the core) at the places `place`.
+    Where papyrus is missing, the line runs as the next winding further in does, one step further out."""
+    angle, radius = np.arctan2(where[:, 1], where[:, 0]), np.hypot(*where.T)
+    gap, turned = np.diff(place), np.angle(np.exp(1j * np.diff(angle)))
+    way = np.sign(np.median(turned[gap < 3 * np.median(gap)]))  # to which side it goes round
+    about = way * gap / np.maximum((radius[1:] + radius[:-1]) / 2, 0.5)  # so far it has turned from one point to the next
+    angle = angle[0] + np.r_[0, np.cumsum(turned + 2 * np.pi * np.round((about - turned) / (2 * np.pi)))]
+    a, r = np.interp(s, place, angle), np.interp(s, place, radius)
+    known = np.interp(s, place, np.r_[gap, 0] < 5 * np.median(gap)) > 0.5
+    on = np.maximum.accumulate(way * a) + 1e-9 * np.arange(len(a))  # rising, so that the winding further in can be looked up
+    inner = np.interp(on + 2 * np.pi, on, np.arange(len(a)), right=np.nan)
+    both = np.isfinite(inner) & known
+    both[both] = known[inner[both].astype(int)]
+    step = np.median(r[both] - np.interp(inner[both], np.arange(len(r)), r)) if both.any() else 0.0
+    lost = np.flatnonzero(~known & np.isfinite(inner))
+    for some in np.split(lost, np.flatnonzero(np.diff(lost) > 1) + 1)[::-1]:  # one gap after the other, from the core outward
+        if not len(some):
+            continue
+        i = np.arange(max(some[0] - 1, 0), min(some[-1] + 2, len(r)))  # with the last point before and the first one after it
+        i = i[np.isfinite(inner[i])]
+        for k in i[::-1]:
+            j, t = divmod(inner[k], 1)
+            if not known[k]:
+                r[k] = (1 - t) * r[int(j)] + t * r[min(int(j) + 1, len(r) - 1)] + step
+        ends = [(k, r[k] - (np.interp(inner[k], np.arange(len(r)), r) + step)) for k in (i[0], i[-1]) if known[k]]
+        if ends:  # and it meets the sheet on both sides
+            r[some] += np.interp(some, [k for k, _ in ends], [d for _, d in ends])
+    return r[:, None] * np.stack([np.cos(a), np.sin(a)], 1)
+
+
 class Model:
     """Collects the strips of the long page, smaller."""
 
@@ -145,13 +176,20 @@ class Model:
             u = (p["at"][0] + p["first"][0] + np.arange(len(line)) * p["step"][0]) * self.mm
             ok = np.isfinite(line[:, 0])
             place.append(u[ok]), where.append(line[ok])
+        order = sorted((i for i in range(len(place)) if len(place[i])), key=lambda i: place[i][0])
+        for i, k in zip(order, order[1:]):  # where two strips overlap, each has its half
+            if len(place[i]) and len(place[k]):
+                halfway = (place[k][0] + place[i][-1]) / 2
+                if place[k][0] < place[i][-1]:
+                    a, b = place[i] < halfway, place[k] >= halfway
+                    place[i], where[i], place[k], where[k] = place[i][a], where[i][a], place[k][b], where[k][b]
         place, where = np.concatenate(place), np.concatenate(where)
         if not outer_first:  # opened from the outer end, which is on the right
             place = width - place
         order, step = np.argsort(place), max(0.1, width / MANY)
         s = np.arange(0, width + step, step)
-        curve = np.stack([np.interp(s, place[order], where[order, k]) for k in (0, 1)], 1)
         end = np.stack([np.interp(middle[2] / self.voxel, core[:, 0], core[:, k]) * self.voxel - middle[k - 1] for k in (1, 2)])
+        curve = end + round_the_core(s, place[order], where[order] - end)
 
         def smooth(v, sigma):
             return cv2.GaussianBlur(np.asarray(v, np.float64).reshape(len(v), -1), (1, 0), 0, sigmaY=max(sigma, 0.3), borderType=cv2.BORDER_REPLICATE)[:, :]
@@ -169,13 +207,28 @@ class Model:
             return (1 - t) * layers[low, n] + t * layers[np.minimum(low + 1, len(steps) - 1), n]
 
         curve = even(curve, 0.02)
-        along = np.gradient(curve, axis=0)
-        angle = even(np.unwrap(np.arctan2(along[:, 1], along[:, 0])), 0.1)[:, 0]
-        inside = end - curve
+        # A roll with dents lies on the table with its outermost edges. So it is turned as the straight line over the dent runs that
+        # stands before this place of the sheet, seen from the middle: that of all lines outside of the roll that comes nearest there.
+        middles = even(curve, 1.6)  # the middle of the roll that is left: the mean over about a turn
+        first, last = np.searchsorted(s, np.pi * size[0]), np.searchsorted(s, s[-1] - np.pi * size[-1])
+        middles[:first], middles[last:] = middles[min(first, len(s) - 1)], middles[min(last, len(s) - 1)]
+        turns = np.cumsum(np.r_[0, np.angle(np.exp(1j * np.diff(np.arctan2(*(curve - middles).T[::-1]))))])
+        round_ = np.sign(turns[-1] - turns[0]) or 1.0
+        towards = np.radians(np.arange(0, 360, 2.0))
+        outward = np.stack([np.cos(towards), np.sin(towards)])
+        on = np.maximum.accumulate(round_ * turns)
+        far = np.maximum(np.searchsorted(on, on + 2.2 * np.pi), np.arange(len(s)) + 3)
+        angle, near = np.zeros(len(s)), [curve[i:j] for i, j in enumerate(far)]  # what comes next: a little more than one turn
+        for i in range(len(s)):
+            wide = ((near[i] - middles[i]) @ outward).max(0)
+            here = (curve[i] - middles[i]) @ outward / max(np.hypot(*(curve[i] - middles[i])), 1e-6)
+            angle[i] = towards[np.where(here > 0.05, np.maximum(wide, 0.01) / np.maximum(here, 0.05), np.inf).argmin()] + round_ * np.pi / 2
+        angle = even(np.unwrap(angle), 0.1)[:, 0]
+        inside = middles - curve
         side = np.sign(np.median(np.cos(angle) * inside[:, 1] - np.sin(angle) * inside[:, 0]))
         lift, mid = np.zeros(len(s)), np.zeros(len(s))
         for i in range(len(s)):
-            rest = curve[i : i + max(3, int(3.5 * size[i] / step))] - curve[i]  # about one turn
+            rest = near[i] - curve[i]
             out = np.cos(angle[i]) * rest[:, 0] + np.sin(angle[i]) * rest[:, 1]
             mid[i] = (out.min() + out.max()) / 2
             up = side * (np.cos(angle[i]) * rest[:, 1] - np.sin(angle[i]) * rest[:, 0])

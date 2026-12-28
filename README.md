@@ -2,10 +2,11 @@
 
 **Whole scrolls that stay correctable.** While somebody traces a fibre in VC3D, or clicks on a sheet in the browser, TurnLinks works this mark into the winding numbers of the whole scroll. Seconds later everything that hangs on it has its new number, the same as if the whole scroll had been solved again. You see which sheets have closed and which have torn, and the program says where the next fibre helps most. One CPU core or a tab of the browser, no GPU.
 
-[![The roll of PHerc. MANB opens](docs/figures/manb_opens.webp)](https://marttibot.github.io/turnlinks-data/manb/open.html)
+[![Five whole scrolls open](docs/figures/five_open.webp)](https://marttibot.github.io/turnlinks-data/)<br>
+*Five whole scrolls, each winding with the shape that it has in the scan. [Open them yourself, or scroll along each sheet](https://marttibot.github.io/turnlinks-data/). Writing on Scroll 1: the team's public 3D ink prediction.*
 
-[![The whole of PHerc. MANB: a cut through the roll with all windings, and the same papyrus as one sheet of 4.6 m](docs/figures/manb.jpg)](https://marttibot.github.io/turnlinks-data/manb/)<br>
-*PHerc. MANB, the whole roll. The team has [published no segment](https://scrollprize.org/data_browser/PHercMANB) of it yet. Above: a cut through it, every winding in its colour. Below: the same papyrus as one sheet of 4.6 m, 60 windings, from the outer end at the upper left to the core. TurnLinks numbered it in an hour on two CPU cores, without annotation, and then worked in the 424 fibres that the team's annotators have traced there, in ten minutes. The winding number changed wrongly along them 228 times before and 7 times after (in the windings of [sheetwalk](https://github.com/musicowololo-source/sheetwalk), which has not seen them, 147 times). On 31 % of its area the surface lies on no detected sheet and follows its neighbours. [Scroll along it in the browser, or roll it open](https://marttibot.github.io/turnlinks-data/manb/).*
+[![Cuts through four scrolls with every winding, and the same papyrus as one sheet each](docs/figures/scrolls.jpg)](https://marttibot.github.io/turnlinks-data/)<br>
+*The four scrolls beside Scroll 1 in which the team's annotators trace fibres. Left: a cut through the roll, every winding in its colour. Right: the same papyrus as one sheet, from the outermost scraps to the core (dark spots: no sheet was detected there). What has broken out of a roll is missing once in every winding: so the same gap comes again in the sheet, one circumference further in and a little smaller each time, in PHerc. 139 over most of its 126 windings. TurnLinks numbered each scroll on two CPU cores without annotation. Then it took in the 2,422 fibres that the team's annotators have traced in them, and in three it also heard other published unrollings. Along these fibres the winding number had changed wrongly at 197 to 1,119 places in a scroll, and now it does at 7 to 53 ([the table](docs/RESULTS.md#four-whole-scrolls); they were given, so this is no test, [the tests](#what-the-marks-of-people-bring) are below).*
 
 ## A fibre is traced, and the scroll follows
 
@@ -83,7 +84,7 @@ There are 607 larger places where TurnLinks follows a detected sheet between two
 
 ## What does not work yet
 
-- **No person but us has worked with it.** Two AI agents who had never seen the page did, with the walkthrough alone: after eight of their 15 marks the verified patches agree better, after none worse ([the test](docs/RESULTS.md#two-annotators-who-had-never-seen-the-page)).
+- **No person but us has worked with it.** Two AI agents who had never seen the page did, with the walkthrough alone: after eight of their 15 marks the verified patches agree better, after none worse, and the lines across the sheets agree a little less, 76.7 instead of 77.6 % ([the test](docs/RESULTS.md#two-annotators-who-had-never-seen-the-page)).
 - **We have run neither VC3D nor the spiral fit** with our files. What the two ask for we took from their source and their documentation. The way to a store on a server is tried with a stand-in.
 - **By itself it slips to the next sheet about every 4 cm** along a fibre, sheetwalk about every 5, VOLUTA and scrollturns every 7. On PHerc0332 scrollturns counts better ([table](docs/RESULTS.md#fibres-that-people-trace)).
 - **Crushed sheets.** In the crushed part of Scroll 1, 46 % of its area, only 67 % of the pairs are right (the others: 37 to 61 %). At its rim we count up to 12 windings more than the newest fit, and how many of these are there [is open](docs/RESULTS.md#who-is-right-at-the-rim).
@@ -134,9 +135,6 @@ Whole scrolls, new scrolls, containers and all options: [docs/USAGE.md](docs/USA
 It needs the umbilicus: the published one for PHerc0139, PHerc0332, PHerc1451, PHercMANB and PHercParis4; for the other scrolls an AI model placed its points by eye. [docs/METHOD.md](docs/METHOD.md) explains all this.
 
 ## Data
-
-[![Scroll 1 rolls open](docs/figures/scroll1_opens.webp)](https://marttibot.github.io/turnlinks/scroll1/open.html)<br>
-*Scroll 1 rolls open, each winding with the shape that it has in the scan. [Roll it open yourself](https://marttibot.github.io/turnlinks/scroll1/open.html), or [see it as one long sheet](https://marttibot.github.io/turnlinks/scroll1/). Papyrus: CT. Writing: the team's public 3D ink prediction. [PHerc. MANB](https://marttibot.github.io/turnlinks-data/manb/) is there in the same way.*
 
 [The closed windings of six scrolls](https://github.com/marttibot/turnlinks-data), 5.6 m² of surface, 4.1 m² of it on detected sheets: tifxyz for VC3D, with the number of every piece of sheet, trust, solved states and inputs for the spiral fit ([what is in the files](docs/DATA.md)). [Eight scrolls in one picture](docs/RESULTS.md#8-grand-prize-scrolls).
 

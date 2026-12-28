@@ -902,6 +902,22 @@ Two patches on top of each other must not: 9 of 22,783 pairs share a number on P
 
 Where it fails: PHerc1447 is crushed beyond plane 10,000. In an earlier run two published segments there had only 4.5 and 5.1 % of their area on the right number, so the present run ends at plane 9,216. PHerc0813 has a pressed part at one side where one number covers many sheets, and so has PHerc0826.
 
+### Four whole scrolls
+
+[![Cuts through four scrolls with every winding, and the same papyrus as one sheet each](figures/scrolls.jpg)](https://marttibot.github.io/turnlinks-data/)<br>
+*The four scrolls beside Scroll 1 in which the team's annotators trace fibres. Left: a cut through the roll, every winding in its colour, thin where no sheet was detected. Right: the same papyrus as one sheet, from the outermost scraps at the upper left to the core, all at one scale. Dark spots in the sheet: no sheet was detected there. Each of them [as a sheet to scroll along, and as a roll that opens](https://marttibot.github.io/turnlinks-data/).*
+
+| | windings | surface | on a detected sheet | other unrollings heard | fibres traced there | wrong changes of the number along them, TurnLinks by itself | in the corrected result, which was given these fibres |
+|---|---|---|---|---|---|---|---|
+| PHerc0332 | 74 | 1,810 cm² | 76 % | sheetwalk, scrollturns | 307, 18 m | 197 | **45** |
+| PHerc0139 | 126 | 13,556 cm² | 71 % | sheetwalk, VOLUTA | 918, 65 m | 1,119 | **53** |
+| PHerc1451 | 89 | 4,673 cm² | 73 % | VOLUTA | 773, 41 m | 759 | **36** |
+| PHercMANB | 84 | 6,016 cm² | 69 % | none | 424, 22 m | 228 | **7** |
+
+These are the files `PHerc..._best`. Every scroll was numbered without annotation first, and then solved once with all the fibres and the links between them. In three of them other published unrollings had a say, too. The last column says how well the numbers follow the fibres that they were given, not how right they are elsewhere: [fibres do not help beside themselves](#do-fibres-help-beside-themselves). Every surface counts as a winding here, also small rests at the rim and in the core.
+
+What has broken out of a roll is missing once in every winding. So the same gap comes again in the sheet, one circumference further in and a little smaller each time. That is what one should see, but it is no sharp test: where the number slips to the next sheet, the outline of a gap changes only a little. For the numbers themselves see the table, and the tests with marks that were [not given](#with-the-marks-of-people).
+
 ### PHerc. MANB as one sheet
 
 [![PHerc. MANB: a cut with all windings, and the whole sheet](figures/manb.jpg)](https://marttibot.github.io/turnlinks-data/manb/)<br>
