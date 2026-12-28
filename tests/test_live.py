@@ -15,6 +15,7 @@ import sys
 import tempfile
 import threading
 import time
+import types
 import urllib.error
 import urllib.request
 from contextlib import closing
@@ -383,7 +384,8 @@ def main():
         with open(folder + "/lines.json") as f:
             lines = json.load(f)
         subprocess.run([sys.executable, T.SRC + "/tl_marks.py", folder, folder + "/lines.json", "--um", str(test_marks.UM)], check=True, capture_output=True)
-        live, news = tl_live.Live(folder), []
+        live, news, again = tl_live.Live(folder), [], []
+        live.flat = types.SimpleNamespace(after=lambda: again.append(live.news["turn"]))
         with_all = np.count_nonzero(live.number + (start[0] - live.number[0]) != start)
         threading.Thread(target=tl_live.watch, args=(live, folder + "/lines.json", test_marks.UM), daemon=True).start()
         for step in range(3):
@@ -398,6 +400,7 @@ def main():
                 os.replace(folder + "/lines.part", folder + "/lines.json")
             time.sleep(3)
             news.append([live.news["turn"], live.news.get("came"), live.news.get("went")])
+        check(f"the sheet that the page shows is laid flat again, before the page hears of it: {again}", again and again[0] == 0)
         check(f"marks of an earlier solve go out with the file that is watched: {news}, {with_all} numbers had changed", news == [[0, None, None], [1, 1, 2], [2, 0, len(found) - 1]] and with_all > 0 and len(set((np.array(live.number) - start).tolist())) == 1)
         live.close()
     all_the_way_round(check)

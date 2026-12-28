@@ -88,6 +88,7 @@ class Numbered:
         self.sense, self.cut = self.about["chirality"], float(self.about.get("cut", 0)) / 360
         self.kept, self.marks, self.relations, self.lock, self.room = OrderedDict(), [], [], threading.RLock(), 4
         self.plane_links, self.news = (None, None), dict(turn=0)
+        self.flat = None  # the sheet that the page shows laid flat
         self.load()
 
     def load(self):
@@ -804,6 +805,7 @@ class Flat:
 def page(live, scan, port, um=None, browser=True):
     """Serves the page until "Finish" or Ctrl-C. Only this computer can reach it."""
     done, answers, found, flat = queue.Queue(), [], {}, Flat(live)
+    live.flat = flat
     ideas, file = [], live.folder + "/suggestions.json"
     if os.path.exists(file):
         with open(file) as f:
@@ -991,6 +993,8 @@ def watch(live, place, um):
 
             def news(left):  # for the page; left: so many are still to come
                 moved = int(np.count_nonzero(was + (live.innermost - first) != live.number))
+                if moved and live.flat:
+                    live.flat.after()
                 live.news = dict(turn=live.news["turn"] + 1, file=os.path.basename(source), came=came, went=went, left=left, changed=moved, seconds=time.time() - t0, first=live.innermost, torn=0)
 
             fresh, shown = [key for key in now if key not in known and key not in before], time.time()
