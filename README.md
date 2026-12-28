@@ -2,11 +2,10 @@
 
 **Whole scrolls that stay correctable.** While somebody traces a fibre in VC3D, or clicks on a sheet in the browser, TurnLinks works this mark into the winding numbers of the whole scroll. Seconds later everything that hangs on it has its new number, the same as if the whole scroll had been solved again. You see which sheets have closed and which have torn, and the program says where the next fibre helps most. One CPU core or a tab of the browser, no GPU.
 
-[![The whole of PHerc. MANB: a cut through the roll with all windings, and the same papyrus as one sheet of 4.6 m](docs/figures/manb.jpg)](https://marttibot.github.io/turnlinks-data/manb/)<br>
-*PHerc. MANB, the whole roll. Above: a cut through it, every winding in its colour. Below: the same papyrus as one sheet of 4.6 m, 60 windings, from the outer end at the upper left to the core. TurnLinks numbered it in an hour on two CPU cores, without annotation, and then worked in the 424 fibres that the team's annotators have traced there, in ten minutes. The winding number changed wrongly along them 228 times before and 7 times after (in the windings of [sheetwalk](https://github.com/musicowololo-source/sheetwalk), which has not seen them, 147 times). On 31 % of its area the surface lies on no detected sheet and follows its neighbours. [Scroll along it in the browser, or roll it open](https://marttibot.github.io/turnlinks-data/manb/).*
+[![The roll of PHerc. MANB opens](docs/figures/manb_opens.webp)](https://marttibot.github.io/turnlinks-data/manb/open.html)
 
-![Four windings of PHerc. MANB laid flat, 39 cm of papyrus](docs/figures/manb_close.jpg)<br>
-*Four of these windings from nearer by: 39 x 16 cm, with every fibre of the papyrus. Dark: the surface has left the sheet there. No ink is shown.*
+[![The whole of PHerc. MANB: a cut through the roll with all windings, and the same papyrus as one sheet of 4.6 m](docs/figures/manb.jpg)](https://marttibot.github.io/turnlinks-data/manb/)<br>
+*PHerc. MANB, the whole roll. The team has [published no segment](https://scrollprize.org/data_browser/PHercMANB) of it yet. Above: a cut through it, every winding in its colour. Below: the same papyrus as one sheet of 4.6 m, 60 windings, from the outer end at the upper left to the core. TurnLinks numbered it in an hour on two CPU cores, without annotation, and then worked in the 424 fibres that the team's annotators have traced there, in ten minutes. The winding number changed wrongly along them 228 times before and 7 times after (in the windings of [sheetwalk](https://github.com/musicowololo-source/sheetwalk), which has not seen them, 147 times). On 31 % of its area the surface lies on no detected sheet and follows its neighbours. [Scroll along it in the browser, or roll it open](https://marttibot.github.io/turnlinks-data/manb/).*
 
 ## A fibre is traced, and the scroll follows
 
@@ -27,11 +26,11 @@ Asked only at marks that TurnLinks was **not** given:
 | given | asked | before | after |
 |---|---|---|---|
 | 161 fibres of PHerc0332 that the team has numbered | the 22 others: points with the right number | 69&nbsp;% | **85&nbsp;%** |
-| every second one of the 424 fibres of PHercMANB | the others: wrong changes of the number along them | 228 | **216** |
 | every second hand-counted line and verified patch of Scroll 1 | the other large patches: area on one winding | 80.3&nbsp;% | **87.7&nbsp;%** |
 | the same | the other lines: pairs of marks with the right number of windings between them | 92.6&nbsp;% | **93.2&nbsp;%** |
+| every second traced fibre of PHercMANB, and of PHerc0332 | the other fibres: wrong changes of the number along them | 228, 196 | **216, 207** |
 
-So a mark mends its sheet and what hangs on it, and says little about a sheet a centimetre away. Marks that carry a number help most, because a number counts through the whole scroll. Given all marks of people, and four other unrollings as witnesses, TurnLinks has the best numbers for Scroll 1 that we know: 95.5 % of the pairs are right, and 95.8 % of the area of all verified patches lies on the winding of its patch (in the team's newest fit, which had these marks too, 89.4 and 82.8 %; [all unrollings, all tests](docs/RESULTS.md#all-unrollings-of-scroll-1)).
+So a mark mends its sheet and what hangs on it, and not a sheet a centimetre away. Marks that carry a number help most, because a number counts through the whole scroll. Given all marks of people, and four other unrollings as witnesses, TurnLinks has the best numbers for Scroll 1 that we know: 95.5 % of the pairs are right, and 95.8 % of the area of all verified patches lies on the winding of its patch (in the team's newest fit, which had these marks too, 89.4 and 82.8 %; [all unrollings, all tests](docs/RESULTS.md#all-unrollings-of-scroll-1)).
 
 **Where does the next fibre help most?** Seven of ten fibres that people have traced agreed with the numbers and changed nothing. So `live --places` lists where the numbers are in doubt, as points for VC3D ([ready for five scrolls](https://github.com/marttibot/turnlinks-data/tree/main/places)). In PHerc0332 the first 100 fibres at such places did what took 180 in the order in which they were traced, in PHercMANB 180 what took 270 ([the test](docs/RESULTS.md#which-fibre-first)).
 

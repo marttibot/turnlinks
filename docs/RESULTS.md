@@ -381,8 +381,9 @@ After these marks the numbers are right along the fibres that were given. That i
 | | fibres given | wrong changes along the others, before | after | along the given ones, after | time for one half |
 |---|---|---|---|---|---|
 | PHercMANB | 212 and 212 | 228 (one in 52 mm) | **216** (55 mm) | 34 of 228 | 11 minutes |
+| PHerc0332 | 154 and 153 | 196 (one in 50 mm) | **207** (47 mm) | 26 of 196 | 5 minutes |
 
-A fibre is a line on one sheet, and the others lie millimetres or centimetres away from it, often on other windings. So it cannot say much there, and what it does say is mostly right. The points of PHerc0332 that carry a number show the same thing more clearly, because a number counts through the whole scroll: given 161 of the numbered fibres there, the numbers of 22 others are right at 85 instead of 69 % of their points.
+So they do not: along the other fibres the numbers are hardly better in one scroll, and a little worse in the other. A fibre is a line on one sheet, and the others lie millimetres or centimetres away from it, often on other windings. The solver keeps a mark at the least cost. The sheet closes at the fibre, and where it still has to be torn, the tear goes to the cheapest place, sometimes across another fibre. So fibres have to be traced where the numbers are wrong ([below](#which-fibre-first)). It is different with marks that carry a number. The points of PHerc0332 that carry a number show it, because a number counts through the whole scroll: given 161 of the numbered fibres there, the numbers of 22 others are right at 85 instead of 69 % of their points.
 
 #### Which fibre first?
 
@@ -905,6 +906,9 @@ Where it fails: PHerc1447 is crushed beyond plane 10,000. In an earlier run two 
 
 [![PHerc. MANB: a cut with all windings, and the whole sheet](figures/manb.jpg)](https://marttibot.github.io/turnlinks-data/manb/)<br>
 *On the [data page](https://scrollprize.org/data_browser/PHercMANB) of the Vesuvius Challenge this scroll stands at "Scanned", with 0 segments; [sheetwalk](https://github.com/musicowololo-source/sheetwalk) has published windings of it since. These are the windings -16 to 43 of `PHercMANB_best`, 5,964 cm², 31 % of it on no detected sheet (pale on [the page](https://marttibot.github.io/turnlinks-data/manb/)). The other 24 windings in the files hold only scraps at the rim and in the core, 52 cm² in all. The roll was numbered without annotation (228 wrong changes along the fibres of the annotators) and then solved with these fibres and the links between them (7 wrong changes; they were given, so this is no test). The surfaces took 31 minutes, laying them flat and reading the scan along them 45 minutes more, on two CPU cores.*
+
+![Four windings of PHerc. MANB laid flat, 39 cm of papyrus](figures/manb_close.jpg)<br>
+*Windings 20 to 23 from nearer by: 39 x 16 cm, with every fibre of the papyrus. Dark: the surface has left the sheet there. No ink is shown.*
 
 ## 9. Which way does it turn?
 
