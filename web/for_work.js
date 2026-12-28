@@ -51,6 +51,7 @@ S.open = async text => {  // point collections of VC3D, also those of turnlinks.
   const set = async m => { const r = m && await S.mark(m); if (r && r.first !== undefined) out.first = r.first; r && !r.gone ? out.set++ : out.not++; if (r && r.way) lines.set(m.name, { points: m.points, way: r.way }); };
   for (const q of traced) { const points = fibreLine(q); if (points.length > 1) marks.push({ points, numbers: null, name: fibreName(q), all_round: false, parts: null, traced: true }); }
   for (const q of Object.values(c.collections || {})) {
+    if ((q.name || "").startsWith("TurnLinks:")) continue;  // places to look at (turnlinks.py live --places), no marks
     const p = Object.entries(q.points || {}).sort((a, b) => a[0] - b[0]).map(e => e[1]); if (p.length < 2) continue;
     const w = p.map(v => v.wind_a), one = w.some(v => v === null || v === undefined) || new Set(w).size === 1;
     const whole = (q.metadata || {}).part_of, points = p.map(v => [2, 1, 0].map(i => (v.p[i] + 0.5) / f - 0.5)), last = marks.at(-1);

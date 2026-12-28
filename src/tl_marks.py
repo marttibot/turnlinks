@@ -56,6 +56,7 @@ CLOSE = 0.6, 1.6  # voxels: a patch that lies closer than the first counts in fu
 BESIDE = 17.0  # voxels: and so far beside it; pieces lie a window apart
 LIFT = 0.8, 2.2  # voxels: so far outside of the detected surface run the fibres round the scroll, and those along the scroll, on the
 # back of the sheet. Measured on 900 fibres that people have traced in Scroll 1 and PHerc0332: at this height they hang together best
+OURS = "TurnLinks:"  # collections with this name are places to look at (tl_live.py --places), and no marks
 SWITCH = 6.0  # voxels: the points of a fibre have to lie so much closer to another sheet, all together, before they count for it
 RECORD = np.dtype([("chunk_a", "<i4"), ("a", "<i4"), ("chunk_b", "<i4"), ("b", "<i4"), ("d", "<i4"), ("weight", "<f4")])
 
@@ -315,7 +316,7 @@ def collections(file, um, unit, part=(0, 1), scan=None, onto=None, traced=None):
         return [(onto(p, lift) if onto else p, np.zeros(len(p)), False, name) for p, lift, name in lines]
     with open(file) as f:
         found = json.load(f)
-    um, found, out = found.get("voxel_size_um", um), list(found.get("collections", {}).values()), []
+    um, found, out = found.get("voxel_size_um", um), [c for c in found.get("collections", {}).values() if not c.get("name", "").startswith(OURS)], []
     for c in found[part[0] :: part[1]]:
         p = list(c["points"].values())
         w = np.array([np.nan if q.get("wind_a") is None else q["wind_a"] for q in p], float)

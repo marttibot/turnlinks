@@ -86,6 +86,7 @@ All keys:
 | T | takes over what has a yellow edge |
 | U, S | lays the sheet under the mouse flat, saves it for VC3D |
 | E, Q | count sheets, follow one sheet |
+| C, Ctrl + V | copies the place under the mouse for the field *Focus* of VC3D, goes to a place that was copied there |
 | + and −, Backspace, Esc | change the count at the last point, take this point back, take all back |
 | Enter, O | sets the mark, sets it for all the way round |
 | R | the same question at another side of the core |
@@ -118,6 +119,16 @@ python3 turnlinks.py live OUT --watch ssh://YOUR_USER@dl.ash2txt.org:8770
 ```
 
 `ssh` makes the tunnel as it does for VC3D, with your key. Then TurnLinks asks the server every two seconds whether something is new, and fetches only the fibres and links that have changed, whoever has traced them. Nothing is written there. (We have no login on that server. So this is tried, through a real `ssh`, with a stand-in that answers as [the team's description](https://github.com/ScrollPrize/villa/blob/main/vc_object_store/docs/hosted.md) and the source of its server say: [test](../tests/test_store.py).)
+
+**Where does a fibre help most?** Most of the fibres that people have traced so far agree with the numbers and change nothing. So let the program say where to begin:
+
+```
+python3 turnlinks.py live OUT --places places.json
+```
+
+This writes the 200 most doubtful places as points for VC3D, the heaviest first (`--most` for more, `--um` if another volume than the full scan is open there). Import them there; a double click on a point goes to it. Trace a fibre across the place, and the numbers follow. [What this order has saved in two scrolls](RESULTS.md#which-fibre-first).
+
+**From one window to the other.** C on the page copies the place under the mouse as VC3D writes it, `x, y, z` in voxels of the full scan. In VC3D paste it into the field *Focus* and press Enter. The button beside this field copies a place there, and Ctrl + V on the page goes to it. This works in the page without installation, too.
 
 Without VC3D's store, *Export* in VC3D's fibre panel writes all fibres into one file, and `--watch my_fibres.json` follows whenever you export again. `--watch` also takes a folder with single fibres (`"type": "vc3d_fiber"`). The same files go into `live OUT --marks`, and the exported ones into "Load marks" on the page in the browser.
 

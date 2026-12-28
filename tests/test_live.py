@@ -307,6 +307,12 @@ def main():
         new, places = [tuple(np.round(q, 3)) for rows in live.torn() for q in rows.tolist()], live.tears()
         near = all(min(np.abs(np.array(q[:3]) - k[:3]).max() for k in new) < 60 for q in places)
         check(f"a wrong mark: {len(new)} links along sheets are torn now, in {len(places)} places", set(new) == torn() - whole and len(places) > 0 and near)
+        many, doubts = tl_live.places(live, folder + "/places.json", 5, 2.4), np.array(live.doubts(5))  # and the list for VC3D
+        with open(folder + "/places.json") as f:
+            (listed,) = json.load(f)["collections"].values()
+        back = [(np.array(q["p"][::-1]) + 0.5) * 2.4 / live.unit - 0.5 for q in listed["points"].values()]
+        none = tl_marks.collections(folder + "/places.json", 2.4, live.unit)
+        check(f"the {many} most doubtful places as points for VC3D, which are no marks", many == len(doubts) > 0 and np.abs(back - doubts[:, :3]).max() < 0.02 and not none)
         live.undo()
         middle = p.mean(0)
         xy, node = live.plane(z)

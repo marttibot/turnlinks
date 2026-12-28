@@ -339,7 +339,7 @@ def live(out, options):
     signal.signal(signal.SIGINT, signal.SIG_IGN)  # Ctrl-C reaches the session, which keeps its marks and ends
     code = p.wait()
     signal.signal(signal.SIGINT, signal.default_int_handler)
-    if code or "--try" in options or "--suggest" in options:
+    if code or any(o in options for o in ("--try", "--suggest", "--places")):
         sys.exit(code)
     for old in ("surfaces", "eval"):
         state.pop(old, None)

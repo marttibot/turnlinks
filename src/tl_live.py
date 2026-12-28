@@ -5,6 +5,7 @@ usage: tl_live.py RUN [--marks MARKS.json ...] [--watch STORE|FILE.json|FOLDER] 
        tl_live.py RUN --marks MARKS.json ... --write [--um 9.6]
        tl_live.py RUN --try MARKS.json [--um 9.6]
        tl_live.py RUN --suggest 400
+       tl_live.py RUN --places PLACES.json [--most 200] [--um 2.4]
 
 RUN is a finished run, also a slab of a scroll. The solver keeps the solved problem in memory and shows a page in the
 browser: a plane of the scan with every piece of sheet in the colour of its winding. Where the numbers are wrong, click on
@@ -28,6 +29,9 @@ this takes milliseconds to a second, also on a whole scroll.
   the mark away again. What makes the sheet more whole and does not tear others goes to RUN/live/suggestions.json, and the
   page shows one after the other (P): T takes it, P goes on. So a person only says yes or no. Before these come the rings in
   which another unrolling counts a winding more or fewer all the way round (tl_counts.py), as questions with places to count at.
+- --places FILE writes the most doubtful places as points for VC3D, the heaviest first: there a traced fibre helps most. A place
+  goes to VC3D and back through the clipboard, too: C in the page copies it for the field "Focus", and Ctrl + V in the page
+  goes to a place that was copied there.
 - A count that holds all the way round the core moves everything outside of it (O in the page; "all_round": true in the metadata
   of a collection, or a name that ends with "all round"). Count at several sides of the core before you say so.
 """
@@ -57,7 +61,7 @@ import tl_parts
 import tl_store
 import tl_witness
 import vesdata
-from tl_marks import BESIDE, HEIGHT, RECORD, called, collections, fibres, follow_line, heaviest_link, keep_unmarked, links, nearest, one_sheet, sign, way_of
+from tl_marks import BESIDE, HEIGHT, OURS, RECORD, called, collections, fibres, follow_line, heaviest_link, keep_unmarked, links, nearest, one_sheet, sign, way_of
 
 SURE = 100.0  # weight of a mark that is set here; a link between two neighbouring pieces weighs up to 1
 PULL = 24000.0  # of all wishes on one side of a winding that comes in all the way round, in weights of the strongest link
@@ -712,6 +716,17 @@ def counts(live, most=8, seconds=180):
     return out
 
 
+def places(live, file, most, um):
+    """The most doubtful places as points for VC3D, the heaviest first: there a traced fibre helps most. Answers how many"""
+    f, points = live.unit / um, {}
+    for k, (z, y, x, _) in enumerate(live.doubts(most)):
+        points[str(k + 1)] = dict(p=[round((float(v) + 0.5) * f - 0.5, 1) for v in (x, y, z)], wind_a=None, creation_time=0)
+    one = dict(name=OURS + " doubtful places", points=points, metadata=dict(winding_is_absolute=False), color=[1, 0.35, 0.2])
+    with open(file, "w") as f:
+        json.dump(dict(vc_pointcollections_json_version="1", voxel_size_um=um, collections={"1": one}), f)
+    return len(points)
+
+
 def answer(live, more, lines, **how):
     """Takes the count of another unrolling: `more` windings than the run has, at all these heights, all the way round (tl_counts.heights)"""
     points, numbers = [p for q in lines for p in q["points"]], [n for q in lines for n in (0, q["has"] + more)]
@@ -823,6 +838,7 @@ def page(live, scan, port, um=None, browser=True):
         with open(live.run + "/marks_taken.json") as f:
             about["taken"] = len(json.load(f))
     about["witnesses"], about["cut"], about["sense"] = live.names, live.cut, live.sense
+    about["um"] = um if um and um != live.unit else vesdata.voxel_um(live.about)  # of the volume that is open in VC3D
 
     class Answer(http.server.BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
@@ -1075,6 +1091,8 @@ def main():
     ap.add_argument("--write", action="store_true", help="take the marks in and write the numbers, without a page")
     ap.add_argument("--try", dest="test", help="take the collections of a file one by one, without a page, and change nothing")
     ap.add_argument("--suggest", type=int, metavar="N", help="look for rings where another unrolling counts otherwise, and for corrections at the N most doubtful places, for the page")
+    ap.add_argument("--places", metavar="FILE", help="write the most doubtful places as points for VC3D, without a page: there a traced fibre helps most")
+    ap.add_argument("--most", type=int, default=200, help="so many places")
     ap.add_argument("--threads", type=int, default=1, help="of the solver, while it loads")
     a = ap.parse_args()
     if a.watch and tl_store.is_one(a.watch):
@@ -1101,6 +1119,11 @@ def main():
         take(live, last, um, but=a.watch and tl_store.where(a.watch))
     for file in a.marks:
         take(live, file, um)
+    if a.places:
+        many = places(live, a.places, a.most, a.um or vesdata.voxel_um(live.about))
+        live.close()
+        print(f"{many} places, the most doubtful first: {a.places}. Import it into VC3D as points. A double click on one goes there")
+        return 0
     if a.watch:
         live.news["file"] = os.path.basename(tl_store.where(a.watch))
         threading.Thread(target=watch, args=(live, a.watch, um), daemon=True).start()

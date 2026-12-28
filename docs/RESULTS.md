@@ -371,6 +371,25 @@ The first question to the unrollings of Scroll 1, with 645 fibres that the team 
 
 So our numbers count the windings well and slip from one sheet to the next more often than those of VOLUTA, scrollturns and sheetwalk. This is the kind of mistake that a mark puts right.
 
+#### Which fibre first?
+
+Most of these fibres say what the numbers said already. Something changed for 110 of 305 in PHerc0332, 134 of 421 in PHercMANB, 237 of 912 in Scroll 1. Can the program say beforehand where a fibre is needed? `live --places` lists the places where most of the clear links lie between two pieces of sheet with different numbers. We gave all fibres again, in the order in which people had traced them, at random, and those first that pass within 1.5 mm of the most doubtful places. In between we asked how often the number still changes wrongly along all of them, also along those not yet given:
+
+| PHerc0332: fibres given | none | 40 | 100 | 140 | 200 | all 307 |
+|---|---|---|---|---|---|---|
+| as they were traced | 197 | 156 | 135 | 130 | 79 | 43 |
+| at random | 197 | 174 | 129 | 111 | 77 | 37 |
+| at random, once more | 197 | 172 | 138 | 122 | 100 | 33 |
+| the most doubtful places first | 197 | 140 | 95 | 76 | 51 | 26 |
+
+| PHercMANB: fibres given | none | 30 | 90 | 180 | 270 | all 424 |
+|---|---|---|---|---|---|---|
+| as they were traced | 228 | 197 | 170 | 120 | 91 | 37 |
+| at random | 228 | 213 | 175 | 137 | 100 | 41 |
+| the most doubtful places first | 228 | 222 | 166 | 93 | 73 | 39 |
+
+In PHerc0332 the first 100 fibres at doubtful places do what took 180 in the order in which they were traced, in PHercMANB 180 do what took 270. There the very first ones bring little: only at 6 of the 30 heaviest places does one of these fibres run along the torn sheet itself, elsewhere the closest one runs past it on another sheet. (A fibre that is traced at the place itself should do more, but we could only give those that people had traced anyway. The order also matters a little for the end, because a fibre finds its sheet more easily where the numbers are right.) *To repeat it: `traced.py RUN FIBRES --give --order doubtful --every 20`, or `--order traced`.*
+
 **How many sheets lie inside of it, a fibre does not say.** The team has counted that, and has given a number for the whole scroll to most of the fibres of PHerc0332, in two parts for tests. Asked along these fibres, with one constant free:
 
 | PHerc0332, points on the numbered fibres | right number | right or one off |

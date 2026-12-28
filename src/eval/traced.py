@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fibres that people have traced, and the links between them, against the winding numbers of a run.  Part of TurnLinks, MIT licence.
 
-    python3 traced.py RUN FIBRES [--other NAME=RUN ...] [--give] [--numbers] [--json OUT.json]
+    python3 traced.py RUN FIBRES [--other NAME=RUN ...] [--give] [--order traced|doubtful|random:1 [--every 20]] [--numbers] [--json OUT.json]
 
 FIBRES is the file that VC3D's "Export Fibers" writes, or a folder with files of single fibres ("type": "vc3d_fiber"). The team
 publishes those of its annotators at https://dl.ash2txt.org/other/annotators/. A fibre stays on its sheet, however often it goes
@@ -14,6 +14,8 @@ Has the other fibre the number that it should have, seen from the first?
 
 --give: then the fibres go in as marks, one after the other, as in turnlinks.py live, and everything is asked again; then the
 links, too.
+--order: which fibre first? Those that were traced first (VC3D writes the time into their names), any, or those that pass by the
+most doubtful places of the run (tl_live.py --places). --every N asks after every N of them how often the number still changes.
 --numbers: PHerc0332 only. There the team has counted the windings through the whole scroll and has given numbers to most of
 its fibres, in two parts, "train" and "held" (anchors.py). This asks how many points of a fibre have the right number, with one
 constant free for the whole scroll. With --give only the fibres of the first part are given, with their numbers.
@@ -23,10 +25,12 @@ import argparse
 import glob
 import json
 import os
+import re
 import sys
 import time
 
 import numpy as np
+from scipy.spatial import cKDTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.dirname(HERE)]
@@ -38,6 +42,7 @@ from tl_marks import fibres as fibres_in
 
 LONG = 20  # points: a fibre of 1 cm or more
 MANY = 12  # pieces of sheet beside a point
+NEAR = 1.5  # mm: a fibre passes by a place
 
 
 class Fibre:
@@ -173,11 +178,31 @@ def numbered(live, fibres):
             f.level, f.part = int(level[many.argmax()]), "held" if f.name in held else "train"
 
 
-def give(live, fibres, numbers):
+def ordered(live, fibres, how):
+    """The fibres in the order in which they are given"""
+    if how == "traced":
+        when = lambda f: (re.findall(r"\d{8}T\d+", f.name) or ["9"])[0]
+        return sorted(fibres, key=when)
+    rng = np.random.default_rng(int(how.split(":")[1]) if ":" in how else 0)
+    some = [fibres[i] for i in rng.permutation(len(fibres))]
+    if how != "doubtful":
+        return some
+    points, whose = np.concatenate([f.points for f in fibres]), np.repeat(np.arange(len(fibres)), [len(f.points) for f in fibres])
+    tree, first = cKDTree(points), []
+    for *place, _ in live.doubts(4000):  # at every place the fibre that passes closest, if it is not among the first ones yet
+        near = np.array(tree.query_ball_point(place, NEAR * 1000 / live.unit), int)
+        near = near[np.argsort(np.linalg.norm(points[near] - place, axis=1))]
+        first += next(([i] for i in whose[near] if i not in first), [])
+    return [fibres[i] for i in first] + [f for f in some if f not in [fibres[i] for i in first]]
+
+
+def give(live, fibres, numbers, ask=None):
     """All fibres as marks; with numbers: only those of the first part, and each is counted against the one before. Answers what came
-    of it, and where every fibre runs, for the links"""
-    times, missed, steps, moved, last, t0, lines = [], 0, 0, 0, None, time.time(), {}
-    for f in fibres:
+    of it, and where every fibre runs, for the links. ask: (after so many of them, what to ask then)"""
+    times, missed, steps, moved, last, t0, lines, course = [], 0, 0, 0, None, time.time(), {}, []
+    for k, f in enumerate(fibres):
+        if ask and k % ask[0] == 0:
+            course.append((k, moved, sum(len(q.points) for q in fibres[:k]) / 2, ask[1](f"after {k}")["changes"]))
         if numbers and f.part != "train":
             continue
         answers = [live.mark(f.points, None, name=f.name, traced=True, seconds=300)]
@@ -199,7 +224,7 @@ def give(live, fibres, numbers):
                 times.append(r["all_seconds"])
                 missed, steps, moved = missed + len(r["missed"]), steps + r["steps"], moved + (r["changed"] > 0)
     print(f"{len(times)} marks in {time.time() - t0:.0f} s, {np.median(times):.2f} s in the median, {max(times):.0f} s at most; {moved} changed something; {missed} of {steps} steps not kept", flush=True)
-    return dict(marks=len(times), seconds=time.time() - t0, all_median=float(np.median(times)), all_longest=float(max(times)), changed=moved, missed=missed, steps=steps), lines
+    return dict(marks=len(times), seconds=time.time() - t0, all_median=float(np.median(times)), all_longest=float(max(times)), changed=moved, missed=missed, steps=steps, course=course), lines
 
 
 def main():
@@ -208,6 +233,8 @@ def main():
     ap.add_argument("fibres", help="traced fibres from VC3D: the file with all of them, or a folder with files of single ones")
     ap.add_argument("--other", nargs="*", default=[], metavar="NAME=RUN")
     ap.add_argument("--give", action="store_true")
+    ap.add_argument("--order", help="traced, doubtful or random:N (default: as in the file)")
+    ap.add_argument("--every", type=int, help="with --give: ask after every so many fibres")
     ap.add_argument("--numbers", action="store_true")
     ap.add_argument("--json")
     a = ap.parse_args()
@@ -227,7 +254,8 @@ def main():
         out["links"] = [meetings(name, fibres, number, live, there) for name, number in ways(live, others)]
     if a.give:
         ours = ways(live, [])[0][1]
-        out["given"], lines = give(live, fibres, a.numbers)
+        some = ordered(live, fibres, a.order) if a.order else fibres
+        out["given"], lines = give(live, some, a.numbers, a.every and (a.every, lambda name: ask(name, fibres, ours)))
         out["after"] = ask("after these marks", fibres, ours)
         if joined:
             out["links_after"] = [meetings("after these marks", fibres, ours, live, there)]
