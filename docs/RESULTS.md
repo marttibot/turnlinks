@@ -315,7 +315,7 @@ The answer is not an approximation. On a slab of 11 mm we gave all 14,828 groups
 
 ### Fibres that people trace
 
-Annotators of the team trace single fibres in VC3D, over centimetres and sometimes several times round the scroll, and link two fibres where they meet. The team publishes [the stores in which VC3D keeps them](https://dl.ash2txt.org/other/annotators/fibers_db/). On 27 December 2026 there were 307 in PHerc0332, 918 in PHerc0139 and 912 in PHercParis4 (Scroll 1: the copy of 18 December), with the links that a person has set. We ask two things of the winding numbers.
+Annotators of the team trace single fibres in VC3D, over centimetres and sometimes several times round the scroll, and link two fibres where they meet. The team publishes [the stores in which VC3D keeps them](https://dl.ash2txt.org/other/annotators/fibers_db/). On 27 December 2026 there were 307 in PHerc0332, 918 in PHerc0139, 773 in PHerc1451 and 912 in PHercParis4 (Scroll 1: the copy of 18 December), with the links that a person has set. We ask two things of the winding numbers.
 
 - *Along a fibre.* It stays on its sheet, so along it the number may only change at the cut where the counting begins anew. We follow every fibre from one piece of sheet to the next, with a point every half millimetre, and count where the number changes although it must not. (A few points that seem to lie on the next sheet, because the scan does not show the right one there, do not count; it takes several millimetres.)
 - *At a link.* The annotator says that both fibres lie on one winding there, or on two neighbouring ones. Do the numbers of the two fibres fit this? Links where one of the two has no number are left out.
@@ -330,8 +330,13 @@ Annotators of the team trace single fibres in VC3D, over centimetres and sometim
 |  | sheetwalk | 60 % | 57 mm | 627 of 734 | 80 of 117 |
 |  | TurnLinks by itself | 62 % | 36 mm | 635 of 730 | 78 of 117 |
 |  | **TurnLinks with the others as witnesses, given these fibres and links** | 65 % | 804 mm | 671 of 742 | 95 of 123 |
-| PHercParis4: 912 fibres, 74 m, 411 links | the team's newest fit, September 2026 | 44 % | 113 mm | 161 of 198 | 67 of 101 |
-|  | TurnLinks with these four as witnesses, given the lines and patches | 62 % | 101 mm | 221 of 245 | 98 of 122 |
+| PHerc1451: 773 fibres, 41 m, 733 links | VOLUTA | 50 % | 49 mm | 405 of 466 | 115 of 158 |
+|  | sheetwalk | 49 % | 39 mm | 360 of 443 | 104 of 146 |
+|  | TurnLinks by itself | 50 % | 27 mm | 340 of 450 | 85 of 138 |
+|  | TurnLinks with the others as witnesses | 53 % | 33 mm | 370 of 462 | 99 of 156 |
+|  | **TurnLinks with the others as witnesses, given these fibres and links** | 55 % | 425 mm | 406 of 475 | 114 of 158 |
+| PHercParis4: 912 fibres, 74 m, 411 links | the team's newest fit, September 2026, given these lines and patches | 44 % | 113 mm | 161 of 198 | 67 of 101 |
+|  | TurnLinks with four others as witnesses, given the lines and patches of people | 62 % | 101 mm | 221 of 245 | 98 of 122 |
 |  | scrollturns | 50 % | 72 mm | 205 of 214 | 91 of 108 |
 |  | VOLUTA | 54 % | 68 mm | 216 of 228 | 99 of 115 |
 |  | sheetwalk | 56 % | 46 mm | 201 of 224 | 95 of 114 |
@@ -339,7 +344,7 @@ Annotators of the team trace single fibres in VC3D, over centimetres and sometim
 |  | the team's segments, July 2026 | 49 % | 28 mm | 179 of 199 | 75 of 99 |
 |  | turncount | 47 % | 23 mm | 175 of 199 | 80 of 104 |
 
-So all of them count well across the links, and VOLUTA and scrollturns keep to a sheet better than we do before any mark. (An unrolling that has numbers for fewer points has it easier: where a sheet is hard to follow it often has none.) What a fibre or a link says goes in as a mark ([how](USAGE.md#one-after-the-other-live): `live --watch` reads the store while somebody works in it). In PHerc0332 we gave them one after the other, as somebody would who traces them, on the version that is [ready to download](DATA.md). The answer to a fibre took 0.1 s in the median and 19 s at most, 4 minutes for all 307, and 110 changed something. The number changed wrongly at 197 places along the fibres before and at 43 after them. Of the 19,312 steps from one point to the next 34 are not kept at the end, because another mark says something else. The fibres alone do not help the links: 178 of 219 fit. With the links as marks, too, 53 s more, it is 204 of 222. At most of the others the fibre along the scroll runs between two sheets that lie close together, and the program has followed it on the other one.
+So all of them count well across the links, and VOLUTA and scrollturns keep to a sheet better than we do before any mark. (Not because they have numbers for fewer points: in Scroll 1, only at the points where both have one, ours by itself changes as often as at all points.) What a fibre or a link says goes in as a mark ([how](USAGE.md#one-after-the-other-live): `live --watch` reads the store while somebody works in it). In PHerc0332 we gave them one after the other, as somebody would who traces them, on the version that is [ready to download](DATA.md). The answer to a fibre took 0.1 s in the median and 19 s at most, 4 minutes for all 307, and 110 changed something. The number changed wrongly at 197 places along the fibres before and at 43 after them. Of the 19,312 steps from one point to the next 34 are not kept at the end, because another mark says something else. The fibres alone do not help the links: 178 of 219 fit. With the links as marks, too, 53 s more, it is 204 of 222. At most of the others the fibre along the scroll runs between two sheets that lie close together, and the program has followed it on the other one.
 
 The first question to the unrollings of Scroll 1, with 645 fibres that the team keeps for tests, 57.8 m together. Most of them run along patches that people have verified, so for the two results that were given these patches it is no test on new ground:
 
@@ -367,7 +372,7 @@ So our numbers count the windings well and slip from one sheet to the next more 
 | TurnLinks, all fibres given without their numbers | 52 % | 97 % |
 | TurnLinks, one count that holds [all the way round](#a-count-that-holds-all-the-way-round) | 74 % | 96 % |
 
-So the fibres mend the sheets and not the count; one answer mends most of the count. And with the numbers? We gave the 161 fibres of the first part with them and asked along the 22 of the second part: 69 % of their points had the right number before, 85 % after (right or one off: 88 and 97 %). ([traced.py](../src/eval/traced.py) asks all this. The shares are higher than at [single points](#4-pherc0332-against-the-teams-anchors), because a single point often finds the next sheet.) With everything that the team has traced and numbered this scroll is [ready to download](DATA.md), as `PHerc0332_best`.
+So the fibres mend the sheets and not the count; one answer mends most of the count. And with the numbers? We gave the 161 fibres of the first part with them and asked along the 22 of the second part: 69 % of their points had the right number before, 85 % after (right or one off: 88 and 97 %). ([traced.py](../src/eval/traced.py) asks all this. The shares are higher than at [single points](#4-pherc0332-against-the-teams-anchors), because a single point often finds the next sheet.) With everything that the team has traced and numbered this scroll is [ready to download](DATA.md), as `PHerc0332_best`, PHerc0139 as `PHerc0139_best`.
 
 ### Taking a sheet over from another unrolling
 
