@@ -44,7 +44,7 @@ docker build -t turnlinks .
 docker run --rm -v "$PWD/out:/work/out" -v "$PWD/cache:/work/cache" turnlinks run configs/PHerc1447.json out/slab --z0 6192 --z1 6336
 ```
 
-**On a Mac** the compiler that Apple gives does it, after `brew install libomp`. We have compiled all programs for Apple's processors, but had no Mac to run them on: if something fails there, please open an issue. The page in the browser we have also tried in WebKit, the engine of Safari.
+**On a Mac** the compiler that Apple gives does it, after `brew install libomp`. We have compiled all programs for Apple's processors, but had no Mac to run them on: if something fails there, please open an issue. The pages in the browser we have tried in Chrome, in Firefox and in WebKit, the engine of Safari.
 
 `make check` tests the solver, the live tool, the witnesses and a whole run on small artificial scrolls, `make test` also the pages and the evaluation, in about five minutes, without any data.
 

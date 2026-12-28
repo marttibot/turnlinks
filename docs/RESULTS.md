@@ -304,7 +304,7 @@ It made no difference whether the lines in the most doubtful places came first o
 *One core of a small cloud machine, 3.5 GB of memory, ready after 70 s. "Sheets that people followed": `same_windings.json`. The time is that of the solver; the page needs a moment more to draw. Most marks agree with the numbers, change nothing, and take less than a millisecond. The time depends on how far the search has to go: the longest ones move a tenth of the scroll.*
 
 ![One sheet, laid flat before and after a mark](figures/live_before_after.jpg)<br>
-*One of the heaviest marks: patch 21346 of the team's verified patches, planes 4704 to 4718 of the 19.2 µm level, given as 18 points on 1 cm of the sheet. The first time the search looked at 10.5 million pieces and took 8.4 s. When the mark is taken away and set again, the forces have found their ways, and it takes half a second. Is the change right? 452 other patches that people have verified lie where numbers changed, 133 cm² in all. Before the mark 88.3 % of their area had one number for each patch, after it 92.2 %.*
+*One of the heaviest marks: patch 21346 of the team's verified patches, planes 4704 to 4718 of the 19.2 µm level, given as 18 points on 1 cm of the sheet (yellow). 208,942 pieces of sheet have another number afterwards, and fibres and writing run on, also 2 cm away from the mark ([watch it](https://marttibot.github.io/turnlinks/live/), 13 MB). At the right a smaller hole has opened. The first time the search looked at 10.5 million pieces and took 8.4 s. When the mark is taken away and set again, the forces have found their ways, and it takes half a second. Is the change right? 452 other patches that people have verified lie where numbers changed, 133 cm² in all. Before the mark 88.3 % of their area had one number for each patch, after it 92.2 %.*
 
 ![Four more marks](figures/live_four_marks.jpg)<br>
 *Four more marks of people, each alone, and the sheet through one of its points before and after. "Counted": a line across so many sheets. The two on the left and the one at the top right change little and close the sheet around them. We show marks that close their sheet well; most marks of people agree with the numbers and change nothing (table above). Planes 5,077, 5,446, 5,716 and 4,625.*
@@ -312,9 +312,6 @@ It made no difference whether the lines in the most doubtful places came first o
 The answer is not an approximation. On a slab of 11 mm we gave all 14,828 groups of ties that the lines, the patches and the patches on top of each other make, one after the other, and compared the cost with that of one solve for all of them together: 513,717.3 in both cases. (That took 4 minutes instead of 23 seconds, so for thousands of marks `marks` is the better way.)
 
 *To repeat it: `turnlinks.py marks OUT relative_windings.json abs_winding.json same_windings.json patches.npz --um 9.6 --part 0:2`, then `handmade.py score ... --part 1:2`.*
-
-![One sheet of Scroll 1, laid flat before and after a mark](figures/live_before_after.jpg)<br>
-*What one mark does: 9 cm of one sheet of Scroll 1. Above: numbered by the program alone. A hole means that this part of the sheet has a wrong number. Below: after one mark, 18 points on 1 cm of this sheet (yellow), one of the patches that people have verified for the team. 208,942 pieces of sheet have another number now, and fibres and writing run on, also 2 cm away from the mark. One mark does not mend everything: at the right a smaller hole has opened. It touches 452 other verified patches; 88 % of their area lay on one winding before, 92 % after. This is one of the heaviest marks and took 8.4 s on one CPU core ([watch it](https://marttibot.github.io/turnlinks/live/), 13 MB). Papyrus: CT. Writing: the team's 3D ink prediction, without any reading of it.*
 
 ### Fibres that people trace
 
@@ -384,7 +381,7 @@ So our numbers count the windings well and slip from one sheet to the next more 
 | TurnLinks, all fibres given without their numbers | 52 % | 97 % |
 | TurnLinks, one count that holds [all the way round](#a-count-that-holds-all-the-way-round) | 74 % | 96 % |
 
-So the fibres mend the sheets and not the count; one answer mends most of the count. And with the numbers? We gave the 161 fibres of the first part with them and asked along the 22 of the second part: 69 % of their points had the right number before, 85 % after (right or one off: 88 and 97 %). ([traced.py](../src/eval/traced.py) asks all this. The shares are higher than at [single points](#4-pherc0332-against-the-teams-anchors), because a single point often finds the next sheet.) With 255 of these fibres (an earlier export) and the team's numbers this scroll is [ready to download](DATA.md), as `PHerc0332_best`, PHerc0139 as `PHerc0139_best`, PHerc1451 as `PHerc1451_best`.
+So the fibres mend the sheets and not the count; one answer mends most of the count. And with the numbers? We gave the 161 fibres of the first part with them and asked along the 22 of the second part: 69 % of their points had the right number before, 85 % after (right or one off: 88 and 97 %). ([traced.py](../src/eval/traced.py) asks all this. The shares are higher than at [single points](#4-pherc0332-against-the-teams-anchors), because a single point often finds the next sheet.) With 255 of these fibres (an earlier export) and the team's numbers this scroll is [ready to download](DATA.md), as `PHerc0332_best`, PHerc0139 as `PHerc0139_best`, PHerc1451 as `PHerc1451_best`, PHercMANB as `PHercMANB_best`.
 
 ### Taking a sheet over from another unrolling
 

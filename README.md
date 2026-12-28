@@ -127,7 +127,7 @@ It needs the umbilicus: the published one for PHerc0139, PHerc0332, PHerc1451, P
 [![Scroll 1 rolls open](docs/figures/scroll1_opens.webp)](https://marttibot.github.io/turnlinks/scroll1/open.html)<br>
 *Scroll 1 rolls open, each winding with the shape that it has in the scan. [Roll it open yourself](https://marttibot.github.io/turnlinks/scroll1/open.html), or [see it as one long sheet](https://marttibot.github.io/turnlinks/scroll1/). Papyrus: CT. Writing: the team's public 3D ink prediction.*
 
-[The closed windings of five scrolls](https://github.com/marttibot/turnlinks-data), 5.0 m² of surface, 3.7 m² of it on detected sheets: tifxyz for VC3D, with the number of every piece of sheet, trust, solved states and inputs for the spiral fit ([what is in the files](docs/DATA.md)). [Eight scrolls in one picture](docs/RESULTS.md#8-grand-prize-scrolls).
+[The closed windings of six scrolls](https://github.com/marttibot/turnlinks-data), 5.6 m² of surface, 4.1 m² of it on detected sheets: tifxyz for VC3D, with the number of every piece of sheet, trust, solved states and inputs for the spiral fit ([what is in the files](docs/DATA.md)). [Eight scrolls in one picture](docs/RESULTS.md#8-grand-prize-scrolls).
 
 Scroll 1 is under a [publication notice](https://scrollprize.org/data_browser/PHercParis4) until 25 June 2027: its text is reserved for the teams named by the Vesuvius Challenge and the Institut de France. What we show is a technical test of the unrolling, without any reading of the text. Please use it the same way.
 
