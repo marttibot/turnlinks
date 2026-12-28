@@ -114,6 +114,9 @@ TurnLinks and sheetwalk say the same for 92.7 % of all pairs, and there they are
 | 21,861 small ones: area on one winding | 95.7 % | 94.9 % | **96.7 %** | 84.7 % | 88.2 % | 92.9 % | 96.6 % |
 | two that touch: one winding apart | 93.1 % | **93.3 %** | 92.1 % | 92.5 % | 83.0 % | 91.5 % | 88.8 % |
 
+![Where eight results for Scroll 1 are right, three of them ours](figures/scroll1_where_right.jpg)<br>
+*The verified patches on the whole of Scroll 1, all windings side by side from the core to the rim. Red: this place lies on another winding than most of its patch, so a sheet is torn or two are mixed up here. Grey: no surface.*
+
 ### Where two results count differently
 
 Most pairs of marks are counted alike by all. So we looked only at the others: two marks of one line, at most two sheets apart, between which two results count differently. With whom do the people agree ([who_is_right.py](EVALUATION.md))?
@@ -351,7 +354,7 @@ At the links most of them are about equally right; by itself TurnLinks is clearl
 
 The same in the whole of Scroll 1, on `PHercParis4_best`, which has heard four witnesses and has the lines and patches of people already: all 912 fibres, 74 m, took 19 minutes on 13.3 million pieces of sheet, 0.5 s in the median and 15 s at most. 237 of them changed something. The number changed wrongly at 457 places before and at 248 after them; 262 of the 91,394 steps are not kept, because another mark says something else there. With 364 links as marks, 23 s more, 328 of 367 links fit (before all this 319 of 367).
 
-PHercMANB is pressed flat, but orderly. By itself our number holds longest there, 52 mm of fibre from one wrong change to the next. (That of sheetwalk, which has published 115 windings of this scroll in the meantime, holds for 78 mm: 147 wrong changes instead of 228.) The fibres help most here. All 424 of them, 22 m, took 10 minutes, 0.2 s in the median and 30 s at most; 134 changed something. The number changed wrongly at 228 places before and at 37 after them. With 328 links as marks, too, 243 of 250 links on one winding fit (218 of 241 before) and 66 of 88 between neighbours (48 of 86).
+PHercMANB is pressed flat, but orderly. By itself our number holds longest there, 52 mm of fibre from one wrong change to the next. (That of sheetwalk, which has published 115 windings of this scroll in the meantime, holds for 78 mm: 147 wrong changes instead of 228.) The fibres help most here. All 424 of them, 22 m, took 10 minutes, 0.2 s in the median and 30 s at most; 134 changed something. The number changed wrongly at 228 places before and at 37 after them. With 328 links as marks, too, 243 of 250 links on one winding fit (218 of 241 before) and 66 of 88 between neighbours (48 of 86). Two attempts by the way. With sheetwalk as a witness that has a strong voice (`SAY` 4) there are 168 wrong changes before any mark. And in a flat scroll the sheets run side by side along a middle line, so we tried a chain of core points along this line instead of one point in every plane: the links contradict each other less (the cost falls by 8 %), but the number changes wrongly 270 times. So it is one point again.
 
 PHerc1451 is one of the scrolls in which the annotators trace at present, and by itself TurnLinks is the weakest of the three there. So there it hears VOLUTA, and with a stronger voice than a witness has elsewhere. We chose this with these fibres: with both others as witnesses at the usual weight of 0.5 the number changes once in 33 mm, at 1 and 2 once in 37 and 39 mm, with VOLUTA alone at 2 and 4 once in 42 and 44 mm. The last one, before any fibre, is [ready to download](DATA.md#solved-scrolls). One place needs people. A tear goes through this scroll near plane 34,900 of the scan. The [author of VOLUTA](https://github.com/AndreasHad04/voluta-pherc1451) finds that below it the windings 20 to 61 are too short for their numbers, which must be one or two too high there; sheetwalk counts as VOLUTA does, and so do we. Of the fibres that people have traced across the tear, those on the inner windings say that the count goes on as it is. Six on VOLUTA's windings 38 to 66 say 0, 0, 1, 3, 6 and 7 windings more above it.
 
@@ -370,6 +373,16 @@ The first question to the unrollings of Scroll 1, with 645 fibres that the team 
 | *given these patches:* TurnLinks with the witnesses and all marks | 62 % | 254 | 142 mm | 449 |
 
 So our numbers count the windings well and slip from one sheet to the next more often than those of VOLUTA, scrollturns and sheetwalk. This is the kind of mistake that a mark puts right.
+
+#### Do fibres help beside themselves?
+
+After these marks the numbers are right along the fibres that were given. That is no test. So we gave every second fibre of a scroll and asked along the others, and then the other way round:
+
+| | fibres given | wrong changes along the others, before | after | along the given ones, after | time for one half |
+|---|---|---|---|---|---|
+| PHercMANB | 212 and 212 | 228 (one in 52 mm) | **216** (55 mm) | 34 of 228 | 11 minutes |
+
+A fibre is a line on one sheet, and the others lie millimetres or centimetres away from it, often on other windings. So it cannot say much there, and what it does say is mostly right. The points of PHerc0332 that carry a number show the same thing more clearly, because a number counts through the whole scroll: given 161 of the numbered fibres there, the numbers of 22 others are right at 85 instead of 69 % of their points.
 
 #### Which fibre first?
 
@@ -887,6 +900,11 @@ Two linked patches of one surface, some millimetres apart, should carry the same
 Two patches on top of each other must not: 9 of 22,783 pairs share a number on PHerc1447, 43 of 1,193 on PHerc0813.
 
 Where it fails: PHerc1447 is crushed beyond plane 10,000. In an earlier run two published segments there had only 4.5 and 5.1 % of their area on the right number, so the present run ends at plane 9,216. PHerc0813 has a pressed part at one side where one number covers many sheets, and so has PHerc0826.
+
+### PHerc. MANB as one sheet
+
+[![PHerc. MANB: a cut with all windings, and the whole sheet](figures/manb.jpg)](https://marttibot.github.io/turnlinks-data/manb/)<br>
+*On the [data page](https://scrollprize.org/data_browser/PHercMANB) of the Vesuvius Challenge this scroll stands at "Scanned", with 0 segments; [sheetwalk](https://github.com/musicowololo-source/sheetwalk) has published windings of it since. These are the windings -16 to 43 of `PHercMANB_best`, 5,964 cm², 31 % of it on no detected sheet (pale on [the page](https://marttibot.github.io/turnlinks-data/manb/)). The other 24 windings in the files hold only scraps at the rim and in the core, 52 cm² in all. The roll was numbered without annotation (228 wrong changes along the fibres of the annotators) and then solved with these fibres and the links between them (7 wrong changes; they were given, so this is no test). The surfaces took 31 minutes, laying them flat and reading the scan along them 45 minutes more, on two CPU cores.*
 
 ## 9. Which way does it turn?
 
