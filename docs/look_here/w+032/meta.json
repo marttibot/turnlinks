@@ -26,6 +26,10 @@
   "other_number": 0.0757
  },
  "voxel_size_um": 2.4,
+ "coordinates": {
+  "volume_uuid": "20260411134726",
+  "scale_factor": 1
+ },
  "area_cm2_by_trust": {
   "trust_90": 9.7276,
   "trust_80": 8.0272,

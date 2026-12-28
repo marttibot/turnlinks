@@ -19,6 +19,8 @@ import re
 import sys
 import urllib.request
 
+from tl_marks import points_file
+
 BLOCK = re.compile(r"```(?:json)?\s*(\{.*?\})\s*```", re.S)
 
 
@@ -81,7 +83,7 @@ def collect(found, scroll=None):
                 out[str(len(out) + 1)] = dict(name=name, metadata=about, color=[1, 0.8, 0.2], points=points)
                 many += 1
         told.append(f"  #{q['number']} {who}: {many} mark{'s' * (many != 1)}   {title[:60]}")
-    return dict(vc_pointcollections_json_version="1", voxel_size_um=um, collections=out), told
+    return points_file(out, um), told
 
 
 def main():

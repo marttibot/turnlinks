@@ -243,6 +243,14 @@ def voxel_um(cfg):
     raise SystemExit(f'the name {name} does not hold the size of a voxel: add "voxel_um" to the configuration')
 
 
+def frame(scan, per_voxel=1):
+    """The scan in which positions are given, in the words of VC3D's object store: the id of the volume, which is the first part of
+    its name, and how many units of the positions make one of its voxels. Nothing, if the name says no id. scan: any text with the
+    name in it"""
+    found = re.search(r"(?:^|/)(\d{14})[-.]", scan or "")
+    return dict(coordinates=dict(volume_uuid=found.group(1), scale_factor=per_voxel)) if found else {}
+
+
 def about(folder):
     """meta.json of a surface. Surfaces of other programs often lack what our tools need."""
     with open(folder + "/meta.json") as f:

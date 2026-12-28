@@ -24,6 +24,7 @@ import os
 import numpy as np
 
 import vesdata
+from tl_marks import points_file
 
 HALF_WIDTH = 14  # voxels: sheetlets this close to a ray count
 THICKNESS = 12  # voxels: ... and this close to its plane
@@ -115,7 +116,7 @@ def main():
                     color=[0.2, 0.7, 1.0],
                 )
     with open(a.out, "w") as f:
-        json.dump(dict(vc_pointcollections_json_version="1", collections=collections), f)
+        json.dump(points_file(collections, vesdata.voxel_um(info) * 2**a.level, info), f)
     print(f"{n} points on {rays} rays, in {len(collections)} pieces of up to {a.piece}, planes every {a.dz} mm")
     if not rays:
         print("The planes lie at multiples of --dz. A run of small height needs a smaller one, for example --dz 0.5")

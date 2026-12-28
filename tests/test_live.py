@@ -8,6 +8,7 @@ import copy
 import hashlib
 import json
 import os
+import re
 import shutil
 import sqlite3
 import subprocess
@@ -376,6 +377,10 @@ def main():
         r = json.loads(ask("mark", points, **{"X-TurnLinks": "live"}))
         kept = json.loads(ask("marks"))["marks"]
         check("a mark that comes from the page is kept and saved", r["broken"] == 0 and len([m for m in kept if m]) == 1 and os.path.exists(folder + "/live/marks.json"))
+        with open(folder + "/live/marks.json") as f:
+            saved = json.load(f)["collections"].values()
+        ids = [k for c in saved for k in c["points"]]
+        check("the file is one that the object store of VC3D takes: no point id twice, and an identity", len(set(ids)) == len(ids) > 0 and all(re.fullmatch(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", c["uuid"]) for c in saved))
         r = json.loads(ask("undo", {}, **{"X-TurnLinks": "live"}))
         check("and can be taken away", r["seconds"] >= 0 and not any(json.loads(ask("marks"))["marks"]))
         ask("finish", {}, **{"X-TurnLinks": "live"})

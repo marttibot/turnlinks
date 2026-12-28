@@ -72,7 +72,7 @@ This loads the solved run (PHerc0332: 6 s, Scroll 1: 70 s, or about three minute
    *What the dots tell.* A white dot is a place where two pieces look like one sheet and have two numbers. A right mark mostly takes some away. If there are many more afterwards, the sheet has been closed here and torn elsewhere: look again ([how often this is so](RESULTS.md#taking-a-sheet-over-from-another-unrolling)). Red dots show where to look closer, but they did not tell right marks from wrong ones when we tested it.
    **Has a whole winding been lost?** Then a mark at one place does not help. If your count and the numbers part in the same way at three or four sides of the core, press **O** instead of Enter: this count holds all the way round. Everything outside moves along, as far up and down as the scan agrees. This can take a minute on a whole scroll, and "Give it up" (Z) ends the search. [How much it brings, and when it does harm](RESULTS.md#a-count-that-holds-all-the-way-round).
    With other unrollings looked up, `--suggest` also finds the rings where one of them counts a winding more or fewer all the way round. They come first when you press **P**, as questions: two sheets, and how many windings lie between them by either count. A red line between them shows where the other one has its winding more or fewer: is there one sheet, or are there two? **1**, **2**, **3** ... show the section with the numbers of each unrolling, and **R** the same question at other sides of the core. O takes the other count, at all heights where the two differ, X says no, and P goes on.
-6. **Save the sheet for VC3D** (S): the sheet in the strip becomes a surface, 12 cm wide and 24 mm high, as the numbers are now. It is there after a few seconds, a tifxyz folder like `OUT/live/surfaces/w-027_z01484_1`: copy it into the `paths` of your volume package, or read the scan or an ink prediction along it ([more](#one-sheet-as-a-surface-at-once-segment)).
+6. **Save the sheet for VC3D** (S): the sheet in the strip becomes a surface, 12 cm wide and 24 mm high, as the numbers are now. It is there after a few seconds, a tifxyz folder like `OUT/live/surfaces/w-027_z01484_1`. In VC3D: *File > Stores > Import from Folder...*, press *New* beside *UUID namespace*, and take the tick at *Bind* away, because the folder says itself to which scan it belongs. (In an older VC3D, which has no *Stores* in its menu, copy it into the `paths` of your volume package.) Or read the scan or an ink prediction along it ([more](#one-sheet-as-a-surface-at-once-segment)).
 7. **Finish** writes the numbers into the run and makes the surfaces again, through the marks. Ctrl-C ends without this. For a whole roll the surfaces take long (Scroll 1: 110 minutes). `turnlinks.py live OUT --planes 5000:5400` makes only those of these planes, in minutes, in the run folder `OUT/planes_5000_5400`. `page`, `fit-inputs` and the other tools work on it as on any run.
 
 All keys:
@@ -126,7 +126,13 @@ python3 turnlinks.py live OUT --watch ssh://YOUR_USER@dl.ash2txt.org:8770
 python3 turnlinks.py live OUT --places places.json
 ```
 
-This writes the 200 most doubtful places as points for VC3D, the heaviest first (`--most` for more, `--um` if another volume than the full scan is open there). Import them there; a double click on a point goes to it. Trace a fibre across the place, and the numbers follow. [What this order has saved in two scrolls](RESULTS.md#which-fibre-first).
+This writes the 200 most doubtful places as points for VC3D, the heaviest first (`--most` for more, `--um` if another volume than the full scan is open there). VC3D's window imports only surfaces and fibres, so points go in with the program that comes with it, and then a double click on one in the list of points goes there:
+
+```
+vc_object_ingest --db project.vcobj --author YOU --point-collections places.json
+```
+
+Or without any file: **N** on the page goes to the next of these places, and **C** copies it for VC3D (below). Trace a fibre across the place, and the numbers follow. [What this order has saved in two scrolls](RESULTS.md#which-fibre-first).
 
 **From one window to the other.** C on the page copies the place under the mouse as VC3D writes it, `x, y, z` in voxels of the full scan. In VC3D paste it into the field *Focus* and press Enter. The button beside this field copies a place there, and Ctrl + V on the page goes to it. This works in the page without installation, too.
 

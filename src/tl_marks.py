@@ -41,6 +41,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import uuid
 
 import numpy as np
 from scipy.spatial import cKDTree
@@ -304,6 +305,22 @@ def nearest(line, there, place):
     j = int(far.argmin())
     near = [i for i in range(max(0, j - 2), min(len(line), j + 3)) if there[i]]
     return min(near, key=lambda i: far[i]) if near else None
+
+
+def points_file(found, um, scan=None):
+    """Collections of points as a file for VC3D. The object store of VC3D asks for more than the older versions did: no two points of
+    a file may have the same id, every collection has an identity (here: made of what is in it), and the file says which scan its
+    positions belong to. um: size of a voxel in which they are given; scan: the configuration of the scroll"""
+    first = 1
+    for c in found.values():
+        c["points"] = {str(first + k): p for k, p in enumerate(c["points"].values())}
+        first += len(c["points"])
+        c["uuid"] = str(uuid.uuid5(uuid.NAMESPACE_URL, json.dumps(["turnlinks", c.get("name", ""), [[p["p"], p.get("wind_a")] for p in c["points"].values()]])))
+    there = {}
+    if scan and scan.get("ct"):
+        many = vesdata.voxel_um(scan) / um
+        there = vesdata.frame(scan["ct"], 1 if abs(many - 1) < 1e-3 else round(many, 6))
+    return dict(vc_pointcollections_json_version="1", voxel_size_um=um, **there, collections=found)
 
 
 def collections(file, um, unit, part=(0, 1), scan=None, onto=None, traced=None):

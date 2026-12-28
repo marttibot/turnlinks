@@ -39,6 +39,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, "eval")]
 import next_to  # noqa: E402
 import vesdata  # noqa: E402
+from tl_marks import points_file  # noqa: E402
 
 SLAB = 5800.0  # um of height that are worked on at a time
 REACH, ASIDE = 420.0, 173.0  # um: how far a winding is searched for along the normal, and how far beside it
@@ -192,7 +193,7 @@ def constraints(rows, ours, um, name, level):
                 collections[str(len(collections) + 1)] = dict(
                     name=f"left_out_by_{name}_{place:03d}_{i}", points=points, metadata=dict(winding_is_absolute=False), color=[1.0, 0.25, 0.1]
                 )
-    return dict(vc_pointcollections_json_version="1", collections=collections), full
+    return points_file(collections, um * 2**level, dict(ct=vesdata.about(ours[rows[0]["winding"]]).get("source", ""), voxel_um=um) if rows else None), full
 
 
 def places(k, folder, found, names, least):

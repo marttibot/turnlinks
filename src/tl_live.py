@@ -61,7 +61,7 @@ import tl_parts
 import tl_store
 import tl_witness
 import vesdata
-from tl_marks import BESIDE, HEIGHT, OURS, RECORD, called, collections, fibres, follow_line, heaviest_link, keep_unmarked, links, nearest, one_sheet, sign, way_of
+from tl_marks import BESIDE, HEIGHT, OURS, RECORD, called, collections, fibres, follow_line, heaviest_link, keep_unmarked, links, nearest, one_sheet, points_file, sign, way_of
 
 SURE = 100.0  # weight of a mark that is set here; a link between two neighbouring pieces weighs up to 1
 PULL = 24000.0  # of all wishes on one side of a winding that comes in all the way round, in weights of the strongest link
@@ -481,7 +481,7 @@ class Live(Numbered):
                     about["metadata"]["part_of"] = m["name"] or f"live{i + 1}"
                 out[str(len(out) + 1)] = dict(about, name=(m["name"] or f"live{i + 1}") + (f", {j + 1}" if m["parts"] else ""), points=points)
         with open(file + ".part", "w") as f:
-            json.dump(dict(vc_pointcollections_json_version="1", voxel_size_um=um, collections=out), f)
+            json.dump(points_file(out, um, self.about), f)
         os.replace(file + ".part", file)
         return len(out)
 
@@ -723,7 +723,7 @@ def places(live, file, most, um):
         points[str(k + 1)] = dict(p=[round((float(v) + 0.5) * f - 0.5, 1) for v in (x, y, z)], wind_a=None, creation_time=0)
     one = dict(name=OURS + " doubtful places", points=points, metadata=dict(winding_is_absolute=False), color=[1, 0.35, 0.2])
     with open(file, "w") as f:
-        json.dump(dict(vc_pointcollections_json_version="1", voxel_size_um=um, collections={"1": one}), f)
+        json.dump(points_file({"1": one}, um, live.about), f)
     return len(points)
 
 

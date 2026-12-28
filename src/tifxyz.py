@@ -9,6 +9,7 @@ import os
 import numpy as np
 import tifffile
 
+import vesdata
 
 STEPS = {"trust_90": (90, 100), "trust_80": (80, 89), "trust_60": (60, 79), "trust_below_60": (0, 59)}  # percent, for the areas in meta.json
 
@@ -53,6 +54,7 @@ def save(folder, x, y, z, support, kinds, step, um, more, trust=None):
         area_cm2=float(cell.sum()),
         area_cm2_by_support=by,
         voxel_size_um=um,
+        **vesdata.frame(more.get("source")),
         **more,
     )
     with open(folder + "/meta.json", "w") as f:
