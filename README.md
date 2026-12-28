@@ -94,6 +94,9 @@ python3 turnlinks.py marks PHerc1451 ssh://YOUR_USER@dl.ash2txt.org:PORT --numbe
 python3 turnlinks.py live PHerc1451 --watch ssh://YOUR_USER@dl.ash2txt.org:PORT      # and what comes from now on, while you trace
 ```
 
+[![Fibres are saved in the store of VC3D, and the numbers of the whole scroll follow](docs/figures/fibres.webp)](docs/USAGE.md#one-after-the-other-live)<br>
+*31 seconds of it. Two fibres that the team's annotators have traced in PHerc0332 are saved again, in a copy of their store. The first one closes the holes of its sheet, and the second one moves the outer windings over half of the way round. Nobody touches the page meanwhile.*
+
 
 To number a scroll yourself, begin with a slab. This one takes 7 minutes of CPU time:
 
