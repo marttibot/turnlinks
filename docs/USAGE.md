@@ -10,7 +10,7 @@ python3 turnlinks.py run CONFIG.json OUT [--z0 A] [--z1 B] [--threads N] [--mem 
 
 | Stage | What it does | Writes |
 |---|---|---|
-| `sheets` | surface prediction to sheetlets and links | `OUT/c*.sl .rel .nd .hg` |
+| `sheets` | cuts the surface prediction into *sheetlets*, small pieces of sheet half a millimetre wide, and finds the links between them | `OUT/c*.sl .rel .nd .hg` |
 | `orient` | which side of a sheetlet points outward | `OUT/c*.ori` |
 | `evidence` | fibres across the links; sheet count between neighbours, by mass or by a public spacing field | `OUT/c*.wrel .den .mas` |
 | `label` | one winding number per sheetlet | `OUT/c*.lab`, `OUT/solve.json` |
@@ -23,7 +23,7 @@ python3 turnlinks.py run CONFIG.json OUT [--z0 A] [--z1 B] [--threads N] [--mem 
   Only with too little memory the scroll is cut into parts, which are then joined. That is less exact ([docs/METHOD.md](METHOD.md)). The output and `solve.json` say which way was taken.
 - `surfaces` works on the numbered points alone and downloads nothing. It writes single windings and strips of four joined windings ([docs/SURFACES.md](SURFACES.md)).
 - `--stages label,surfaces --redo` makes the numbers again, for example with other [settings](SETTINGS.md).
-- `configs/*.json` are ready to run, one file per scroll.
+- `configs/*.json` are ready to run, one file per scroll, and two for PHerc0139 (the published results are from `PHerc0139_2um.json`).
 
 **A whole scroll**, and what comes after it:
 
@@ -60,7 +60,7 @@ Where a number is wrong, a mark corrects it. There are two ways: one mark after 
 python3 turnlinks.py live OUT
 ```
 
-This loads the solved run (Scroll 1: 70 s, 0.35 GB per million pieces of sheet) and opens a page in the browser. It shows one plane of the scan, with every piece of sheet in the colour of its winding. Windings are counted from 1 at the core here.
+This loads the solved run (PHerc0332: 6 s, Scroll 1: 70 s, or about three minutes with what six other unrollings say; 0.35 GB per million pieces of sheet) and opens a page in the browser. It shows one plane of the scan, with every piece of sheet in the colour of its winding. Windings are counted from 1 at the core here.
 
 1. Press **N** for the next doubtful place. These are places where one sheet has two numbers, the heaviest first. The page says which two. White dots show them on the plane. Red dots show the opposite: two sheets that lie on each other and have one number. Or look around: drag, wheel, Shift + wheel for the next planes. If your last mark has torn a sheet at some other place (many new white dots), N goes there first, to the worst of these places: either the mark was wrong, and Z takes it back, or there is a second mistake there, and you go on with it.
 2. **Count sheets** (E): click on one sheet after the other, from the core outward. Each click counts one more; `+` and `−` change the count, for example where a sheet has come loose. Yellow is the number by your count, red the one that the sheet has now. Or **follow a sheet** (Q): click on several places of the same sheet.
@@ -121,11 +121,11 @@ python3 turnlinks.py live OUT --watch ssh://YOUR_USER@dl.ash2txt.org:8770
 
 Without VC3D's store, *Export* in VC3D's fibre panel writes all fibres into one file, and `--watch my_fibres.json` follows whenever you export again. `--watch` also takes a folder with single fibres (`"type": "vc3d_fiber"`). The same files go into `live OUT --marks`, and the exported ones into "Load marks" on the page in the browser.
 
-For a store with many fibres begin with `marks OUT project.vcobj --numbers`, or with the address instead of the file: 75 s for the 307 fibres and 245 links of PHerc0332. `live OUT --watch project.vcobj` then starts with all of them in place, every time, and only takes in what has come since, and out what has gone. The team publishes [the stores of its annotators](https://dl.ash2txt.org/other/annotators/fibers_db/), so you can begin with these: `objects-hosted-v22.vcobj` of a scroll, and for Scroll 1 the copy of 18 December. (Fibres that were traced in another scan of the scroll are left out. Their positions are in voxels of the scan, so they need no `--um`. `src/tl_store.py STORE` says what is in a store, and with a second name writes its fibres into a file.)
+For a store with many fibres begin with `marks OUT project.vcobj --numbers`, or with the address instead of the file: 75 s for the 307 fibres and 245 links of PHerc0332. `live OUT --watch project.vcobj` then starts with all of them in place, every time, and only takes in what has come since, and out what has gone. The team publishes [the stores of its annotators](https://dl.ash2txt.org/other/annotators/fibers_db/), so you can look at these: `objects-hosted-v22.vcobj` of a scroll, and for Scroll 1 the copy of 18 December. (For work the team asks to use the store on its server and no copy: a file that was fetched while somebody writes can be incomplete, and what was saved last lies in the file `-wal` beside it.) (Fibres that were traced in another scan of the scroll are left out. Their positions are in voxels of the scan, so they need no `--um`. `src/tl_store.py STORE` says what is in a store, and with a second name writes its fibres into a file.)
 
 Where the scan does not show the sheet, a few points of a fibre can seem to lie on the next one. They are left out, and the fibre counts for another sheet only if several millimetres of it say so. A link counts where the two fibres run, not where the nearest sheet is. Links that VC3D has set by itself and that nobody has looked at yet are left out.
 
-A mark counts 100 times as much as a link between two pieces, so it is kept unless another mark contradicts it; the page says so if this happens. It also holds the pieces of the same sheet within 0.6 mm. Every answer is the exact minimum for the whole run with all marks so far, the same as a solve from the beginning finds.
+A mark weighs 100. The clearest link between two pieces weighs 1, or a little more if witnesses confirm it (up to 3 in the solved Scroll 1, up to 5 in PHerc1451). So the mark is kept unless another mark contradicts it; the page says so if this happens. It also holds the pieces of the same sheet within 0.6 mm. Every answer is the exact minimum for the whole run with all marks so far, the same as a solve from the beginning finds.
 The address of the page names the place that is laid flat, `#plane,x,y`: keep it, or send it to somebody who has the same scroll.
 Only this computer can reach the page. For a run on another one: `ssh -L 8770:127.0.0.1:8770 HOST`, and `--no-browser` there.
 `--marks FILE.json --write` takes marks from a file in this way without opening the page, and `--try FILE.json` only tells what each of them would change.
@@ -153,11 +153,15 @@ python3 src/unroll_volume.py OUT/live/surfaces CT.zarr/2 fibres --um 9.6 --px 0.
 python3 src/unroll_volume.py OUT/live/surfaces INK.zarr/2 ink --um 9.6 --px 0.03 --depth=-45:35
 ```
 
+(`/2` and 9.6 µm belong to a scan at 2.4 µm. For one at 8.64 µm take `/0` and `--um 8.64`.)
+
 ### Many together: `marks`
 
 ```
 python3 turnlinks.py marks OUT relative_windings.json MY_PATCHES --um 9.6
 ```
+
+The first file has marks as VC3D saves them. `relative_windings.json` is the team's own for Scroll 1 ([where to get it](EVALUATION.md)); `MY_PATCHES` is a folder of tifxyz surfaces, each on one sheet.
 
 - Points **with a winding number** are a line across the sheets: from point to point the number has to rise as the marks say. Only the differences count, except in collections marked as absolute.
 - Points **without a number**, or all with the same, lie on one sheet, in the order in which they were set. This helps where the sheet is hard to follow.
@@ -176,12 +180,12 @@ Numbering a whole scroll takes hours, correcting it does not. So one person can 
 
 ```
 python3 turnlinks.py pack OUT my_scroll.zip
-python3 turnlinks.py unpack FOLDER my_scroll_*.zip
+python3 turnlinks.py unpack FOLDER my_scroll*.zip
 ```
 
-`pack` writes files of at most 95 MB (`--mb`), about 65 bytes for every piece of sheet, with the solved state, the marks so far and the other unrollings that were looked up. `unpack` makes the run folder of them again (it also takes their addresses, `https://...`), and `live FOLDER` is ready at once. Everything on which the numbers depend comes back bit by bit. The points of the sheets are rounded to 1/16 voxel; only the surfaces need them, and `--no-points` leaves them out. Then marks can be set, but surfaces are made on the computer that has the points: `turnlinks.py live OUT --marks marks.json`. `--planes 5000:5400` packs only a slab. The state fits the version of TurnLinks that has packed it; if the cost has changed since then, `unpack` says so.
+`pack` writes files of at most 95 MB (`--mb`), about 200 bytes for every piece of sheet, 100 without the points, with the solved state, the marks so far and the other unrollings that were looked up. `unpack` makes the run folder of them again (it also takes their addresses, `https://...`), and `live FOLDER` is ready at once. Everything on which the numbers depend comes back bit by bit. The points of the sheets are rounded to 1/16 voxel; only the surfaces need them, and `--no-points` leaves them out. Then marks can be set, but surfaces are made on the computer that has the points: `turnlinks.py live OUT --marks marks.json`. `--planes 5000:5400` packs only a slab. The state fits the version of TurnLinks that has packed it; if the cost has changed since then, `unpack` says so.
 
-[Two solved scrolls](DATA.md#solved-scrolls) are ready to download.
+[Three solved scrolls](DATA.md#solved-scrolls) are ready to download.
 
 ## Other unrollings as witnesses
 
@@ -192,7 +196,7 @@ python3 turnlinks.py witness OUT sheetwalk=FOLDER_1 voluta=FOLDER_2
 ```
 
 Each folder holds one tifxyz folder per winding. The last whole number in its name is the number of the winding (`w+012`, `turn_012`). The voxel size of the positions comes from the `meta.json` files (`voxel_size_um` or `scale_factor`), else it is that of the scan; `NAME=FOLDER@9.6` says it yourself. All must belong to the scan of the run. The numbers may begin anywhere and at any angle, and may also fall on the way outward: only differences between places close to each other count.
-Every piece of sheet of the run is looked up on every unrolling. Where two neighbours both lie on it, it says how many windings are between them, and this enters the cost with a weight of up to 0.5 per unrolling (`SAY`); a link that the scan shows weighs up to 1. So where the scan is clear, the scan decides, and where it leaves a number open, the others do.
+Every piece of sheet of the run is looked up on every unrolling. Where two neighbours both lie on it, it says how many windings are between them, and this enters the cost with a weight of up to 0.5 per unrolling (`SAY`; only VOLUTA in PHerc1451 has 4, [why](RESULTS.md#fibres-that-people-trace)); a link that the scan shows weighs up to 1. So where the scan is clear, the scan decides, and where it leaves a number open, the others do.
 A witness that has lost sheets takes the numbers with it. The command says how many windings each one has; look at it first with `--look`, and see [what happened on PHerc0332](RESULTS.md#several-unrollings-in-one-solve).
 Then all numbers and the surfaces are made again. `turnlinks.py witness OUT --none` goes back. Marks that you have given before count further. What this brings on Scroll 1: [RESULTS.md](RESULTS.md#several-unrollings-in-one-solve).
 **Only to look at them**, for example at a spiral fit of your own: `turnlinks.py witness OUT fit=FOLDER --look`. The numbers stay as they are, and the solver does not hear this one. But `live` [shows every sheet as it has it](#one-after-the-other-live), and asks where the two count differently all the way round. It comes beside those that are there already, also beside the witnesses.
@@ -204,12 +208,20 @@ You need three things:
 
 - **A surface prediction** as OME-Zarr (version 2). Every voxel above 0 counts as surface, so cut off a probability map at a threshold first. The level that is used must have voxels of 17 to 19 µm.
 - **The CT scan** that it was made on, as OME-Zarr with 8 bits per voxel and pyramid levels down to 4 or 5. Both can be a path in the bucket of the Vesuvius Challenge, a URL, or a folder on your computer.
-- **A umbilicus**: some points along the inner end of the roll, one row every 100-200 planes. You can place them in any viewer. `configs/core/*.json` are examples with notes.
+- **The umbilicus**: some points along the inner end of the roll, one row every 100-200 planes. You can place them in any viewer. `CORE.json` holds the name of the `scroll`, the rows of the `core` as `[z, x, y]`, or `[z, x1, y1, x2, y2, ...]` along a flat core with as many points in every row, all in voxels of the full scan, and `cut_deg`: the direction in which the counting begins anew, best one in which the sheets lie cleanly beside each other (0 = right, 90 = down). `configs/core/*.json` are examples with notes, and `src/mkcfg.py` explains the rest.
 
-This makes the run configuration from them (level 1 for scans at 8.6 to 9.4 µm, 3 for scans at 2.4 µm):
+This makes the run configuration from them. `--level` is the level of the *surface prediction* that has voxels of 17 to 19 µm: 1 for the predictions of the team, both on scans at 8.6 to 9.4 µm and on those at 2.4 µm (these begin at 9.6 µm, `-L2-` in the name), and 3 for a prediction that begins at 2.4 µm.
 
 ```
 python3 src/mkcfg.py CORE.json SURFACE.zarr CT.zarr my.json --level 1
+```
+
+For a scan at 2.4 µm there is mostly no public spacing field, so let the program count the sheets by the mass of the papyrus. This takes two more numbers, which it measures itself:
+
+```
+python3 turnlinks.py run my.json OUT --stages sheets,orient
+python3 src/tl_weigh.py OUT        # says air_level and sheet_mass: write both into my.json
+python3 turnlinks.py run my.json OUT
 ```
 
 The configuration also says whether the sheet runs clockwise or counter-clockwise on its way outward. You can leave this out: `run` then finds it from the data before it numbers the sheets.

@@ -23,7 +23,7 @@ core line -----------> tl_orient ------> which side points outward?
 The scroll is divided into small windows, 28 x 28 x 24 voxels of level 1 (about 0.5 mm). Inside a window the predicted surface points are split into
 separate sheets, ordered from one side to the other. One sheet in one window is a **sheetlet**: a small height map with a centre and a normal.
 Two sheetlets of neighbouring windows are linked when they share surface points. The links of two windows must keep the order of the sheets,
-so a link that jumps over another one is dropped. A whole scroll has 10 to 20 million sheetlets.
+so a link that jumps over another one is dropped. A whole scroll has 1 to 14 million sheetlets.
 
 ## 2. Evidence from the CT
 
@@ -44,7 +44,7 @@ so there is hardly room for a third sheet, and the papyrus from one centre to th
 
 One mass for a whole scan is not quite the truth. In Scroll 1 sheets that touch hold 1.25 times the mean mass at the lower end of the scan and 0.85 times at the upper end, and near the rim they are heavier than inside. `tl_place.py` can take the mass at every place instead (`"sheet_by_place"`), but on the whole of Scroll 1 this made the numbers worse, so it is not used ([what we tried](CHOICES.md#the-mass-of-a-sheet)).
 So the mass is no exact count over many windings; from one sheet to the next it varies by half a sheet. But over a few hundred steps it shows well whether sheets are missing. The configuration says which count is used: `"air_level"` and `"sheet_mass"` ask for the mass,
-without them the field is taken. Scroll 1, PHerc0139 and PHerc0332 are counted by mass alone in their 2.4 µm scans, PHerc0257, 0813, 0826 and 1218 with the field in scans at 9 µm (PHerc0826 in both ways). For the scan of PHerc1447 there is no field; its numbers rest on the links and on the log-odds of the steps alone. `"count_beyond"` leaves out what lies near the umbilicus: crumbs in the core weigh too.
+without them the field is taken. Scroll 1, PHerc0139, PHerc0332 and PHerc1451 are counted by mass alone in their 2.4 µm scans, PHerc0257, 0813, 0826 and 1218 with the field in scans at 9 µm (PHerc0826 in both ways). For the scan of PHerc1447 there is no field; its numbers rest on the links and on the log-odds of the steps alone. `"count_beyond"` leaves out what lies near the umbilicus: crumbs in the core weigh too.
 
 **Outward side** (`tl_orient.py`, `tl_label.cpp`). "Outward" is taken from a smooth angle field around the umbilicus. In flattened scrolls this field is wrong near the
 sharp folds, so the side is then carried along the links (a sparse linear system) and corrected there.

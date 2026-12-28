@@ -6,7 +6,7 @@ The numbers say on which winding every detected piece of sheet lies. But sheets 
 
 ![Pieces of sheet with their numbers, and the closed windings](figures/pherc0332_closed.jpg)
 
-*One plane of PHerc0332. Left: the detected pieces of sheet, coloured by their winding (the colours come back every 12 windings). Right: the closed windings, on the CT. Pale: no sheet was detected there. The same picture of Scroll 1 is in the [README](../README.md).*
+*One plane of PHerc0332. Left: the detected pieces of sheet, coloured by their winding (the colours come back every 12 windings). Right: the closed windings, on the CT. Pale: no sheet was detected there.*
 
 ## What it writes
 
