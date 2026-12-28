@@ -607,6 +607,15 @@ def heaviest(rows, most, cell=60.0):
     return out
 
 
+class Written(Live):
+    """The numbers as they are written in a run, without a solver: enough to list the doubtful places"""
+
+    load, ids = Numbered.load, Numbered.ids
+
+    def close(self, write=False):
+        return 0
+
+
 class Scan:
     """Tiles of the CT as JPEG. Blocks of the scan stay in memory, so the next planes come at once"""
 
@@ -1097,8 +1106,13 @@ def main():
     a = ap.parse_args()
     if a.watch and tl_store.is_one(a.watch):
         tl_store.check(a.watch)
+    last = os.path.abspath(a.run) + "/live/marks.json"
+    if a.places and not a.marks and (a.fresh or not os.path.exists(last)):  # no marks have to be worked in
+        live = Written(a.run)
+        print(f"{places(live, a.places, a.most, a.um or vesdata.voxel_um(live.about))} places, the most doubtful first: {a.places}")
+        return 0
     live = Live(a.run, a.threads)
-    um, last = a.um or live.unit, live.folder + "/marks.json"
+    um = a.um or live.unit
     print(f"{live.ready['ready']:,} pieces of sheet are ready after {live.ready['seconds']:.0f} s", flush=True)
     if a.test:
         take(live, a.test, um, talk=True)
@@ -1122,7 +1136,7 @@ def main():
     if a.places:
         many = places(live, a.places, a.most, a.um or vesdata.voxel_um(live.about))
         live.close()
-        print(f"{many} places, the most doubtful first: {a.places}. Import it into VC3D as points. A double click on one goes there")
+        print(f"{many} places, the most doubtful first: {a.places}")
         return 0
     if a.watch:
         live.news["file"] = os.path.basename(tl_store.where(a.watch))

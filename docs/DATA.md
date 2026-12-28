@@ -35,6 +35,16 @@ To keep it small, the solved Scroll 1 comes without the points of its sheets. Ma
 
 It does not have the three windings yet that `PHercParis4_best` has. They come in with `turnlinks.py live FOLDER --marks docs/scroll1_three_counts.json`, in about two minutes ([what they are](RESULTS.md#a-count-that-holds-all-the-way-round)).
 
+## Where to trace next
+
+[places/](https://github.com/marttibot/turnlinks-data/tree/main/places) holds for five scrolls the 200 places where these numbers are most in doubt, as points for VC3D, the heaviest first. There one sheet has two numbers over many pieces, so a fibre that is traced along this sheet tells the program most ([what this order has saved](RESULTS.md#which-fibre-first)). In four of the scrolls the fibres that the team's annotators had traced by 26 December are worked in already, in Scroll 1 their lines and patches. So these places are still open:
+
+```
+vc_object_ingest --db project.vcobj --author YOU --point-collections PHerc1451.json
+```
+
+A double click on a point in VC3D's list goes there. The points say nothing about the right number, and TurnLinks does not take them for marks. After some new fibres `live OUT --places FILE` [makes the list anew](USAGE.md#one-after-the-other-live).
+
 ## What is in a folder
 
 ```
