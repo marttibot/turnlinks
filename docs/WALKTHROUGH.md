@@ -91,11 +91,14 @@ You can all work at the same time and put your marks together. **Finish** writes
 
 ## 7. With the writing on it: a part of Scroll 1
 
-A second page holds [22 mm of Scroll 1](https://marttibot.github.io/turnlinks-data/scroll1_slab/), 2.2 million pieces of sheet, with the team's ink prediction and six other unrollings: sheetwalk, VOLUTA, turncount, scrollturns, the team's fit of September 2026 and its segments of July. (79 MB, and 2 GB of memory; 3 if a mark moves half the scroll.) It begins at a sheet of which 45 % are there. sheetwalk has 63 % of it: press **2**, then **T**.
+A second page holds [18 mm of Scroll 1](https://marttibot.github.io/turnlinks-data/scroll1_slab/), 1.8 million pieces of sheet, with the team's ink prediction and six other unrollings: sheetwalk, VOLUTA, turncount, scrollturns, the team's fit of September 2026 and its segments of July. (66 MB, and 2 GB of memory.) It begins at a sheet of which 54 % are there. The team's segments of July have 82 % of it: press **7**, then **T**.
+
+![The sheet before and after](figures/walk_7.jpg)<br>
+*10 cm of the sheet. After four seconds 192,599 pieces of sheet have another number, about 212 cm², and there are 1,169 white dots fewer. Ours has 72 % of the sheet now, and two lines of writing run on. 1,118 patches that people have verified for the team lie where numbers changed: 90.8 % of their area was on one winding before, 92.8 % after.*
 
 ![The sheet of Scroll 1 after a part of it was taken over](figures/walk_5.jpg)<br>
-*Ours has 68 % now, more than any of the other six, because the exact solution puts the scan and the mark together. 47,187 pieces of sheet have another number, and there are about 270 white dots fewer.*
+*The whole window after that.*
 
-**P** goes on to eleven more places like this, which the program has found by itself. It does not know whether they are right. We asked the patches that people have verified for the team: after seven of them the patches agree better, after three a little worse, once nothing changes. After the first and largest one the patches agree better, but on lines that people counted across the sheets there 81 of 153 pairs of marks are right instead of 99. So look at the fibres, at the letters and at what the page says about **T** before you press it. **X** says no to a suggestion. What an earlier mark has settled, or what would tear a sheet by now, is passed over. After them come questions about the count, as in section 4.
+**P** goes on to more places like this, which the program has found by itself. It does not know whether they are right. We asked the verified patches: after six of the eight takes that it suggests here they agree better, after two a little worse. (On another part of the scroll, where the sheets are crushed, it was seven of eleven.) So look at the fibres, at the letters and at what the page says about **T** before you press it. **X** says no to a suggestion. What an earlier mark has settled, or what would tear a sheet by now, is passed over. After them come questions about the count, as in section 4.
 
 [More about all this](USAGE.md#setting-it-right-with-marks). The whole of Scroll 1 works in the same way on your own computer, only bigger: it comes [solved](DATA.md#solved-scrolls), too, takes 4.5 GB of memory, and is ready after about three minutes. (To keep it small it comes without the points of its sheets. So a sheet that you save lies 16 µm away from where it would lie with them, in the median, and not 6.)

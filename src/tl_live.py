@@ -430,7 +430,7 @@ class Live(Numbered):
             moved = len(self.number) - int(np.count_nonzero(np.asarray(self.number)[node] - before == self.shift))
         return dict(answer, first=self.innermost, moved=moved)
 
-    def effect(self, points, look=dict, seconds=4):
+    def effect(self, points, look=dict, seconds=8):
         """What a mark "one sheet" on these points would do: it is set, looked at (look() answers a dict) and taken away at once"""
         with self.lock:
             file = self.folder + "/changed"

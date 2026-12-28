@@ -18,7 +18,7 @@ The parts of a scroll belong into one folder: unpack them all in the same place.
 
 ## A solved scroll in the browser
 
-[The whole of PHerc0332](https://marttibot.github.io/turnlinks-data/pherc0332/), 1.4 million pieces of sheet, with the solver in the page: set marks, lay any sheet flat, save it for VC3D ([five minutes with it](WALKTHROUGH.md)). A second page holds [22 mm of Scroll 1](https://marttibot.github.io/turnlinks-data/scroll1_slab/) with the writing and six other unrollings. The files of these pages lie in the branch `gh-pages` of the data repository: the solved problem (`graph.bin`, `pieces.bin`), what other unrollings say to it (`said.bin`), and pictures of the scan. Any web server can hand them out.
+[The whole of PHerc0332](https://marttibot.github.io/turnlinks-data/pherc0332/), 1.4 million pieces of sheet, with the solver in the page: set marks, lay any sheet flat, save it for VC3D ([five minutes with it](WALKTHROUGH.md)). A second page holds [18 mm of Scroll 1](https://marttibot.github.io/turnlinks-data/scroll1_slab/) with the writing and six other unrollings. The files of these pages lie in the branch `gh-pages` of the data repository: the solved problem (`graph.bin`, `pieces.bin`), what other unrollings say to it (`said.bin`), and pictures of the scan. Any web server can hand them out.
 
 ## Solved scrolls
 
@@ -54,7 +54,7 @@ PHercParis4/           the same, and
 ```
 
 - **tifxyz**: ordinary Vesuvius Challenge surfaces, they open in VC3D. Values are level-0 voxels of the scan named in `meta.json`; -1 means no surface. One step of the grid is `1 / scale` voxels.
-- **New scans.** The surfaces of PHerc1447 lie on the volume `20250521151220` (8.64 µm). On 23 December 2026 the team published new reconstructions of 19 scans, this one among them, in which the papyrus sits up to 73 slices lower. [HARMOS](https://github.com/AndreasHad04/vctomo-align), [scroll-relink](https://github.com/milosontheGIT/scroll-relink) and [carryover](https://github.com/vidigoat/carryover) move tifxyz folders between the two. Our other four scrolls are numbered on scans at 2.4 µm, which are not among the 19.
+- **New scans.** The surfaces of PHerc1447 lie on the volume `20250521151220` (8.64 µm). On 23 December 2026 the team published new reconstructions of 19 scans, this one among them, in which the papyrus sits up to 73 slices lower. [HARMOS](https://github.com/AndreasHad04/vctomo-align), [scroll-relink](https://github.com/milosontheGIT/scroll-relink) and [carryover](https://github.com/vidigoat/carryover) move tifxyz folders between the two. Our other five scrolls are numbered on scans at 2.4 µm, which are not among the 19.
 - **support.tif** says what a vertex rests on: 2 a detected sheet with this number, 3 a detected sheet with another number (the sheets all around it overrule it), 1 no detected sheet, the surface follows its neighbours, 0 nothing.
 - **trust.tif** says how likely it is, in percent, that the winding has kept to its sheet there. It is an estimate; [SURFACES.md](SURFACES.md) shows how good it is on Scroll 1. For strict work use only `support == 2` and `trust >= 90`.
 - **Winding numbers** grow outward by one per winding. Zero has no meaning, and numbers of two scrolls are not aligned. The step from one winding to the next lies on a fixed half-plane from the core (`numbering` in `meta.json`).

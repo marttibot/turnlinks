@@ -44,7 +44,7 @@ so there is hardly room for a third sheet, and the papyrus from one centre to th
 
 One mass for a whole scan is not quite the truth. In Scroll 1 sheets that touch hold 1.25 times the mean mass at the lower end of the scan and 0.85 times at the upper end, and near the rim they are heavier than inside. `tl_place.py` can take the mass at every place instead (`"sheet_by_place"`), but on the whole of Scroll 1 this made the numbers worse, so it is not used ([what we tried](CHOICES.md#the-mass-of-a-sheet)).
 So the mass is no exact count over many windings; from one sheet to the next it varies by half a sheet. But over a few hundred steps it shows well whether sheets are missing. The configuration says which count is used: `"air_level"` and `"sheet_mass"` ask for the mass,
-without them the field is taken. Scroll 1, PHerc0139, PHerc0332 and PHerc1451 are counted by mass alone in their 2.4 µm scans, PHerc0257, 0813, 0826 and 1218 with the field in scans at 9 µm (PHerc0826 in both ways). For the scan of PHerc1447 there is no field; its numbers rest on the links and on the log-odds of the steps alone. `"count_beyond"` leaves out what lies near the umbilicus: crumbs in the core weigh too.
+without them the field is taken. Scroll 1, PHerc0139, PHerc0332, PHerc1451 and PHercMANB are counted by mass alone in their 2.4 µm scans, PHerc0257, 0813, 0826 and 1218 with the field in scans at 9 µm (PHerc0826 in both ways). For the scan of PHerc1447 there is no field; its numbers rest on the links and on the log-odds of the steps alone. `"count_beyond"` leaves out what lies near the umbilicus: crumbs in the core weigh too.
 
 **Outward side** (`tl_orient.py`, `tl_label.cpp`). "Outward" is taken from a smooth angle field around the umbilicus. In flattened scrolls this field is wrong near the
 sharp folds, so the side is then carried along the links (a sparse linear system) and corrected there.
@@ -147,7 +147,7 @@ and lifted so far that nothing lies below the table. Its shape stays the one in 
 - The proof concerns the cost, not the scroll. A cheap wrong answer is still wrong; [RESULTS.md](RESULTS.md) shows how often that happens.
 - Where sheets are broken or pressed together on the way round, few links hold whole windings together. Neighbouring sheets are still numbered well there, but a count over many windings must not be trusted.
   PHerc1218 is such a scroll: not even its turning sense can be told from the data.
-- It needs an umbilicus. For PHerc0139, PHerc0332, PHerc1451 and PHercParis4 the published umbilicus points were enough.
+- It needs an umbilicus. For PHerc0139, PHerc0332, PHerc1451, PHercMANB and PHercParis4 the published umbilicus points were enough.
   For the other scrolls the points were placed by eye on cross-sections by an AI model (64 to 151 planes per scroll, 6 or 10 points in each) and checked on overlays.
 
 ## Credits

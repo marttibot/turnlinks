@@ -324,7 +324,7 @@ S = {
   },
 };
 const plain = { mark: S.mark, undo: S.undo };  // without what for_work.js does with every mark
-S.effect = async (column, most = 4) => {  // what S.take(column) would do: it is done, looked at and taken back at once. Given up after so many seconds
+S.effect = async (column, most = 8) => {  // what S.take(column) would do: it is done, looked at and taken back at once. Given up after so many seconds
   const points = gridOf(column - FLAT.last.columns / 2); if (points.length < 2) return null;
   const place = FLAT.place, known = lately, late = setTimeout(() => { quit = true; }, 1000 * most); FLAT.place = null; let r;
   try {

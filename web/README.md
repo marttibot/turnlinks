@@ -8,7 +8,7 @@ SC=32 python3 web/export_live.py out/small FOLDER --fine 4692 4716 --um 9.6 --ex
 python3 -m http.server --directory FOLDER 8000          # then open http://127.0.0.1:8000
 ```
 
-**A whole scroll, for work.** With `--whole` the page is not a demonstration but a tool: every sheet can be laid flat, "Save for VC3D" makes a tifxyz surface of it, and marks are kept, saved and taken in. [PHerc0332](https://marttibot.github.io/turnlinks-data/pherc0332/) and [22 mm of Scroll 1](https://marttibot.github.io/turnlinks-data/scroll1_slab/) are made like this, the first one from the [solved scroll](../docs/DATA.md#solved-scrolls):
+**A whole scroll, for work.** With `--whole` the page is not a demonstration but a tool: every sheet can be laid flat, "Save for VC3D" makes a tifxyz surface of it, and marks are kept, saved and taken in. [PHerc0332](https://marttibot.github.io/turnlinks-data/pherc0332/) and [18 mm of Scroll 1](https://marttibot.github.io/turnlinks-data/scroll1_slab/) are made like this, the first one from the [solved scroll](../docs/DATA.md#solved-scrolls):
 
 ```
 python3 turnlinks.py unpack scroll PHerc0332_solved_{1,2,3}.zip

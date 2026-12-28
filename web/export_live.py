@@ -3,7 +3,7 @@
 
 usage: SC=32 python3 web/export_live.py RUN OUT [--tiles 2,0,-1] [--fine PLANE ...] [--example MARKS.json:NAME[@POINT] ...]
            [--take NAME@Z,Y,X ...] [--um 9.6] [--flat 4] [--about TEXT]
-       SC=32 python3 web/export_live.py RUN OUT --whole [--tiles 2,0] [--start Z,Y,X] [--about TEXT]
+       SC=32 python3 web/export_live.py RUN OUT --whole [--tiles 2,0] [--start Z,Y,X[@NAME]] [--about TEXT]
 
 RUN is a run (up to a few million pieces of sheet) whose label stage was done with SC=32: whole weights of 1/32, which makes
 the files small. OUT gets index.html, live.wasm, graph.bin, pieces.bin and pictures of the scan, one plane for every 24. Put
@@ -174,7 +174,7 @@ def main():
     ap.add_argument("--um", type=float, default=9.6, help="voxel size of these files")
     ap.add_argument("--about", default="", help="a sentence for the head of the page, HTML")
     ap.add_argument("--whole", action="store_true", help="a page for work: every sheet can be laid flat, marks and surfaces are saved")
-    ap.add_argument("--start", help="Z,Y,X: with --whole, a place to begin with")
+    ap.add_argument("--start", help="Z,Y,X: with --whole, a place to begin with. Z,Y,X@NAME: the other unrolling that the page points to there (default: the first one)")
     ap.add_argument("--close", type=int, default=100, help="with --whole: so many of the most doubtful places get a picture in the full resolution of the scan, as the suggestions do")
     ap.add_argument("--send", help="with --whole: the page gets a button that opens this form with the marks in it, for example https://github.com/OWNER/REPOSITORY/issues/new")
     ap.add_argument("--flat", type=int, default=4, help="so many sheets on either side of the examples can be laid flat; -1 = none")
@@ -248,7 +248,8 @@ def main():
         about.update(down=bool(strips.down), outward=strips.outward)
     about["first"], about["witnesses"], about["link"] = int(np.percentile(label, 0.1)), live.names, heaviest_link(live.run)
     if a.whole:
-        about.update(ratio=2 ** vesdata.ct_level(live.about), um=vesdata.voxel_um(live.about), volume=live.about["ct"], start=a.start and [float(v) for v in a.start.split(",")], send=a.send)
+        about.update(ratio=2 ** vesdata.ct_level(live.about), um=vesdata.voxel_um(live.about), volume=live.about["ct"], start=a.start and [float(v) for v in a.start.partition("@")[0].split(",")], send=a.send)
+        about.update(show=live.names.index(a.start.partition("@")[2]) if "@" in (a.start or "") else 0)
     if os.path.exists(live.folder + "/suggestions.json"):  # found before with tl_live.py --suggest
         with open(live.folder + "/suggestions.json") as f:
             about["ideas"] = tl_live.known(json.load(f), live.names)

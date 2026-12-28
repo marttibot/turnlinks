@@ -384,7 +384,7 @@ const hurts = r => r && !r.gone && (r.torn > 100 || r.whole !== undefined && WHO
 function effect(r) {  // in words
   const T = TOUCH || NARROW.matches ? "Taking it over" : "T";
   if (r === undefined) return S.effect ? ` What would ${T === "T" ? "T do" : "taking it over do"}? ...` : ""; if (r === null) return " There is too little of it in the frame.";
-  if (r.gone) return ` ${T} would move much: the search takes more than four seconds.`; if (!r.changed) return ` ${T} would change nothing.`;
+  if (r.gone) return ` ${T} would move much: the search takes more than eight seconds.`; if (!r.changed) return ` ${T} would change nothing.`;
   const t = Math.abs(r.torn), pc = v => Math.round(100 * (v ?? 0)), dots = (n, less) => `${N(n)} ${less ? "fewer" : "more"}`;
   return ` ${T} would move ${N(r.moved ?? r.changed)} pieces of sheet. Of ours ${pc(r.whole)} % would be there, now ${pc(WHOLE[0])}. White dots: ${dots(t, r.torn < 0)}${r.torn > 100 ? ", so a sheet is torn elsewhere" : ""}.${r.red ? ` Red dots in this plane: ${dots(Math.abs(r.red), r.red < 0)}.` : ""}`;
 }
@@ -711,7 +711,8 @@ async function visit(q) {  // a place that the address of the page names: #plane
   view = { x: q[1], y: q[2], s: 3 }; ring = [q[0], q[2], q[1]]; go(q[0]); while (!P || !K || !B) await wait(40);
   const i = nearest(q[1], q[2], 40); if (i !== null && S.flat) lay([z, P.f[4 * i + 1], P.f[4 * i]]);
 }
-let guide = A.start && WHO.length ? `This sheet has holes. ${TOUCH ? `Tap “${WHO[0]}” below to see it as ${WHO[0]} has it, then “Take the framed part”.` : `<b>2</b> shows it as ${WHO[0]} has it, <b>T</b> takes the framed part over, <b>S</b> saves the sheet for VC3D, <b>N</b> goes to the next doubtful place${(A.ideas || []).length ? ", <b>P</b> to one where another unrolling may help" : ""}.`}` : null;  // a page that begins at a place
+const FIRST = A.show || 0, whose = (WHO[FIRST] || "").replace(/^team-(\d+)-(\d+)$/, (_, y, m) => `the team’s unrolling of ${["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][m - 1]} ${y}`);  // who has the sheet at the place where the page begins
+let guide = A.start && WHO.length ? `This sheet has holes. ${TOUCH ? `Tap “${WHO[FIRST]}” below to see it as ${whose} has it, then “Take the framed part”.` : `<b>${FIRST + 2}</b> shows it as ${whose} has it, <b>T</b> takes the framed part over, <b>S</b> saves the sheet for VC3D, <b>N</b> goes to the next doubtful place${(A.ideas || []).length ? ", <b>P</b> to one where another unrolling may help" : ""}.`}` : null;  // a page that begins at a place
 let ideas = [], idea = -1, offer = null;  // corrections that the program has found by itself (tl_live.py --suggest). state: "taken", or "settled" by another mark
 function chips() {  // all suggestions with their numbers
   const l = $("list"), open = ideas.filter(e => !e.state).length; l.textContent = "";
