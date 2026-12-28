@@ -86,6 +86,14 @@ python3 turnlinks.py live PHerc0332
 
 This is PHerc0332 with its solved state (283 MB). The page is ready after 6.0 s, with the scan in full resolution, and [the walkthrough](docs/WALKTHROUGH.md) holds here, too. **The whole of Scroll 1** is there in the same way ([16 files, 1.3 GB](docs/DATA.md#solved-scrolls); 4.5 GB of memory, ready after 168 s), solved with four other unrollings as witnesses and all marks of the team. With `--watch my_marks.json --um 2.4` it takes in the points that you set in VC3D whenever you save them, with `--watch project.vcobj` every fibre and every link as soon as VC3D has saved it in its object store. If you share a store on a server, give the address that you paste in VC3D: `--watch ssh://YOUR_USER@dl.ash2txt.org:8770`.
 
+**If you trace fibres in PHerc1451:** this scroll is ready in the same way (9 files, 754 MB; 1.4 GB of memory), solved with [VOLUTA](https://github.com/AndreasHad04/voluta-pherc1451) as its witness. Give it the address of your store, or its file, and the numbers of the whole scroll keep to everything that is traced there ([how good they are](docs/RESULTS.md#fibres-that-people-trace)):
+
+```
+python3 turnlinks.py unpack PHerc1451 https://github.com/marttibot/turnlinks-data/raw/main/PHerc1451_solved_{1,2,3,4,5,6,7,8,9}.zip
+python3 turnlinks.py marks PHerc1451 ssh://YOUR_USER@dl.ash2txt.org:PORT --numbers   # all fibres and links that are there: 8 minutes for 793 fibres
+python3 turnlinks.py live PHerc1451 --watch ssh://YOUR_USER@dl.ash2txt.org:PORT      # and what comes from now on, while you trace
+```
+
 
 To number a scroll yourself, begin with a slab. This one takes 7 minutes of CPU time:
 

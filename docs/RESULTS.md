@@ -329,12 +329,12 @@ Annotators of the team trace single fibres in VC3D, over centimetres and sometim
 | PHerc0139: 918 fibres, 65 m, 945 links | VOLUTA | 59 % | 71 mm | 642 of 708 | 91 of 122 |
 |  | sheetwalk | 60 % | 57 mm | 627 of 734 | 80 of 117 |
 |  | TurnLinks by itself | 62 % | 36 mm | 635 of 730 | 78 of 117 |
-|  | **TurnLinks with the others as witnesses, given these fibres and links** | 65 % | 804 mm | 671 of 742 | 95 of 123 |
+|  | **TurnLinks with the two others as witnesses, given these fibres and links** | 65 % | 804 mm | 671 of 742 | 95 of 123 |
 | PHerc1451: 773 fibres, 41 m, 733 links | VOLUTA | 50 % | 49 mm | 405 of 466 | 115 of 158 |
 |  | sheetwalk | 49 % | 39 mm | 360 of 443 | 104 of 146 |
 |  | TurnLinks by itself | 50 % | 27 mm | 340 of 450 | 85 of 138 |
-|  | TurnLinks with the others as witnesses | 53 % | 33 mm | 370 of 462 | 99 of 156 |
-|  | **TurnLinks with the others as witnesses, given these fibres and links** | 55 % | 425 mm | 406 of 475 | 114 of 158 |
+|  | TurnLinks with VOLUTA as its witness | 56 % | 44 mm | 422 of 485 | 117 of 167 |
+|  | **TurnLinks with VOLUTA as its witness, given these fibres and links** | 57 % | 644 mm | 424 of 488 | 116 of 167 |
 | PHercParis4: 912 fibres, 74 m, 411 links | the team's newest fit, September 2026, given these lines and patches | 44 % | 113 mm | 161 of 198 | 67 of 101 |
 |  | TurnLinks with four others as witnesses, given the lines and patches of people | 62 % | 101 mm | 221 of 245 | 98 of 122 |
 |  | scrollturns | 50 % | 72 mm | 205 of 214 | 91 of 108 |
@@ -345,6 +345,8 @@ Annotators of the team trace single fibres in VC3D, over centimetres and sometim
 |  | turncount | 47 % | 23 mm | 175 of 199 | 80 of 104 |
 
 So all of them count well across the links, and VOLUTA and scrollturns keep to a sheet better than we do before any mark. (Not because they have numbers for fewer points: in Scroll 1, only at the points where both have one, ours by itself changes as often as at all points.) What a fibre or a link says goes in as a mark ([how](USAGE.md#one-after-the-other-live): `live --watch` reads the store while somebody works in it). In PHerc0332 we gave them one after the other, as somebody would who traces them, on the version that is [ready to download](DATA.md). The answer to a fibre took 0.1 s in the median and 19 s at most, 4 minutes for all 307, and 110 changed something. The number changed wrongly at 197 places along the fibres before and at 43 after them. Of the 19,312 steps from one point to the next 34 are not kept at the end, because another mark says something else. The fibres alone do not help the links: 178 of 219 fit. With the links as marks, too, 53 s more, it is 204 of 222. At most of the others the fibre along the scroll runs between two sheets that lie close together, and the program has followed it on the other one.
+
+PHerc1451 is the scroll that the annotators trace now, and by itself TurnLinks is the weakest of the three there. So there it hears VOLUTA. We chose this with these fibres: with both others as witnesses at the usual weight of 0.5 the number changes once in 33 mm, at 1 and 2 once in 37 and 39 mm, with VOLUTA alone at 2 and 4 once in 42 and 44 mm. The last one, before any fibre, is [ready to download](DATA.md#solved-scrolls). One place needs people. A tear goes through this scroll near plane 34,900 of the scan. The [author of VOLUTA](https://github.com/AndreasHad04/voluta-pherc1451) finds that below it the windings 20 to 61 are too short for their numbers, which must be one or two too high there; sheetwalk counts as VOLUTA does, and so do we. Of the fibres that people have traced across the tear, those on the inner windings say that the count goes on as it is. Six on VOLUTA's windings 38 to 66 say 0, 0, 1, 3, 6 and 7 windings more above it.
 
 The first question to the unrollings of Scroll 1, with 645 fibres that the team keeps for tests, 57.8 m together. Most of them run along patches that people have verified, so for the two results that were given these patches it is no test on new ground:
 
