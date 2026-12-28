@@ -323,6 +323,19 @@ Annotators of the team trace single fibres in VC3D, over centimetres and sometim
 - *Along a fibre.* It stays on its sheet, so along it the number may only change at the cut where the counting begins anew. We follow every fibre from one piece of sheet to the next, with a point every half millimetre, and count where the number changes although it must not. (A few points that seem to lie on the next sheet, because the scan does not show the right one there, do not count; it takes several millimetres.)
 - *At a link.* The annotator says that both fibres lie on one winding there, or on two neighbouring ones. Do the numbers of the two fibres fit this? Links where one of the two has no number are left out.
 
+> **Correction, 28 December 2026.** VC3D goes on for about 3 mm beyond the last point that somebody has set, on either side, and stores these guessed ends with the line of the fibre. We had counted them, too, a fifth of the length, and most of the wrong changes of the other unrollings in this section lie in them. That was unfair to scrollturns, VOLUTA and sheetwalk. With only the part between the outermost points that a person has set, the number changes wrongly once in every:
+>
+> | | the other unrollings | TurnLinks by itself | TurnLinks with these fibres in it, as published |
+> |---|---|---|---|
+> | PHerc0332 | scrollturns 496 mm, sheetwalk 109 mm | 76 mm | 347 mm |
+> | PHerc0139 | VOLUTA 130 mm, sheetwalk 88 mm | 44 mm | 841 mm |
+> | PHerc1451 | VOLUTA 116 mm, sheetwalk 71 mm | 40 mm | 639 mm |
+> | PHercMANB | sheetwalk 109 mm | 71 mm | 1,731 mm |
+> | Scroll 1, 912 fibres | scrollturns 100 mm, VOLUTA 94 mm, sheetwalk 58 mm; *given lines and patches of people:* the team's newest fit 222 mm | 44 mm | *given these lines and patches, before the fibres:* 226 mm |
+> | Scroll 1, the 645 fibres that the team keeps for tests | scrollturns 95 mm, VOLUTA 92 mm, sheetwalk 55 mm; *given these patches:* the team's newest fit 418 mm | 41 mm | *given these patches:* 330 mm |
+>
+> The tables below still have the numbers with the guessed ends. New tables, and corrected scrolls that were given only the parts that people have set, are in work.
+
 | | | points of the fibres on a sheet with a number | one wrong change of the number in every | links on one winding that fit | links to a neighbour that fit |
 |---|---|---|---|---|---|
 | PHerc0332: 307 fibres, 18 m, 245 links | scrollturns | 49 % | 92 mm | 170 of 188 | 15 of 19 |
