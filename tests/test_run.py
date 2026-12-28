@@ -129,6 +129,8 @@ def in_browser(t, env):
     import tl_collect
 
     env, web = dict(env, SC="32"), os.path.join(HERE, "..", "web")
+    names = [m for part in ("in_page.js", "surface.js", "for_work.js") for m in re.findall(r"^(?:async )?function\*? (\w+)", open(web + "/" + part).read(), re.M)]
+    assert len(names) > 30 and len(names) == len(set(names)), "these parts are joined to one script: no name twice"
     shutil.copytree(t + "/out", t + "/rounded", symlinks=True, ignore=shutil.ignore_patterns("live", "marks*", "state*", "surfaces", "segment*"))
     n, angle, z = 6, 2.0, 100
     r = CORE + PITCH * (n + SENSE * angle / (2 * np.pi) % 1) - 1.5
@@ -144,11 +146,17 @@ def in_browser(t, env):
     assert fibre["slip"][0] > 0 and fibre["slip"][1:] == [0, 1, True], fibre  # one point of it that lies on another sheet is left out
     linked = fibre["linked"]  # all fibres of a project in one file, and the links between them: on one winding, and on two neighbours
     assert [linked[k] for k in ("set", "not", "same")] == [5, 0, True] and [m[1:] for m in linked["kept"]] == [[None, True]] * 3 + [[None, False], [[0, 1], False]] and linked["kept"][4][0] == "a.json and c.json", linked
+    quiet, less, half, more, still, wrong, right, same = fibre["follow"]  # a file that the page follows, saved again and again
+    assert quiet is None and half is None and still is None and same, fibre["follow"]
+    assert [[q[k] for k in ("place", "came", "went", "kept", "changed")] for q in (less, more)] == [[False, 0, 2, 3, 0], [True, 2, 0, 5, 0]], (less, more)  # a fibre goes with its link
+    assert [[q[k] for k in ("place", "came", "went", "kept")] for q in (wrong, right)] == [[True, 1, 0, 2], [False, 0, 1, 1]] and wrong["changed"] == right["changed"] == seen["wrong"]["changed"], (wrong, right)
     assert seen["mark"]["changed"] == 0 and seen["wrong"]["changed"] > 0 and seen["undone"]["changed"] == seen["wrong"]["changed"], (seen["mark"], seen["wrong"], seen["undone"])
     assert (seen["wrong"]["places"] > 0) == (seen["wrong"]["torn_links"] > 0) and seen["wrong"]["near"], seen["wrong"]  # where it has torn sheets
     here, along = seen["here"], seen["round"]  # a count that is wrong here only, and one that is wrong all the way round
     assert along["shown"] == along["moved"], (along["shown"], along["moved"])  # counted from the core
     assert along["proven"] and along["said"] and along["back"] and along["along"] > 100 and here["along"] == 0 and along["changed"] > 3 * here["changed"] > 0 and along["planes"][0] < along["planes"][1], (here, along)
+    rungs = along["between"]  # as Live.between() in src/tl_live.py
+    assert rungs["to"] - rungs["from"] > 6 and rungs["asked"] == [[[layer, n, True, True] for n in rungs["numbers"]] for layer in range(rungs["from"] + 4, rungs["to"] - 2, 4)], rungs
     assert along["heights"] == [["at two heights, 1", 2], ["at two heights, 2", 2]] and along["two"][0] >= along["changed"] / 2 and along["two"][1] > along["along"] and along["two"][2] == 0 and [along["opened"][k] for k in ("set", "not")] == [1, 0] and along["once_more"], along
     sent = seen["sent"]  # "Send marks": a form with the marks in it, or in the clipboard if they are many; both can be gathered
     assert sent["short"] == {"n": 1, "paste": False} and sent["long"] == {"n": 2, "paste": True}, (sent["short"], sent["long"])

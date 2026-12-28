@@ -25,6 +25,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.dirname(HERE) + "/src"]
+import tl_marks
 import tl_store
 from test_live import keep
 
@@ -186,6 +187,8 @@ def sorted_out(fibres):
 
 def some_fibres(rng, many=9):
     out = {f"fibre{i}": dict(line_points=np.cumsum(rng.normal(size=(40 + 30 * i, 3)), 0), hv_classification=dict(automatic_tag="hv"[i % 2]), branches=[], adjacent_branches=[]) for i in range(many)}
+    for i in range(1, many):  # the points that somebody has set; the first fibre comes from an older file that does not tell of them
+        out[f"fibre{i}"]["control_points"] = out[f"fibre{i}"]["line_points"][[4, 20, 30]]
     for i, j, kind, auto in ((0, 1, "branches", False), (1, 2, "adjacent_branches", False), (2, 5, "branches", True), (3, 4, "branches", False), (6, 8, "adjacent_branches", False), (0, 7, "branches", False)):
         p, q = (out[f"fibre{k}"]["line_points"][5].tolist() for k in (i, j))
         for one, other, near, far in ((i, j, p, q), (j, i, q, p)):
@@ -243,6 +246,8 @@ def main():
         there = sorted_out(tl_store.fibres(file))
         links = [sum(len(f[k]) for f in there) for k in ("branches", "adjacent_branches")]
         check("a file: 7 of 9 fibres, 2 links on one winding and 1 to the next, each told by both", (len(there), links) == (7, [4, 2]))
+        cut, whole = {f["uuid"]: f["line_points"] for f in tl_marks.fibres(file)}, {f["uuid"]: (f["line_points"], "control_points" in f) for f in there}
+        check("a fibre counts from the first to the last point that somebody has set", cut.keys() == whole.keys() and {told for _, told in whole.values()} == {False, True} and all(np.array_equal(cut[k], p[4:31] if told else p) for k, (p, told) in whole.items()))
         check("a link that VC3D has set counts once somebody has approved it", all(not q["auto"] for f in there for q in f["branches"]))
         tl_store.PAGE, tl_store.MANY, tl_store.EVERY = 2, 3, 0
         for name, how in (("a server", {}), ("answers with little room", dict(limit=9000)), ("an older server", dict(old=True)), ("a server that keeps no history", dict(history=False))):

@@ -143,7 +143,7 @@
   </div>
   <div class="row" id="files" hidden>
     <button id="save" title="All marks as a file of point collections, for VC3D, for turnlinks.py live, or for somebody else">Save marks</button>
-    <button id="open" title="Point collections of VC3D, also those of others, and fibres that were traced in VC3D">Load marks</button>
+    <button id="open" title="Point collections of VC3D, also those of others, and fibres that were traced in VC3D. Or drop the file anywhere on this page. In Chrome and Edge the page then follows the file: what is saved into it again comes in by itself">Load marks</button>
     <button id="send" title="Opens a form on GitHub with your marks in it. Nothing is sent before you press the button there" hidden>Send marks</button>
     <input type="file" id="file" accept=".json,application/json" multiple hidden>
   </div>
@@ -620,12 +620,24 @@ async function after(r, set = true) {  // the numbers have changed: the section,
   if (more) $("what").insertAdjacentHTML("beforeend", ` Red dots in this plane: ${N(Math.abs(more))} ${more < 0 ? "fewer" : "<b>more</b>"}.`);
   if (rings) $("what").insertAdjacentHTML("beforeend", " New dots here have a ring."); draw();
 }
-async function news() {  // something has come from the file of VC3D that is being watched, or has gone out of it
+let touched = -1e9; for (const k of ["pointerdown", "wheel", "keydown"]) addEventListener(k, () => { touched = performance.now(); }, { capture: true, passive: true });
+async function news() {  // something has come from the file of VC3D that is being watched, or has gone out of it. If nobody is busy in the page, it goes to where most has changed
   if (busy || trying) return; const r = await S.news().catch(() => null); if (!r || r.turn === A.news || busy) return;
-  busy = true; A.news = r.turn; core(r); await load(); const q = [r.came && `${N(r.came)} in`, r.went && `${N(r.went)} out`, r.left && `${N(r.left)} still to come`].filter(Boolean).join(", ");
+  busy = true; A.news = r.turn; await came(r, r.at && idle());
+}
+const idle = () => !points.length && !offer && performance.now() - touched > 4000;
+async function again() {  // the page without a server: the file that was dropped on it has been saved once more
+  if (busy || trying) return; let q = null; try { q = await S.saved(); if (!q || busy) return; } catch (e) { $("time").textContent = "Not read"; $("what").textContent = e.message; return; }
+  busy = true; try {
+    if (q.at && idle()) { leave(); guide = null; say(); await Promise.race([visit([Math.round(q.at[0]), q.at[2], q.at[1]]), wait(6000)]); await wait(700); }  // so that one sees what the only new mark changes
+    const r = await patient(S.takes(q)); await came(r, r.at && !q.at && idle());
+  } finally { busy = false; }
+}
+async function came(r, there) {  // there: the page goes to where most has changed
+  core(r); if (there) { leave(); guide = null; say(); await Promise.race([visit([Math.round(r.at[0]), r.at[2], r.at[1]]), wait(6000)]); } else await load(); const q = [r.came && `${N(r.came)} in`, r.went && `${N(r.went)} out`, r.left && `${N(r.left)} still to come`].filter(Boolean).join(", ");
   $("time").textContent = r.seconds < 1 ? (1000 * r.seconds).toFixed(0) + " ms" : r.seconds.toFixed(1) + " s";
-  $("what").innerHTML = `<b></b>: ${q}. ` + (r.changed ? `<b>${N(r.changed)} pieces of sheet</b> have another number now.` : "No number had to change."); $("what").firstElementChild.textContent = r.file;
-  await after(r, false); busy = false;
+  $("what").innerHTML = `<b></b>: ${q}. ` + (r.changed ? `<b>${N(r.changed)} pieces of sheet</b> have another number now.` : "No number had to change.") + (r.much ? ` <b>One mark alone has moved ${Math.round(100 * r.much[1] / A.pieces)} % of the scroll</b>, which is a lot: <span></span>. Is it right? “Remove” in the list takes it away.` : ""); $("what").firstElementChild.textContent = r.file; if (r.much) $("what").querySelector("span").textContent = r.much[0];
+  if (!there) await after(r, false); busy = false;
 }
 async function change(d, on) {  // sets a mark (again) or takes it away
   await still(); const q = d.mark, r = await patient(on ? S.mark(q.m) : S.undo(q.k)); core(r); if (!r || r.gone) { if (r) tell(r, on ? q.m : null); return false; }
@@ -716,7 +728,7 @@ function leave() {  // a suggestion that nobody has answered
 }
 async function visit(q) {  // a place that the address of the page names: #plane,x,y
   view = { x: q[1], y: q[2], s: 3 }; ring = [q[0], q[2], q[1]]; go(q[0]); while (!P || !K || !B) await wait(40);
-  const i = nearest(q[1], q[2], 40); if (i !== null && S.flat) lay([z, P.f[4 * i + 1], P.f[4 * i]]);
+  const i = nearest(q[1], q[2], 40); if (i !== null && S.flat) await lay([z, P.f[4 * i + 1], P.f[4 * i]]);
 }
 const FIRST = A.show || 0, whose = (WHO[FIRST] || "").replace(/^team-(\d+)-(\d+)$/, (_, y, m) => `the team’s unrolling of ${["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][m - 1]} ${y}`);  // who has the sheet at the place where the page begins
 let guide = A.start && WHO.length ? `This sheet has holes. ${TOUCH ? `Tap “${WHO[FIRST]}” below to see it as ${whose} has it, then “Take the framed part”.` : `<b>${FIRST + 2}</b> shows it as ${whose} has it, <b>T</b> takes the framed part over, <b>S</b> saves the sheet for VC3D, <b>N</b> goes to the next doubtful place${(A.ideas || []).length ? ", <b>P</b> to one where another unrolling may help" : ""}.`}` : null;  // a page that begins at a place
@@ -876,9 +888,22 @@ if (S.save) {  // the page without a server, for work
     const r = await S.send(); $("time").textContent = r.n ? "Send marks" : "No marks yet";
     $("what").textContent = !r.n ? "" : r.paste ? "A form on GitHub is open, and your marks are in the clipboard. Paste them there with Ctrl+V." : "A form on GitHub is open, with your marks in it. Nothing is sent before you press the button there.";
   };
-  $("file").onchange = async e => { for (const f of e.target.files) { try { taken(await patient(S.open(await f.text()))); } catch (q) { $("time").textContent = "Not read"; $("what").textContent = `${f.name}: ${q.message}`; } } e.target.value = ""; };
+  let looks = 0; const read = async (files, handle) => { for (const f of files) { try {  // handle: where the browser lets the page look into the file again later
+    const text = await f.text(), { marks } = S.inside(text), stamp = f.lastModified; await (marks.length === 1 && !busy ? alone(marks[0]) : S.open(text).then(taken)); const h = files.length === 1 && marks.length && S.follow ? await handle : null;
+    if (h && h.kind === "file") { $("what").append(` From now on this page follows ${S.follow(h, text, stamp)}: save or export into this file again, and what is new comes in by itself.`); looks ||= setInterval(again, 1000); }
+  } catch (q) { busy = false; $("time").textContent = "Not read"; $("what").textContent = `${f.name}: ${q.message}`; } } };
+  if (window.showOpenFilePicker) $("open").onclick = async () => { let h; try { h = await showOpenFilePicker({ multiple: true }); } catch (e) { if (e.name !== "AbortError") $("file").click(); return; } await read(await Promise.all(h.map(q => q.getFile())), h[0]); };
+  $("file").onchange = async e => { await read(e.target.files); e.target.value = ""; };
+  addEventListener("dragover", e => { if ([...e.dataTransfer.types].includes("Files")) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; } });
+  addEventListener("drop", e => { const f = [...e.dataTransfer.files], q = e.dataTransfer.items[0]; if (f.length) { e.preventDefault(); read(f, q && q.getAsFileSystemHandle ? q.getAsFileSystemHandle().catch(() => null) : null); } });  // a file with fibres or marks, dropped anywhere on the page
 }
-async function taken(r) { core(r); $("time").textContent = `${r.set || "No"} mark${r.set === 1 ? "" : "s"}`; $("what").textContent = `${r.set ? "Taken in, and all numbers have followed." : r.not ? "" : "There are none in this file."}${r.not ? ` ${r.not}${r.set ? " more" : ""} lie on no sheet here.` : ""}`; if (!r.set) return; done = []; undone = []; await load(); colours(true); if (FL) flatWait(true); }
+async function alone(m) {  // the only mark of a file, as a fibre from VC3D: the page goes to where the numbers part with it, so that one sees what it changes
+  const p = await S.slip(m); leave(); guide = null; say(); await Promise.race([visit([Math.round(p[0]), p[2], p[1]]), wait(9000)]); await wait(700);
+  busy = true; const r = await patient(S.mark(m)); busy = false;
+  if (!r) { $("time").textContent = "No sheet there"; $("what").textContent = `${m.name}: at least two of its points must lie on a piece of sheet.`; return; }
+  ring = null; await said(r, null, m);
+}
+async function taken(r) { core(r); $("time").textContent = `${r.set || "No"} mark${r.set === 1 ? "" : "s"}`; $("what").textContent = `${r.set ? `Taken in. ${r.moved ? N(r.moved) + " pieces of sheet have another number than before." : "No number had to change."}` : r.not ? "" : "There are none in this file."}${r.not ? ` ${r.not}${r.set ? " more" : ""} lie on no sheet here.` : ""}`; if (!r.set) return; done = []; undone = []; await load(); colours(true); if (FL) flatWait(true); }
 new ResizeObserver(draw).observe($("stage"));
 if (A.examples && A.examples.length) {
   $("shows").style.display = "";

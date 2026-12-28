@@ -1,6 +1,6 @@
 // The solver in the page itself: live.wasm (web/live_wasm.cpp) and the solved problem (web/export_live.py). MIT licence.
 // The same rules as in src/tl_live.py.
-const LAYER = 24, SURE = 100, PULL = 24000, HEIGHT = 2.2, BESIDE = 17, SWITCH = 6, WIDE = 8;
+const LAYER = 24, SURE = 100, LIGHT = 12, LINK = 4, PULL = 24000, HEIGHT = 2.2, BESIDE = 17, SWITCH = 6, WIDE = 8, RUNG = 4, APART = 64;
 let X_, Q, layerOf;  // the program, the pieces of sheet, and which of them lie in every layer
 const gunzip = b => new Response(b.stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
 async function unpack(name) {
@@ -147,6 +147,23 @@ function goAlong(at) {  // for a count that holds all the way round, as go_along
   const weight = sides.map(n => Math.max(1, Math.min(65535, Math.round(Math.min(SURE, PULL * (A.link || 1) / n) * A.sc)))), out = [];
   list.forEach((i, q) => { if (asked[q] && i !== ground) out.push(X_.attach(ground, i, k[i] + wish[q] - k[ground], weight[wish[q] ? 1 : 0])); }); return out;
 }
+function heightsBetween(said) {  // what is said of two heights is asked between them as well, as between() in src/tl_live.py. said: for every height what goAlong() takes
+  const k = numberOf(), lines = said.map(at => at.map(([i, w]) => [Q.layer[i], Q.y[i], Q.x[i], k[i], w])).sort((a, b) => a[0][0] - b[0][0]), more = line => line.slice(1).map((q, j) => q[4] - line[j][4] - (q[3] - line[j][3])), out = [];
+  lines.slice(1).forEach((b, n) => {
+    const a = lines[n], low = a[0][0], high = b[0][0], m = more(a);
+    if (a.length !== b.length || String(m) !== String(more(b)) || !m.some(Boolean) || Math.abs(a[0][3] - b[0][3]) > 3 || high <= low || high - low > APART) return;
+    for (let layer = low + RUNG; layer < high - RUNG / 2; layer += RUNG) {
+      const t = (layer - low) / (high - low), near = t < 0.5 ? a : b, at = [];
+      for (let j = 0; j < a.length; j++) {
+        const y = a[j][1] + (b[j][1] - a[j][1]) * t, x = a[j][2] + (b[j][2] - a[j][2]) * t; let best = -1, far = Infinity;
+        for (const i of layerOf[layer]) if (k[i] === near[j][3]) { const d = (Q.y[i] - y) ** 2 + (Q.x[i] - x) ** 2; if (d < far) { far = d; best = i; } }
+        if (best < 0) break; at.push([best, near[j][4]]);
+      }
+      if (at.length === a.length) out.push(at);
+    }
+  });
+  return out;
+}
 // ---- a sheet laid flat, by the same rules as in src/tl_strip.py; the pictures of the pieces come with the page
 const FLAT = { count: 0, share: 1, turn: 0, last: null, place: null }, PW = 18, PH = 16;  // pixels of the picture of a piece
 let small = null;  // their pictures: papyrus, writing
@@ -246,6 +263,22 @@ function gridOf(column) {  // places for a mark that takes over a part of a stri
   }
   return [...best.values()].sort((p, q) => p[1] - q[1] || (p[1] % 2 ? q[2] - p[2] : p[2] - q[2])).map(q => q[3]);
 }
+function partsOf(points, on = follow(points), numbers = null) {  // where the number of the sheet under such a line changes although it must not: point before, point, by how much. Live.parts in src/tl_live.py
+  const k = numberOf(), out = []; let last = null, was = null, at = null;
+  points.forEach((p, j) => {
+    const t = turn(p[2], p[1], p[0]), a = last === null ? t : last + near1(t - last), i = on[j]; last = a; if (i < 0) return;
+    const v = k[i] - steps(a + near1(turnOf(i) - a)) - (numbers ? numbers[j] : 0); if (was !== null && v !== was) out.push([at, j, v - was]); was = v; at = j;
+  });
+  return out;
+}
+function toOne(groups, tie) {  // the pieces of a fibre, each tied to one of them, in its middle, that has the number of most of the others: Live.to_one in src/tl_live.py
+  const once = new Map(), k = numberOf(), count = new Map(); for (const g of groups) for (const [i, w] of g) if (!once.has(i)) { once.set(i, w); count.set(k[i] - w, (count.get(k[i] - w) || 0) + 1); }
+  let level = null; for (const [v, n] of [...count].sort((p, q) => p[0] - q[0])) if (level === null || n > count.get(level)) level = v;
+  const usual = [...once].filter(([i, w]) => k[i] - w === level), middle = [Q.z, Q.y, Q.x].map(q => { const v = usual.map(([i]) => q[i]).sort((a, b) => a - b), h = v.length >> 1; return v.length % 2 ? v[h] : (v[h - 1] + v[h]) / 2; });
+  let hub = null, least = Infinity; for (const e of usual) { const d = Math.hypot(Q.z[e[0]] - middle[0], Q.y[e[0]] - middle[1], Q.x[e[0]] - middle[2]); if (d < least) { least = d; hub = e; } }
+  for (const e of once) if (e[0] !== hub[0]) tie(hub, e);
+  return hub;
+}
 S = {
   flat: A.small ? async (p, by = null) => {
     await loaded; const i = under(...p); if (i < 0) return "No sheet there."; await smallPictures();
@@ -280,7 +313,7 @@ S = {
     return Float32Array.from(out);
   },
   async mark(m) {  // parts: so many points belong to its first line, so many to the second ...: the same said at several heights
-    const ties = [], lines = [], along = [], way = [], t0 = performance.now(), tie = (a, b) => { if (a[0] !== b[0]) ties.push(X_.attach(a[0], b[0], b[1] - a[1], Math.min(65535, SURE * A.sc))); }; let lost = 0, first = 0;
+    const ties = [], lines = [], along = [], way = [], t0 = performance.now(), tie = (a, b) => { if (a[0] !== b[0]) ties.push(X_.attach(a[0], b[0], b[1] - a[1], Math.min(65535, (m.traced ? LIGHT * (A.link || 1) : SURE) * A.sc))); }; let lost = 0, first = 0, hold = null;
     const place = m.points.map(p => [...p]), sheet = (i, t) => numberOf()[i] - steps(t), steps_ = [];  // steps_: from one point to the next, their pieces and the numbers that these should have
     for (const many of m.parts || [m.points.length]) {
       const groups = [], on = m.traced ? follow(place.slice(first, first + many)) : null; let last = null; if (on) way.push(...on);  // for every point the pieces of its sheet around it, and the numbers that they should have
@@ -297,15 +330,18 @@ S = {
       groups.forEach((g, j) => { if (j) steps_.push([groups[j - 1][0], g[0], groups[j - 1].at, g.at]); });
     }
     if (!lines.length) return null;
-    const wishes = m.all_round ? lines.map(groups => goAlong(groups.map(g => g[0]))) : [];  // by the numbers as they are now, before anything is tied
-    for (const groups of lines) groups.forEach((g, j) => {  // every group hangs together, and every piece on one of the next group
+    const said = lines.map(groups => groups.map(g => g[0])), wishes = m.all_round ? [...said, ...heightsBetween(said)].map(goAlong) : [];  // by the numbers as they are now, before anything is tied
+    for (const groups of lines) if (m.traced) hold = { hub: toOne(groups, tie), wants: Object.fromEntries(groups.map(g => [g.at, g[0][1]])) };
+    else if (m.holds && groups.length === 2) { const [a, b] = m.holds.map(({ hub, want }, j) => [hub[0], groups[j][0][1] - want + hub[1]]); for (let k = 0; k < LINK; k++) tie(a, b); }  // two fibres that somebody has linked, as wholes: Live.meet in src/tl_live.py
+    else groups.forEach((g, j) => {  // every group hangs together, and every piece on one of the next group
       for (let k = 1; k < g.length; k++) tie(g[0], g[k]);
       const h = groups[j + 1]; if (h) for (let k = 0; k < Math.max(g.length, h.length); k++) tie(g[k % g.length], h[k % h.length]);
     });
     for (const w of wishes) along.push(...w); const r = await answer(ties, t0, along); if (r.gone) return r; if (r.changed && FLAT.place) strip();
     const k = numberOf(), wants = j => m.numbers ? m.numbers[j] : 0, missed = [];
-    for (const [p, q, i, j] of steps_) { const off = k[q[0]] - q[1] - (k[p[0]] - p[1]); if (off) missed.push([i, j, wants(j) - wants(i), wants(j) - wants(i) + off]); }
-    kept.push({ points: place, numbers: m.numbers, name: m.name, all_round: Boolean(m.all_round), parts: m.parts || null, traced: Boolean(m.traced), ties: ties.concat(along), change: ties.length ? X_.last() : 0 }); return { ...r, mark: kept.length - 1, lost, steps: steps_.length, missed, ...(m.traced ? { way } : {}) };  // way: the piece at every point of a fibre
+    if (m.traced) partsOf(place).forEach(([i, j, by]) => missed.push([i, j, 0, by]));  // and not every single piece that stays with another sheet
+    else for (const [p, q, i, j] of steps_) { const off = k[q[0]] - q[1] - (k[p[0]] - p[1]); if (off) missed.push([i, j, wants(j) - wants(i), wants(j) - wants(i) + off]); }
+    kept.push({ points: place, numbers: m.numbers, name: m.name, all_round: Boolean(m.all_round), parts: m.parts || null, traced: Boolean(m.traced), ties: ties.concat(along), change: ties.length ? X_.last() : 0 }); return { ...r, mark: kept.length - 1, lost, steps: steps_.length, missed, ...(m.traced ? { way, hold } : {}) };  // way: the piece at every point of a fibre
   },
   async undo(k) {
     if (k === undefined) k = kept.findLastIndex(Boolean); if (k < 0 || !kept[k]) return null;

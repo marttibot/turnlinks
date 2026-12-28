@@ -56,11 +56,15 @@ def keep(file, fibres):
         c.execute("UPDATE objects SET state=1")  # retired, if it does not come again
         c.execute("DELETE FROM edges")
         for name, f in fibres.items():
-            line = np.array(f["line_points"], "<f8")
-            parts = [q.tobytes() for q in np.array_split(line, 2)]
-            hashes = [hashlib.sha256(q).digest() for q in parts]
-            c.executemany("INSERT OR IGNORE INTO geometry_chunks VALUES (?, ?)", zip(hashes, parts))
-            about = json.dumps(dict(arrays=dict(line_points=dict(dtype="<f8", shape=line.shape, chunks=[h.hex() for h in hashes]))))
+            arrays = {}
+            for what in ("line_points", "control_points"):
+                if what in f:
+                    line = np.array(f[what], "<f8")
+                    parts = [q.tobytes() for q in np.array_split(line, 2)]
+                    hashes = [hashlib.sha256(q).digest() for q in parts]
+                    c.executemany("INSERT OR IGNORE INTO geometry_chunks VALUES (?, ?)", zip(hashes, parts))
+                    arrays[what] = dict(dtype="<f8", shape=line.shape, chunks=[h.hex() for h in hashes])
+            about = json.dumps(dict(arrays=arrays))
             c.execute("INSERT INTO objects(uuid, state, kind, name, geometry_manifest, meta) VALUES (?, 0, 'fiber', ?, ?, '{}') ON CONFLICT(uuid) DO UPDATE SET state=0", (key(name), name, about))
             c.execute("INSERT OR REPLACE INTO fibers SELECT id, ?, 0 FROM objects WHERE uuid=?", (f["hv_classification"]["automatic_tag"], key(name)))
             for q in [dict(q, adjacent=k == "adjacent_branches") for k in ("branches", "adjacent_branches") for q in f[k]]:
@@ -87,7 +91,7 @@ class Picture:
 
 def all_the_way_round(check):
     """Every sheet outside of one radius has slipped by one number. A person counts once, on two points at one height"""
-    with tempfile.TemporaryDirectory() as folder:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:  # a watcher may still write
         truth = T.artificial_scroll(folder, seed=5, slip=(-1, 7, 140, 1e9))
         chunks = T.chunks_of(folder)
         about = dict(chunks=chunks, core=[[0, 0, 0], [400, 0, 0]], chirality=1, cut=0, ct="x-2.400um-y.zarr", surface="s-L2-x", level=1, z0=0, z1=400, chunk_layers=2)
@@ -121,6 +125,12 @@ def all_the_way_round(check):
         live.undo()
         tl_live.take(live, folder + "/live/marks.json", live.unit)
         check("the file of the marks says that it holds all the way round", T.equal(numbers(), now) == 1 and live.marks[-1]["all_round"])
+        live.undo()
+        ends = [np.flatnonzero((truth == truth[k]) & (np.abs(angle - 1) < 0.4) & (np.abs(p[:, 0] - z) < 24))[0] for z in (p[:, 0].min() + 20, p[:, 0].max() - 20) for k in (i, j)]
+        two = live.mark(p[ends], count * 2, all_round=True, parts=[2, 2])
+        check(f"said of two heights, it is asked between them as well: {r['along']} pieces of sheet for one, {two['along']} for two; right {right():.1f} %", two["along"] > 2.8 * r["along"] and right() > before + 10 and not two["broken"])
+        live.undo()
+        tl_live.take(live, folder + "/live/marks.json", live.unit)
         late = live.mark(p[[i, j]], [0, count[1] + 3], all_round=True, most=1)
         check("a mark that costs too much is given up", late["stopped"] and T.equal(numbers(), now) == 1)
         live.close()
@@ -160,7 +170,7 @@ def main():
         print(f"{'ok  ' if ok else 'FAIL'}  {what}", flush=True)
         failed.extend([] if ok else [what])
 
-    with tempfile.TemporaryDirectory() as folder:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:  # a watcher may still write
         truth = T.artificial_scroll(folder, seed=5, slip=(1.3, 2.7, 130, 200))
         chunks = T.chunks_of(folder)
         about = dict(chunks=chunks, core=[[0, 0, 0], [400, 0, 0]], chirality=1, cut=0, ct="x-2.400um-y.zarr", surface="s-L2-x", level=1, z0=0, z1=400, chunk_layers=2)
@@ -181,6 +191,13 @@ def main():
             f"what a mark would do is known before it is set: {r['changed']} numbers, and then all is as it was",
             r["changed"] == np.count_nonzero(r["there"] != was) > 0 and np.array_equal(live.number, was) and np.array_equal(live.lately(), known),
         )
+
+        at = sl[:, 2:5]  # along one sheet, into the part in which the numbers have slipped: that is the place to look at
+        angle, near = np.arctan2(at[:, 1], at[:, 2]), np.abs(np.hypot(at[:, 1], at[:, 2]) - 165) < 12
+        some = np.flatnonzero(near & (np.abs(at[:, 0] - 168) < 12) & (angle > 0.4) & (angle < 2))
+        some = some[truth[some] == np.unique(truth[some])[len(np.unique(truth[some])) // 2]]
+        place = live.slip(at[some[np.argsort(angle[some])]])
+        check(f"the numbers slip at an angle of 1.3, and there the page goes: {np.arctan2(place[1], place[2]):.2f}, {len(some)} pieces", len(some) > 8 and abs(np.arctan2(place[1], place[2]) - 1.3) < 0.2)
 
         row = live.around(*live.under(found[0][0][0]), 220)  # a fibre that was traced in VC3D: a line from piece to piece of one sheet
         whole = live.chunk(live.near(found[0][0][0][0]))
@@ -237,10 +254,17 @@ def main():
         tl_live.take(live, folder + "/all.json", live.unit)
         new = live.marks[first:]
         check(f"fibres in one file and the links between them: {said}, {len(new)} marks", sorted(said) == [("a.json", "b.json", 0), ("c.json", "a.json", 1)] and [m["traced"] for m in new] == [True] * 3 + [False] * 2 and new[4]["numbers"] == [0.0, 1.0] and np.array_equal(live.number, was))
-        lines = {name: (p, [-1 if q is None else int(live.chunk(q[0])["node"][q[1]]) for q in live.follow(p)]) for p, _, _, name in tl_marks.collections(folder + "/all.json", 99.0, live.unit, scan=2.4, onto=live.onto)}
+        lines = {name: (p, [-1 if q is None else int(live.chunk(q[0])["node"][q[1]]) for q in live.follow(p)], None) for p, _, _, name in tl_marks.collections(folder + "/all.json", 99.0, live.unit, scan=2.4, onto=live.onto)}
         r = live.meet("a.json", way[9], "c.json", inner[9], 0, lines)
         check(f"a wrong link has its say, too: {r['changed']} numbers would change", r["changed"] > 0 or r["missed"])
-        for _ in range(6):
+        while any(live.marks[first:]):
+            live.undo()
+        for name, (p, *_) in lines.items():  # and between fibres that are marks of this session: tied from fibre to fibre
+            r = live.mark(p, name=name, traced=True)
+            lines[name] = p, r["way"], r["hold"]
+        right, wrong = (live.meet("c.json", inner[5], "a.json", way[5], more, lines) for more in (1, 0))
+        check(f"links tie two whole fibres: {right['ties']} ties, {right['changed']} and {wrong['changed']} numbers changed, and no fibre is torn", right["ties"] == tl_live.LINK and right["changed"] == 0 and not right["missed"] and wrong["changed"] + len(wrong["missed"]) > 0 and not any(live.parts(p) for p, *_ in lines.values()))
+        while any(live.marks[first:]):
             live.undo()
         dry = subprocess.run([sys.executable, T.SRC + "/tl_marks.py", folder, folder + "/all.json", "--dry"], capture_output=True, text=True, env=dict(os.environ, PYTHONWARNINGS="error"))
         check("and as marks for a solve: " + "; ".join(k.strip() for k in dry.stdout.splitlines()[:2]), dry.returncode == 0 and "3 fibres, and 2 of 2 links" in dry.stdout and "100.0 %" in dry.stdout)
@@ -281,6 +305,8 @@ def main():
                 break
         plain, r = live.mark(slip), live.undo()
         r = live.mark(slip, traced=True)
+        tied = live.relations[-1]
+        check(f"all {len(tied) + 1} pieces of a fibre are tied to one of them, so that it cannot tear in its middle", len(tied) > 5 and len(np.unique(tied[["chunk_a", "a"]])) == 1 and np.all(tied["weight"] == live.light))
         check(f"one point of a fibre that lies on the next sheet does no harm: {plain['changed']} numbers would change if it counted, {r['changed']} do", len(near) and plain["changed"] > 0 == r["changed"] and live.follow(slip)[j] is None and not r["missed"])
         live.undo()
 
@@ -399,7 +425,9 @@ def main():
         live.flat = types.SimpleNamespace(after=lambda: again.append(live.news["turn"]))
         with_all = np.count_nonzero(live.number + (start[0] - live.number[0]) != start)
         threading.Thread(target=tl_live.watch, args=(live, folder + "/lines.json", test_marks.UM), daemon=True).start()
+        limit, much = tl_live.MUCH, []
         for step in range(3):
+            tl_live.MUCH = limit if step == 2 else -1  # at first everything is much
             if step:
                 one, other, *_ = lines["collections"]
                 lines["collections"].pop(one)
@@ -411,6 +439,8 @@ def main():
                 os.replace(folder + "/lines.part", folder + "/lines.json")
             time.sleep(3)
             news.append([live.news["turn"], live.news.get("came"), live.news.get("went")])
+            much.append(live.news.get("much"))
+        check(f"the page hears of a mark that moves much of the scroll: {much}", much[1] is not None and much[2] is None)
         check(f"the sheet that the page shows is laid flat again, before the page hears of it: {again}", again and again[0] == 0)
         check(f"marks of an earlier solve go out with the file that is watched: {news}, {with_all} numbers had changed", news == [[0, None, None], [1, 1, 2], [2, 0, len(found) - 1]] and with_all > 0 and len(set((np.array(live.number) - start).tolist())) == 1)
         live.close()

@@ -61,14 +61,16 @@ import tl_parts
 import tl_store
 import tl_witness
 import vesdata
-from tl_marks import BESIDE, HEIGHT, OURS, RECORD, called, collections, fibres, follow_line, heaviest_link, keep_unmarked, links, nearest, one_sheet, points_file, sign, way_of
+from tl_marks import BESIDE, HEIGHT, LINK, OURS, RECORD, SURE, called, collections, fibres, follow_line, heaviest_link, keep_unmarked, links, nearest, one_sheet, points_file, sign, way_of
 
-SURE = 100.0  # weight of a mark that is set here; a link between two neighbouring pieces weighs up to 1
 PULL = 24000.0  # of all wishes on one side of a winding that comes in all the way round, in weights of the strongest link
+LIGHT = 12.0  # weight of the points of a traced fibre, in weights of the strongest link, as in tl_marks.py: nobody has looked at each of them. A mark that is set here weighs SURE
 AROUND = 0.6  # mm: a mark also holds the pieces of the same sheet within this distance
 LAYER = 24  # planes in one layer of windows
 INNER = 8  # windings next to the core
 WIDE = 8  # windings on either side of a count that holds all the way round: these are asked to stay or to come along
+MUCH = 0.03  # of all pieces of sheet: a fibre that moves more than this is named, so that somebody looks at it
+RUNG, APART = 4, 64  # layers: such a count, said at two heights, is asked in every fourth layer between them, if they are at most 29 mm apart
 NONE = -(2**15)  # no number
 TILE = 512
 
@@ -87,11 +89,11 @@ class Numbered:
             z, planes = around[0], around[1] * 1000 / self.unit + LAYER
             self.chunks = [c for c in self.chunks if z - planes < (int(c[1:]) + self.layers + 1) * LAYER and int(c[1:]) * LAYER < z + planes]
         self.names = tl_witness.names(self.about)  # other unrollings that have been looked up
-        self.pull = PULL * heaviest_link(self.run)
+        self.pull, self.light = PULL * heaviest_link(self.run), LIGHT * heaviest_link(self.run)
         self.core = np.array([[c[0], c[-2], c[-1]] for c in self.about["core"]], float)
         self.sense, self.cut = self.about["chirality"], float(self.about.get("cut", 0)) / 360
         self.kept, self.marks, self.relations, self.lock, self.room = OrderedDict(), [], [], threading.RLock(), 4
-        self.plane_links, self.news = (None, None), dict(turn=0)
+        self.plane_links, self.news, self.line = (None, None), dict(turn=0), None
         self.flat = None  # the sheet that the page shows laid flat
         self.load()
 
@@ -187,11 +189,16 @@ class Numbered:
         c, k, cost = self.beside(point, lift)
         return (c, int(k[cost.argmin()])) if len(k) else None
 
+    def along_line(self, points):
+        """The angle along a line of points, and what lies beside each. Kept for the last line: a fibre is asked before and after its mark"""
+        if self.line is None or not np.array_equal(self.line[0], points):
+            self.line = np.array(points), follow_line(self.angle(points)), [self.beside(p) for p in points]
+        return self.line[1:]
+
     def follow(self, points):
         """The same for a line of points along one sheet, half a millimetre from one to the next, as a traced fibre has them"""
-        turn, there = follow_line(self.angle(points)), []
-        for p, t in zip(points, turn):
-            c, k, cost = self.beside(p)
+        there = []
+        for t, (c, k, cost) in zip(*self.along_line(points)):
             q = self.chunk(c)
             off = q["angle"][k] - t
             there.append((c, k, cost, np.asarray(self.number[q["node"][k]]) - self.steps(t + off - np.round(off))))
@@ -199,6 +206,24 @@ class Numbered:
         for j, (_, k, far, number) in enumerate(there):
             level[j, : len(k)], cost[j, : len(k)] = number, far
         return [(c, int(k[i])) if i >= 0 else None for (c, k, _, _), i in zip(there, one_sheet(level, cost))]
+
+    def parts(self, points):
+        """Where the number of the sheet under such a line changes although it must not: [point before, point, by how much]"""
+        out, last, was = [], None, None
+        for j, (t, found) in enumerate(zip(self.along_line(points)[0], self.follow(points))):
+            if found is None:
+                continue
+            q, off = self.chunk(found[0]), self.chunk(found[0])["angle"][found[1]] - t
+            now = int(self.number[q["node"][found[1]]]) - int(self.steps(t + off - np.round(off)))
+            if was not in (None, now):
+                out.append([last, j, now - was])
+            last, was = j, now
+        return out
+
+    def slip(self, points):
+        """The place to look at on such a line: where the number of its sheet changes although it must not, else its middle"""
+        points = np.asarray(points, float)
+        return points[next((j for _, j, _ in self.parts(points)), len(points) // 2)].tolist()
 
     def onto(self, points, lift):
         """Points that lie so far outside of their sheet, moved onto it"""
@@ -256,7 +281,7 @@ class Live(Numbered):
         return np.fromfile(f"{self.folder}/{c}.id", np.int32)
 
     # ---- marks
-    def mark(self, points, numbers=None, weight=SURE, name="", source="", most=0, seconds=0, all_round=False, parts=None, nodes=None, traced=False):
+    def mark(self, points, numbers=None, weight=None, name="", source="", most=0, seconds=0, all_round=False, parts=None, nodes=None, traced=False, holds=None):
         """points: z y x in voxels of the run, in the order in which they were set. numbers: of their sheets, up to one level
         for all; None = all lie on one sheet. Answers what has changed, or None if fewer than two points lie on a sheet.
         "steps": so many counts from one point to the next; "missed": those that the numbers do not follow, although they were
@@ -267,10 +292,11 @@ class Live(Numbered):
         points belong to the first line of this mark, so many to the second ...: the same said at several heights, in one search.
         traced: the points are those of a fibre that was traced, one every half millimetre. Nobody has looked at each of them, so it is
         followed from piece to piece (one_sheet in tl_marks.py), and a point that seems to lie on the next sheet is left out. "way" in
-        the answer: the piece at every point, by its place in `number`, -1 = none."""
-        t0 = time.time()
+        the answer: the piece at every point, by its place in `number`, -1 = none; "hold": what ties the fibre together (to_one).
+        holds: the two points lie on two such fibres, and this is their "hold": then they are tied to each other as wholes."""
+        t0, weight = time.time(), weight or (self.light if traced else SURE)
         with self.along() if traced else self.lock:
-            points, firm, along, lost, first, at, pairs = np.array(points, float), [], [], 0, 0, [], []
+            points, firm, said, lost, first, at, pairs = np.array(points, float), [], [], 0, 0, [], []
             wanted = np.zeros(len(points), int) if numbers is None else np.round(np.asarray(numbers, float)).astype(int)
             for many in parts or [len(points)]:
                 line, some = points[first : first + many], wanted[first : first + many]
@@ -291,15 +317,18 @@ class Live(Numbered):
                 if len(groups) < 2:
                     continue
                 pairs += list(zip(at[-len(groups) :], at[1 - len(groups) :]))
-                # every group hangs together, and every piece on one of the next group
-                firm += [(g[0], e) for g in groups for e in g[1:]]
-                firm += [(g[i % len(g)], h[i % len(h)]) for g, h in zip(groups, groups[1:]) for i in range(max(len(g), len(h)))]
-                if all_round:
-                    along.append(self.go_along([g[0] for g in groups]))
+                if traced:
+                    firm += self.to_one(groups)
+                elif holds and len(groups) == 2:  # not at this place, where a link that contradicts the scan would tear one of them
+                    firm += [tuple((*hub[:2], g[0][2] - wants[j] + hub[2]) for g, (hub, wants, j) in zip(groups, holds))] * LINK
+                else:  # every group hangs together, and every piece on one of the next group
+                    firm += [(g[0], e) for g in groups for e in g[1:]]
+                    firm += [(g[i % len(g)], h[i % len(h)]) for g, h in zip(groups, groups[1:]) for i in range(max(len(g), len(h)))]
+                said.append([g[0] for g in groups])
             if not firm:
                 return None
             r = np.array([(int(c[1:]), i, int(d[1:]), k, w - v, weight) for (c, i, v), (d, k, w) in firm], RECORD)
-            along = np.concatenate([r[:0], *along])
+            along = np.concatenate([r[:0], *(self.go_along(q) for q in (said + self.between(said) if all_round else []))])
             before = np.array(self.number) if len(along) else None
             for t in (*r, *along):
                 self.solver.stdin.write("+ " + " ".join(str(v) for v in t) + "\n")
@@ -309,32 +338,52 @@ class Live(Numbered):
             self.relations.append(np.concatenate([r, along]))
             numbers = None if numbers is None else [float(v) for v in numbers]
             self.marks.append(dict(points=points.tolist(), numbers=numbers, name=name, source=source, all_round=bool(all_round), parts=parts, traced=traced))
+            torn = self.parts(points) if traced else []  # while the tables on its way are here
         about = dict(mark=len(self.marks) - 1, ties=len(firm), lost=lost, all_seconds=time.time() - t0, steps=len(pairs), missed=[])
         off = {q[0]: int(self.number[q[3]]) - q[2] for q in at}
-        for p, q in pairs:
+        for p, q in pairs if not traced else []:
             if off[q[0]] != off[p[0]]:
                 about["missed"].append([p[0], q[0], int(q[1] - p[1]), int(q[1] - p[1] + off[q[0]] - off[p[0]])])
         if traced:
+            about["missed"] = [[i, j, 0, by] for i, j, by in torn]  # and not every single piece that stays with another sheet
             about["way"] = [-1] * len(points)
             for j, _, _, node in at:
                 about["way"][j] = node
+            about["hold"] = firm[0][0], {j: w for j, _, w, _ in at}
         if len(along) and answer["changed"]:
             about["planes"] = self.extent(before)
         return dict(answer, **about, along=len(along))
 
+    def to_one(self, groups):
+        """The pieces of a fibre, each tied to one of them, in its middle, that has the number of most of the others. So the fibre keeps
+        together: from piece to piece, two marks that contradict each other would tear it at its weakest place (tie() in tl_marks.py)"""
+        once = {}
+        for g in groups:
+            for c, k, w in g:
+                once.setdefault((c, k), w)
+        all_ = [(c, k, w) for (c, k), w in once.items()]
+        level = np.array([int(self.number[self.chunk(c)["node"][k]]) - w for c, k, w in all_])
+        place = np.array([self.chunk(c)["place"][k] for c, k, _ in all_], float)
+        value, count = np.unique(level, return_counts=True)
+        usual = np.flatnonzero(level == value[count.argmax()])
+        hub = usual[np.linalg.norm(place[usual] - np.median(place[usual], axis=0), axis=1).argmin()]
+        return [(all_[hub], e) for j, e in enumerate(all_) if j != hub] or [(all_[hub], all_[hub])]  # a fibre on one piece only
+
     def meet(self, one, place, other, there, more, lines, source=""):
         """A link that somebody has set in VC3D between two traced fibres (links() in tl_marks.py), as a mark: at these two places both
-        lie on one winding, or the other one so many further out. lines: of every fibre by its name the points, and the "way" of its own
-        mark: so each end is tied to where the fibre runs, not to the nearest sheet. None: one of the two is on no sheet there"""
-        points, nodes = [], []
+        lie on one winding, or the other one so many further out. lines: of every fibre by its name the points, and the "way" and the
+        "hold" of its own mark (None: it was taken in by "turnlinks.py marks"): so each end is tied to where the fibre runs, not to the
+        nearest sheet. None: one of the two is on no sheet there"""
+        points, nodes, holds = [], [], []
         for name, p in ((one, place), (other, there)):
-            line, way = lines[name]
+            line, way, hold = lines[name]
             i = nearest(line, [k >= 0 for k in way], p)
             if i is None:
                 return None
             points.append(line[i])
             nodes.append(way[i])
-        return self.mark(points, [0, more] if more else None, name=f"{one} and {other}", source=source, nodes=nodes)
+            holds.append(hold and (*hold, i))
+        return self.mark(points, [0, more] if more else None, name=f"{one} and {other}", source=source, nodes=nodes, holds=holds if all(holds) else None)
 
     def clicked(self, points, j, node, found):
         """The piece that somebody has clicked on: (chunk, piece). If the one under the point has another number, the point moves
@@ -403,6 +452,35 @@ class Live(Numbered):
         r["chunk_a"], r["a"], r["chunk_b"], r["b"] = int(c[1:]), ground[1], int(c[1:]), k
         r["d"], r["weight"] = now + wish - at[0][0], weight
         return r[k != ground[1]]
+
+    def between(self, said):
+        """What somebody says of two heights, all the way round and of about the same winding, is asked between them as well: every
+        few layers, at the pieces with the same numbers that lie nearest to the straight way from the one place to the other. Nobody has
+        looked there, so these are wishes, and no ties. said: for every height the pieces under its points, as for go_along()"""
+        lines, out = [], []
+        for at in said:
+            there = [(self.chunk(c), i, w) for c, i, w in at]
+            lines.append([(int(q["layer"][i]), *map(float, q["place"][i][1:]), int(self.number[q["node"][i]]), w) for q, i, w in there])
+        more = lambda line: [q[4] - p[4] - (q[3] - p[3]) for p, q in zip(line, line[1:])]
+        lines.sort(key=lambda line: line[0][0])
+        for a, b in zip(lines, lines[1:]):
+            low, high = a[0][0], b[0][0]
+            if len(a) != len(b) or more(a) != more(b) or not any(more(a)) or abs(a[0][3] - b[0][3]) > 3 or not 0 < high - low <= APART:
+                continue
+            for layer in range(low + RUNG, high - RUNG // 2, RUNG):
+                t, c, at = (layer - low) / (high - low), self.near((layer + 0.5) * LAYER), []
+                q = self.chunk(c)
+                k = np.flatnonzero((q["layer"] == layer) & (q["support"] > 0.12))
+                number, place = np.asarray(self.number[q["node"][k]]), q["place"][k]
+                for p, r, (*_, n, w) in zip(a, b, a if t < 0.5 else b):
+                    some = np.flatnonzero(number == n)
+                    if not len(some):
+                        break
+                    far = ((place[some, 1:] - [p[1] + (r[1] - p[1]) * t, p[2] + (r[2] - p[2]) * t]) ** 2).sum(1)
+                    at.append((c, int(k[some[far.argmin()]]), w))
+                if len(at) == len(a):
+                    out.append(at)
+        return out
 
     def undo(self, k=None):
         """Takes a mark away again, the last one if none is named"""
@@ -967,29 +1045,36 @@ def watch(live, place, um):
     folder; and the links between two of these fibres. What "turnlinks.py marks" has taken in from there counts already; it goes out
     when it is not there any more"""
     known, stamps, there, lines, scan, trouble = {}, {}, {}, {}, vesdata.voxel_um(live.about), None
-    source, before = tl_store.where(place), {}
+    source, before, most = tl_store.where(place), {}, [0, None, ""]  # most: of the marks that came last the heaviest, how many pieces it has changed, where, and its name
     if os.path.exists(live.run + "/marks_taken.json"):
         with open(live.run + "/marks_taken.json") as f:
             before = {key: v for key, v in json.load(f).items() if v[0] == source or v[0].startswith(source + os.sep)}
+
+    def heavy(r, at, name):
+        if r and r["changed"] > most[0]:
+            most[:] = r["changed"], [float(v) for v in at], name
+        return r
 
     def line(f):
         """The points of a fibre, and where it runs"""
         with live.along():
             p = live.onto(*way_of(f, scan, live.unit))
-            r = None if sign(f) in before else live.mark(p, name=called(f), source=source, traced=True)
+            old = sign(f) in before or not len(p)
+            at, r = None if old else live.slip(p), None if old else live.mark(p, name=called(f), source=source, traced=True)
+            heavy(r, at, called(f))
             way = r["way"] if r else [-1 if q is None else int(live.chunk(q[0])["node"][q[1]]) for q in live.follow(p)]
-        lines[called(f)] = p, way
+        lines[called(f)] = p, way, r and r["hold"]
         return called(f), len(p), r
 
     def points(q):
         p, w, _, name = q
-        return name, len(p), live.mark(p, w if len(set(w)) > 1 else None, name=name, source=source, all_round=holds_all_round(name, {}))
+        return name, len(p), heavy(live.mark(p, w if len(set(w)) > 1 else None, name=name, source=source, all_round=holds_all_round(name, {})), p[len(p) // 2], name)
 
     def link(q):
         for name in (q[0], q[2]):
             if name not in lines:  # it was taken in before this session
                 line(some[name])
-        return f"{q[0]} and {q[2]}, linked", 2, live.meet(*q, lines, source)
+        return f"{q[0]} and {q[2]}, linked", 2, heavy(live.meet(*q, lines, source), q[1], f"{q[0]} and {q[2]}")
 
     while True:
         files, new = sorted(glob.glob(place + "/**/*.json", recursive=True)) if os.path.isdir(place) else [place], False
@@ -1005,6 +1090,7 @@ def watch(live, place, um):
                     trouble = str(e)
                     print(f"  {file}: {e}; it is tried again and again", flush=True)
         if new:
+            most[:] = 0, None, ""
             some, came, went, was, first, t0 = {called(f): f for q, _ in there.values() for f in q}, 0, 0, np.array(live.number), live.innermost, time.time()
             now = {sign(f): (line, f) for f in some.values()}
             now.update({sign((q[3], *q[:2])): (points, q) for _, found in there.values() for q in found if len(q[0]) > 1})
@@ -1020,7 +1106,7 @@ def watch(live, place, um):
                 moved = int(np.count_nonzero(was + (live.innermost - first) != live.number))
                 if moved and live.flat:
                     live.flat.after()
-                live.news = dict(turn=live.news["turn"] + 1, file=os.path.basename(source), came=came, went=went, left=left, changed=moved, seconds=time.time() - t0, first=live.innermost, torn=0)
+                live.news = dict(turn=live.news["turn"] + 1, file=os.path.basename(source), came=came, went=went, left=left, changed=moved, seconds=time.time() - t0, first=live.innermost, torn=0, at=most[1], much=[most[2], most[0]] if most[0] > MUCH * len(live.number) else None)
 
             fresh, shown = [key for key in now if key not in known and key not in before], time.time()
             known.update({key: None for key in now if key in before})
@@ -1081,7 +1167,7 @@ def take(live, file, um, talk=False, but=None):
         name, parts = m["name"], [len(q) for q, _ in m["lines"]] if m["whole"] else None
         r = add(name, len(p), live.mark(p, w if len(set(w)) > 1 else None, name=name, source=m["source"], all_round=m["all_round"], parts=parts, traced=m["traced"]))
         if r and m["traced"]:
-            lines[name] = (p, r["way"])
+            lines[name] = p, r["way"], r["hold"]
     for q in links([f for f in traced if called(f) in lines], scan, live.unit):
         add(f"{q[0]} and {q[2]}, linked", 2, live.meet(*q, lines))
     if times:

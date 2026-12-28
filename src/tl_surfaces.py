@@ -15,8 +15,9 @@ through all numbered points (tl_surfaces.cpp): at a point of turn k it should ha
 round the core since the numbering cut. A point whose number does not fit to those around it loses its weight (Geman and
 McClure 1987), and the field is held to rise outward everywhere. Outside the roll it goes on from the edge. Turn k is where the
 field has the value of turn k. So every turn is closed, neighbours keep apart, and none ends inside the roll. At last every
-vertex moves along its normal onto the detected sheet, if there is one closer than 0.45 of the way to the next turn. Between
-such places this shift fades out.
+vertex moves along its normal onto the detected sheet, if there is one closer than 0.45 of the way to the next turn; a sheet
+with the number of this turn comes first. Between such places this shift fades out. What people have marked counts like a
+detected sheet; a traced fibre is a narrow strip of it that weighs HEAVY times as much (RUN/marks_points.npy, tl_marks.py).
 
 support.tif says what a vertex rests on:
   2  a detected sheet with this number
@@ -46,6 +47,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import tifxyz
 import vesdata
+from tl_marks import STRIP
 
 STEP = 10  # voxels between two vertices
 BEND = np.array([0.03, 0.01, 0.001, 0.0003], np.float32)  # against one point in every cell: bending along the sheet, mixed, across; slope
@@ -55,6 +57,7 @@ MOST = 12_000_000  # points in memory at a time; if a slab has more, only every 
 SLAB, NODES, LAP = 100, 14_000_000, 10  # so many planes of cells or nodes are solved at a time; planes that two slabs share
 RISE = 0.01, 0.04  # turns per voxel: where the field rises less than this outward (a gap of 2 mm), it is held to rise at least by that
 FIRM = 3.0  # weight of such a place against a cell with points
+HEAVY, WHOLE, FIBRE = 4.0, 240.0, 10**9  # the strip of a fibre weighs so many times a detected sheet; voxels^2 of a piece of sheet; numbers of its pieces
 REACH, BESIDE = 0.45, 8.0  # a sheet pulls a vertex over this part of the way to the next turn; voxels beside the vertex
 PITCH = 8.0  # voxels between two turns where nothing else is known
 MOST_STEPS = 60000  # of 2 voxels: longer curves are lost
@@ -204,8 +207,8 @@ class Field:
     def solve(self, points, tolerance, side, coarse, pairs=None):
         """One round: points further off than the tolerance lose weight, and the field moves to the minimum. coarse: the field
         whose slope it takes over where there are no points. pairs: places between which it has to rise"""
-        first, place, light, wanted, piece = points
-        weight = np.full(len(place), light, np.float32)
+        first, place, light, wanted, piece, heavy = points
+        weight = np.full(len(place), light, np.float32) * heavy
         if tolerance is not None:
             off = self.look(place) - wanted
             whole = (np.bincount(piece, off) / np.maximum(np.bincount(piece), 1))[piece].astype(np.float32)
@@ -245,11 +248,13 @@ class Points:
         self.size = [os.path.getsize(f"{folder}/{c}.nd") // 32 for c in roll.chunks]
         self.pieces = np.r_[0, np.cumsum([os.path.getsize(f"{folder}/{c}.lab") // 16 for c in roll.chunks])]
         self.turns, self.heights = [], []
-        self.marks = None
+        self.marks, self.heavy = None, 1.0
         if os.path.exists(folder + "/marks_points.npy"):  # points that people have marked, with their numbers (tl_marks.py)
             self.marks = np.load(folder + "/marks_points.npy", mmap_mode="r")
             begin = [int(c[1:]) * LAYER for c in roll.chunks[1:]]
             self.marks = np.split(self.marks, np.searchsorted(self.marks[:, 0], begin))
+            # so much does a point of a traced fibre count that its strip weighs HEAVY times as much as a detected sheet of this size
+            self.heavy = HEAVY * STRIP[0] * STRIP[1] / WHOLE * sum(self.size) / max(int(self.pieces[-1]), 1)
             self.size = [n + len(m) for n, m in zip(self.size, self.marks)]
         with open(folder + "/solve.json", "rb") as f:
             self.sign = hashlib.sha256(f.read() + str(self.size).encode()).hexdigest()[:16]
@@ -276,7 +281,7 @@ class Points:
         m = m[(m[:, 0] >= p[:, 0].min(initial=np.inf)) & (m[:, 0] <= p[:, 0].max(initial=-np.inf))]  # not above or below the run
         # every square of a patch is a piece of its own
         square = np.unique(np.c_[m[:, 7], np.floor(m[:, :3] / PIECE)].astype(np.int64), axis=0, return_inverse=True)[1]
-        more = m[:, :3], m[:, 3:6], m[:, 6].astype(np.int32), (self.pieces[-1] + square.ravel()).astype(np.int32)
+        more = m[:, :3], m[:, 3:6], m[:, 6].astype(np.int32), (np.where(m[:, 7] < 0, FIBRE, self.pieces[-1]) + square.ravel()).astype(np.int32)
         return tuple(np.concatenate(v) for v in zip(out, more))
 
     def gather(self, chunks, every, low=-np.inf, high=np.inf):
@@ -377,11 +382,12 @@ def lay_field(roll, points, cover, cell, say, file=None):
             plane = np.minimum(place[:, 0].astype(np.int64), b0 - a0 - 3)
             order = np.argsort(plane, kind="stable")
             place, want, whole = (np.ascontiguousarray(v[order]) for v in (place, u, e))
+            heavy = np.where(whole >= FIBRE, points.heavy, 1).astype(np.float32)
             whole = np.unique(whole, return_inverse=True)[1]
             i = place.astype(np.int64)
             cells = len(np.unique((i[:, 0] * shape[1] + i[:, 1]) * shape[2] + i[:, 2]))
             # every cell with points has the weight 1, taken together
-            given = np.searchsorted(plane[order], np.arange(b0 - a0 + 1)).astype(np.int64), place, cells / max(len(i), 1), want, whole
+            given = np.searchsorted(plane[order], np.arange(b0 - a0 + 1)).astype(np.int64), place, cells / max(len(i), 1), want, whole, heavy
             del i, u, e, plane, order
             base = part.by_planes(last.at if last else simple, part.u).copy()  # not exact, but a good start
             side = part.sides(last) if last else None

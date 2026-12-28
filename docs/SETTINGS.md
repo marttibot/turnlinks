@@ -41,7 +41,7 @@ How all this was chosen: [CHOICES.md](CHOICES.md).
 | `WCUT` | 0.03 | links with a smaller weight are left out |
 | `WREL` | 1 | 0 = ignore the fibre evidence (`.wrel`) and use the plain links (`.rel`) |
 | `VOICES` | 0 | number of other unrollings that `turnlinks.py witness` has asked (`.wit`). It writes this into `run.json`; 0 = ignore them |
-| `SAY` | 0.5 | most that one of them can add to a link or a step between two neighbours |
+| `SAY` | 0.5 | most that one of them can add to a link or a step between two neighbours; `turnlinks.py witness OUT NAME=FOLDER --say 4` keeps another weight with the run |
 | `DEN` | 1 | 0 = ignore the sheet count (`.den`) and use distances |
 | `UH` | 0.03 | how firmly the hint of `tl_orient.py` holds the outward side of a sheetlet, against the links |
 | `SC` | 512 | weights are rounded to 1 / `SC` |

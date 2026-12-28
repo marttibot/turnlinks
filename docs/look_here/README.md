@@ -1,6 +1,6 @@
 # One place to check in VC3D
 
-The sheet in the first picture of [A sheet that the team's two latest unrollings leave out](../../README.md#a-sheet-that-the-teams-two-latest-unrollings-leave-out): Scroll 1 (PHercParis4), scan 20260411134726 at 2.4 µm, x y z 18302 26275 50884 in voxels of the full scan.
+The sheet in the first picture of [A sheet that the team's two latest unrollings leave out](../RESULTS.md#sheets-that-the-published-unrollings-leave-out): Scroll 1 (PHercParis4), scan 20260411134726 at 2.4 µm, x y z 18302 26275 50884 in voxels of the full scan.
 
 - `w+032`, `w+033`, `w+034`: our windings around the place, each about 4.8 x 3.6 cm, as tifxyz. `w+033` is the sheet that the team's newest fit and its segments of July 2026 leave out.
 - `points.json`: sets of points on this sheet and on the two sheets beside it, with relative windings, in the point format of VC3D (voxels of 9.6 µm, level 2 of the scan, like the team's own marks).

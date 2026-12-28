@@ -207,18 +207,18 @@ def give(live, fibres, numbers, ask=None):
             continue
         answers = [live.mark(f.points, None, name=f.name, traced=True, seconds=300)]
         if answers[0] and not answers[0]["stopped"]:
-            lines[f.name] = (f.points, answers[0]["way"])
-        if numbers:
-            level, on = f.follow(lambda c, k, node: (np.asarray(live.number[node]).astype(int), np.ones(len(k), bool)))
-            if len(on):
-                j = int(on[len(on) // 2])
-                here = f.points[j], f.level, f.turn[j]
-                if last:  # the sheets between the two, on the shorter way round
-                    count = here[1] - last[1] + int(live.steps(np.array([here[2]]))[0] - live.steps(np.array([last[2]]))[0])
-                    a, b = (live.angle(q[0][None])[0] for q in (last, here))
-                    count -= int(live.steps(np.array([a + (b - a) - np.round(b - a)]))[0] - live.steps(np.array([a]))[0])
-                    answers.append(live.mark([last[0], here[0]], [0, count], name=f.name, seconds=300))
-                last = here
+            lines[f.name] = f.points, answers[0]["way"], answers[0]["hold"]
+        if numbers and f.name in lines:
+            _, way, hold = lines[f.name]
+            on = np.flatnonzero(np.array(way) >= 0)
+            j = int(on[len(on) // 2])
+            here = f.points[j], f.level, f.turn[j], way[j], (*hold, j)
+            if last:  # the sheets between the two, on the shorter way round; the two fibres are tied as wholes, like two that are linked
+                count = here[1] - last[1] + int(live.steps(np.array([here[2]]))[0] - live.steps(np.array([last[2]]))[0])
+                a, b = (live.angle(q[0][None])[0] for q in (last, here))
+                count -= int(live.steps(np.array([a + (b - a) - np.round(b - a)]))[0] - live.steps(np.array([a]))[0])
+                answers.append(live.mark([last[0], here[0]], [0, count], name=f.name, seconds=300, nodes=[last[3], here[3]], holds=[last[4], here[4]]))
+            last = here
         for r in answers:
             if r and not r["stopped"]:
                 times.append(r["all_seconds"])

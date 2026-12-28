@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Other unrollings of the same scroll as witnesses for the numbers.  Part of TurnLinks, MIT licence.
 
-usage: tl_witness.py RUN NAME=FOLDER[@UM] [NAME=FOLDER[@UM] ...] [--um 2.4] [--band 6] [--look]
+usage: tl_witness.py RUN NAME=FOLDER[@UM] [NAME=FOLDER[@UM] ...] [--um 2.4] [--band 6] [--say 4] [--look]
        tl_witness.py RUN --none
 
 FOLDER holds one unrolling as tifxyz, one folder for every winding. The last whole number in the name of such a folder is
@@ -17,6 +17,9 @@ between two pieces weighs up to 1). So the numbers follow the scan first, and wh
 have found there. An unrolling is only asked about differences between places close to each other, so an error that it makes
 elsewhere does no harm. But where it has lost sheets, the numbers follow it (docs/RESULTS.md): look at a witness first,
 with --look. --none takes the witnesses away again.
+
+--say 4 gives them a stronger voice than the scan (0.5 if it is not said). For one unrolling that keeps to its sheets better
+than TurnLinks does by itself: then the run begins about where that one stands, and marks go on from there.
 
 With --look the solver does not hear them, and the numbers of the run stay as they are. But "turnlinks.py live" can then lay
 every sheet flat as each of the unrollings has it, and take over one that is right where the others are wrong. What they say lies in
@@ -184,6 +187,7 @@ def main():
     ap.add_argument("unrolling", nargs="*", help="NAME=FOLDER or NAME=FOLDER@UM")
     ap.add_argument("--um", type=float, help="voxel size of the positions of all that have no @UM")
     ap.add_argument("--band", type=int, default=6, help="chunks at a time; fewer need less memory")
+    ap.add_argument("--say", type=float, help="the weight of a witness at a link between two pieces, which itself weighs up to 1 (0.5)")
     ap.add_argument("--none", action="store_true", help="take all witnesses away")
     ap.add_argument("--look", action="store_true", help="only to look at them in a live session, the solver does not hear them")
     a = ap.parse_args()
@@ -202,6 +206,7 @@ def main():
         gone = [".wit"] + [".see"] * a.none
         if a.none:
             about.pop("beside", None)
+            settings.pop("SAY", None)
         write_settings(run, about)  # without witnesses until all have been asked
         for c in chunks:
             for end in gone:
@@ -268,6 +273,8 @@ def main():
         about["beside"] = {**{name: q for name, q in old.items() if name not in new}, **found}
     else:
         settings["VOICES"], about["witnesses"] = len(told), found
+        if a.say is not None:
+            settings["SAY"] = a.say
     write_settings(run, about)
     print("  pieces of sheet with a winding: " + ", ".join(f"{n} {100 * q['share']:.0f} %" for n, q in found.items()))
     for n, q in found.items():

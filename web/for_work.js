@@ -1,5 +1,5 @@
 // ---- a page for work (web/export_live.py --whole): marks stay in this browser, are saved as a file and taken in, and a sheet is saved as a surface for VC3D
-const KEEP = `TurnLinks ${A.scroll} ${A.pieces}`, set_ = S.mark, undo_ = S.undo;
+const KEEP = `TurnLinks ${A.scroll} ${A.pieces}`, set_ = S.mark, undo_ = S.undo, LINES = new Map();  // LINES: where the fibres run that are in, for the links to them
 const give = (name, blob) => { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
 const frameOf = many => { const id = /(?:^|\/)(\d{14})[-.]/.exec(A.volume || ""); return id ? { coordinates: { volume_uuid: id[1], scale_factor: many } } : {}; };  // the scan, in the words of VC3D's object store
 function identity(text) {  // a UUID made of a text, so that the same marks have the same one
@@ -13,7 +13,7 @@ function collected() {  // all marks as point collections of VC3D, in voxels of 
   return { vc_pointcollections_json_version: "1", voxel_size_um: A.um, ...frameOf(1), collections: out };
 }
 const keep = () => { try { localStorage.setItem(KEEP, JSON.stringify(collected())); } catch { /* a browser that keeps nothing */ } };
-S.mark = async m => { const r = await set_(m); if (r) keep(); return r; };
+S.mark = async m => { const r = await set_(m); if (r) keep(); if (r && r.way && m.name) LINES.set(m.name, { points: m.points, way: r.way, hold: r.hold }); return r; };
 S.undo = async k => { const r = await undo_(k); if (r) keep(); return r; };
 S.save = () => { give(`${A.scroll}_marks.json`, new Blob([JSON.stringify(collected())], { type: "application/json" })); return kept.filter(Boolean).length; };
 if (A.send) S.send = async () => {  // a form on GitHub with the marks in it; too many for an address go through the clipboard. Answers how many, and whether to paste
@@ -24,13 +24,19 @@ if (A.send) S.send = async () => {  // a form on GitHub with the marks in it; to
   window.open(paste ? form(say("What was wrong there, if you like:") + "(Click here and press Ctrl+V: the marks are in your clipboard.)\n") : all, "_blank", "noopener"); return { n, paste };
 };
 const LIFT = [0.8, 2.2], fibreName = c => (c.filename || (c.uuid || "fibre") + ".json").split("/").pop(), voxelsOf = c => A.unit / (c.voxel_size_um || A.um / ((c.coordinates || {}).scale_factor || 1));  // voxels of its file in one of the run
+function setByPeople(c) {  // the line between the outermost points that somebody has set; beyond them VC3D goes on by itself. As set_by_people() in src/tl_marks.py
+  const line = c.line_points || []; if (!c.control_points) return line; const far = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
+  const at = c.control_points.map(q => { const p = q.position || q; let best = 0; line.forEach((v, i) => { if (far(v, p) < far(line[best], p)) best = i; }); return best; });
+  return at.length > 1 ? line.slice(Math.min(...at), Math.max(...at) + 1) : [];
+}
 function fibreLine(c) {  // a fibre that was traced in VC3D: a point every half millimetre, moved from its layer onto the detected surface. As in src/tl_marks.py
-  const line = c.line_points || [], f = voxelsOf(c), mm = A.unit / f / 1000, step = line.slice(1).map((v, i) => Math.hypot(v[0] - line[i][0], v[1] - line[i][1], v[2] - line[i][2]) * mm), all = step.reduce((s, v) => s + v, 0);
-  const lift = LIFT[line.slice(1).reduce((s, v, i) => s + Math.abs(v[2] - line[i][2]), 0) * mm > 0.7 * all ? 1 : 0], points = []; let way = Infinity;
-  line.forEach((v, k) => {
-    if (k) way += step[k - 1]; if (way < 0.5) return; way = 0; const [z, y, x] = [2, 1, 0].map(i => (v[i] + 0.5) / f - 0.5), i = under(z, y, x, lift), o = coreAt(z), r = Math.max(1e-3, Math.hypot(y - o[1], x - o[0]));
+  const line = setByPeople(c), f = voxelsOf(c), mm = A.unit / f / 1000, step = line.slice(1).map((v, i) => Math.hypot(v[0] - line[i][0], v[1] - line[i][1], v[2] - line[i][2]) * mm), all = step.reduce((s, v) => s + v, 0);
+  const lift = LIFT[line.slice(1).reduce((s, v, i) => s + Math.abs(v[2] - line[i][2]), 0) * mm > 0.7 * all ? 1 : 0], points = [], on = new Set(); let way = 0, at = 0;
+  for (let to = 0; line.length && to < all + 0.5; to += 0.5) { while (at < line.length - 1 && way < to) way += step[at++]; on.add(at); }
+  for (const k of on) {
+    const v = line[k], [z, y, x] = [2, 1, 0].map(i => (v[i] + 0.5) / f - 0.5), i = under(z, y, x, lift), o = coreAt(z), r = Math.max(1e-3, Math.hypot(y - o[1], x - o[0]));
     points.push(i < 0 ? [z, y - lift * (y - o[1]) / r, x - lift * (x - o[0]) / r] : [z - lift * Q.nz[i] / 127, y - lift * Q.ny[i] / 127, x - lift * Q.nx[i] / 127]);
-  });
+  }
   return points;
 }
 function fibreLinks(some) {  // where two of them meet: one winding, or two neighbours, then the fibre along the scroll lies further in. Those that VC3D has set by itself are left out. As links() in src/tl_marks.py
@@ -44,17 +50,17 @@ function fibreLinks(some) {  // where two of them meet: one winding, or two neig
   return [...out.values()];
 }
 function meeting({ ends, more }, lines) {  // such a link as a mark: each end is tied to where the mark of the fibre runs, not to the nearest sheet. null: one of the two is on no sheet there
-  const points = [], nodes = [];
+  const points = [], nodes = [], holds = [];
   for (const [name, p] of ends) {
-    const { points: line, way } = lines.get(name), far = line.map(q => Math.hypot(...q.map((v, i) => v - p[i]))), j = far.indexOf(Math.min(...far));
+    const { points: line, way, hold } = lines.get(name), far = line.map(q => Math.hypot(...q.map((v, i) => v - p[i]))), j = far.indexOf(Math.min(...far));
     const near = [j - 2, j - 1, j, j + 1, j + 2].filter(i => i >= 0 && i < line.length && way[i] >= 0).sort((a, b) => far[a] - far[b])[0]; if (near === undefined) return null;
-    points.push(line[near]); nodes.push(way[near]);
+    points.push(line[near]); nodes.push(way[near]); holds.push({ hub: hold.hub, want: hold.wants[near] });
   }
-  return { points, nodes, numbers: more ? [0, more] : null, name: ends.map(e => e[0]).join(" and "), all_round: false, parts: null };
+  return { points, nodes, holds, numbers: more ? [0, more] : null, name: ends.map(e => e[0]).join(" and "), all_round: false, parts: null };
 }
-S.open = async text => {  // point collections of VC3D, also those of turnlinks.py live, or traced fibres. Answers how many are set, and how many lie on no sheet
-  const c = JSON.parse(text), f = A.unit / (c.voxel_size_um || A.um), out = { set: 0, not: 0 }, marks = [], traced = { vc3d_fiber: [c], vc3d_fiber_collection: c.point_collections || [] }[c.type] || [], lines = new Map();
-  const set = async m => { const r = m && await S.mark(m); if (r && r.first !== undefined) out.first = r.first; r && !r.gone ? out.set++ : out.not++; if (r && r.way) lines.set(m.name, { points: m.points, way: r.way }); };
+S.inside = text => {  // the marks in a file: point collections of VC3D, also those of turnlinks.py live, or traced fibres
+  if (text.startsWith("SQLite")) throw new Error("this is the store of VC3D itself. This page reads what VC3D writes with Fibers, Export");
+  const c = JSON.parse(text), f = A.unit / (c.voxel_size_um || A.um), marks = [], traced = { vc3d_fiber: [c], vc3d_fiber_collection: c.point_collections || [] }[c.type] || [];
   for (const q of traced) { const points = fibreLine(q); if (points.length > 1) marks.push({ points, numbers: null, name: fibreName(q), all_round: false, parts: null, traced: true }); }
   for (const q of Object.values(c.collections || {})) {
     if ((q.name || "").startsWith("TurnLinks:")) continue;  // places to look at (turnlinks.py live --places), no marks
@@ -64,9 +70,45 @@ S.open = async text => {  // point collections of VC3D, also those of turnlinks.
     if (whole && last && last.whole === whole) { last.points.push(...points); last.numbers = one || !last.numbers ? null : [...last.numbers, ...w]; last.parts.push(p.length); }  // the same count at several heights is one mark
     else marks.push({ whole, points, numbers: one ? null : w, name: whole || q.name || "", all_round: Boolean((q.metadata || {}).all_round) || /all round\s*$/i.test(q.name || ""), parts: whole ? [p.length] : null, traced: Boolean((q.metadata || {}).traced) });
   }
-  for (const m of marks) await set(m);
-  for (const q of fibreLinks(traced.filter(q => lines.has(fibreName(q))))) await set(meeting(q, lines));
-  return out;
+  return { marks, traced };
+};
+const signOf = m => JSON.stringify([m.name, m.numbers, m.points.map(p => p.map(v => Math.round(100 * v)))]);
+function contents(text) {  // the marks of a file, and then the links between its fibres, each under what makes it this one
+  const { marks, traced } = S.inside(text); return new Map([...marks.map(m => [signOf(m), { m }]), ...fibreLinks(traced).map(q => [JSON.stringify(q), { q }])]);
+}
+const putIn = ({ m, q }) => q ? q.ends.every(e => LINES.has(e[0])) ? S.mark(meeting(q, LINES) || { points: [] }) : undefined : S.mark(m);  // undefined: a link to a fibre that is not in
+const apartFrom = (before, first, last) => { const now = numberOf(); let n = 0; for (let i = 0; i < now.length; i++) if (now[i] - last !== before[i] - first) n++; return n; };
+S.open = async text => {  // sets them all, and the links between the fibres. Answers how many are set, how many lie on no sheet, and how many pieces have another number
+  await loaded; const out = { set: 0, not: 0, moved: 0 }, before = Int32Array.from(numberOf()), first = A.first;
+  for (const what of contents(text).values()) { const r = await putIn(what); if (r === undefined) continue; if (r && r.first !== undefined) out.first = r.first; r && !r.gone ? out.set++ : out.not++; }
+  out.moved = apartFrom(before, first, out.first ?? first); return out;
+};
+// ---- a file that the browser may look into again: what is saved in it later comes in by itself, as with turnlinks.py live --watch
+const MUCH = 0.03; let FILE = null;  // MUCH: as in src/tl_live.py. FILE: { handle, stamp, had, bad }; had: what was in it the last time, and which mark it is
+S.follow = (handle, text, stamp) => {  // text: what was in it when it was taken in
+  const had = new Map([...contents(text)].map(([key, { q }]) => [key, kept.findLastIndex(k => k && (q ? k.name === q.ends.map(e => e[0]).join(" and ") : signOf(k) === key))])); FILE = { handle, stamp, had, bad: 0 }; return handle.name;
+};
+S.saved = async () => {  // what has come into it and gone out of it since then; at: where to look. null: nothing
+  if (!FILE) return null; const f = await FILE.handle.getFile(); if (f.lastModified === FILE.stamp) return null; let now;
+  try { now = contents(await f.text()); } catch (e) { if (++FILE.bad === 5) throw e; return null; }  // it is still being written: once more in a second
+  FILE.bad = 0; const stamp = f.lastModified, fresh = [...now].filter(([key]) => !FILE.had.has(key)), gone = [...FILE.had.keys()].filter(key => !now.has(key)), marks = fresh.filter(e => e[1].m);
+  if (!fresh.length && !gone.length) { FILE.stamp = stamp; return null; }
+  return { fresh, gone, stamp, at: marks.length === 1 ? await S.slip(marks[0][1].m) : null };
+};
+S.takes = async ({ fresh, gone, stamp }) => {  // first out, then in: a fibre that has been changed is both
+  FILE.stamp = stamp;
+  const t0 = performance.now(), before = Int32Array.from(numberOf()), first = A.first, r = { file: FILE.handle.name, came: 0, went: 0, left: 0, torn: 0, first, at: null, much: null }; let most = 0;
+  const done = q => { if (q && q.first !== undefined) r.first = q.first; return q && !q.gone ? 1 : 0; };
+  for (const key of gone) { const k = FILE.had.get(key); FILE.had.delete(key); if (k >= 0 && kept[k]) r.went += done(await S.undo(k)); }
+  for (const [key, what] of fresh) {
+    const at = what.m ? await S.slip(what.m) : what.q.ends[0][1], q = await putIn(what), ok = done(q); FILE.had.set(key, ok ? q.mark : -1); r.came += ok;
+    if (ok && q.changed > most) { most = q.changed; r.at = at; r.much = most > MUCH * A.pieces ? [what.m ? what.m.name : what.q.ends.map(e => e[0]).join(" and "), most] : null; }
+  }
+  r.changed = apartFrom(before, first, r.first); r.seconds = (performance.now() - t0) / 1000; return r;
+};
+S.slip = async m => {  // where the numbers part with what a mark says, else its middle: the place to look at
+  await loaded; const parts = partsOf(m.points, m.traced ? follow(m.points) : m.points.map(p => under(...p)), m.numbers);
+  return m.points[parts.length ? parts[0][1] : m.points.length >> 1];
 };
 S.restore = async () => { await loaded; let old = null; try { old = localStorage.getItem(KEEP); } catch { /* nothing kept */ } return old ? S.open(old) : null; };
 S.surface = async () => {

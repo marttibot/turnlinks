@@ -41,7 +41,7 @@ With `"sheet_by_place"` in the configuration the evidence stage also writes `she
 | File | Content |
 |---|---|
 | `marks.bin` | 24 bytes per tie, int32 x 5 and float32: chunk (the number in its file name) and place of sheetlet a, chunk and place of sheetlet b, wanted number of b minus that of a (with the steps at the cut), weight. `tl_label` reads it if the variable `MARKS` names it; `tl_parts.py` sees to that |
-| `marks_points.npy` | float32 [N, 8]: z, y, x of a marked point, outward normal, its number, its collection or patch. `tl_surfaces.py` takes them like points of a detected sheet |
+| `marks_points.npy` | float32 [N, 8]: z, y, x of a marked point, outward normal, its number, its collection or patch (below 0: a traced fibre, as a narrow strip of points on its sheet). `tl_surfaces.py` takes them like points of a detected sheet, those of a fibre with more weight |
 | `marks_from.json` | the files that the marks came from |
 | `unmarked/` | `.lab` and `solve.json` of the run without marks |
 

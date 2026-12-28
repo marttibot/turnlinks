@@ -488,6 +488,10 @@ void surf_snap(i64 count, const f32* vertex, const f32* normal, const f32* reach
             if (std::fabs(height) < reach[v]) near.push_back({height, std::exp(-4 * aside / (f32)(beside * beside)), (f32)(number[e] == turn[v])});
           }
         }
+      double mine = 0;
+      for (auto& e : near) mine += e[1] * e[2];
+      if (mine >= 0.5)  // a sheet with the number of this turn comes before the neighbour that lies on it
+        near.erase(std::remove_if(near.begin(), near.end(), [](const std::array<f32, 3>& e) { return e[2] == 0; }), near.end());
       f32 centre = 0, wide = reach[v];
       for (int round = 0; round < 3 && !near.empty(); round++, wide = std::max(1.5f, wide / 2)) {
         double s = 0, w = 0, o = 0;

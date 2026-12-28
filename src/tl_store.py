@@ -31,6 +31,7 @@ import numpy as np
 
 SCHEMA = 22
 BRANCH, APPROVED, REJECTED = 5, 1, 2  # kind of an edge between two fibres; what somebody has said about it
+LINE = "line_points", "control_points"  # arrays of a fibre: its whole line, and the points of it that somebody has set
 PAGE, MANY = 2000, 500  # fibres or links in one answer of a server; fibres whose points are asked for at once
 EVERY = 2  # seconds: a server is not asked more often whether something is new
 servers = {}  # address -> Served
@@ -170,21 +171,25 @@ class Served:
         return None, None
 
     def points(self, revisions):
-        """{geometry revision: points x y z}. Many at once; one by one what does not go into such an answer"""
+        """{geometry revision: the points of its line x y z, those of them that somebody has set (None: not told)}. Many at once; one by
+        one what does not go into such an answer"""
         out, left = {}, list(revisions)
         while left:
-            text, answered = self.ask("/v1/query/geometry", raw=True, revisions=left[:MANY], arrays=["line_points"], annotations=[]), []
+            text, answered = self.ask("/v1/query/geometry", raw=True, revisions=left[:MANY], arrays=list(LINE), annotations=[]), []
             if text is not None:
                 end = 8 + int.from_bytes(text[:8], "little")
                 answered = json.loads(text[8:end])["revisions"]
             for q in answered or [dict(uuid=left[0], arrays={})]:
-                about, at = q.get("descriptor"), q["arrays"].get("line_points")
-                if at is None:
+                about, got = q.get("descriptor"), {}
+                if LINE[0] not in q["arrays"]:
                     about = self.ask(f"/v1/geometry/{q['uuid']}")
-                a = next((a for a in about["arrays"] if a["name"] == "line_points"), None)
-                if a:
-                    data = text[end + at["offset"] :][: at["length"]] if at else self.ask(f"/v1/geometry/{q['uuid']}/arrays/line_points", raw=True)
-                    out[q["uuid"]] = np.frombuffer(data, a["dtype"]).reshape(a["shape"])
+                for a in about["arrays"]:
+                    if a["name"] in LINE:
+                        at = q["arrays"].get(a["name"])
+                        data = text[end + at["offset"] :][: at["length"]] if at else self.ask(f"/v1/geometry/{q['uuid']}/arrays/{a['name']}", raw=True)
+                        got[a["name"]] = np.frombuffer(data, a["dtype"]).reshape(a["shape"])
+                if LINE[0] in got:
+                    out[q["uuid"]] = got[LINE[0]], got.get(LINE[1])
             left = left[len(answered) or 1 :]
         return out
 
@@ -212,9 +217,9 @@ class Served:
                 points = self.points(sorted({g for g in shape.values() if g}))
                 for q in new[i : i + MANY]:
                     if q["uuid"] in shape:  # not if somebody has just changed it once more: it comes with the next look
-                        keep[q["uuid"]] = q["version"], q, points.get(shape[q["uuid"]], np.zeros((0, 3)))
+                        keep[q["uuid"]] = q["version"], q, points.get(shape[q["uuid"]], (np.zeros((0, 3)), None))
         self.at = at  # only now: if the server has gone in between, all of it is asked for again
-        rows = [(k, q["name"], (q.get("fiber") or {}).get("family"), (q.get("fiber") or {}).get("manual_family"), q["meta"], line) for k, (_, q, line) in sorted(self.known.items())]
+        rows = [(k, q["name"], (q.get("fiber") or {}).get("family"), (q.get("fiber") or {}).get("manual_family"), q["meta"], *shape) for k, (_, q, shape) in sorted(self.known.items())]
         return rows, [(q["a"], q["b"], q["approval_state"] == "approved", q["meta"], q["a_anchor"].get("position"), q["b_anchor"].get("position")) for _, q in sorted(self.links.items())]
 
 
@@ -261,8 +266,8 @@ def records(file):
             "SELECT o.uuid, o.name, o.geometry_manifest, o.meta, f.family, f.manual_family FROM objects o LEFT JOIN fibers f ON f.object_id=o.id "
             "WHERE o.kind='fiber' AND o.state=0 AND o.approval_state<>'rejected' ORDER BY o.id").fetchall():
             about = json.loads(about or "{}")
-            line = array(c, about, "line_points", places) if "line_points" in about.get("arrays", {}) else np.zeros((0, 3))
-            rows.append((name(key), called, family, manual, meta, line))
+            line, set_ = (array(c, about, k, places) if k in about.get("arrays", {}) else other for k, other in zip(LINE, (np.zeros((0, 3)), None)))
+            rows.append((name(key), called, family, manual, meta, line, set_))
         ends = [(name(a), name(b), said == APPROVED, meta, place[:3], place[3:]) for a, b, said, meta, *place in c.execute(
             "SELECT a_uuid, b_uuid, approval_state, meta, a_anchor_x, a_anchor_y, a_anchor_z, b_anchor_x, b_anchor_y, b_anchor_z FROM edges "
             "WHERE kind=? AND state=0 AND approval_state<>?", (BRANCH, REJECTED))]
@@ -272,12 +277,14 @@ def records(file):
 def fibres(file):
     """All fibres of a store with their links, in the form in which VC3D exports them, but line_points are an array"""
     out, (rows, ends), read = {}, server(file).records() if served(file) else records(file), lambda meta: meta if isinstance(meta, dict) else json.loads(meta or "{}")
-    for key, name, family, manual, meta, line in rows:
+    for key, name, family, manual, meta, line, set_ in rows:
         meta, name = read(meta), name or key
         hv = dict((meta.get("source") or {}).get("hv_classification") or {}, **({"manual_tag" if manual else "automatic_tag": family} if family else {}))
         out[key] = dict(
             type="vc3d_fiber", version=4, uuid=key, filename=name if name.endswith(".json") else name + ".json", line_points=line.astype(float),
             coordinates=meta.get("coordinates") or {}, hv_classification=hv, branches=[], adjacent_branches=[])
+        if set_ is not None:  # the points that somebody has set; the rest of the line is what VC3D has traced between them and beyond
+            out[key]["control_points"] = set_.astype(float)
     for a, b, approved, meta, p, q in ends:
         if a in out and b in out and p and q and None not in (*p, *q):
             about = read(meta)
@@ -299,7 +306,7 @@ def main():
     print(f"{len(some)} fibres, traced in {', '.join(scans)}; {many['branches']} links on one winding, {many['adjacent_branches']} to the next one, and {auto} that VC3D has set and nobody has looked at")
     if len(sys.argv) == 3:
         with open(sys.argv[2], "w") as f:
-            json.dump(dict(type="vc3d_fiber_collection", version=1, point_collections=[dict(q, line_points=q["line_points"].tolist()) for q in some]), f)
+            json.dump(dict(type="vc3d_fiber_collection", version=1, point_collections=[dict(q, line_points=q[LINE[0]].tolist(), **({LINE[1]: [dict(position=p) for p in q[LINE[1]].tolist()]} if LINE[1] in q else {})) for q in some]), f)
 
 
 if __name__ == "__main__":

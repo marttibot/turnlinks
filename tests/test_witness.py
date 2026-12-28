@@ -86,9 +86,10 @@ def main():
         check("they say what they should", (all_[:, 0] == heard).all() and (all_[:, 1] == heard).all() and T.equal(all_[good, 2, 0], truth[good]) > 0.99)
         check("the solver does not hear them", tl_parts.inputs(folder)[3] == state and T.equal(T.label(folder)[1], after) == 1)
         check("a witness is not looked up twice", ask(f"other={folder}/right", "--look").returncode != 0)
-        said = ask(f"again={folder}/other")
+        said = ask(f"again={folder}/other", "--say", "4")
         with open(folder + "/run.json") as f:
             about = json.load(f)
+        check("a stronger voice is kept with the run", about["settings"]["SAY"] == 4)
         check("one that was only looked at can become a witness", said.returncode == 0 and tl_witness.names(about) == ["again", "right"] and (np.concatenate([tl_witness.said(folder, c, about) for c in chunks]) == all_[:, 1:]).all())
         os.environ.pop("VOICES")
         subprocess.run([sys.executable, T.SRC + "/tl_witness.py", folder, "--none"], check=True, capture_output=True)

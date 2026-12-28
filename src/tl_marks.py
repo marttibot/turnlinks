@@ -22,13 +22,16 @@ them. Each of them is tied to one piece in the middle of the collection by a fur
 number there plus so many sheets", with the weight --weight. A link between two neighbouring pieces weighs up to 1, and up to
 0.5 more for every witness (tl_witness.py); a mark weighs 12 times that, a patch 6 times.
 So marks do not overrule the scan by force. One that contradicts everything around it is left alone, and many that
-agree move the numbers of a whole region. The solver finds the exact minimum of the cost with these relations.
+agree move the numbers of a whole region. The solver finds the exact minimum of the cost with these relations. On which pieces a
+fibre runs is read from the numbers as they are. Where they were wrong it can be the next sheet: so while a fibre still lies on
+two sheets, all are tied again by the new numbers and solved once more (--rounds).
 
-The marks themselves, with the numbers that they have got, go to RUN/marks_points.npy: the surfaces are drawn through
-them, also where the surface prediction shows no sheet. So the surfaces have to be made again after this ("turnlinks.py
-marks" does both). RUN/unmarked keeps the numbers without marks. --part 0:2 takes only every second collection and patch,
-to test the result on the others (eval/handmade.py score ... --part 1:2). --dry only writes RUN/marks.bin. --solved: the
-numbers keep to these marks already (tl_live.py), only RUN/marks_points.npy is due, also of the marks from before.
+The marks themselves, with the numbers that they have got, go to RUN/marks_points.npy (a fibre as a narrow strip of its sheet): the
+surfaces are drawn through them, also where the surface prediction shows no sheet, or only the next one. So the surfaces have
+to be made again after this ("turnlinks.py marks" does both). RUN/unmarked keeps the numbers without marks. --part 0:2 takes
+only every second collection and patch, to test the result on the others (eval/handmade.py score ... --part 1:2). --dry only
+writes RUN/marks.bin. --solved: the numbers keep to these marks already (tl_live.py), only RUN/marks_points.npy is due, also
+of the marks from before.
 """
 
 import argparse
@@ -54,11 +57,15 @@ import vesdata
 HEIGHT = 2.2  # voxels: so far from the middle of a piece of sheet a mark still lies on it
 CLOSE = 0.6, 1.6  # voxels: a patch that lies closer than the first counts in full, further than the second not at all: 99 % of the
 # pieces within 0.6 voxels of a verified patch turned out to be on its sheet, 78 % of those between 1.8 and 2.2
-BESIDE = 17.0  # voxels: and so far beside it; pieces lie a window apart
+BESIDE, MANY = 17.0, 12  # voxels: and so far beside it; pieces lie a window apart. So many of them are looked at beside a point
 LIFT = 0.8, 2.2  # voxels: so far outside of the detected surface run the fibres round the scroll, and those along the scroll, on the
 # back of the sheet. Measured on 900 fibres that people have traced in Scroll 1 and PHerc0332: at this height they hang together best
+STRIP = 3.0, 4.0  # voxels: points along the strip of a fibre, and across
+OWN, NEAR = (5.0, 12.0), 4.0  # voxels: a fibre belongs to a piece with its number up to so far from the usual height, and beside it; points: so far along it the height says something
 OURS = "TurnLinks:"  # collections with this name are places to look at (tl_live.py --places), and no marks
 SWITCH = 6.0  # voxels: the points of a fibre have to lie so much closer to another sheet, all together, before they count for it
+SURE, LINK = 100.0, 4  # the weight of a mark that somebody has set in live, and so many ties of this weight for a link between two traced fibres
+WHOLE = 3  # the first step answers with this if no fibre lies on two sheets any more
 RECORD = np.dtype([("chunk_a", "<i4"), ("a", "<i4"), ("chunk_b", "<i4"), ("b", "<i4"), ("d", "<i4"), ("weight", "<f4")])
 
 
@@ -97,7 +104,7 @@ class Pieces:
         """How often the cut was passed at this angle, which goes on over the whole turns: number = sheet + steps"""
         return self.sense * np.floor(angle - self.cut).astype(np.int64)
 
-    def beside(self, points, band=96.0, lift=0.0):
+    def beside(self, points, band=96.0, lift=0.0, raw=False):
         """The pieces of sheet at every point, for some points at a time: which points, the pieces next to each, how far the point lies
         from each (a little is added for what lies beside it, inf = it does not lie on it), and its height above the middle of the
         piece, or above a place `lift` voxels further out"""
@@ -111,13 +118,17 @@ class Pieces:
             here = self.by_z[u:v]
             tree = cKDTree(self.place[here])
             for q in np.array_split(order[i:j], max(1, (j - i) // 200000)):
-                d, k = tree.query(points[q], k=min(10, len(here)), distance_upper_bound=BESIDE + 2)
+                d, k = tree.query(points[q], k=min(MANY, len(here)), distance_upper_bound=BESIDE + 2)
                 d, k = d.reshape(len(q), -1), k.reshape(len(q), -1)
                 ok, k = np.isfinite(d), here[np.where(np.isfinite(d), k, 0)]
                 way = points[q][:, None] - self.place[k]
                 h = (way * self.normal[k]).sum(2)
-                beside, h = np.sqrt(np.maximum((way * way).sum(2) - h * h, 0)), np.abs(h - lift)
-                yield q, k, np.where(ok & (beside < BESIDE) & (h < HEIGHT), h + 0.05 * beside, np.inf), h
+                beside = np.sqrt(np.maximum((way * way).sum(2) - h * h, 0))
+                if raw:
+                    yield q, k, np.where(ok, beside, np.inf), h
+                    continue
+                h = np.abs(h - lift)
+                yield q, k, np.where(ok & (h < HEIGHT), h + 0.05 * beside, np.inf), h
 
     def under(self, points, lift=0.0):
         """The piece of sheet under every point, -1 = none, and how far the point lies from its middle, or from a place `lift` above it"""
@@ -130,7 +141,7 @@ class Pieces:
 
     def follow(self, points, line, turn):
         """The same for fibres. line: which fibre every point belongs to; turn: the angle round the core, without jumps"""
-        piece, cost, found = np.zeros((len(points), 10), np.int64), np.full((len(points), 10), np.inf), np.full(len(points), -1, np.int64)
+        piece, cost, found = np.zeros((len(points), MANY), np.int64), np.full((len(points), MANY), np.inf), np.full(len(points), -1, np.int64)
         for q, k, c, _ in self.beside(points):
             piece[q, : k.shape[1]], cost[q, : k.shape[1]] = k, c
         off = self.angle[piece] - turn[:, None]
@@ -228,11 +239,23 @@ def fibres(file, about=None):
         else:
             found = found.get("point_collections", []) if found.get("type") == "vc3d_fiber_collection" else []
     scan = re.search(r"\d{14}", os.path.basename((about or {}).get("ct") or ""))
-    there = [f for f in found if f.get("line_points") is not None and len(f["line_points"]) > 1]
+    found = [dict(f, line_points=set_by_people(f)) for f in found if f.get("line_points") is not None]
+    there = [f for f in found if len(f["line_points"]) > 1]
     mine = [f for f in there if not scan or (f.get("coordinates") or {}).get("volume_uuid") in (None, "", scan.group())]
     if len(mine) < len(there):
         print(f"  {os.path.basename(file)}: {len(there) - len(mine)} of {len(there)} fibres were traced in another scan and are left out", flush=True)
     return mine
+
+
+def set_by_people(found):
+    """The line of a fibre between the outermost points that somebody has set. Beyond them VC3D goes on by itself, for about 3 mm;
+    that is a guess, and VC3D does not count it either. Fewer than two such points: nothing yet. A file that does not tell of
+    these points: the whole line"""
+    line, there = np.asarray(found["line_points"], float).reshape(-1, 3), found.get("control_points")
+    if there is None:
+        return line
+    at = [int(((line - (q["position"] if isinstance(q, dict) else q)) ** 2).sum(1).argmin()) for q in there] if len(line) else []
+    return line[min(at) : max(at) + 1] if len(at) > 1 else line[:0]
 
 
 def called(fibre):
@@ -370,9 +393,10 @@ def patches(source, um, unit):
     return tuple(np.concatenate(v) for v in zip(*rows))
 
 
-def tie(pieces, who, group, sheet, weight, records, place=None):
+def tie(pieces, who, group, sheet, weight, records, place=None, hubs=None):
     """Relations of the pieces `who` to one piece of their group. sheet = wanted number of each, up to one level per group.
-    place: a dictionary that gets, for every group, its first relation in records and how many there are"""
+    place: a dictionary that gets, for every group, its first relation in records and how many there are; hubs: one that gets the piece to
+    which its others are tied, and the number wanted there"""
     o = np.lexsort((-weight, who, group))  # the best mark on a piece comes first
     who, group, sheet, weight = who[o], group[o], sheet[o], weight[o]
     once = np.r_[True, (np.diff(group) != 0) | (np.diff(who) != 0)]
@@ -397,6 +421,8 @@ def tie(pieces, who, group, sheet, weight, records, place=None):
         records.append(r)
         if place is not None:
             place[int(group[a])] = first, len(r)
+        if hubs is not None:
+            hubs[int(group[a])] = int(who[hub]), int(sheet[hub])
         first += len(r)
         kept += count.max()
         asked += b - a
@@ -422,12 +448,12 @@ def normals(points, group, many=9):
 
 
 def write_points(run, pieces, groups, before=None):
-    """RUN/marks_points.npy: z y x, outward normal, number, group. The number is that of the solution: most pieces of a
-    group agree on one level. before: points of older marks whose files are not here (a run that was packed, tl_pack.py)"""
+    """RUN/marks_points.npy: z y x, outward normal, number, group (below 0: a traced fibre). The number is that of the solution: most
+    pieces of a group agree on one level. before: points of older marks whose files are not here (a run that was packed, tl_pack.py)"""
     rows, first = [], 0
     if before is not None and len(before):
-        rows, first = [before], int(before[:, 7].max()) + 1
-    for who, group, sheet, points, of, wanted, normal in groups:
+        rows, first = [before], int(np.abs(before[:, 7]).max()) + 1
+    for who, group, sheet, points, of, wanted, normal, high in groups:
         level = pieces.number[who] - sheet
         o = np.lexsort((level, group))
         key = np.flatnonzero(np.r_[True, (np.diff(group[o]) != 0) | (np.diff(level[o]) != 0)])
@@ -441,12 +467,71 @@ def write_points(run, pieces, groups, before=None):
         none = np.abs(n).sum(1) < 0.5
         way = from_core(pieces, p[none])
         n[none] = np.c_[np.zeros(none.sum()), way / np.maximum(np.linalg.norm(way, axis=1, keepdims=True), 1e-3)]
-        rows.append(np.c_[p, n, (v[at] + wanted)[ok], (at + first)[ok]].astype(np.float32))
+        whole = np.c_[p, n, (v[at] + wanted)[ok], (at + first)[ok]].astype(np.float32)
+        fibre = np.isfinite(high[ok])
+        if fibre.any():
+            whole[fibre, :3] = on_own_sheet(pieces, p[fibre], n[fibre], whole[fibre, 6].astype(np.int64), of[ok][fibre], high[ok][fibre])
+            whole = np.concatenate([whole[~fibre], ribbon(pieces, whole[fibre])])
+        rows.append(whole)
         first += len(g)
     rows = np.concatenate(rows)
     np.save(run + "/marks_points.part.npy", rows[np.argsort(rows[:, 0], kind="stable")])
     os.replace(run + "/marks_points.part.npy", run + "/marks_points.npy")
     print(f"  {len(rows)} points of the marks for the surfaces", flush=True)
+
+
+def on_own_sheet(pieces, points, normal, number, of, high):
+    """Where does the sheet of a traced fibre run? On the detected piece with its number, where there is one; else as far inside of
+    the fibre as it does beside this place, and not on the neighbour that happens to lie there. number: of the solution at every point;
+    high: how far a fibre of this kind runs outside of its sheet, nan = no fibre, the point stays"""
+    out, own = np.array(points, np.float32), np.full(len(points), np.nan, np.float32)
+    part = lambda k: (k - pieces.cut) % 1
+    here = part(pieces.turn(points).astype(float))
+    for q, k, side, h in pieces.beside(points, raw=True):
+        there = (side < OWN[1]) & (np.abs(h - high[q][:, None]) < OWN[0])
+        there &= pieces.number[k] - pieces.sense * np.round(here[q][:, None] - part(pieces.angle[k].astype(float))).astype(np.int64) == number[q][:, None]
+        cost = np.where(there, np.abs(h - high[q][:, None]) + 0.05 * side, np.inf)
+        m, row = cost.argmin(1), np.arange(len(q))
+        good = np.isfinite(cost[row, m])
+        own[q[good]] = h[row, m][good]
+        out[q[good]] = (points[q] - h[row, m][:, None] * pieces.normal[k[row, m]])[good]
+    for some in np.split(np.arange(len(points)), np.flatnonzero(np.diff(of)) + 1):
+        if not len(some) or np.isnan(high[some[0]]):
+            continue
+        known = np.flatnonzero(np.isfinite(own[some]))
+        gap = np.flatnonzero(np.isnan(own[some]))
+        if len(gap):
+            w = np.exp(-(((gap[:, None] - known) / NEAR) ** 2))
+            h = (w @ own[some][known] + 0.5 * high[some[0]]) / (w.sum(1) + 0.5)
+            out[some[gap]] = points[some[gap]] - h[:, None] * normal[some[gap]]
+    fibre = np.isfinite(high)
+    print(f"  {fibre.sum()} points of fibres: {np.isfinite(own[fibre]).mean():.0%} on a detected piece with their number", flush=True)
+    return out
+
+
+def ribbon(pieces, rows, gap=48.0):
+    """The points of fibres, half a millimetre apart, as a narrow strip of their sheet with as many points as a detected piece has:
+    so the surfaces can follow a fibre also where only the next sheet was detected. Their groups are below 0"""
+    a, b = rows[:-1], rows[1:]
+    way = b[:, :3] - a[:, :3]
+    far = np.linalg.norm(way, axis=1)
+    ok = (a[:, 7] == b[:, 7]) & (far < gap) & (far > 0)
+    many = np.where(ok, np.ceil(far / STRIP[0]).astype(int), 1)
+    first = np.repeat(np.arange(len(a)), many)
+    t = (np.arange(len(first)) - np.repeat(np.r_[0, np.cumsum(many)[:-1]], many)) / many[first]
+    p = a[first, :3] + t[:, None] * np.where(ok[first][:, None], way[first], 0)
+    side = np.where((a[:, 3:6] * b[:, 3:6]).sum(1) < 0, -1, 1)[first][:, None]
+    n = (1 - t)[:, None] * a[first, 3:6] + np.where(ok[first], t, 0)[:, None] * side * b[first, 3:6]
+    p, n, first = np.r_[p, rows[-1:, :3]], np.r_[n, rows[-1:, 3:6]], np.r_[first, len(rows) - 1]
+    n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-6)
+    along = np.r_[np.where(ok[:, None], way / np.maximum(far, 1e-6)[:, None], 0), np.zeros((1, 3), np.float32)][first]
+    across = np.cross(n, along)
+    across /= np.maximum(np.linalg.norm(across, axis=1, keepdims=True), 1e-6)
+    p = np.concatenate([p + d * across for d in (-STRIP[1], 0, STRIP[1])])  # three rows
+    n, first = np.tile(n, (3, 1)), np.tile(first, 3)
+    part = lambda q: (pieces.turn(q).astype(float) - pieces.cut) % 1
+    number = rows[first, 6] - pieces.sense * np.round(part(p) - part(rows[first, :3]))
+    return np.c_[p, n, number, -1 - rows[first, 7]].astype(np.float32)
 
 
 def from_core(pieces, p):
@@ -469,7 +554,7 @@ def take_points(pieces, sources, um, unit, a, records):
             turn = follow_line(pieces.turn(p))
             if whole:  # the numbers of the team begin at an angle of 0, and one level counts for all such collections
                 turn -= np.floor(turn[0])
-            rows.append((p, np.full(len(p), 0 if whole else k), np.round(w).astype(np.int64), turn))
+            rows.append((p, np.full(len(p), 0 if whole else k), np.round(w).astype(np.int64), turn, p, np.full(len(p), np.nan, np.float32)))
         if not found:
             print(f"  {os.path.basename(source)}: {len(lines)} collections", flush=True)
     some = some[a.part[0] :: a.part[1]]
@@ -481,17 +566,17 @@ def take_points(pieces, sources, um, unit, a, records):
         if these:
             moved = pieces.onto(np.concatenate([lines[i][0] for i in these]), lift)
             for i, p in zip(these, np.split(moved, np.cumsum([len(lines[i][0]) for i in these])[:-1])):
-                rows.append((p, np.full(len(p), k + 1 + i), np.zeros(len(p), np.int64), follow_line(pieces.turn(p))))
+                rows.append((p, np.full(len(p), k + 1 + i), np.zeros(len(p), np.int64), follow_line(pieces.turn(p)), lines[i][0], np.full(len(p), lift, np.float32)))
     k += len(some)
-    points, of, number, turn = (np.concatenate(v) for v in zip(*rows)) if rows else (np.zeros((0, 3)),) * 4
+    points, of, number, turn, line, above = (np.concatenate(v) for v in zip(*rows)) if rows else (np.zeros((0, 3)),) * 6
     ok = (points[:, 0] > low) & (points[:, 0] < high)
     if not ok.any():
         return []
-    points, of, number, turn = points[ok], of[ok], number[ok], turn[ok]
-    m, by_fibre = pieces.under(points)[0], np.isin(of, list(traced.values()))
+    points, of, number, turn, line, above = points[ok], of[ok], number[ok], turn[ok], line[ok], above[ok]
+    m, by_fibre, linked = pieces.under(points)[0], np.isin(of, list(traced.values())), []
     if some:
         m[by_fibre] = pieces.follow(points[by_fibre], of[by_fibre], turn[by_fibre])
-        there, ends = links(some, scan, unit), []
+        there = links(some, scan, unit)
         for *both, more in there:  # each end is where the fibre runs, not where the nearest sheet is
             at = []
             for name, p in (both[:2], both[2:]):
@@ -500,22 +585,25 @@ def take_points(pieces, sources, um, unit, a, records):
                 at += [] if j is None else [i[j]]
             if len(at) == 2:
                 k += 1
+                linked.append((k, at, more))
             names[k if len(at) == 2 else -1 - len(names)] = of_file[both[0]], sign((*both, more))
-            if len(at) == 2:
-                ends.append((points[at], np.full(2, k), np.array([0, more]), follow_line(pieces.turn(points[at])), m[at]))
-        print(f"  {len(some)} fibres, and {len(ends)} of {len(there)} links between two of them", flush=True)
-        if ends:
-            points, of, number, turn, m = (np.concatenate([v, *w]) for v, w in zip((points, of, number, turn, m), zip(*ends)))
+        on = np.flatnonzero(by_fibre & (m >= 0))
+        off = pieces.angle[m[on]] - turn[on]
+        level = pieces.number[m[on]] - pieces.steps(turn[on] + off - np.round(off))
+        torn = len(np.unique(of[on][1:][(of[on][1:] == of[on][:-1]) & (level[1:] != level[:-1])]))
+        a.torn += torn
+        print(f"  {len(some)} fibres, and {len(linked)} of {len(there)} links between two of them; {torn} fibres lie on more than one sheet by the numbers as they are", flush=True)
     ok = np.flatnonzero(m >= 0)
     near = pieces.around(m[ok], a.radius * 1000 / unit)
     mark, who = ok[near[:, 0]], near[:, 1]
     off = pieces.angle[who] - turn[mark]
     sheet, group = number[mark] + pieces.steps(turn[mark] + off - np.round(off)), of[mark]
-    place = {}
-    kept, asked = tie(pieces, who, group, sheet, np.full(len(who), a.weight), records, place)
+    place, hubs = {}, {}
+    kept, asked = tie(pieces, who, group, sheet, np.full(len(who), a.weight), records, place, hubs)
+    tie_linked(pieces, linked, points, of, number, turn, m, hubs, records, place)
     a.taken.update({name: [source, *place.get(i, (0, 0))] for i, (source, name) in names.items()})
     print(f"  {len(points)} marks in this run, {len(ok)} of them on a piece of sheet; {asked} pieces around them, {100 * kept / max(asked, 1):.1f} % have the wanted number already", flush=True)
-    return [(who, group, sheet, points, of, number + pieces.steps(turn), np.where(m[:, None] >= 0, pieces.normal[m], 0))]
+    return [(who, group, sheet, line, of, number + pieces.steps(turn), np.where(m[:, None] >= 0, pieces.normal[m], 0), above)]
 
 
 def take_patches(pieces, source, um, unit, a, records):
@@ -545,7 +633,30 @@ def take_patches(pieces, source, um, unit, a, records):
     once = np.unique(part[ok].astype(np.int64) * len(pieces.place) + s[ok], return_index=True)[1]
     print(f"  {os.path.basename(source)}: {many} patches, {asked} pieces of sheet on them, {100 * kept / max(asked, 1):.1f} % have the number of most of their patch already", flush=True)
     print(f"  {touching} pairs of pieces under patches that touch each other: one number apart", flush=True)
-    return [(s[ok][once], part[ok][once], sheet[once], points, part, pieces.steps(angle), n)]
+    return [(s[ok][once], part[ok][once], sheet[once], points, part, pieces.steps(angle), n, np.full(len(points), np.nan, np.float32))]
+
+
+def tie_linked(pieces, linked, points, of, number, turn, m, hubs, records, place):
+    """Two fibres that somebody has linked are tied to each other as wholes, from the piece that holds the one together to that of the
+    other: a link that contradicts the scan would else tear one of them at this place (Live.meet in tl_live.py)"""
+    def wanted(j, t, count):
+        off = pieces.angle[m[j]] - t
+        return count + int(pieces.steps(t + off - np.round(off)))
+
+    first = sum(map(len, records))
+    for k, at, more in linked:
+        ends = []
+        for j, t, count in zip(at, follow_line(pieces.turn(points[at])), (0, more)):
+            own = wanted(j, turn[j], number[j])  # in the numbers of the fibre
+            hub, there = hubs.get(int(of[j]), (int(m[j]), own))
+            ends.append((hub, wanted(j, t, count) - own + there))
+        (a, v), (b, w) = ends
+        r = np.zeros(LINK, RECORD)
+        r["chunk_a"], r["a"], r["chunk_b"], r["b"] = pieces.chunk[a], pieces.index[a], pieces.chunk[b], pieces.index[b]
+        r["d"], r["weight"] = w - v, SURE
+        records.append(r)
+        place[k] = first, len(r)
+        first += len(r)
 
 
 def tie_touching(pieces, points, normal, part, s, weight, records):
@@ -570,7 +681,7 @@ def tie_touching(pieces, points, normal, part, s, weight, records):
 
 def tie_marks(run, a):
     """RUN/marks.bin for the solver, and RUN/marks_groups.npz for write_points"""
-    pieces, before, calls, a.taken = Pieces(run), run + "/marks_from.json", [a], {}
+    pieces, before, calls, a.taken, a.torn = Pieces(run), run + "/marks_from.json", [a], {}, 0
     if a.solved and os.path.exists(before):  # the marks of the last call without --solved count further
         with open(before) as f:
             calls.insert(0, argparse.Namespace(**{**vars(a), **json.load(f)}))
@@ -584,6 +695,8 @@ def tie_marks(run, a):
                 groups += take_patches(pieces, source, scan, unit, b, records)
     if not records:
         sys.exit("no mark lies on a piece of sheet of this run")
+    if a.again and not a.torn:
+        sys.exit(WHOLE)
     if not a.solved:
         records = np.concatenate(records)
         records.tofile(run + "/marks.bin.part")
@@ -596,6 +709,12 @@ def tie_marks(run, a):
         with open(run + "/marks_taken.json", "w") as f:
             json.dump(a.taken, f)
     np.savez(run + "/marks_groups.npz", *(v for g in groups for v in g))
+
+
+def traced(groups):
+    """Are there fibres among the marks that have just been tied?"""
+    with np.load(groups) as f:
+        return any(np.isfinite(f[k]).any() for k in f.files[7::8])
 
 
 def heaviest_link(run):
@@ -616,7 +735,9 @@ def main():
     ap.add_argument("--part", default="0:1", help="K:N = only every N-th collection and patch, from the K-th on")
     ap.add_argument("--dry", action="store_true", help="only RUN/marks.bin")
     ap.add_argument("--solved", action="store_true", help="only RUN/marks_points.npy")
+    ap.add_argument("--rounds", type=int, default=3, help="while a fibre still lies on two sheets, all are tied again by the new numbers and solved once more, up to so many times in all")
     ap.add_argument("--tie", action="store_true", help=argparse.SUPPRESS)  # the first step, in a process of its own
+    ap.add_argument("--again", action="store_true", help=argparse.SUPPRESS)  # ... by the numbers of the round before
     a, rest = ap.parse_known_args()
     a.part, run = [int(v) for v in a.part.split(":")], os.path.abspath(a.run)
     groups = run + "/marks_groups.npz"
@@ -627,22 +748,27 @@ def main():
     if a.tie:
         return tie_marks(run, a)
     keep = keep_unmarked(run)
-    code = subprocess.call([sys.executable, __file__, *sys.argv[1:], "--tie"])  # gives its memory back before the solve
-    if code or a.dry:
-        if os.path.exists(groups):
-            os.remove(groups)
-        sys.exit(code)
-    if not a.solved:
-        p = subprocess.Popen([sys.executable, f"{HERE}/tl_parts.py", run, *rest], env=dict(os.environ, INIT=keep))
-        signal.signal(signal.SIGINT, signal.SIG_IGN)  # Ctrl-C reaches the solver, which saves its state and ends
-        signal.signal(signal.SIGTERM, lambda *_: p.send_signal(signal.SIGTERM))
-        if p.wait():
-            sys.exit(p.returncode)
+    for k in range(1 if a.solved or a.dry else max(1, a.rounds)):
+        if k and not traced(groups):
+            break
+        code = subprocess.call([sys.executable, __file__, *sys.argv[1:], "--tie", *["--again"] * (k > 0)])  # gives its memory back before the solve
+        if k and code == WHOLE:
+            break
+        if code or a.dry:
+            if os.path.exists(groups):
+                os.remove(groups)
+            sys.exit(code)
+        if not a.solved:
+            p = subprocess.Popen([sys.executable, f"{HERE}/tl_parts.py", run, *rest], env=dict(os.environ, INIT=keep))
+            signal.signal(signal.SIGINT, signal.SIG_IGN)  # Ctrl-C reaches the solver, which saves its state and ends
+            signal.signal(signal.SIGTERM, lambda *_, p=p: p.send_signal(signal.SIGTERM))
+            if p.wait():
+                sys.exit(p.returncode)
     with np.load(groups) as f:
         flat = [f[k] for k in f.files]
     old = run + "/marks_points_packed.npy"  # tl_pack.py
     old = np.load(old) if a.solved and os.path.exists(old) and not os.path.exists(run + "/marks_from.json") else None
-    write_points(run, Pieces(run), [flat[i : i + 7] for i in range(0, len(flat), 7)], old)
+    write_points(run, Pieces(run), [flat[i : i + 8] for i in range(0, len(flat), 8)], old)
     os.remove(groups)
 
 
