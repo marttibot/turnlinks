@@ -5,6 +5,8 @@ VC3D is a stand-in here: it answers the calls that we make as apps/VC3D/agent_br
 is as strict: a surface is listed only a moment after its import, no identity comes twice into a store, only the things of the
 store that is chosen for them are listed, and nobody may write to the store of a fibre that is open."""
 
+import http.client
+import http.server
 import json
 import os
 import socket
@@ -448,7 +450,7 @@ def main():
 
         def opened(address):
             tabs.append(address.split("/?")[0])
-            threading.Thread(target=tab, args=(tabs[0], "first"), daemon=True).start()
+            threading.Thread(target=tab, args=(tabs[-1], ("first", "web")[len(tabs) - 1]), daemon=True).start()
 
         tl_vc3d.webbrowser.open, vc3d.open_fibre = opened, False
         page = tl_vc3d.Page(folder)
@@ -467,6 +469,46 @@ def main():
         again = until(lambda: len(had) == 2)
         check(f"it is loaded again, and gets all fibres again: {had}", again and had[0][1] == had[1][1] and had[1][0] == "second")
         gone.add("second")
+
+        class Site(http.server.BaseHTTPRequestHandler):  # a site that can go on in the middle of a file, and that breaks off at /half.bin
+            def log_message(self, *_):
+                pass
+
+            def do_GET(self):
+                begin, name = int(self.headers.get("Range", "bytes=0-")[6:-1]), self.path.rsplit("/", 1)[1]
+                code = 404 if name not in ("index.html", "all.bin", "half.bin") else 304 if self.headers.get("If-None-Match") == "one" else 206 if begin else 200
+                self.send_response(code)
+                more = {"Content-Length": len(DATA) - begin, "ETag": "one"} if code < 300 else {}
+                for k, v in dict(more, **({"Content-Range": f"bytes {begin}-{len(DATA) - 1}/{len(DATA)}"} if begin else {})).items():
+                    self.send_header(k, str(v))
+                self.end_headers()
+                if code < 300:
+                    self.wfile.write(DATA[begin : begin + 100000 if name == "half.bin" else None])
+
+        def get(name, **head):
+            try:
+                with urllib.request.urlopen(urllib.request.Request(f"{tabs[1]}/{name}", headers=head)) as r:
+                    return r.status, r.read(), r.headers
+            except urllib.error.HTTPError as e:
+                return e.code, e.read(), e.headers
+            except http.client.IncompleteRead as e:
+                return "broken off", e.partial, {}
+
+        DATA = os.urandom(300000)
+        site = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Site)
+        threading.Thread(target=site.serve_forever, daemon=True).start()
+        tl_vc3d.Page(f"http://127.0.0.1:{site.server_port}/site/")
+        whole, rest, same, half, none = get(""), get("all.bin", Range="bytes=200000-"), get("all.bin", **{"If-None-Match": "one"}), get("half.bin"), get("nothing.bin")
+        check("files from the web are passed on", whole[:2] == (200, DATA) and whole[2]["ETag"] == "one" and whole[2]["Content-Type"].startswith("text/html"))
+        check(f"the rest of one, too: {rest[0]}, {rest[2]['Content-Range']}", rest[0] == 206 and rest[1] == DATA[200000:] and rest[2]["Content-Range"] == "bytes 200000-299999/300000")
+        check(f"one that the browser has: {same[0]}", same[0] == 304)
+        check(f"one that breaks off, breaks off here, too: {half[0]}, {len(half[1])} bytes", half[0] == "broken off" and half[1] == DATA[:100000])
+        check(f"one that is not there: {none[0]}", none[0] == 404)
+        site.shutdown()
+        site.server_close()
+        off, page = get("all.bin"), get("")
+        check(f"no web: {off[0]}, {page[1][:40]}", off[0] == page[0] == 502 and page[1].startswith(b"The page does not come from"))
+        gone.add("web")
         live.close()
     print("vc3d:", "FAILED " + ", ".join(failed) if failed else "ok")
     sys.exit(bool(failed))

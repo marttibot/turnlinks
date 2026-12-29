@@ -38,6 +38,7 @@ import contextlib
 import glob
 import hashlib
 import http.server
+import io
 import json
 import os
 import pathlib
@@ -186,6 +187,13 @@ class Session:
             return json.loads(f.read())
 
 
+class Server(http.server.ThreadingHTTPServer):
+    def handle_error(self, request, address):
+        """A page that is closed while something is on its way is no error"""
+        if not isinstance(sys.exc_info()[1], OSError):
+            super().handle_error(request, address)
+
+
 class Page:
     """A page of TurnLinks in a browser on this computer (web/), which solves instead of a live session: nothing to compile, and no WSL on
     Windows. It asks us for work and sends its answers (web/for_vc3d.js), so follow() talks to it as to a Session. Its files come from a
@@ -198,7 +206,7 @@ class Page:
         self.seen, self.which, self.fresh, self.news = 0.0, None, False, dict(turn=0, came=0)
         for port in range(port, port + 20):
             try:
-                server = http.server.ThreadingHTTPServer(("127.0.0.1", port), self.answerer())
+                server = Server(("127.0.0.1", port), self.answerer())
                 break
             except OSError:  # taken
                 continue
@@ -206,7 +214,7 @@ class Page:
             raise Trouble("no port is free for the page")
         threading.Thread(target=server.serve_forever, daemon=True).start()
         self.address = f"http://127.0.0.1:{port}/?vc3d"
-        print(f"open {self.address} in a browser and leave the page open: it does the solving", flush=True)
+        print(f"open {self.address} in a browser and leave the page open: it does the solving" + " (up to 65 MB come from the web, once)" * ("://" in self.source), flush=True)
         if browser:
             webbrowser.open(self.address)
         self.about = dict(self.ask("about", seconds=900, away=900), watch=None)
@@ -237,10 +245,20 @@ class Page:
                 if not re.fullmatch(r"[\w-][\w./-]*", name) or ".." in name:
                     return self.send({}, 404)
                 try:
-                    data, code, more = page.file(name, self.headers.get("If-None-Match"))
-                except OSError:
-                    data, code, more = {}, 404, {}
-                self.send(data, code, **more)
+                    code, more, source = page.file(name, {k: self.headers[k] for k in ("If-None-Match", "Range") if self.headers.get(k)})
+                except OSError as e:
+                    code = getattr(e, "code", 502 if "://" in page.source else 404)
+                    if name != "index.html":
+                        return self.send({}, code)
+                    print(f"the page does not come from {page.source}: {e}", flush=True)
+                    return self.send(f"The page does not come from {page.source}: {e}. Load it again.".encode(), code, **{"Content-Type": "text/plain; charset=utf-8"})
+                with source:  # in parts: the page shows how much has come, and if nothing more comes, it asks again from there (unpack() in web/in_page.js)
+                    self.send_response(code)
+                    for k, v in dict({"Cache-Control": "no-cache", "Connection": "close"}, **more).items():
+                        self.send_header(k, str(v))
+                    self.end_headers()
+                    while part := source.read1(1 << 16):
+                        self.wfile.write(part)
 
             def do_POST(self):
                 if self.path != "/vc3d/answer" or not self.ours():
@@ -256,17 +274,20 @@ class Page:
 
         return Answer
 
-    def file(self, name, tag=None):
-        """One of the page's files: what it holds, the code of the answer, and what the browser needs for its cache"""
+    def file(self, name, asked):
+        """One of the page's files: the code of the answer, what the browser has to know of it, and where to read it. asked: whether the
+        browser wants only the rest of it, or only a newer one"""
         kind = {"html": "text/html; charset=utf-8", "wasm": "application/wasm", "json": "application/json", "jpg": "image/jpeg"}.get(name.rsplit(".")[-1], "application/octet-stream")
         if "://" not in self.source:
-            with open(os.path.join(self.source, name), "rb") as f:
-                return f.read(), 200, {"Content-Type": kind}
+            name = os.path.join(self.source, name)
+            return 200, {"Content-Type": kind, "Content-Length": os.path.getsize(name)}, open(name, "rb")
         try:
-            with urllib.request.urlopen(urllib.request.Request(f"{self.source}/{name}", headers={"If-None-Match": tag} if tag else {}), timeout=60) as r:
-                return r.read(), 200, {"Content-Type": kind, "ETag": r.headers.get("ETag") or "", "Cache-Control": "no-cache"}
+            r = urllib.request.urlopen(urllib.request.Request(f"{self.source}/{name}", headers=asked), timeout=20)
         except urllib.error.HTTPError as e:
-            return b"", e.code, {}
+            if e.code != 304:
+                raise
+            return 304, {}, io.BytesIO()
+        return r.status, dict({"Content-Type": kind}, **{k: r.headers[k] for k in ("Content-Length", "Content-Range", "ETag") if r.headers.get(k)}), r
 
     def next(self, which, seconds=25):
         """Something for the page to do, as soon as there is something. which: says which page asks, it may have been loaded again"""

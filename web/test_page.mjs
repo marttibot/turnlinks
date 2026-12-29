@@ -14,13 +14,20 @@ const element = () => ({ append() {}, remove() {}, click() {}, textContent: "", 
 globalThis.document = { createElement: element, body: element() };
 globalThis.localStorage = { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; } };
 globalThis.window = { open: address => { globalThis.opened = address; } }; Object.defineProperty(globalThis, "navigator", { value: { clipboard: { writeText: async text => { globalThis.clipboardText = text; } } }, configurable: true });
-globalThis.location = { href: "https://example.org/page/?marks=x", protocol: "https:" }; globalThis.loading = () => {}; globalThis.painted = async () => {};  // what the page itself brings along
+globalThis.location = { href: "https://example.org/page/?marks=x", protocol: "https:" }; globalThis.loading = () => {}; globalThis.painted = async () => {}; globalThis.wait = ms => new Promise(r => setTimeout(r, ms));  // what the page itself brings along
 A.send = "https://example.org/issues/new"; globalThis.$ = element; globalThis.N = String; globalThis.S = {};
 globalThis.fetch = async name => new Response(fs.readFileSync(`${folder}/${name}`), { headers: { "Content-Type": name.endsWith("wasm") ? "application/wasm" : "application/octet-stream" } });
 const test = async place => {
   await loaded; await smallPictures();
+  // a file whose first connection stops moving, whose second one breaks off, and whose third one begins anew because the server cannot go on in the middle; and one that is not there
+  const real = fetch, packed = new Uint8Array(await (await real("pieces.bin")).arrayBuffer()), from = [], n_ = A.bytes["pieces.bin"], part = (a, b, end) => new ReadableStream({ start(c) { c.enqueue(packed.slice(a, b)); if (end) c.close(); } });
+  globalThis.fetch = async (name, how) => {
+    if (name === "gone.bin") return new Response("", { status: 404 }); const at = Number((how.headers.Range || "bytes=0-").slice(6, -1)), k = from.push(at), body = k === 1 ? part(0, 1000, false) : k === 2 ? part(at, at + 1000, true) : part(0, n_, true);
+    return { ok: true, status: k === 2 ? 206 : 200, body: k > 1 ? body : { getReader() { const r = body.getReader(), off = new Promise((_, no) => how.signal.addEventListener("abort", () => no(new Error("given up")))); return { read: () => Promise.race([r.read(), off]) }; } } };
+  };
+  const line_ = { bytes: (await unpack("pieces.bin", 40)).byteLength, from, gone: await unpack("gone.bin", 40).then(() => "came", e => e.message) }; globalThis.fetch = real; line_.right = line_.bytes === (await gunzip(new Blob([packed]))).byteLength;
   const seed = under(...place), before = [...numberOf()], row = around(seed, 30).slice(0, 8), points = row.map(i => [Q.z[i], Q.y[i], Q.x[i]]);
-  const good = { points, numbers: null, name: "one sheet" }, mark = await S.mark(good); await S.undo();
+  const good = { points, numbers: null, name: "one sheet" }, mark = await S.mark(good); mark.line = line_; await S.undo();
   const beside = [6, 7, 8, 9, 10, 11, 12].map(d => [Q.z[seed] + d * Q.nz[seed] / 127, Q.y[seed] + d * Q.ny[seed] / 127, Q.x[seed] + d * Q.nx[seed] / 127]).find(p => under(...p) >= 0 && !row.includes(under(...p)));
   const wrong = await S.mark({ points: [[Q.z[seed], Q.y[seed], Q.x[seed]], beside], numbers: [1, 3], name: "a sheet too many" }), now = [...numberOf()], places = await S.tears(), new_ = [...Q.a.keys()].filter(q => Q.link[q] && apart(now, q) && !apart(before, q));
   wrong.places = places.length; wrong.torn_links = new_.length; wrong.near = places.every(p => new_.some(q => Math.max(Math.abs(Q.z[Q.a[q]] - p[0]), Math.abs(Q.y[Q.a[q]] - p[1]), Math.abs(Q.x[Q.a[q]] - p[2])) < 60));

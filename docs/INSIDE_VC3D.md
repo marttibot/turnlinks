@@ -38,7 +38,7 @@ python src\tl_vc3d.py                                       # and this on Window
 |---|---|
 | save a fibre, or change one, or link two | the sheet through the place where most has changed: 12 cm of it laid flat in the main window, and its line in the slices |
 | look at your new fibre in the fibre tab (`--dots`) | the same sheet as green points across the fibre, at each of the last twelve points that you have set |
-| press Ctrl and click on a sheet in a slice | this sheet, with its winding number in the list of surfaces |
+| press Ctrl and click on a sheet in a slice | this sheet, with its winding number in the list of surfaces. Where no sheet was detected, or only a scrap, the terminal says so |
 | open the list of points (`--next 50`) | the 50 places where the numbers are most in doubt, the worst first. A double click goes there. A fibre across such a place helps most |
 
 ![VC3D's fibre tab: a cut across the fibre at a point that was set, yellow, and the sheet on which TurnLinks has it, green](figures/vc3d_fibre_tab.jpg)
@@ -46,6 +46,8 @@ python src\tl_vc3d.py                                       # and this on Window
 *The fibre tab, a cut across a fibre (yellow: a point that was set; traced by an AI agent). Green: the sheet to which it belongs by the numbers, two seconds after it was saved. If the green points leave the papyrus on which you see your fibre, the numbers are still wrong there: go on tracing, or link the fibre to one that has its number.*
 
 **To repeat the film of the front page** in PHerc. 332: put `7301, 4721, 20349` into the field *Focus*, right-click on the sheet there in the XY slice, *New line annotation*, and set two more points on the same fibre, near `5477, 4989, 20223` and `9208, 5102, 20600`. (Most places change nothing: 84 % of the annotators' fibres agreed with the numbers already.)
+
+**To see it as in the film:** *Composite View* in the bar at the bottom of the window, *Enable Composite View* (key C), 5 layers in front and 5 behind; VC3D forgets this when it is closed. For lines that are easy to see: *Viewer Controls, View, Intersection thickness* 2, and *File, Settings, Segment Viewer, Intersection opacity* 100 %.
 
 The terminal says what each fibre has done and how long it took, for example `winding 61, 30 cm2 of it after astra-ai_...000009: 1,903 pieces of sheet have another number (surface 1.4 s, VC3D 0.8 s)`.
 
