@@ -2,7 +2,7 @@
 
 **Trace a fibre, and the unrolled scroll is mended along it, within seconds.**
 
-Several programs unroll whole scrolls now, and all of them make mistakes that only people can settle. TurnLinks is the step after them. It gives every piece of sheet in a scroll its winding number, and can begin with an unrolling that somebody else has published. Then somebody traces a fibre in VC3D, or clicks on a sheet in the browser, and the whole scroll is solved again with this mark in it: exactly, on one CPU core or in a tab of the browser. Half of the fibres take less than 0.4 seconds, the slowest took 107. The sheet that one looks at is mended at once. Closed windings of the whole scroll for VC3D (tifxyz) then take 17 minutes for PHerc0332, two hours for Scroll 1.
+Several programs unroll whole scrolls now. Along the fibres that people trace even the best of them switch to another sheet every 10 to 50 cm. TurnLinks is the step after them. It gives every piece of sheet in a scroll its winding number, and can begin with an unrolling that somebody else has published. Then somebody traces a fibre in VC3D, or clicks on a sheet in the browser, and the whole scroll is solved again with this mark in it: exactly, on one CPU core or in a tab of the browser. Half of the fibres take less than 0.4 seconds, the slowest took 107. The sheet that one looks at is mended at once. Closed windings of the whole scroll for VC3D (tifxyz) then take 17 minutes for PHerc0332, two hours for Scroll 1.
 
 ![One sheet of Scroll 1, laid flat before and after one mark](docs/figures/live_before_after.jpg)<br>
 *A sheet of Scroll 1 before and after one mark, 1 cm long (yellow): a patch that people have verified. What closes the holes had been detected before, but carried the numbers of other windings. Is the change right? 452 other verified patches lie where numbers changed, and 92.2 instead of 88.3 % of their area is now on one winding. At the right a smaller hole has opened. This is one of the heaviest marks; [most change little](docs/RESULTS.md#with-the-marks-of-people).*
@@ -14,12 +14,12 @@ The team measures its spiral fits of PHerc0332 [on fibres, lines and patches tha
 | | 22 held fibres: points on a wrong winding | 51 lines: points within half a winding | ... within a quarter | held patches: area on one winding |
 |---|---|---|---|---|
 | max-unroll | 50.0&nbsp;% | 84.4&nbsp;% | 68.7&nbsp;% | 78.6&nbsp;% |
-| **max-unroll, corrected in TurnLinks** | **24.4&nbsp;%** | **92.4&nbsp;%** | **74.7&nbsp;%** | **80.6&nbsp;%** |
+| **max-unroll, corrected in TurnLinks** | **24.2&nbsp;%** | **92.5&nbsp;%** | **74.7&nbsp;%** | **80.7&nbsp;%** |
 | scrollturns | 15.6&nbsp;% | 91.3&nbsp;% | 74.8&nbsp;% | 80.9&nbsp;% |
 | **scrollturns, corrected in TurnLinks** | **11.7&nbsp;%** | **93.1&nbsp;%** | **75.4&nbsp;%** | **82.2&nbsp;%** |
 | FR20, the team's best published fit, by its own account | 17.7&nbsp;% | 88.0&nbsp;% | 60.0&nbsp;% | 75.1&nbsp;% |
 
-What gets better is the count, and holes are closed. max-unroll had lost windings: 15 of the 22 fibres are better afterwards, 4 worse. scrollturns had lost none, and was ahead of all eleven fits in the team's list before, in all four questions; most of what it gains at the fibres comes from one of the 22 (the others: 11.6 % before, 12.0 % after).
+What gets better is the count, and holes are closed. max-unroll had lost windings: 15 of the 22 fibres are better afterwards, 3 worse. scrollturns had lost none, and was ahead of all eleven fits in the team's list before, in all four questions; most of what it gains at the fibres comes from one of the 22 (the others: 11.6 % before, 12.0 % after).
 
 *A place without a surface counts as wrong here; on the lines max-unroll has none at 10 % of the points, scrollturns at 3 %. Where they have one, the corrected windings are not better on the lines but up to 1.4 points worse. Both unrollings read a network that the team published after FR20. The team's program asks the model of a fit, ours the surfaces of any unrolling; for FR20 it finds 20.6, 87.0, 57.9 and 78.9&nbsp;%. The winding volume of scrollturns, which it makes on a graphics card, is better on the lines than any surfaces: 94.4 and 83.1 %, by its author. On the patches VOLUTA, sheetwalk and TurnLinks by itself lead, with 88 to 91 %. [All unrollings, how it is asked, and what we had measured wrongly at first](docs/RESULTS.md#the-teams-benchmark-for-every-unrolling).*
 
@@ -40,9 +40,9 @@ A fibre stays on one sheet. Where the winding number under it changes all the sa
 [![The whole of PHerc. MANB as one sheet, and what each traced fibre changes in it](docs/figures/manb_fibres.webp)](docs/figures/manb_fibres.jpg)<br>
 *PHerc. MANB as one sheet, and its 421 fibres (yellow) in the order in which they were traced. Orange: this papyrus lies one winding further out than before the first fibre. Blue: one further in.*
 
-And asked at every half millimetre, whether a piece of sheet was detected there or not: along the 1,892 fibres that go round these scrolls, 102 m, the closed windings have them on another winding on 1.8 % of the way, the best other results (the team's fits, VOLUTA and sheetwalk; of these only FR20 had fibres) on 6.9 % ([side by side, with pictures](docs/RESULTS.md#1-side-by-side)).
+And asked at every half millimetre, whether a piece of sheet was detected there or not: along the 1,892 fibres that go round these scrolls, 102 m, the closed windings have them on another winding on 1.8 % of the way, the best other results (the team's fits, VOLUTA and sheetwalk; of these only FR20 had fibres) on 6.8 % ([side by side, with pictures](docs/RESULTS.md#1-side-by-side)).
 
-**For the annotators:** [31 of the 2,736 links in your stores that may be worth a second look](docs/LINKS.md), with place and reason, some with a picture. And [where to trace next](docs/RESULTS.md#which-fibre-first): 77 % of the fibres traced in PHerc0332 and PHercMANB agreed with the numbers and changed nothing, so `live --places` lists where the numbers are most in doubt ([ready for five scrolls](https://github.com/marttibot/turnlinks-data/tree/main/places)).
+**For the annotators:** [31 of the 2,736 links in your stores that may be worth a second look](docs/LINKS.md), with place and reason, 18 of them with a picture of the scan. And [where to trace next](docs/RESULTS.md#which-fibre-first): 77 % of the fibres traced in PHerc0332 and PHercMANB agreed with the numbers and changed nothing, so `live --places` lists where the numbers are most in doubt ([ready for five scrolls](https://github.com/marttibot/turnlinks-data/tree/main/places)).
 
 ## Where nobody has set a mark
 
@@ -72,7 +72,7 @@ So a fibre mends its own sheet, and one a centimetre away stays as it was. A cou
 - **No person but us has worked with it, and we have run neither VC3D nor the spiral fit** with our files. What the two ask for we took from their source and their documentation; a store on a server is tried with a stand-in.
 - **Surfaces of our own** rest on an older surface prediction, and in pressed papyrus they run up to half a sheet beside the right place: with the same numbers 25.5 instead of 11.7 % in the last column of the first table. So where another unrolling runs better inside its sheets, take its surfaces ([`onto`](docs/SURFACES.md#on-the-surfaces-of-another-unrolling-tl_ontopy)).
 - **Links between fibres** go in as marks, too, but in the end 16 % of them do not fit the numbers, no fewer than before (14 %). The annotators are right there: mostly two sheets are pressed together, and only one was detected.
-- **Crushed sheets.** In the crushed part of Scroll 1, 46 % of its area, only 67 % of the pairs of people's marks are counted rightly (in the other unrollings 37 to 61 %).
+- **Crushed sheets.** In the crushed part of Scroll 1, 46 % of its area, only 67 % of the pairs of people's marks are counted rightly (in the other unrollings 37 to 63 %).
 - **Closed windings also go on where no sheet was detected**, on 30 % of the area of Scroll 1. `support.tif` marks these places.
 - The marks in these tables were not out of sight while the program was written: [what was chosen how](docs/CHOICES.md). [More of what goes wrong](docs/RESULTS.md#10-what-goes-wrong).
 

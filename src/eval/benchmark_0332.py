@@ -18,8 +18,9 @@ Between two surfaces the winding of a point is read off by its distances to both
 measured towards the core, as in the team's program. An unrolling may count its windings from any one, and its surfaces may run
 through any layer of the sheet: so one constant is free for the whole scroll, and it is taken from the fibres that the team trains
 its fits with, not from those held back. A point is on a wrong winding if it then lies half a winding or more from its number, or
-has no surface on either side. What this program finds for the team's own fit FR20, and what the team has published for it, are in
-docs/RESULTS.md.
+has no surface on either side. (The team leaves points of the lines without a winding out; a fit has one everywhere. So for the
+lines the shares are printed for the points with a surface alone, too.) What this program finds for the team's own fit FR20, and
+what the team has published for it, are in docs/RESULTS.md.
 
 The lines, the numbered points and the patches (24 MB) are fetched once from the team's server.
 """
@@ -184,7 +185,8 @@ def main():
         report[name] = r
         print(
             f"{name:14s} f025 {100 * r['f025']:.1f}  f05 {100 * r['f05']:.1f}  held patches {100 * r['held_patches']:.1f}  "
-            f"held fibre off {100 * r['held_fibre_off']:.1f} (of all points {100 * r['held_fibre_off_points']:.1f})",
+            f"held fibre off {100 * r['held_fibre_off']:.1f} (of all points {100 * r['held_fibre_off_points']:.1f})\n"
+            f"{'':14s} lines, only where there is a surface: f025 {100 * r['f025'] / r['covered']:.1f}  f05 {100 * r['f05'] / r['covered']:.1f}  (none at {100 * (1 - r['covered']):.1f} % of the points)",
             flush=True,
         )
     if a.json:
