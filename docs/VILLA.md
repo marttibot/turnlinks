@@ -1,6 +1,21 @@
 # Met on the way in the team's tools
 
-Things in [villa](https://github.com/ScrollPrize/villa) that we ran into while TurnLinks was built and tried beside it, on 29 December 2026, with how to repeat them. An AI (Claude) has found them and written this. If one of them is known already, or meant to be so, all the better.
+Three things in [villa](https://github.com/ScrollPrize/villa) that we ran into while TurnLinks was built and tried beside it, on 29 December 2026, with how to repeat them. An AI (Claude) has found them and written this. If one of them is known already, or meant to be so, all the better.
+
+## An open fibre cannot be saved any more once anything else is committed to its store
+
+VC3D 583a11a, `vc_object_server` of villa 25e29a4, PHerc. 332; an AI agent with a real mouse, and none of our programs running. With another commit in between the save was refused 5 times out of 5, without one it worked 5 times out of 5.
+
+- **In a shared store** (*Attach Hosted Store*): your fibre is open, and another annotator saves something, a fibre or same-wrap points. Your next point is refused: *Could not save fiber: object store: commit sequence changed since the guarded query*. Two annotators who both have a fibre open block each other in turn.
+- **In a store of your own:** start a fibre and set a second point. Set same-wrap points in the main tab (*Wrap Annotation, Same-wrap annotation mode*, Shift + click, Shift + E), go back, and set a third point.
+
+![VC3D's fibre tab with the message that the fibre could not be saved](figures/vc3d_save_refused.jpg)
+
+**What one sees.** Nothing beforehand. The message comes three or four times, and again with every further point. The points stay on the screen, and the tab ends up saying "optimized", but they are not in the store: when the tab is closed they are gone, without a question. What helps: close the tab, open the fibre again, set the lost points again. That holds until the next commit.
+
+**Why, as we read the source** (the same in main of today, 695c5dc). A save expects the commit number that the whole store had when the fibre was loaded (`LineAnnotationController.cpp:17597`, checked in `Versions.cpp:408`). `installFiberCommit` moves this number on in the other open fibres after a commit of VC3D's own fibre pane that has touched neither the fibre nor a link of it. After any other commit (`handleFiberStoreCommitEvent`) the open fibre keeps the old number. [fiber-collections.md](https://github.com/ScrollPrize/villa/blob/main/volume-cartographer/docs/fiber-collections.md) describes a narrower rule: only a fibre that somebody else has changed is refused. A remedy that we have not tried: move the number on after such a commit, too, if it has touched neither the fibre nor its links. The request also carries the expected version of the fibre, so a real conflict would still be refused.
+
+TurnLinks keeps out of the way: it writes nothing into the annotators' stores.
 
 ## The score of a fit loses its 51 lines when `run_main.sh` is started in a terminal
 
@@ -52,5 +67,3 @@ vc3d.ask("stores.detach", storeId=second)
 </details>
 
 Until this is mended TurnLinks leaves its own store attached at the end of a session, empty.
-
-<!-- more to come -->

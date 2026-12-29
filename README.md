@@ -117,7 +117,7 @@ The solver is [one C++ header without dependencies](docs/SOLVER.md), also for Py
 
 **Without any mark** `turnlinks.py fit-inputs` writes constraints for the spiral fit from the scan alone, in the formats of `villa`: the 1.3 million rays of Scroll 1 are as right as those of the team's neural winding model (84 and 84 % between marks two or more sheets apart), which took 7 GPUs for 11 hours. [More](docs/RESULTS.md#3-rays-for-the-spiral-fit-next-to-two-neural-winding-models).
 
-**Beside the team's own tools.** [vc_wgraph](https://github.com/ScrollPrize/villa/blob/main/vesuvius/docs/wgraph-quickstart.md) gives the traced fibres their windings; here every detected piece of sheet gets one, and the fibres are its marks. The [spiral workspace](https://scrollprize.org/tutorial_spiral) of VC3D takes corrections into a running fit on a GPU; TurnLinks does not fit, it writes what the fit asks for.
+**Beside the team's own tools.** [vc_wgraph](https://github.com/ScrollPrize/villa/blob/main/vesuvius/docs/wgraph-quickstart.md) gives the traced fibres their windings; here every detected piece of sheet gets one, and the fibres are its marks. The [spiral workspace](https://scrollprize.org/tutorial_spiral) of VC3D takes corrections into a running fit on a GPU; TurnLinks does not fit, it writes what the fit asks for. On the way we met [three faults in them](docs/VILLA.md); one loses points that an annotator has set while others work in the same store.
 
 ## Data and licence
 
