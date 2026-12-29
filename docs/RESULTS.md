@@ -4,7 +4,7 @@
 
 | | | |
 |---|---|---|
-| Do the annotators' fibres make an unrolling better? | On the team's benchmark of PHerc0332: the count, yes, and holes are closed. Points of the held-back fibres on a wrong winding, mean of the fibres: max-unroll 50.0 % before, 24.2 % after; scrollturns 15.6 and 11.7 %; the team's best published fit 17.7 %. With VOLUTA the fibres get better and the patches worse | [the team's benchmark](#the-teams-benchmark-for-every-unrolling) |
+| Do the annotators' fibres make an unrolling better? | On the team's benchmark of PHerc0332: the count, yes, and holes are closed. Points of the held-back fibres on a wrong winding, mean of the fibres: max-unroll 50.0 % before, 24.2 % after; scrollturns 15.6 and 11.7 %; the team's best published fit 17.7 %. Of 172 more fibres, held back in five windings, 19 lay mostly on a wrong winding in scrollturns, and 3 after the correction. With VOLUTA the fibres get better and the patches worse | [the team's benchmark](#the-teams-benchmark-for-every-unrolling) |
 | Do the numbers follow what people trace? | 3,304 fibres in five scrolls, given one after the other: 822 sheet switches along them before, 4 after | [fibres](#fibres-that-people-trace) |
 | Do the closed windings follow it, too? | Along the fibres that go round five scrolls, 102 m, they lie on another winding than the fibre on 1.8 % of the way, the best other results on 6.8 % | [side by side](#1-side-by-side) |
 | Do marks help where nobody has set one? | At the 22 fibres that the team holds back from its own fits 89 % of the points have the right number instead of 73, from the scan alone, and 96 instead of 92 begun with scrollturns (by itself 93); in the team's fit FR20 87 %. But a fibre without a number mends its own sheet only | [the team's test](#and-the-number-itself), [every second fibre](#do-fibres-help-beside-themselves) |
@@ -793,6 +793,24 @@ With scrollturns, 5 of the 22 held fibres got better by more than 2 % of their p
 
 **On the lines the gain is that holes are closed.** At the points of the 51 lines where scrollturns has a surface, 77.2 and 94.2 % lie within a quarter and half a winding in its own surfaces, and 76.5 and 93.8 % after the correction. With max-unroll it is 76.7 and 94.2 %, and 75.6 and 92.9 %. So where the original runs well, the corrected windings follow it closely, but not quite. What they add are the 3 and 10 % of the points where it has none; there they are less exact.
 
+**Does it hang on these 22 fibres?** With scrollturns nearly all of the gain hangs on one of them. So we cut the 172 training fibres that have a number into five parts, by chance. Each time the correction was made again from the start with the other four parts (and the fibres without a number), by the same program ([remake_0332.py](../src/eval/remake_0332.py) `--part`), and asked at the fifth. In brackets: of all points.
+
+| | scrollturns | the same, corrected with the other four parts | FR20 (it was given all of them) | the team's four questions with these four parts: within 1/4 winding | within 1/2 winding | held patches | held fibres off |
+|---|---|---|---|---|---|---|---|
+| part 1: 35 fibres | 24.1 % (17.7) | 14.6 % (13.3) | 16.0 % (11.6) | 75.4 % | 93.1 % | 81.8 % | 11.7 % |
+| part 2: 35 fibres | 22.4 % (16.8) | 13.0 % (8.3) | 16.6 % (8.5) | 75.4 % | 93.1 % | 82.2 % | 11.8 % |
+| part 3: 34 fibres | 16.9 % (11.2) | 16.8 % (11.4) | 24.9 % (11.8) | 75.4 % | 93.1 % | 82.2 % | 11.7 % |
+| part 4: 34 fibres | 18.1 % (15.6) | 12.2 % (8.3) | 16.8 % (11.3) | 75.4 % | 93.1 % | 82.3 % | 11.9 % |
+| part 5: 34 fibres | 12.5 % (10.8) | 12.4 % (11.4) | 13.8 % (9.2) | 75.4 % | 93.1 % | 82.2 % | 11.4 % |
+| **all 172 fibres** | 18.9 % (14.6) | **13.8 % (10.5)** | 17.6 % (10.4) |  |  |  |  |
+
+**What gets better are the fibres that lay on a wrong winding as a whole.** 19 of the 172 fibres had more than half of their points on a wrong winding before, and 3 have after; in FR20, which was given all of them, it is 17. In the mean these 19 went from 89 to 32 %. The other 153 lose a little, from 10.1 to 11.6 %: where scrollturns runs well, our last step does not follow it quite.
+
+*42 of the 172 fibres got better by more than 2 % of their points, 54 worse, 76 stayed. In the mean 5.1 % of the points of a fibre fewer lie on a wrong winding (95 % interval 2.0 to 8.5, drawing the fibres anew). The nearest given fibre on the same winding is 6 mm away in the median (at the team's 22 fibres 7 mm). We had seen these fibres while the program was written, but no choice was made by them one at a time; the rules are those of the table above.*
+
+![Every fibre that was held back, before and after the correction](figures/held_fibres.png)
+
+*Every fibre that was held back: the share of its points on a wrong winding, before and after. Blue: better, orange: worse, by more than 2 % of its points.*
 
 ![Cuts through the scan at three fibres that the team holds back](figures/onto.jpg)
 
