@@ -2,7 +2,7 @@
 
 **Trace a fibre, and the unrolled scroll is mended along it, within seconds.**
 
-Several programs unroll whole scrolls now. Along the fibres that people trace even the best of them switch to another sheet every 10 to 50 cm. TurnLinks is the step after them. It gives every piece of sheet in a scroll its winding number, and can begin with an unrolling that somebody else has published. Then somebody traces a fibre in VC3D, or clicks on a sheet in the browser, and the whole scroll is solved again with this mark in it: exactly, on one CPU core or in a tab of the browser. Half of the fibres take less than 0.4 seconds, the slowest took 107. The sheet that one looks at is mended at once. Closed windings of the whole scroll for VC3D (tifxyz) then take 17 minutes for PHerc0332 on two cores, two hours for Scroll 1.
+Several programs unroll whole scrolls now. Without marks of people even the best of them switch to another sheet every 10 to 50 cm along the fibres that people trace. TurnLinks is the step after them. It gives every piece of sheet in a scroll its winding number, and can begin with an unrolling that somebody else has published. Then somebody traces a fibre in VC3D, or clicks on a sheet in the browser, and the whole scroll is solved again with this mark in it: exactly, on one CPU core or in a tab of the browser. Half of the fibres take less than 0.4 seconds, the slowest took 107. The sheet that one looks at is mended at once. Closed windings of the whole scroll for VC3D (tifxyz) then take 17 minutes for PHerc0332 on two cores, two hours for Scroll 1.
 
 ![One sheet of Scroll 1, laid flat before and after one mark](docs/figures/live_before_after.jpg)<br>
 *A sheet of Scroll 1 before and after one mark, 1 cm long (yellow): a patch that people have verified. What closes the holes had been detected before, but carried the numbers of other windings. Is the change right? 452 other verified patches lie where numbers changed, and 92.2 instead of 88.3 % of their area is now on one winding. At the right a smaller hole has opened. This is one of the heaviest marks; [most change little](docs/RESULTS.md#with-the-marks-of-people).*
@@ -11,7 +11,7 @@ Several programs unroll whole scrolls now. Along the fibres that people trace ev
 
 The team measures its spiral fits of PHerc0332 [on fibres, lines and patches that the fits have not been given](https://dl.ash2txt.org/datasets/spiral_datasets/PHerc0332/20251211183505/README.md). We took two unrollings of this scroll that others made in December without any annotation, [max-unroll](https://github.com/SuperOptimizer/max-public) by SuperOptimizer and [scrollturns](https://github.com/NikhilGogu/scrollturns) by Nikhil Gogu, and gave TurnLinks 244 of the traced fibres that the team trains its fits with, 172 of them with the number of their winding:
 
-| | 22 held fibres: points on a wrong winding | 51 lines: points within half a winding | ... within a quarter | held patches: area on one winding |
+| | 22 held fibres: points on a wrong winding, mean of the fibres | 51 lines: points within half a winding | ... within a quarter | held patches: area on one winding |
 |---|---|---|---|---|
 | max-unroll | 50.0&nbsp;% | 84.4&nbsp;% | 68.7&nbsp;% | 78.6&nbsp;% |
 | **max-unroll, corrected in TurnLinks** | **24.2&nbsp;%** | **92.5&nbsp;%** | **74.7&nbsp;%** | **80.7&nbsp;%** |
@@ -19,13 +19,13 @@ The team measures its spiral fits of PHerc0332 [on fibres, lines and patches tha
 | **scrollturns, corrected in TurnLinks** | **11.7&nbsp;%** | **93.1&nbsp;%** | **75.4&nbsp;%** | **82.2&nbsp;%** |
 | FR20, the team's best published fit, by its own account | 17.7&nbsp;% | 88.0&nbsp;% | 60.0&nbsp;% | 75.1&nbsp;% |
 
-What gets better is the count, and holes are closed. max-unroll had lost windings: 15 of the 22 fibres are better afterwards, 3 worse. scrollturns had lost none, and was ahead of all eleven fits in the team's list before, in all four questions; most of what it gains at the fibres comes from one of the 22 (the others: 11.6 % before, 12.0 % after).
+What gets better is the count, and holes are closed. max-unroll had lost windings: 15 of the 22 fibres are better afterwards, 3 worse. scrollturns had lost none, and was ahead of all eleven fits in the team's list before, in all four questions; what it gains at the fibres comes from one of the 22 (the others: 11.6 % before, 12.0 % after). Begun with VOLUTA the held fibres go from 58.8 to 42.0 %, the patches from 88.2 to 81.7 %.
 
-*A place without a surface counts as wrong here; on the lines max-unroll has none at 10 % of the points, scrollturns at 3 %. Where they have one, the corrected windings are not better on the lines but up to 1.4 points worse. Both unrollings read a network that the team published after FR20. The team's program asks the model of a fit, ours the surfaces of any unrolling; for FR20 it finds 20.6, 87.0, 57.9 and 78.9&nbsp;%. The winding volume of scrollturns, which it makes on a graphics card, is better on the lines than any surfaces: 94.4 and 83.1 %, by its author. On the patches VOLUTA, sheetwalk and TurnLinks by itself lead, with 88 to 91 %. [All unrollings, how it is asked, and what we had measured wrongly at first](docs/RESULTS.md#the-teams-benchmark-for-every-unrolling).*
+*A place without a surface counts as wrong here; on the lines max-unroll has none at 10 % of the points, scrollturns at 3 %. Where they have one, the corrected windings are not better on the lines but up to 1.3 points worse. Both unrollings read a network that the team published after FR20. It learned from cubes of this scan, and some of these fibres may have been among them. The team's program asks the model of a fit, ours the surfaces of any unrolling; for FR20 ours finds 20.6, 87.0, 57.9 and 78.9&nbsp;%. The winding volume of scrollturns, which it makes on a graphics card, is better on the lines than any surfaces: 94.4 and 83.1 %, by its author. On the patches VOLUTA, sheetwalk and TurnLinks by itself lead, with 88 to 91 %. [All unrollings, how it is asked, and what we had measured wrongly at first](docs/RESULTS.md#the-teams-benchmark-for-every-unrolling).*
 
 ## With the fibres of the annotators
 
-A fibre stays on one sheet. Where the winding number under it changes all the same, the unrolling has switched sheets. We gave TurnLinks the 3,304 fibres that the team's annotators have traced in five scrolls, 180 m, and the links between them, one after the other, as while somebody traces. **Sheet switches along them: 822 before, 4 after**, in 61 minutes of computing on one CPU core. In the closed windings that one can download there are 28. Beside the surfaces of others, in metres of fibre for one sheet switch:
+A fibre stays on one sheet. Where the winding number under it changes all the same, the unrolling has switched sheets. We gave TurnLinks the 3,304 fibres that the team's annotators have traced in five scrolls, 180 m, and the links between them, one after the other, as while somebody traces. **Sheet switches along them: 822 before, 4 after**, in 61 minutes of computing on one CPU core (each scroll begun with another unrolling as its witness). In the closed windings that one can download there are 28. Beside the surfaces of others, in metres of fibre for one sheet switch:
 
 | | the best other unrolling, no marks of people | the team's fit, with marks | **TurnLinks, with the fibres** |
 |---|---|---|---|
@@ -35,7 +35,7 @@ A fibre stays on one sheet. Where the winding number under it changes all the sa
 | PHerc. MANB | 0.11 m (sheetwalk) |  | **5.2 m** |
 | Scroll 1 | 0.10 m (scrollturns) | 0.22 m (September 2026) | **4.6 m** |
 
-*Counted where a numbered piece of sheet lies under the fibre, six tenths of its length. The fibres were given to TurnLinks: so the last column says that it follows the annotators, not how right it is elsewhere (next section). FR20 was made with about 280 of the team's traced fibres, the team's fit of Scroll 1 with the lines and patches of people. With these alone, without the fibres, TurnLinks is level with it there: 0.23 m. By itself, without marks, TurnLinks switches sheets more often than the other unrollings, every 4 to 8 cm. So it begins with one of them, in Scroll 1 with four. [Every scroll, every program](docs/RESULTS.md#fibres-that-people-trace).*
+*Counted where a numbered piece of sheet lies under the fibre, six tenths of its length. The fibres were given to TurnLinks: so the last column says that it follows the annotators, not how right it is elsewhere (next section). FR20 was made with about 280 of the team's traced fibres, the team's fit of Scroll 1 with the lines and patches of people. With these alone, without the fibres, TurnLinks is level with it there: 0.23 m. By itself, without marks, TurnLinks switches sheets more often than the best other unrollings, every 4 to 8 cm. So it begins with one of them, in Scroll 1 with four (the closed windings of PHerc. MANB come from a run without any). In PHerc. 332 the closed windings lie on the surfaces of scrollturns, and the team's winding numbers went in, too. [Every scroll, every program](docs/RESULTS.md#fibres-that-people-trace).*
 
 [![The whole of PHerc. MANB as one sheet, and what each traced fibre changes in it](docs/figures/manb_fibres.webp)](docs/figures/manb_fibres.jpg)<br>
 *PHerc. MANB as one sheet, and its 421 fibres (yellow) in the order in which they were traced. Orange: this papyrus lies one winding further out than before the first fibre. Blue: one further in.*
@@ -48,12 +48,20 @@ And asked at every half millimetre, whether a piece of sheet was detected there 
 
 | given | asked | before | after |
 |---|---|---|---|
-| PHerc0332, from the scan alone: the team's training fibres | the 22 fibres that the team holds back: points with the right number, at the detected pieces of sheet | 73&nbsp;% | **89&nbsp;%** (FR20: 87&nbsp;%) |
+| PHerc0332, from the scan alone: the team's training fibres, with their numbers | the 22 fibres that the team holds back: points with the right number, at the detected pieces of sheet | 73&nbsp;% | **89&nbsp;%** (FR20: 87&nbsp;%) |
 | Scroll 1: every second hand-counted line and verified patch | the other large patches: area on one winding | 80.3&nbsp;% | **87.7&nbsp;%** |
 | the same, begun with the four other unrollings of Scroll 1 | the same | 86.8&nbsp;% | **88.5&nbsp;%** |
 | every second traced fibre of PHercMANB, and of PHerc0332 | the other fibres: sheet switches along them | 144, 113 | 147, 106 |
 
-So a fibre mends its own sheet, and one a centimetre away stays as it was. A count carries further: where a winding is missing all the way round, one mark puts it back over centimetres of the height ([both, and where marks do harm](docs/RESULTS.md#do-fibres-help-beside-themselves)).
+So a fibre mends its own sheet. Beside it the numbers can change, too, but on the whole they [get no better](docs/RESULTS.md#do-fibres-help-beside-themselves). A count carries further: where a winding is missing all the way round, one mark puts it back over [centimetres of the height](docs/RESULTS.md#a-count-that-holds-all-the-way-round). Marks can also do harm: in the third row the count between two far marks got worse, from 93.7 to 91.8 % ([why](docs/RESULTS.md#several-unrollings-in-one-solve)).
+
+## Winding constraints for the spiral fit
+
+The team looks for ways to make [winding constraints](https://scrollprize.org/open_problems/winding_annotations) for whole scrolls: accurate, or with a measure of how sure they are, fast, and easy to verify. `turnlinks.py fit-inputs` writes them from the numbers of a scroll, in the formats of the fit: rays, relative windings, patches that lie on one winding, and the outer shell.
+
+- **How right?** Scroll 1 from the scan alone, at marks of people that were not given: its rays count rightly between 84 % of the marks that lie two or more sheets apart, those of the team's neural model between 84 % ([all distances](docs/RESULTS.md#3-rays-for-the-spiral-fit-next-to-two-neural-winding-models)). In the closed windings the step from one marked sheet to the next is right in 99 % where `trust.tif` says 90 or more, and in 97 % on all detected sheets ([where to trust them](docs/RESULTS.md#where-to-trust-it)). In pressed PHerc0332 all rays are worse: ours are right in 49 %, with the team's training fibres in them in 51 %, those of the team's newer model in 27 %, at the same marks.
+- **How fast?** The neural model took 7 GPUs for 11 hours for the rays of Scroll 1. TurnLinks takes less than 8 hours on two CPU cores for the numbers of the scroll, and then 90 seconds for 1.3 million rays. After a new fibre in PHerc0332 all rays of the scroll take 6 seconds.
+- **Ready for a test.** [The inputs for a fit of PHerc0332](docs/DATA.md), from the run in the first table above that began with scrollturns. Nothing of what the team holds back went in, so a fit that is made with them can be scored on its benchmark. (Our settings for this scroll had been chosen with its marks in view.) We have no graphics card to run it.
 
 ## Try it, nothing to install
 
@@ -72,7 +80,7 @@ So a fibre mends its own sheet, and one a centimetre away stays as it was. A cou
 
 - **No person but us has worked with it, and we have run neither VC3D nor the spiral fit** with our files. What the two ask for we took from their source and their documentation; a store on a server is tried with a stand-in.
 - **Surfaces of our own** rest on an older surface prediction, and in pressed papyrus they run up to half a sheet beside the right place: with the same numbers 25.5 instead of 11.7 % in the first column of the first table. So where another unrolling runs better inside its sheets, take its surfaces ([`onto`](docs/SURFACES.md#on-the-surfaces-of-another-unrolling-tl_ontopy)).
-- **Links between fibres** go in as marks, too, but in the end 16 % of them do not fit the numbers, no fewer than before (14 %). The annotators are right there: mostly two sheets are pressed together, and only one was detected.
+- **Links between fibres** go in as marks, too, but in the end 16 % of them do not fit the numbers, no fewer than before (14 %). The annotators are right there: at half of them two sheets are pressed together, and only one was detected.
 - **Crushed sheets.** In the crushed part of Scroll 1, 46 % of its area, only 67 % of the pairs of people's marks are counted rightly (in the other unrollings 37 to 63 %).
 - **Closed windings also go on where no sheet was detected**, on 30 % of the area of Scroll 1. `support.tif` marks these places.
 - The marks in these tables were not out of sight while the program was written: [what was chosen how](docs/CHOICES.md). [More of what goes wrong](docs/RESULTS.md#10-what-goes-wrong).
@@ -103,11 +111,11 @@ The [surface prediction](https://huggingface.co/scrollprize/surface_m7_nnunet) i
 
 It needs the umbilicus: a published one for PHerc0139, PHerc0332, PHerc1451, PHercMANB and PHercParis4; for the other scrolls an AI model placed its points by eye. The solver is [one C++ header](docs/SOLVER.md) without dependencies, also for Python and WebAssembly, so it could work inside VC3D or another program. More in [docs/METHOD.md](docs/METHOD.md).
 
-**And the team's own tools?** The [winding graph](https://github.com/ScrollPrize/villa/blob/main/vesuvius/docs/wgraph-quickstart.md) gives the traced fibres their windings; in TurnLinks every detected piece of sheet has a number, and the fibres are its marks. The [spiral workspace](https://scrollprize.org/tutorial_spiral) of VC3D takes corrections into a running fit, on a GPU; TurnLinks does not fit. It writes what the fit asks for: rays, relative windings, patches and an outer shell ([its rays beside those of two neural models](docs/RESULTS.md#3-rays-for-the-spiral-fit-next-to-two-neural-winding-models)).
+**And the team's own tools?** The [winding graph](https://github.com/ScrollPrize/villa/blob/main/vesuvius/docs/wgraph-quickstart.md) gives the traced fibres their windings; in TurnLinks every detected piece of sheet has a number, and the fibres are its marks. The [spiral workspace](https://scrollprize.org/tutorial_spiral) of VC3D takes corrections into a running fit, on a GPU; TurnLinks does not fit, it writes [what the fit asks for](#winding-constraints-for-the-spiral-fit).
 
 ## Data and licence
 
-[The closed windings of six scrolls](https://github.com/marttibot/turnlinks-data), 5.6 m² of surface, 4.1 m² of it on detected sheets: tifxyz for VC3D, with the number of every piece of sheet, trust, solved states and inputs for the spiral fit ([what is in the files](docs/DATA.md)).
+[The closed windings of six scrolls](https://github.com/marttibot/turnlinks-data), 5.6 m² of surface, 4.2 m² of it on detected sheets: tifxyz for VC3D, with the number of every piece of sheet, trust, solved states and inputs for the spiral fit ([what is in the files](docs/DATA.md)).
 
 Scroll 1 is under a [publication notice](https://scrollprize.org/data_browser/PHercParis4) until 25 June 2027: its text is reserved for the teams named by the Vesuvius Challenge and the Institut de France. What we show is a technical test of the unrolling, without any reading of the text. Please use it the same way.
 

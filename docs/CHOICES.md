@@ -9,7 +9,7 @@ TurnLinks is not trained, but its settings were chosen by looking at results. Th
 | `TILT` = 5, `RHO` = 1.05, `RHO_LOW` = 0.97 | four blocks of Scroll 1 (July segments), hand-traced lines of PHerc0332 | scrolls that are counted with the spacing field |
 | `RHO` = 1.08, `RHO_LOW` = 0.93 for the count by mass | hand-traced lines of PHerc0332 | PHerc0826 |
 | `SHARE` = 4, `TILT` = 25, `RHO` = 1, `RHO_LOW` = 0.9, `count_beyond` = 200 | the team's winding anchors, the hand-traced lines and the ATLAS patches of PHerc0332 | PHerc0332 and, unchanged, Scroll 1, PHerc0139, PHerc1451 and PHercMANB (scans at 2.4 µm) |
-| the weight of VOLUTA as the witness of PHerc1451, `SAY` = 4 | the fibres that the team has traced in PHerc1451, [which are also its test](RESULTS.md#fibres-that-people-trace) | `PHerc1451_best` and the solved PHerc1451 |
+| the weight of VOLUTA as the witness of PHerc1451, `SAY` = 4 | the fibres that the team has traced in PHerc1451, [which are also its test](RESULTS.md#fibres-that-people-trace) | `PHerc1451_best` and the solved PHerc1451; and, unchanged, the witnesses of `PHerc0139_best`, `PHerc0332_best` and `PHerc0332_benchmark` |
 | the field behind the surfaces: size of its cells, stiffness, tolerance for numbers that do not fit (`BEND`, `ROUNDS`, `RISE`, `REACH` in `tl_surfaces.py`) | an artificial roll with known windings; the hand-traced lines and the anchors of PHerc0332 | all scrolls |
 | the estimate in `trust.tif` (`TRUST` in `tl_surfaces.py`: two weights and a constant) | the 51 hand-traced lines of PHerc0332 | all scrolls |
 | the limits of the patches for the spiral fit (`tl_patches.py`: trust of 85 %, 24 mm) | the anchors of PHerc0332 | all scrolls |
@@ -204,7 +204,7 @@ In pressed papyrus our closed windings run beside the right place, because the s
 | **as it is in the program now**: the surface is looked for in the direction of the winding's own count, up to its finest vertices | **8.8 %** | **9.7 %** |
 | *scrollturns itself* | *14.6 %* | *13.8 %* |
 
-We saw both columns while we worked, so the second one is no longer quite unseen. The order is the same in both.
+We saw both columns while we worked, so the second one is no longer quite unseen. The best row is the same in both.
 
 ## Fibres that a model has traced: what we tried
 
