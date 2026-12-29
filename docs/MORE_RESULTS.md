@@ -267,18 +267,18 @@ Where it fails: PHerc1447 is crushed beyond plane 10,000. In an earlier run two 
 | | windings | surface | on a detected sheet | other unrolling as a witness | fibres traced there | sheet switches along them, TurnLinks by itself | in the corrected result | which was given of these fibres |
 |---|---|---|---|---|---|---|---|---|
 | PHerc0332 | 74 | 1,897 cm² | 72 % | scrollturns | 306, 15 m | 113 | **0** | all, and the winding numbers that the team has given to 194 of them |
-| PHerc0139 | 124 | 13,409 cm² | 81 % | VOLUTA | 908, 53 m | 789 | **4** | all |
-| PHerc1451 | 92 | 4,713 cm² | 79 % | VOLUTA | 759, 31 m | 428 | **1** | all |
-| PHercMANB | 85 | 6,058 cm² | 71 % | none | 421, 18 m | 144 | **1** | all |
+| PHerc0139 | 118 | 12,494 cm² | 80 % | VOLUTA | 908, 53 m | 789 | **4** | all |
+| PHerc1451 | 85 | 4,555 cm² | 79 % | VOLUTA | 759, 31 m | 428 | **1** | all |
+| PHercMANB | 79 | 5,870 cm² | 72 % | none | 421, 18 m | 144 | **1** | all |
 
-These are the files `PHerc..._best`. Every scroll was numbered without annotation first, and then solved with the fibres and the links between them. In three of them another published unrolling had a say, too. The files are described [here](DATA.md). The switches that are left say how well the numbers follow the fibres that they were given, not how right they are elsewhere: [fibres do not help away from their own line](RESULTS.md#do-fibres-help-away-from-their-own-line). Every surface counts as a winding here, including small remnants at the rim and in the core: PHercMANB has 61 windings of the sheet and 24 such remnants.
+These are the files `PHerc..._best`. Every scroll was numbered without annotation first, and then solved with the fibres and the links between them. In three of them another published unrolling had a say, too. The files are described [here](DATA.md). The switches that are left say how well the numbers follow the fibres that they were given, not how right they are elsewhere: [fibres do not help away from their own line](RESULTS.md#do-fibres-help-away-from-their-own-line). Every surface counts as a winding here, including small remnants at the rim and in the core: PHercMANB has 61 windings of the sheet and 18 such remnants.
 
 What has broken out of a roll is missing once in every winding. So the same gap recurs in the sheet, one circumference further in and a little smaller each time. That is what you should see, but it is not a strict test: where the number slips to the next sheet, the outline of a gap changes only a little. For the numbers themselves see the table, and the tests with marks that were [not given](RESULTS.md#with-the-marks-of-people).
 
 ### PHerc. MANB as one sheet
 
 [![PHerc. MANB: a cut with all windings, and the whole sheet](figures/manb.jpg)](https://marttibot.github.io/turnlinks-data/manb/)<br>
-*On the [data page](https://scrollprize.org/data_browser/PHercMANB) of the Vesuvius Challenge this scroll stands at "Scanned", with 0 segments; [sheetwalk](https://github.com/musicowololo-source/sheetwalk) has published windings of it since. These are the windings -12 to 48 of `PHercMANB_best`, 6,005 cm², 29 % of it on no detected sheet (pale on [the page](https://marttibot.github.io/turnlinks-data/manb/)). The other 24 windings in the files hold only scraps at the rim and in the core, 52 cm² in all. The roll was numbered without annotation (144 sheet switches along the fibres of the annotators) and then solved with these fibres and the links between them (1 sheet switches left; they were given, so this is no test). The surfaces took 31 minutes, laying them flat and reading the scan along them 45 minutes more, on two CPU cores.*
+*On the [data page](https://scrollprize.org/data_browser/PHercMANB) of the Vesuvius Challenge this scroll stands at "Scanned", with 0 segments; [sheetwalk](https://github.com/musicowololo-source/sheetwalk) has published windings of it since. These are the windings -12 to 48 of `PHercMANB_best`, 5,818 cm², 28 % of it on no detected sheet (pale on [the page](https://marttibot.github.io/turnlinks-data/manb/)). The other 18 windings in the files hold only scraps at the rim and in the core, 52 cm² in all. The roll was numbered without annotation (144 sheet switches along the fibres of the annotators) and then solved with these fibres and the links between them (1 sheet switches left; they were given, so this is no test). The surfaces took 31 minutes, laying them flat and reading the scan along them 45 minutes more, on two CPU cores.*
 
 ![Four windings of PHerc. MANB laid flat, 39 cm of papyrus](figures/manb_close.jpg)<br>
 *Windings 24 to 27 from nearer by: 39 x 16 cm, with every fibre of the papyrus. Dark: the surface has left the sheet there. No ink is shown.*

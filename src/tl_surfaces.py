@@ -64,6 +64,7 @@ MOST_STEPS = 60000  # of 2 voxels: longer curves are lost
 SLIP, LATE = 10.0, 6  # voxels that a column may be drawn along the sheet from one plane to the next; planes for which it remembers its place
 CLOSE, LEAP = 0.5, 50.0  # of the usual distance: columns nearer to each other than this have lost their hold; voxels: a jump of the cut
 LONG = 3  # steps: a cell with a longer side is not papyrus
+SCRAP = 0.01  # of a turn: if less of it is inside the roll, it is not written
 TRUST = 4.3, -6.9, -1.0  # logistic: the share of points around that fit, turns per voxel, constant. Fitted on 51 lines of PHerc0332
 MARGIN = np.array([20, 80, 80])  # voxels of the field outside the roll: torn outer turns go on there until the cut
 NONE = -9999
@@ -779,7 +780,7 @@ def main():
     writer = Writer(a.out, roll, z, a.strip)
     for k in range(first, last + 1):
         grid, support, trust = turns.surface(k) if k in turns.grid else (None, np.zeros(1), None)
-        if grid is not None and (support > 1).sum() >= a.least * (support > 0).sum():
+        if grid is not None and (support > 0).mean() >= SCRAP and (support > 1).sum() >= a.least * (support > 0).sum():
             writer.turn(k, grid, support, trust)
         else:
             writer.strip()

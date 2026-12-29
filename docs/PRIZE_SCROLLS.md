@@ -1,6 +1,6 @@
 # The 13 prize scrolls
 
-The [2027 Grand Prize](https://scrollprize.org/prizes) is for unrolling one of these 13 scrolls and making it readable. TurnLinks has [a configuration](../configs) for each of them, and runs on all 13 without any manual work.
+The [2027 Grand Prize](https://scrollprize.org/prizes) is for unrolling one of these 13 scrolls and making it readable. TurnLinks has [a configuration](../configs) for each of them, and runs on all 13 without human work: an AI model placed the umbilici, and the rest is automatic.
 
 - **Four are unrolled whole:** PHerc. 125, 211, 1203 and 1545. Their closed windings are [ready to download](DATA.md#whole-prize-scrolls). Scroll along [PHerc. 211](https://marttibot.github.io/turnlinks-data/p0211/), [1203](https://marttibot.github.io/turnlinks-data/p1203/) or [1545](https://marttibot.github.io/turnlinks-data/p1545/) in the browser, or roll them open.
 - **The middle 9 mm of each are solved and online** (all 13): a fibre that you save in VC3D is applied right away. [Trace in one of them](#trace-in-one-of-them-nothing-to-install).
@@ -13,14 +13,14 @@ The [2027 Grand Prize](https://scrollprize.org/prizes) is for unrolling one of t
 
 *Left: a cut across the middle with all windings. Right: all of them laid flat, in rows from the rim to the core. This is the scan itself, in false colour. Dark brown: no sheet was detected there, and the surface is interpolated between its neighbours. The black wedges every four windings are seams of the drawing. No ink is shown. Scans and surface predictions: Vesuvius Challenge, CC BY-NC 4.0. [Each of them, larger](https://github.com/marttibot/turnlinks-data/tree/main/prize).*
 
-Going from the public files to closed windings took 2.2 to 4.0 hours for each scroll, on 24 threads of a shared rented machine, and 1.2 to 2.0 hours more with the published windings of [sheetwalk](https://github.com/musicowololo-source/sheetwalk) as a witness. It needed at most 4.2 GB of memory and no GPU. In total these are 52 million pieces of detected sheet, every scroll solved in one piece to a proven minimum, and 390 closed windings with 6.2 m² (median 68 % on a detected sheet). (It is the minimum of the cost that is proven, not that the numbers are right.)
+Going from the public files to closed windings took 2.2 to 4.0 hours for each scroll, on 24 threads of a shared rented machine, and 1.2 to 2.0 hours more with the published windings of [sheetwalk](https://github.com/musicowololo-source/sheetwalk) as a witness. It needed at most 4.2 GB of memory and no GPU. In total these are 52 million pieces of detected sheet, every scroll solved in one piece to a proven minimum, and 373 closed windings with 4.5 m² (median 73 % on a detected sheet). (It is the minimum of the cost that is proven, not that the numbers are right.)
 
-| | closed windings, with sheetwalk (its own) | cm² | hours, and more with sheetwalk | **area of a patch on one winding**, %: sheetwalk | TurnLinks alone | with sheetwalk | **touching patches one apart**, %: sheetwalk | alone | with | **the same number at 10 to 15 mm**, %: sheetwalk | alone | with |
+| | closed windings, with sheetwalk (its own) | cm² (its own) | hours, and more with sheetwalk | **area of a patch on one winding**, %: sheetwalk | TurnLinks alone | with sheetwalk | **touching patches one apart**, %: sheetwalk | alone | with | **the same number at 10 to 15 mm**, %: sheetwalk | alone | with |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| PHerc.&nbsp;125 | 102 (104) | 16,853 | 4.0 + 1.9 | 87.6 | 90.1 | **91.2** | **96.0** | 93.5 | 95.1 | 77.4 | 76.7 | **83.4** |
-| PHerc.&nbsp;211 | 92 (94) | 16,593 | 2.6 + 2.0 | 88.6 | 91.3 | **91.4** | **95.3** | **95.3** | 95.2 | 81.8 | **85.8** | 85.3 |
-| PHerc.&nbsp;1203 | 95 (103) | 14,546 | 2.2 + 1.2 | 86.9 | 89.6 | **90.0** | **93.3** | 92.8 | 92.0 | 79.8 | 79.8 | **83.4** |
-| PHerc.&nbsp;1545 | 101 (92) | 13,514 | 2.3 + 1.3 | 85.9 | 88.2 | **88.7** | **94.9** | 94.1 | 94.2 | 70.3 | 66.0 | **70.8** |
+| PHerc.&nbsp;125 | 101 (94) | 14,934 (15,136) | 4.0 + 1.9 | 87.6 | 90.1 | **91.2** | **96.0** | 93.5 | 95.1 | 77.4 | 76.7 | **83.4** |
+| PHerc.&nbsp;211 | 86 (85) | 9,860 (11,180) | 2.6 + 2.0 | 88.6 | 91.3 | **91.4** | **95.3** | **95.3** | 95.2 | 81.8 | **85.8** | 85.3 |
+| PHerc.&nbsp;1203 | 92 (94) | 10,594 (11,401) | 2.2 + 1.2 | 86.9 | 89.6 | **90.0** | **93.3** | 92.8 | 92.0 | 79.8 | 79.8 | **83.4** |
+| PHerc.&nbsp;1545 | 94 (87) | 9,623 (10,412) | 2.3 + 1.3 | 85.9 | 88.2 | **88.7** | **94.9** | 94.1 | 94.2 | 70.3 | 66.0 | **70.8** |
 | *median* | | | | 87.2 | 89.8 | 90.6 | 95.1 | 93.8 | 94.7 | 78.6 | 78.2 | 83.4 |
 
 *Bold: the best of the three. Evaluated on 54,213 patches of [sheetvote](https://github.com/samvsnvsn/sheetvote) (11,002 cm²), made by neither TurnLinks nor sheetwalk, where all three have a winding (88 to 92 % of the area). What the three measures mean is explained [below](#how-good-are-the-numbers).*
