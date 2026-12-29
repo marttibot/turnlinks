@@ -507,3 +507,47 @@ void surf_snap(i64 count, const f32* vertex, const f32* normal, const f32* reach
   }
 }
 }
+
+// One height for every cell of a surface (tl_onto.py): score[rows][cols][heights], larger is better; from a cell to the next one a step of
+// one height costs `slope`, a jump over many never more than `jump`. Semi-global matching: the best ways to every cell along eight
+// directions, added up. best: the height, with its part between two of them; -1 where there is no cell.
+extern "C" void one_height(const f32* score, const uint8_t* there, i64 rows, i64 cols, int heights, f32 slope, f32 jump, f32* best) {
+  const int way[8][2] = {{0, 1}, {0, -1}, {1, 0}, {-1, 0}, {1, 1}, {-1, -1}, {1, -1}, {-1, 1}};
+  const size_t cells = (size_t)rows * cols;
+  vector<f32> sum(cells * heights, 0.f);
+#pragma omp parallel for schedule(dynamic, 1)
+  for (int q = 0; q < 8; q++) {
+    const int down = way[q][0], right = way[q][1];
+    vector<f32> all(cells * heights, 0.f), from(heights);
+    for (i64 a = 0; a < rows; a++)
+      for (i64 b = 0; b < cols; b++) {
+        const i64 r = down >= 0 ? a : rows - 1 - a, c = right >= 0 ? b : cols - 1 - b, before_r = r - down, before_c = c - right;
+        const f32* own = score + (r * cols + c) * heights;
+        f32* out = &all[(r * cols + c) * heights];
+        const bool ok = there[r * cols + c];
+        if (before_r < 0 || before_c < 0 || before_r >= rows || before_c >= cols) {
+          for (int h = 0; h < heights; h++) out[h] = ok ? own[h] : 0;
+          continue;
+        }
+        const f32* before = &all[(before_r * cols + before_c) * heights];
+        const f32 top = *std::max_element(before, before + heights);
+        for (int h = 0; h < heights; h++) from[h] = std::max(before[h], top - jump);
+        for (int h = 1; h < heights; h++) from[h] = std::max(from[h], from[h - 1] - slope);
+        for (int h = heights - 2; h >= 0; h--) from[h] = std::max(from[h], from[h + 1] - slope);
+        for (int h = 0; h < heights; h++) out[h] = (ok ? own[h] : 0) + from[h] - top;
+      }
+#pragma omp critical
+    for (size_t k = 0; k < sum.size(); k++) sum[k] += all[k];
+  }
+  for (size_t c = 0; c < cells; c++) {
+    best[c] = -1;
+    if (!there[c]) continue;
+    const f32* s = &sum[c * heights];
+    const int h = std::max_element(s, s + heights) - s;
+    best[c] = h;
+    if (h > 0 && h < heights - 1) {  // parabola through three heights
+      const f32 bend = s[h - 1] - 2 * s[h] + s[h + 1];
+      if (bend < 0) best[c] += 0.5f * (s[h - 1] - s[h + 1]) / bend;
+    }
+  }
+}

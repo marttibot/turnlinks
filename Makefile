@@ -55,6 +55,8 @@ check: all tests/test_tension
 	$(PYTHON) tests/test_who_is_right.py
 	$(PYTHON) tests/test_surfaces.py
 	$(PYTHON) tests/test_strip.py
+	$(PYTHON) tests/test_links.py
+	$(PYTHON) tests/test_onto.py
 	$(PYTHON) tests/test_run.py
 
 test: check

@@ -72,7 +72,7 @@ This loads the solved run (PHerc0332: 6 s, Scroll 1: 70 s, or about three minute
    *What the dots tell.* A white dot is a place where two pieces look like one sheet and have two numbers. A right mark mostly takes some away. If there are many more afterwards, the sheet has been closed here and torn elsewhere: look again ([how often this is so](RESULTS.md#taking-a-sheet-over-from-another-unrolling)). Red dots show where to look closer, but they did not tell right marks from wrong ones when we tested it.
    **Has a whole winding been lost?** Then a mark at one place does not help. If your count and the numbers part in the same way at three or four sides of the core, press **O** instead of Enter: this count holds all the way round. Everything outside moves along, as far up and down as the scan agrees. This can take a minute on a whole scroll, and "Give it up" (Z) ends the search. [How much it brings, and when it does harm](RESULTS.md#a-count-that-holds-all-the-way-round).
    With other unrollings looked up, `--suggest` also finds the rings where one of them counts a winding more or fewer all the way round. They come first when you press **P**, as questions: two sheets, and how many windings lie between them by either count. A red line between them shows where the other one has its winding more or fewer: is there one sheet, or are there two? **1**, **2**, **3** ... show the section with the numbers of each unrolling, and **R** the same question at other sides of the core. O takes the other count, at all heights where the two differ, X says no, and P goes on.
-6. **Save the sheet for VC3D** (S): the sheet in the strip becomes a surface, 12 cm wide and 24 mm high, as the numbers are now. It is there after a few seconds, a tifxyz folder like `OUT/live/surfaces/w-027_z01484_1`. In VC3D: *File > Stores > Import from Folder...*, press *New* beside *UUID namespace*, and take the tick at *Bind* away, because the folder says itself to which scan it belongs. (In an older VC3D, which has no *Stores* in its menu, copy it into the `paths` of your volume package. What VC3D asks of such files we have from its source; we have not run it ourselves.) Or read the scan or an ink prediction along it ([more](#one-sheet-as-a-surface-at-once-segment)).
+6. **Save the sheet for VC3D** (S): the sheet in the strip becomes a surface, 12 cm wide and 24 mm high, as the numbers are now. It is there after a few seconds, a tifxyz folder like `OUT/live/surfaces/w-027_z01484_1`. In VC3D: *File > Stores > Import from Folder...*, choose it, and take the tick at *Bind* away, because the folder says itself to which scan it belongs. (In an older VC3D, which has no *Stores* in its menu, copy it into the `paths` of your volume package. What VC3D asks of such files we have from its source; we have not run it ourselves.) Or read the scan or an ink prediction along it ([more](#one-sheet-as-a-surface-at-once-segment)).
 7. **Finish** writes the numbers into the run and makes the surfaces again, through the marks. Ctrl-C ends without this. For a whole roll the surfaces take long (Scroll 1: 110 minutes). `turnlinks.py live OUT --planes 5000:5400` makes only those of these planes, in minutes, in the run folder `OUT/planes_5000_5400`. `page`, `fit-inputs` and the other tools work on it as on any run.
 
 All keys:
@@ -110,12 +110,12 @@ Whenever the file is saved, collections that are new or changed are taken in, an
 python3 turnlinks.py live OUT --watch project.vcobj
 ```
 
-TurnLinks only reads it, also while VC3D or its server has it open. What you trace or link counts as soon as VC3D has saved it: new marks come in, a changed one is put right, and one that you delete goes out. The page shows it within seconds and, as long as nobody is busy in it, goes to where the new fibre has changed most. If one fibre moves more than 3 % of the scroll, the page names it, so that somebody looks whether it is right. So it can stay open beside VC3D.
+TurnLinks only reads it, also while VC3D or its server has it open. What you trace or link counts as soon as VC3D has saved it: new marks come in, a changed one is put right, and one that you delete goes out. The page shows it within seconds and, as long as nobody is busy in it, goes to where the new fibre has changed most. If one fibre moves more than 3 % of the scroll, the page names it, so that somebody looks whether it is right. It also names a link between two fibres that cannot be right, because they do not come close to each other there, or because one runs on the wrong side of the other. [What that means, and all such links that we have found](LINKS.md); `live OUT --links STORE links.json` lists those of a whole store, as points for VC3D. So it can stay open beside VC3D.
 
-If several people share a store on a server, as the annotators of the Vesuvius Challenge do, give the address that you paste in VC3D under *Attach Hosted Store*. This is the one for Scroll 1:
+If several people share a store on a server, as the annotators of the Vesuvius Challenge do, give the address that you paste in VC3D under *Attach Hosted Store*, every scroll has its own port:
 
 ```
-python3 turnlinks.py live OUT --watch ssh://YOUR_USER@dl.ash2txt.org:8770
+python3 turnlinks.py live OUT --watch ssh://YOUR_USER@dl.ash2txt.org:PORT
 ```
 
 `ssh` makes the tunnel as it does for VC3D, with your key. Then TurnLinks asks the server every two seconds whether something is new, and fetches only the fibres and links that have changed, whoever has traced them. Nothing is written there. (We have no login on that server. So this is tried, through a real `ssh`, with a stand-in that answers as [the team's description](https://github.com/ScrollPrize/villa/blob/main/vc_object_store/docs/hosted.md) and the source of its server say: [test](../tests/test_store.py).)
@@ -220,6 +220,18 @@ A witness that has lost sheets takes the numbers with it. The command says how m
 Then all numbers and the surfaces are made again. `turnlinks.py witness OUT --none` goes back. Marks that you have given before count further. What this brings on Scroll 1: [RESULTS.md](RESULTS.md#several-unrollings-in-one-solve).
 **Only to look at them**, for example at a spiral fit of your own: `turnlinks.py witness OUT fit=FOLDER --look`. The numbers stay as they are, and the solver does not hear this one. But `live` [shows every sheet as it has it](#one-after-the-other-live), and asks where the two count differently all the way round. It comes beside those that are there already, also beside the witnesses.
 Please name the unrollings that you have used, and mind their licences.
+
+### Their surfaces, your numbers: `onto`
+
+Does one of them run better inside its sheets than ours do, and only counts wrongly here and there? Then take its surfaces, with the numbers that your marks have corrected:
+
+```
+python3 turnlinks.py witness OUT scrollturns=FOLDER --say 4      # or --look, if it shall not be heard
+python3 turnlinks.py marks OUT project.vcobj                     # or live: fibres, links, lines, patches
+python3 turnlinks.py onto OUT scrollturns
+```
+
+`OUT/surfaces_onto_scrollturns/windings/` then holds a tifxyz folder per winding, twice as fine as `OUT/surfaces`. In PHerc0332 this takes three and a half minutes on two cores, and [on the team's own benchmark](RESULTS.md#the-teams-benchmark-for-every-unrolling) the result is ahead of scrollturns, of our own surfaces, and of the team's best published fit. [How it works](SURFACES.md#on-the-surfaces-of-another-unrolling-tl_ontopy).
 
 ## A new scroll
 

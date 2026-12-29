@@ -5,6 +5,7 @@ There is deliberately no mask.tif: the official readers take a file of that name
 
 import json
 import os
+import uuid
 
 import numpy as np
 import tifffile
@@ -23,15 +24,15 @@ def areas(x, y, z, there):
     return np.where(whole, np.nan_to_num(size), 0) / 2
 
 
-def save(folder, x, y, z, support, kinds, step, um, more, trust=None):
+def save(folder, x, y, z, support, kinds, step, um, more, trust=None, parts=8):
     """support: 0 = no surface. kinds: the other values and their names, for the areas in meta.json: every corner of a cell counts
     for a quarter of it. With one kind only there is no support.tif. step: voxels of the full scan between two vertices; um: size
-    of such a voxel.
+    of such a voxel. parts: positions are kept to this part of a voxel.
     Returns meta.json."""
     os.makedirs(folder, exist_ok=True)
     there = support > 0
     for name, v in zip("xyz", (x, y, z)):  # to 1/8 of a voxel: half the size on disk
-        v = np.where(there, np.round(v * 8) / 8, -1).astype(np.float32)
+        v = np.where(there, np.round(v * parts) / parts, -1).astype(np.float32)
         tifffile.imwrite(f"{folder}/{name}.tif", v, compression="zlib", predictor=3, photometric="minisblack")
     for name, v in ("support", support if len(kinds) > 1 else None), ("trust", trust):
         if v is not None:
@@ -44,12 +45,14 @@ def save(folder, x, y, z, support, kinds, step, um, more, trust=None):
     by = {name: round(float(own[support == value].sum()), 4) for value, name in kinds.items()}
     if trust is not None:
         more = dict(area_cm2_by_trust={k: round(float(own[(trust >= a) & (trust <= b)].sum()), 4) for k, (a, b) in STEPS.items()}, **more)
+    name, box = os.path.basename(folder.rstrip("/")), [[float(f(v[there])) for v in (x, y, z)] for f in (np.min, np.max)]
     meta = dict(
         format="tifxyz",
         type="seg",
-        uuid=os.path.basename(folder.rstrip("/")),
+        uuid=str(uuid.uuid5(uuid.NAMESPACE_URL, json.dumps(["turnlinks", name, more.get("source"), box, float(cell.sum())]))),  # the same surface, the same name
+        name=name,
         scale=[1 / step, 1 / step],
-        bbox=[[float(f(v[there])) for v in (x, y, z)] for f in (np.min, np.max)],
+        bbox=box,
         area_vx2=float(cell.sum() / (um * 1e-4) ** 2),
         area_cm2=float(cell.sum()),
         area_cm2_by_support=by,

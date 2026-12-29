@@ -81,6 +81,19 @@ The finest grid is solved in slabs of up to 1,200 planes, so the memory does not
 | 60 to 79 % | 28 % | 23 % | 15 % |
 | below 60 % | 18 % | 8 % | 11 % |
 
+## On the surfaces of another unrolling (`tl_onto.py`)
+
+Our closed windings rest on the public surface prediction, and in pressed papyrus this runs up to half a sheet beside the right place. Another unrolling may run better inside its sheets, and still lose or double a winding here and there. `python3 turnlinks.py onto OUT NAME` puts the two together: its surfaces, our numbers.
+
+1. NAME is an unrolling that the run has looked up (`turnlinks.py witness OUT NAME=FOLDER`, or `--look`). So it is known of every detected piece of sheet on which of its surfaces the piece lies.
+2. Every place of a closed winding asks up to 24 pieces with this winding's number within 2.1 mm: on which surface do you lie? The near ones count more. Where the other unrolling has lost a winding, they name another surface than next to it, and so the closed winding changes over to that one.
+3. Every place then moves along its normal to the surface named, by 0.15 mm at most. Neighbouring places keep together (semi-global matching: the best ways along eight directions, added up), and a winding stays behind the one inside it. This also settles where the pieces disagree, and where the other one has no surface.
+4. A new vertex is set between any two, every 0.1 mm now, and all of them are laid onto the surface once more, those without one move with their neighbours.
+
+PHerc0332 takes three and a half minutes on two cores. `support.tif` then says 4 where a vertex lies on a surface of the other unrolling and no sheet with this number was detected. What it brings: [the team's benchmark](RESULTS.md#the-teams-benchmark-for-every-unrolling). `tests/test_onto.py` tries it on an artificial scroll whose other unrolling has lost a winding in one sector.
+
+It takes the other surfaces as they are: where they leave their sheet, so do the new ones. And please name the unrolling that you use, and mind its licence.
+
 ## One sheet at once (`tl_segment.py`)
 
 The field hangs on the whole scroll. After a mark one wants to see and use one sheet, and not wait. `turnlinks.py segment`, and S in `turnlinks.py live`, make it from its own pieces, in seconds:

@@ -636,7 +636,7 @@ async function again() {  // the page without a server: the file that was droppe
 async function came(r, there) {  // there: the page goes to where most has changed
   core(r); if (there) { leave(); guide = null; say(); await Promise.race([visit([Math.round(r.at[0]), r.at[2], r.at[1]]), wait(6000)]); } else await load(); const q = [r.came && `${N(r.came)} in`, r.went && `${N(r.went)} out`, r.left && `${N(r.left)} still to come`].filter(Boolean).join(", ");
   $("time").textContent = r.seconds < 1 ? (1000 * r.seconds).toFixed(0) + " ms" : r.seconds.toFixed(1) + " s";
-  $("what").innerHTML = `<b></b>: ${q}. ` + (r.changed ? `<b>${N(r.changed)} pieces of sheet</b> have another number now.` : "No number had to change.") + (r.much ? ` <b>One mark alone has moved ${Math.round(100 * r.much[1] / A.pieces)} % of the scroll</b>, which is a lot: <span></span>. Is it right? “Remove” in the list takes it away.` : ""); $("what").firstElementChild.textContent = r.file; if (r.much) $("what").querySelector("span").textContent = r.much[0];
+  $("what").innerHTML = `<b></b>: ${q}. ` + (r.changed ? `<b>${N(r.changed)} pieces of sheet</b> have another number now.` : "No number had to change.") + (r.much ? ` <b>One mark alone has moved ${Math.round(100 * r.much[1] / A.pieces)} % of the scroll</b>, which is a lot: <span></span>. Is it right? “Remove” in the list takes it away.` : "") + (r.odd ? ` <b>Look at this link again</b>: <i></i>.` : ""); $("what").firstElementChild.textContent = r.file; if (r.much) $("what").querySelector("span").textContent = r.much[0]; if (r.odd) $("what").querySelector("i").textContent = r.odd.join(": ");
   if (!there) await after(r, false); busy = false;
 }
 async function change(d, on) {  // sets a mark (again) or takes it away
@@ -903,7 +903,7 @@ async function alone(m) {  // the only mark of a file, as a fibre from VC3D: the
   if (!r) { $("time").textContent = "No sheet there"; $("what").textContent = `${m.name}: at least two of its points must lie on a piece of sheet.`; return; }
   ring = null; await said(r, null, m);
 }
-async function taken(r) { core(r); $("time").textContent = `${r.set || "No"} mark${r.set === 1 ? "" : "s"}`; $("what").textContent = `${r.set ? `Taken in. ${r.moved ? N(r.moved) + " pieces of sheet have another number than before." : "No number had to change."}` : r.not ? "" : "There are none in this file."}${r.not ? ` ${r.not}${r.set ? " more" : ""} lie on no sheet here.` : ""}`; if (!r.set) return; done = []; undone = []; await load(); colours(true); if (FL) flatWait(true); }
+async function taken(r) { core(r); $("time").textContent = `${r.set || "No"} mark${r.set === 1 ? "" : "s"}`; $("what").textContent = `${r.set ? `Taken in. ${r.moved ? N(r.moved) + " pieces of sheet have another number than before." : "No number had to change."}` : r.not ? "" : "There are none in this file."}${r.not ? ` ${r.not}${r.set ? " more" : ""} lie on no sheet here.` : ""}${r.odd ? ` Look at ${r.odds > 1 ? `${r.odds} links again, for instance` : "this link again:"} ${r.odd.join(": ")}.` : ""}`; if (!r.set) return; done = []; undone = []; await load(); colours(true); if (FL) flatWait(true); }
 new ResizeObserver(draw).observe($("stage"));
 if (A.examples && A.examples.length) {
   $("shows").style.display = "";

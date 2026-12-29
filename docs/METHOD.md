@@ -120,6 +120,8 @@ A winding that is put together from its own pieces has holes, and it jumps where
 It is held stiff along the sheets and may bend across them. A piece whose number does not fit to those all around it loses its weight, and the field is held to rise outward everywhere. Winding k is the surface on which the field has the value of winding k.
 So every winding is closed, and neighbours keep apart. At last the surface moves onto the detected sheet, where there is one. `support.tif` says for every vertex whether there was one, and whether it had this number; `trust.tif` how likely it is that the winding has kept to its sheet there, estimated from how well the numbers around agree and how tight the sheets lie ([SURFACES.md](SURFACES.md)).
 
+Another unrolling may run better inside its sheets. Then the closed windings can be laid onto its surfaces: the pieces with a number say which of them belongs to this winding (`tl_onto.py`, [how](SURFACES.md#on-the-surfaces-of-another-unrolling-tl_ontopy)).
+
 One sheet can also be made alone and at once, from its own pieces (`tl_segment.py`, [how](SURFACES.md#one-sheet-at-once-tl_segmentpy)).
 
 ## 5. From surfaces to a page (`make_page.py`)

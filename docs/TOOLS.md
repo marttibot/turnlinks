@@ -13,7 +13,10 @@ All commands take the run folder (`OUT`, with `solve.json` and the `.lab` files)
 | have one sheet as a surface for VC3D, at once | press S in `turnlinks.py live OUT`, or `python3 turnlinks.py segment OUT Z Y X FOLDER` ([how](USAGE.md#one-sheet-as-a-surface-at-once-segment)) |
 | have surfaces, pages or fit inputs of some planes of a whole roll, quickly | `python3 src/tl_cut.py OUT BAND --z0 5000 --z1 5400`, then `python3 src/tl_surfaces.py BAND BAND/surfaces`; every tool for a finished run works on `BAND` |
 | see what is in an object store of VC3D, a file or one on a server, or take its fibres out of it | `python3 src/tl_store.py STORE [OUT.json]` |
+| find links between traced fibres that cannot be right, in an object store or an export of VC3D ([what we found](LINKS.md)) | `python3 turnlinks.py live OUT --links STORE links.json` |
+| see on which closed winding of any unrolling the traced fibres lie, in millimetres | `python3 src/eval/along.py OUT STORE NAME=WINDINGS ...` |
 | know what a file of marks would change, without changing anything | `python3 src/tl_live.py OUT --try MARKS.json --um 9.6`: each collection by itself, with its time |
+| get another unrolling back with your numbers: its surfaces, corrected by the marks | `python3 turnlinks.py onto OUT NAME`, after `witness OUT NAME=FOLDER` ([how](USAGE.md#their-surfaces-your-numbers-onto)) |
 | let other unrollings of the scroll have a say | `python3 turnlinks.py witness OUT NAME=FOLDER NAME=FOLDER` ([how](USAGE.md#other-unrollings-as-witnesses)) |
 | see every sheet as other unrollings have it, and take a part over by hand | the same with `--look`, then `python3 turnlinks.py live OUT` |
 | hand a numbered scroll on, so that others can correct it at once | `python3 turnlinks.py pack OUT NAME.zip`; they call `turnlinks.py unpack FOLDER NAME_*.zip` and `turnlinks.py live FOLDER` ([how](USAGE.md#hand-a-numbered-scroll-on-pack-and-unpack)) |

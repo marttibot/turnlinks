@@ -17,7 +17,7 @@ TurnLinks is not trained, but its settings were chosen by looking at results. Th
 
 **No setting was fitted to the marks of Scroll 1, but two ideas were given up because they did worse there.** We took the values of PHerc0332 and the measured mass of a sheet, and tried them on two blocks of Scroll 1 (planes 4208 to 5033 and 7376 to 8104) before the whole. There we also looked at [a second mass and at a count by place](#the-mass-of-a-sheet); fewer of these marks were right with either, and neither is used. The stage that makes the surfaces was built on the artificial roll and PHerc0332. The limit of 85 % for the patches was set with PHerc0332; one block of Scroll 1 (planes 5088 to 5600), which we had looked at before, says the same.
 These marks were not out of sight, though. About ten other versions of the numbers and the surfaces of Scroll 1 were scored on all marks while the program was written (from 92.6 to 94.9 % of the pairs were right). Two faults of the surface stage were found on this scroll and repaired: windings that ended where the roll is torn, and neighbours that crossed. After one version that scored worse (93.7 %) we changed how the windings are traced and tried `RISE` again. The verified patches were looked at as well while this was repaired. So the result is no blind test.
-Never used for choosing: the absolute and same-winding marks of Scroll 1, neural rays, and the fits of others except the July segments. The direction of the fibres was used only for [the mass of a sheet of PHerc0139](#the-mass-of-a-sheet). The ink was looked at once: an earlier version gave many neighbouring sheets at the rim of Scroll 1 the same number, and the ink showed that they carry different writing. That confirmed the change to the count by mass, which had been made the same day; no value was set with it. When the surfaces were finished we asked the ink once more, whether it shows sheets that are counted twice. It does not ([results](RESULTS.md#who-is-right-at-the-rim)).
+Never used for choosing: the absolute and same-winding marks of Scroll 1, neural rays, and the fits of others except the July segments. The direction of the fibres was used only for [the mass of a sheet of PHerc0139](#the-mass-of-a-sheet). The ink was looked at once: an earlier version gave many neighbouring sheets at the rim of Scroll 1 the same number, and the ink showed that they carry different writing. That confirmed the change to the count by mass, which had been made the same day; no value was set with it. When the surfaces were finished we asked the ink once more, whether it shows sheets that are counted twice. It does not ([results](MORE_RESULTS.md#who-is-right-at-the-rim)).
 
 The count by mass is not more accurate on Scroll 1 than the count with the public spacing field: an earlier version with the field had 92.9 % of the pairs of marks right on the numbers, the count by mass has 92.6 %. What it saves is the neural network.
 
@@ -126,7 +126,7 @@ A gentler hold fits the sheets better and lets a few more neighbours touch. We a
 
 ## Marks and witnesses: what we tried
 
-A mark ties the pieces of the same sheet within 1 mm to each other (`--radius`, `--weight`), and a witness has a weight of 0.5 (`SAY`). We tried others, on a slab of Scroll 1 (planes 5,184 to 6,336: every second mark given, the other half asked) and on PHerc0332 (the team's 172 training fibres given, its 51 lines and 22 test fibres asked). None of them is in the program. (Where traced fibres are given or asked here and in the next sections, it is their whole line, with the 3 mm that VC3D adds at either end; the program has left these out since 28 December.)
+A mark ties the pieces of the same sheet within 1 mm to each other (`--radius`, `--weight`), and a witness has a weight of 0.5 (`SAY`; 4 in `PHerc0332_best`, `PHerc0139_best` and `PHerc1451_best`, see below). We tried other ways, on a slab of Scroll 1 (planes 5,184 to 6,336: every second mark given, the other half asked) and on PHerc0332 (the team's 172 training fibres given, its 51 lines and 22 test fibres asked). None of them is in the program. (Where traced fibres are given or asked in the two tables below, it is their whole line, with the 3 mm that VC3D adds at either end; the program has left these out since 28 December.)
 
 | Scroll 1, slab, at the marks that were not given | pairs of marks right | large patches on one winding | small ones |
 |---|---|---|---|
@@ -147,7 +147,7 @@ A mark ties the pieces of the same sheet within 1 mm to each other (`--radius`, 
 
 So wishes that spread help where the count itself is lost, as at the rim of PHerc0332. In Scroll 1 most errors are a few millimetres wide, and there they do harm. Longer reach of a mark (2, 4 or 8 mm of its sheet moved with it) changed nothing.
 
-**A count that holds all the way round** (`PULL` in `tl_live.py`, 24,000). On PHerc0332, with the lost winding near our winding 45: if every piece of the layer pulls with 0.25, nearly nothing moves (601 pieces); with 0.5 or 1 the solver puts the winding in further outside, where it is cheaper (83,775 and 89,160 pieces, right or one off 95.2 %); with the present weights, about 5 and 8, it goes where the person has counted (243,460 pieces, 96.1 %); with 50, over 1.2 mm of height, the result is nearly the same (244,112 pieces, 96.2 %). A person who counts at 100 random places of PHerc0332, once each, and lets every count hold for more than its place makes the numbers worse, whether it is 5, 15 or 40 mm along the sheet or all the way round: the counts between pairs of other points, 3 to 12 windings apart, were right for 47 % before, and for 45, 44, 43 and 43 % afterwards. (With marks for their place only it stayed at 47 %.) So the program never does this by itself.
+**A count that holds all the way round** (`PULL` in `tl_live.py`, 24,000). On PHerc0332, with the lost winding near our winding 45: if every piece of the layer pulls with 0.25, nearly nothing moves (601 pieces); with 0.5 or 1 the solver puts the winding in further outside, where it is cheaper (83,775 and 89,160 pieces, right or one off 95.2 %); with about 5 and 8 it goes where the person has counted (243,460 pieces, 96.1 %; today it is 13 to 20, on the nearest eight windings only: 237,597 pieces, 96.0 %); with 50, over 1.2 mm of height, the result is nearly the same (244,112 pieces, 96.2 %). A person who counts at 100 random places of PHerc0332, once each, and lets every count hold for more than its place makes the numbers worse, whether it is 5, 15 or 40 mm along the sheet or all the way round: the counts between pairs of other points, 3 to 12 windings apart, were right for 47 % before, and for 45, 44, 43 and 43 % afterwards. (With marks for their place only it stayed at 47 %.) So the program never does this by itself.
 
 **How a fibre is tied** (`LIGHT` and `LINK` in `tl_live.py`; 28 December, chosen with these fibres). Until then `live` tied the pieces of sheet along a traced fibre from place to place, with the weight 100 of a mark that somebody has clicked. Where two marks contradicted each other, a fibre was torn at its weakest place. Now all pieces along a fibre are tied to one of them, with the weight 12 as in `marks`, and a link ties two whole fibres to each other, with the weight 400, not the sheet at the place where they meet:
 
@@ -168,7 +168,7 @@ So a fibre keeps together now, and beside it the numbers are about as good as be
 |---|---|---|---|---|
 | every point on the nearest detected piece | 3 | 10 | 39 | |
 | a strip of its own sheet that weighs as much as a detected one | 1 | 6 | 9 | 61 |
-| **four times as much, as in the program** | **0** | **2** | **5** | **10** |
+| **four times as much, as in the program** | **2** | **2** | **5** | **10** |
 
 (In PHerc0139 there are three times as many points on a detected sheet as in the others, so a strip with its own points alone was too weak there.) A strip still loses its weight where all around it says something else. While the points of a fibre lay on the nearest piece, more weight made things worse: 14 instead of 3 sheet switches in PHerc0332.
 
@@ -186,7 +186,25 @@ So a fibre keeps together now, and beside it the numbers are about as good as be
 
 So heavier marks are kept better. At the other marks they are no better: the pairs get a little worse, the patches better. On the whole of Scroll 1 (one half of the test) the pairs at the others were 90.8 % with the weights 12 and 6, and 90.0 % with 36 and 18.
 
-With witnesses we tried the weights 0.5, 1 and 2 (nearly the same on a slab of Scroll 1), votes only along the sheets (worse on PHerc0332), and no votes for "these two are one sheet" (no difference). A heavier voice (2 or 4) for scrollturns puts the count of PHerc0332 right up to the rim, and tears sheets: its patches keep to one number on 98 and 96 % of their area instead of 99.3 %.
+With witnesses we tried the weights 0.5, 1 and 2 (nearly the same on a slab of Scroll 1), votes only along the sheets (worse on PHerc0332), and no votes for "these two are one sheet" (no difference). A heavier voice (2 or 4) for scrollturns puts the count of PHerc0332 right up to the rim, and tears sheets: its patches keep to one number on 98 and 96 % of their area instead of 99.3 %. Along the fibres that people have traced it is the other way round: there scrollturns switches sheets far less often than TurnLinks by itself, and with the weight 4 this comes over. As the fibres are what a scroll is corrected with, the files with fibres hear their witness with 4.
+
+## Whose surfaces: what we tried
+
+In pressed papyrus our closed windings run beside the right place, because the surface prediction does on which they rest. On 29 December we tried to mend this in PHerc0332, always with the same numbers (the training fibres given, scrollturns as a witness). Points of the numbered fibres that lie nearer to a wrong winding:
+
+| | training fibres | fibres held back |
+|---|---|---|
+| our own closed windings | 14.6 % | 21.2 % |
+| every place moved to where the scan shows a sheet, with a filter for the two layers of a sheet that was learned from the training fibres | 17.1 % | 21.9 % |
+| the same, no winding on the sheet of its neighbour, and more cautious | 14.9 % | 21.1 % |
+| to the nearest surface of scrollturns | 11.8 % | 15.7 % |
+| to the surface of scrollturns that the numbered pieces of sheet name | 11.3 % | 13.9 % |
+| the same, and then twice as fine | 9.0 % | 10.7 % |
+| the same without matching neighbouring places | 9.8 % | 11.8 % |
+| **as it is in the program now**: the surface is looked for in the direction of the winding's own count, up to its finest vertices | **8.8 %** | **9.9 %** |
+| *scrollturns itself* | *19.0 %* | *18.6 %* |
+
+We saw both columns while we worked, so the second one is no longer quite unseen. The order is the same in both.
 
 ## Fibres that a model has traced: what we tried
 

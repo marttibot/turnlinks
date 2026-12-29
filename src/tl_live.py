@@ -57,6 +57,7 @@ from scipy.spatial import cKDTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE]
+import tl_links
 import tl_parts
 import tl_store
 import tl_witness
@@ -1045,6 +1046,7 @@ def watch(live, place, um):
     folder; and the links between two of these fibres. What "turnlinks.py marks" has taken in from there counts already; it goes out
     when it is not there any more"""
     known, stamps, there, lines, scan, trouble = {}, {}, {}, {}, vesdata.voxel_um(live.about), None
+    odd = []  # links that somebody should look at again: the two fibres, and why
     source, before, most = tl_store.where(place), {}, [0, None, ""]  # most: of the marks that came last the heaviest, how many pieces it has changed, where, and its name
     if os.path.exists(live.run + "/marks_taken.json"):
         with open(live.run + "/marks_taken.json") as f:
@@ -1074,6 +1076,10 @@ def watch(live, place, um):
         for name in (q[0], q[2]):
             if name not in lines:  # it was taken in before this session
                 line(some[name])
+        wrong = tl_links.odd(live, some[q[0]], some[q[2]], q)
+        if wrong:
+            odd.append([f"{q[0]} and {q[2]}", wrong["text"]])
+            print(f"  Look at this link again: {odd[-1][0]}: {odd[-1][1]}", flush=True)
         return f"{q[0]} and {q[2]}, linked", 2, heavy(live.meet(*q, lines, source), q[1], f"{q[0]} and {q[2]}")
 
     while True:
@@ -1091,6 +1097,7 @@ def watch(live, place, um):
                     print(f"  {file}: {e}; it is tried again and again", flush=True)
         if new:
             most[:] = 0, None, ""
+            odd.clear()
             some, came, went, was, first, t0 = {called(f): f for q, _ in there.values() for f in q}, 0, 0, np.array(live.number), live.innermost, time.time()
             now = {sign(f): (line, f) for f in some.values()}
             now.update({sign((q[3], *q[:2])): (points, q) for _, found in there.values() for q in found if len(q[0]) > 1})
@@ -1106,7 +1113,7 @@ def watch(live, place, um):
                 moved = int(np.count_nonzero(was + (live.innermost - first) != live.number))
                 if moved and live.flat:
                     live.flat.after()
-                live.news = dict(turn=live.news["turn"] + 1, file=os.path.basename(source), came=came, went=went, left=left, changed=moved, seconds=time.time() - t0, first=live.innermost, torn=0, at=most[1], much=[most[2], most[0]] if most[0] > MUCH * len(live.number) else None)
+                live.news = dict(turn=live.news["turn"] + 1, file=os.path.basename(source), came=came, went=went, left=left, changed=moved, seconds=time.time() - t0, first=live.innermost, torn=0, at=most[1], much=[most[2], most[0]] if most[0] > MUCH * len(live.number) else None, odd=odd[-1] if odd else None)
 
             fresh, shown = [key for key in now if key not in known and key not in before], time.time()
             known.update({key: None for key in now if key in before})
@@ -1186,6 +1193,7 @@ def main():
     ap.add_argument("--write", action="store_true", help="take the marks in and write the numbers, without a page")
     ap.add_argument("--try", dest="test", help="take the collections of a file one by one, without a page, and change nothing")
     ap.add_argument("--suggest", type=int, metavar="N", help="look for rings where another unrolling counts otherwise, and for corrections at the N most doubtful places, for the page")
+    ap.add_argument("--links", nargs=2, metavar=("STORE", "FILE"), help="write the links between traced fibres that somebody should look at again as points for VC3D, without a page")
     ap.add_argument("--places", metavar="FILE", help="write the most doubtful places as points for VC3D, without a page: there a traced fibre helps most")
     ap.add_argument("--most", type=int, default=200, help="so many places")
     ap.add_argument("--threads", type=int, default=1, help="of the solver, while it loads")
@@ -1193,6 +1201,10 @@ def main():
     if a.watch and tl_store.is_one(a.watch):
         tl_store.check(a.watch)
     last = os.path.abspath(a.run) + "/live/marks.json"
+    if a.links:
+        live = Numbered(a.run)
+        tl_links.write(live, *a.links, a.um or vesdata.voxel_um(live.about))
+        return 0
     if a.places and not a.marks and (a.fresh or not os.path.exists(last)):  # no marks have to be worked in
         live = Written(a.run)
         print(f"{places(live, a.places, a.most, a.um or vesdata.voxel_um(live.about))} places, the most doubtful first: {a.places}")

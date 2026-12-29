@@ -1,0 +1,151 @@
+"""The closed windings of an unrolling, asked for the winding at any place of the scan.  Part of TurnLinks, MIT licence.
+
+Between two surfaces the winding of a point is read off by its distances to both, along the normal of the sheet. Used by
+benchmark_0332.py and along.py."""
+
+import os
+import sys
+
+import numpy as np
+from scipy import ndimage as ndi
+from scipy.spatial import cKDTree
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [HERE, os.path.dirname(HERE)]
+import tl_witness
+import vesdata
+
+REACH, BESIDE, APART = 14.0, 3.0, 6.4  # voxels of 19.2 um: how far sheets are looked for, how far beside a point, from sheet to sheet
+SLAB, FINE = 120.0, 3.4  # planes at a time; how close to each other a surface is sampled, voxels
+CELL = 8.0
+
+
+def beside(points):
+    """Function that says which places lie near one of these points"""
+    low = points.min(0) - 5 * CELL
+    n = ((points.max(0) + 5 * CELL - low) / CELL).astype(int) + 2
+    there = np.zeros(n, bool)
+    there[tuple(((points - low) / CELL).astype(int).T)] = True
+    there = ndi.binary_dilation(there, np.ones((3, 3, 3), bool), iterations=3)
+
+    def ask(p):
+        i = np.floor((np.nan_to_num(p, nan=-1e6) - low) / CELL).astype(np.int64)
+        ok = ((i >= 0) & (i < n)).all(-1)
+        i[~ok] = 0
+        return ok & there[tuple(np.moveaxis(i, -1, 0))]
+
+    return ask
+
+
+def unit_of(about):
+    """Size of a voxel of the run, in um"""
+    return vesdata.voxel_um(about) * 2 ** vesdata.ct_level(about)
+
+
+class Windings:
+    """The surfaces of an unrolling, asked for the winding at any place"""
+
+    def __init__(self, folder, about):
+        """about: what the run.json or the config of the scroll says. folder: one tifxyz folder per winding; @UM at its end gives the
+        voxel size of the positions, where the files do not say it"""
+        folder, _, um = folder.partition("@")
+        core = np.array([[c[0], c[-2], c[-1]] for c in about["core"]], float)
+        tl_witness.Unrolling.scan, tl_witness.Unrolling.other = vesdata.voxel_um(about), None
+        self.u = u = tl_witness.Unrolling(folder, float(um) if um else None, unit_of(about), core, about["chirality"])
+        self.sheets, self.height, self.close = [], [], None
+        for w, d in u.windings:
+            x, ok = u.read(d)
+            x = np.where(ok[..., None], x, np.nan).astype(np.float32)
+            if not ok.any():
+                continue
+            self.sheets.append((w * u.sign, x))
+            self.height.append((np.nanmin(x[..., 0]), np.nanmax(x[..., 0])))
+        apart = [np.nanmedian(np.linalg.norm(x[1:] - x[:-1], axis=-1)) for _, x in self.sheets[:: max(1, len(self.sheets) // 8)]]
+        self.steps = max(1, int(round(float(np.median(apart)) / FINE)))  # samples along a cell
+
+    def way(self, p):
+        """Part of a turn since the cut at which this unrolling begins to count anew, growing outward along the sheet"""
+        return np.mod(self.u.angle(p) - self.u.seam, 1)
+
+    def near(self, low, high):
+        """Samples of all surfaces between two planes: positions, normals away from the core, winding with its part of a turn"""
+        out = []
+        for (w, x), (a, b) in zip(self.sheets, self.height):
+            if b < low or a > high:
+                continue
+            inside = np.nanmin(np.where(np.isfinite(x[..., 0]), x[..., 0], np.inf), 1) <= high
+            inside &= np.nanmax(np.where(np.isfinite(x[..., 0]), x[..., 0], -np.inf), 1) >= low
+            r = np.flatnonzero(inside)
+            if len(r) < 2:
+                continue
+            x = x[max(0, r[0] - 1) : r[-1] + 2]
+            c = x[:-1, :-1], x[:-1, 1:], x[1:, :-1], x[1:, 1:]
+            i, j = np.nonzero(np.isfinite(sum(c)[..., 0]) & (c[0][..., 0] >= low - 8) & (c[0][..., 0] <= high + 8) & self.close(c[0]))
+            p, q, s, t = (v[i, j].astype(float) for v in c)
+            for e in (np.arange(self.steps) + 0.5) / self.steps:
+                for f in (np.arange(self.steps) + 0.5) / self.steps:
+                    across, down = (1 - e) * (q - p) + e * (t - s), (1 - f) * (s - p) + f * (t - q)
+                    n = np.cross(across, down)
+                    n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
+                    at = (1 - e) * ((1 - f) * p + f * q) + e * ((1 - f) * s + f * t)
+                    out.append((at.astype(np.float32), n.astype(np.float32), np.full(len(p), w, np.float32)))
+        if not out:
+            return None
+        at, n, w = (np.concatenate(v) for v in zip(*out))
+        out = self.u.from_core(at)  # normals away from the core
+        flip = n[:, 1] * out[:, 0] + n[:, 2] * out[:, 1] < 0
+        # one mesh may be laid the other way round here and there; what counts is the side away from the core
+        n[flip] *= -1
+        return at, n, w
+
+    def ask(self, points):
+        """For every point the winding, with its part between two surfaces, counted along the sheet without a cut; NaN without a
+        surface on either side. And how far the point lies from the nearest surface, towards the core (voxels)"""
+        turn, far = np.full(len(points), np.nan), np.full(len(points), np.nan)
+        self.close = beside(points)
+        z = points[:, 0]
+        for low in np.arange(np.floor(z.min() / SLAB) * SLAB, z.max() + 1, SLAB):
+            some = np.flatnonzero((z >= low) & (z < low + SLAB))
+            if not len(some):
+                continue
+            sheets = self.near(low - REACH, low + SLAB + REACH)
+            if sheets is None:
+                continue
+            at, normal, number = sheets
+            tree = cKDTree(at)
+            for begin in range(0, len(some), 4000):
+                k = some[begin : begin + 4000]
+                p = points[k]
+                there = tree.query_ball_point(p, REACH, workers=1)
+                n = np.array([len(v) for v in there])
+                row, i = np.repeat(np.arange(len(k)), n), np.concatenate([np.asarray(v, int) for v in there]) if n.sum() else np.zeros(0, int)
+                d = p[row] - at[i]
+                h = (d * normal[i]).sum(-1)
+                ok = (d**2).sum(-1) - h**2 < BESIDE**2
+                row, i, h, d = row[ok], i[ok], h[ok], d[ok]
+                w = number[i] + np.round(self.way(at[i].astype(float)) - self.way(p[row]))  # beside the cut the sheet may lie on its other side
+                order = np.lexsort((w, row))
+                row, i, h, w = row[order], i[order], h[order], w[order]
+                first = np.flatnonzero(np.r_[True, (np.diff(row) != 0) | (np.diff(w) != 0)]) if len(row) else np.zeros(0, int)
+                if not len(first):
+                    continue
+                last = np.r_[first[1:], len(row)]
+                height = np.array([np.median(h[a:b]) for a, b in zip(first, last)])
+                r, v, s = row[first], w[first], i[first]
+                c = self.u.from_core(p[r])
+                c /= np.maximum(np.linalg.norm(c, axis=1, keepdims=True), 1e-9)
+                slant = np.maximum(np.abs((normal[s][:, 1:] * c).sum(1)), 0.2)
+                begins = np.flatnonzero(np.r_[True, np.diff(r) != 0])
+                for a, b in zip(begins, np.r_[begins[1:], len(r)]):
+                    hh, vv, m = height[a:b], v[a:b], k[r[a]]
+                    j = np.argmin(np.abs(hh))
+                    if (hh >= 0).any() and (hh < 0).any():
+                        i0, i1 = np.argmin(np.where(hh >= 0, hh, np.inf)), np.argmax(np.where(hh < 0, hh, -np.inf))
+                        turn[m] = vv[i0] + hh[i0] / (hh[i0] - hh[i1]) * (vv[i1] - vv[i0]) if vv[i1] > vv[i0] else vv[j]
+                        j = i0 if hh[i0] < -hh[i1] else i1
+                    elif abs(hh[j]) < APART:
+                        turn[m] = vv[j] + hh[j] / APART
+                    else:
+                        continue
+                    far[m] = abs(hh[j]) / slant[a + j]
+        return turn, far

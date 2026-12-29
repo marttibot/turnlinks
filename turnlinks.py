@@ -10,6 +10,7 @@ usage: python3 turnlinks.py run CONFIG.json OUT [--z0 A] [--z1 B] [--threads N] 
            [more options of src/tl_live.py]
        python3 turnlinks.py marks OUT MARKS [MARKS ...] [--um 9.6] [--numbers] [more options of src/tl_marks.py]
        python3 turnlinks.py witness OUT NAME=FOLDER [NAME=FOLDER ...] [--um 2.4] [more options of src/tl_witness.py]
+       python3 turnlinks.py onto OUT NAME[=FOLDER] [--to FOLDER] [--threads N]
        python3 turnlinks.py constraints OUT constraints.json [--dz MM] [more options of src/tl_constraints.py]
        python3 turnlinks.py rays OUT FOLDER [--level N] [more options of src/tl_rays.py]
        python3 turnlinks.py fit-inputs OUT FOLDER [--level N] [--volume-uuid ID] [more options of src/tl_rays.py]
@@ -51,7 +52,11 @@ links between them, or patches, as VC3D saves them. All numbers are found again 
 
 "witness" lets other unrollings of the same scroll have a say (folders of tifxyz windings, for example the ones that others
 have published): where the scan leaves a number open, what they have found there decides. Then all numbers and the surfaces
-are made again.
+are made again. With --look they are only looked up.
+
+"onto" lays the closed windings of a run onto the surfaces of one of these unrollings, wherever pieces of sheet say which of its
+surfaces belongs to a number. So an unrolling that runs well in its sheets but counts wrongly here and there comes back with the
+numbers of this run, and so with every fibre and mark of people.
 
 "pack" puts a finished run with its solved state into a few zip files, and "unpack" makes the run folder of them again. So
 one person can number a scroll, which takes hours, and others can correct it with "live" a few minutes later.
@@ -372,7 +377,7 @@ def live(out, options):
 
 def main():
     sys.stdout.reconfigure(line_buffering=True)
-    if len(sys.argv) > 2 and sys.argv[1] in ("live", "marks", "witness", "constraints", "rays", "fit-inputs", "page", "pack", "segment") and sys.argv[2][0] != "-" and not os.path.isdir(sys.argv[2]):
+    if len(sys.argv) > 2 and sys.argv[1] in ("live", "marks", "witness", "onto", "constraints", "rays", "fit-inputs", "page", "pack", "segment") and sys.argv[2][0] != "-" and not os.path.isdir(sys.argv[2]):
         sys.exit(f"{sys.argv[2]} is not a run folder")
     if len(sys.argv) > 3 and sys.argv[1] == "marks" and os.path.isdir(sys.argv[2]):
         return marks(sys.argv[2], sys.argv[3:])
@@ -384,11 +389,11 @@ def main():
         sys.exit(subprocess.call([sys.executable, f"{SRC}/tl_pack.py", *sys.argv[2:], "--open"]))
     if len(sys.argv) > 3 and sys.argv[1] == "collect":
         sys.exit(subprocess.call([sys.executable, f"{SRC}/tl_collect.py", *sys.argv[2:]]))
-    if len(sys.argv) > 2 and sys.argv[1] in ("sense", "constraints", "rays", "fit-inputs", "page", "pack", "segment") and os.path.isdir(sys.argv[2]):  # a run folder
+    if len(sys.argv) > 2 and sys.argv[1] in ("sense", "onto", "constraints", "rays", "fit-inputs", "page", "pack", "segment") and os.path.isdir(sys.argv[2]):  # a run folder
         tool = "make_page.py" if sys.argv[1] == "page" else f"tl_{sys.argv[1].replace('-', '_')}.py"
         sys.exit(subprocess.call([sys.executable, f"{SRC}/{tool}", *sys.argv[2:]]))
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("what", choices=["run", "page", "sense", "live", "marks", "witness", "constraints", "rays", "fit-inputs", "segment", "pack", "unpack", "collect"])
+    ap.add_argument("what", choices=["run", "page", "sense", "live", "marks", "witness", "onto", "constraints", "rays", "fit-inputs", "segment", "pack", "unpack", "collect"])
     ap.add_argument("config")
     ap.add_argument("out")
     ap.add_argument("--z0", type=int, help="first plane, voxels of the surface level (default: the whole scroll)")
@@ -403,7 +408,7 @@ def main():
     ap.add_argument("--blocks", type=int, default=6, help="sense: chunks to try, spread over the height")
     ap.add_argument("--curve", action="store_true", help="sense: try every number from -3 to +3, not only -1 and +1")
     a = ap.parse_args()
-    if a.what in ("live", "marks", "witness", "constraints", "rays", "fit-inputs", "page", "pack", "segment"):
+    if a.what in ("live", "marks", "witness", "onto", "constraints", "rays", "fit-inputs", "page", "pack", "segment"):
         ap.error(f"{a.config} is not a run folder")
     a.mem = tl_parts.free_memory() if a.mem is None else a.mem
     unknown = set(a.stages.split(",")) - set(NEEDS)
