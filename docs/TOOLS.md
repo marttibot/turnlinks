@@ -6,7 +6,7 @@ All commands take the run folder (`OUT`, with `solve.json` and the `.lab` files)
 |---|---|
 | see the numbers in a cross-section | `python3 src/section.py OUT 6264 section.jpg --gradient --numbers 0` |
 | set wrong numbers right, and see at once what follows | `python3 turnlinks.py live OUT`: click on the sheets in the browser, or set marks and trace fibres in VC3D (`--watch project.vcobj`, or `--watch ssh://YOUR_USER@HOST:PORT` for one on a server, reads its object store while you work in it); all numbers follow, nine times in ten within a second ([times](RESULTS.md#with-the-marks-of-people)) ([how](USAGE.md#setting-it-right-with-marks)) |
-| see in VC3D itself what a fibre changes, or the sheet under the mouse | start VC3D with `--agent-bridge`, then `python3 turnlinks.py live OUT --vc3d` ([how](USAGE.md#one-after-the-other-live)) |
+| see in VC3D itself what a fibre changes, or the sheet under the mouse | start VC3D with `--agent-bridge`, then `python3 turnlinks.py live OUT --vc3d --dots --next 50` ([how](INSIDE_VC3D.md)) |
 | bring a lost winding back | press O in `turnlinks.py live OUT` after a count that holds all the way round the core ([how](USAGE.md#one-after-the-other-live)) |
 | see where another unrolling counts another number of windings, all the way round | `python3 src/tl_counts.py OUT`, after `turnlinks.py witness OUT NAME=FOLDER --look`; `turnlinks.py live OUT --suggest 0` makes questions of them for the page (P) |
 | give it many marks or patches at once | `python3 turnlinks.py marks OUT MARKS.json PATCHES --um 9.6`: all numbers and surfaces again, with these marks |

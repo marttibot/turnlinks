@@ -2,7 +2,7 @@
 
 With these programs we put the corrected windings of PHerc. 332 into the spiral fitter of the Vesuvius Challenge team ([villa](https://github.com/ScrollPrize/villa), `spiral-fitting`). The question, the six sets of inputs ("arms") and how they are compared: [docs/FIT.md](../docs/FIT.md). The scores: [docs/RESULTS.md](../docs/RESULTS.md#in-the-teams-own-spiral-fit). This page says how to do it again, first for arm T, which has the numbers of TurnLinks, then for [the others](#the-other-arms). It is made for this scroll and this recipe. For another scroll begin with [`turnlinks.py fit-inputs`](../docs/INTERFACE.md#inputs-for-the-spiral-fit). To test a fit of your own against ours you need only [the verdict](#5-the-verdict).
 
-**You need** Ubuntu 24.04 with an NVIDIA card, its driver, and `sudo`. We had two RTX 5090 (32 GB each), 32 cores and 192 GB of memory. 200 GB of disk are enough. One arm with both seeds takes about 5 hours on one card, 3 on two. (The team fits on a card of 12 GB with 61 GB of memory, in 5.5 hours per seed. With the added rays and patches we have not tried that.)
+**You need** Ubuntu 24.04 with an NVIDIA card, its driver, and `sudo`. We had two RTX 5090 (32 GB each), 32 cores and 192 GB of memory. 200 GB of disk are enough. An arm with both seeds takes about 7 hours on one card and 4 on two, an hour of it for the preparation. (The team fits on a card of 12 GB with 61 GB of memory, in 5.5 hours per seed. With the added rays and patches we have not tried that.)
 
 ## 1. The machine
 
@@ -57,7 +57,7 @@ $PY fit/link.py $FIT/stores/T.vcobj $FIT/arms/T/overrides_Va_T_s1_10k.json
 for s in 1 2; do bash fit/go.sh T $s 0 $FIT/stores/T.vcobj made/after/winding_inference; done
 ```
 
-This is for one card, number 0: the second seed waits in its tmux window until the first has ended, and begins by itself. With two cards put `$((s - 1))` in place of the `0`, and both run side by side. Each gets a fresh copy of the store (23 GB). The 25,000 steps take 6,300 s on an RTX 5090. Then the model is loaded once more with the patches that the team holds back, and scored, 20 minutes and about 25 GB on the card. Together that is 4 h 10 on one card, 2 h 05 on two.
+This is for one card, number 0: the second seed waits in its tmux window until the first has ended, and begins by itself. With two cards put `$((s - 1))` in place of the `0`, and both run side by side. Each gets a fresh copy of the store (23 GB). A fit takes about 3 hours on an RTX 5090: 2 for the 25,000 steps, and three times 15 to 20 minutes to read the store. The third time it reads the patches that the team holds back as well, for the score, and needs about 25 GB on the card.
 
 `go.sh` ends at once, and that does not say that the fit is well. Its log does, `$FIT/logs/T_s1.log`. At the end it has a line like this one of the team's FR20, `TSCORE Vb_FR20_s1_25k f025 0.5999 f05 0.8803 held_patches 0.7494 (597 eval patches, missing 0) held_off 0.1801 train_off 0.0718`, and then `run_main T done`. If it ends in another way, the fit has failed, and its last lines say why or name the log that does. Then put `$FIT/runs/T_s1` aside and start this seed again.
 
@@ -86,7 +86,7 @@ Put the name of the arm in place of T everywhere, also where it takes the settin
 | S | `made/after/patches` | `made/after/numbers_sure.json`, from `python3 fit/sure.py PHerc0332_benchmark/windings made` | `T.json` | `made/after/winding_inference` |
 | U, approximately | `later/made/after/patches` | `later/made/after/numbers.json` | `T.json` | `later/made/after/winding_inference` |
 
-The numbers of N are scrollturns' own (its `abs_winding.json`) at the 9,759 points of T, less 10 at every one: a constant from the training fibres, which brings them into the team's count. U was made from windings that are not published. Those of an hour later, made here, come close: 9,801 of U's 9,833 points are there again, 11 of them with another number; 32 are missing, 36 are new.
+The numbers of N are scrollturns' own (its `abs_winding.json`) at the 9,759 points of T, less 10 at every one: a constant from the training fibres, which brings them into the team's count. The windings of U are not published. Later ones of the same day (commit `ccce047b`) come close: 9,801 of U's 9,833 points are there again, 11 of them with another number; 32 are missing, 36 are new.
 
 ```
 mkdir later && (cd later && curl -LO https://github.com/marttibot/turnlinks-data/raw/ccce047b801c480e0051b09db70ca7d29ed46550/PHerc0332_benchmark_windings.zip && unzip -q *.zip)

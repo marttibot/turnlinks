@@ -16,7 +16,8 @@ program stands between it and a live session of TurnLinks (tl_live.py):
 - The focus point is moved in VC3D (Ctrl + click on a sheet in a slice): the sheet through this place is shown.
 
 The tab in which fibres are traced draws no surfaces. With --dots the sheet is drawn there as points, across the new fibre at the
-points that were set last. VC3D keeps them where the project keeps its points; they are taken out again at the end.
+points that were set last. --next 50 puts the 50 most doubtful places of the scroll into VC3D's list of points: there a fibre helps
+most. VC3D keeps both where the project keeps its points; they are taken out again at the end.
 
 The surfaces go into a store of their own, turnlinks.vcobj beside the project, one at a time. The stores of the annotators are only
 read. While the program runs, the list of surfaces shows this store; at the end (Ctrl-C) the one that was there before is back. While
@@ -45,7 +46,8 @@ RECORDS, BEFORE = os.path.join(HOME, "agent_bridge"), os.path.join(HOME, "turnli
 # first; the second keeps where the surfaces of a project came from before, if a session could not put it back
 PROTOCOL = 2
 WINDOWS = os.name == "nt"
-TAG, DOTS = "turnlinks", "TurnLinks: the sheet across the fibre"  # of our surfaces; the name of our points
+TAG = "turnlinks"  # of our surfaces
+DOTS, NEXT = ("TurnLinks: the sheet across the fibre", [0.0, 1.0, 0.45]), ("TurnLinks: trace here next", [1.0, 0.35, 0.2])  # our points: name, colour
 FAR = 0.1  # mm: the focus has been moved
 DIGITS, MANY = 2, 40  # of the positions that are handed over, in voxels of the scan; fibres at a time
 
@@ -246,31 +248,34 @@ class Desk:
     def centre(self, at, flat):
         """The flat view looks at a place. The slices stay where they are"""
         if flat:
-            z, y, x = ((v + 0.5) * self.unit / self.um - 0.5 for v in at)
-            self.bridge.ask("viewer.center_on_point", viewer="segmentation", point=dict(x=x, y=y, z=z))
+            self.bridge.ask("viewer.center_on_point", viewer="segmentation", point=dict(zip("xyz", self.scan(at))))
         self.look()  # what we have moved ourselves is not news
         self.moved()
 
-    def dots(self, points):
+    def points(self, kind, points):
         """Shows points x y z in voxels of the scan, in place of the ones before. Not in a store that others share"""
         store = next((s for s in self.state["stores"] if s["id"] == self.state["routes"].get("point_collection")), {})
         if store.get("hosted") or not store.get("writable"):
             raise Trouble("the points are not shown: the store in which this project keeps points is shared or cannot be written")
-        self.clear()
+        self.clear(kind)
         if points:
-            self.bridge.ask("points.commit", collection=DOTS, points=[dict(zip("xyz", p)) for p in points])
-            self.bridge.ask("points.set_collection_color", collection=DOTS, color=[0.0, 1.0, 0.45])
+            self.bridge.ask("points.commit", collection=kind[0], points=[dict(zip("xyz", p)) for p in points])
+            self.bridge.ask("points.set_collection_color", collection=kind[0], color=kind[1])
 
-    def clear(self):
+    def scan(self, place):
+        """A place z y x in voxels of the run as x y z in voxels of the volume that is open"""
+        return [round((v + 0.5) * self.unit / self.um - 0.5, 2) for v in reversed(place)]
+
+    def clear(self, kind):
         try:
-            self.bridge.ask("points.clear_collection", collection=DOTS)
+            self.bridge.ask("points.clear_collection", collection=kind[0])
         except Trouble:  # there are none
             pass
 
-    def end(self, dots=False):
-        """The surfaces that were shown before are back"""
-        if dots:
-            self.clear()
+    def end(self, kinds=()):
+        """The surfaces that were shown before are back, and our points are gone"""
+        for kind in kinds:
+            self.clear(kind)
         if self.store:
             self.bridge.ask("stores.route", kind="surface", storeId=self.before)
             if self.open_before and self.before:
@@ -318,12 +323,14 @@ class Hand:
         self.stamp, self.known = now, signs
 
 
-def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, dots=False, seconds=0.4):
-    """Shows in VC3D the sheet of whatever comes in, and the one at its focus point, until the session ends or VC3D is closed"""
+def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, dots=False, next_=0, seconds=0.4):
+    """Shows in VC3D the sheet of whatever comes in, and the one at its focus point, until the session ends or VC3D is closed. dots: the
+    sheet as points across a new fibre, too. next_: so many of the most doubtful places as points"""
     live, bridge = Session(address), Bridge(place)
     desk, turn, told = Desk(bridge, live.about, folder), live.ask("news")["turn"], None
     hand = Hand(live, fibres_from(bridge)) if live.about.get("watch") in (None, "vc3d") else None
     say = lambda text: print("  VC3D: " + text, flush=True)
+    many = next_
     say(f"version {bridge.about['version']} answers. Save a fibre or a link there, or press Ctrl and click on a sheet in a slice")
     try:
         while True:
@@ -340,6 +347,15 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
             told, new = trouble, news["turn"] != turn and not news.get("left")
             if trouble or news.get("left"):
                 continue
+            if next_:
+                places = live.ask("doubts")  # they are found in the first seconds
+                if places is not None:
+                    try:
+                        desk.points(NEXT, [desk.scan(q[:3]) for q in places[:next_]])
+                        say(f"{len(places[:next_])} places where a fibre helps most are in the list of points, the first one first: {NEXT[0]}")
+                    except Trouble as e:
+                        say(str(e))
+                    next_ = 0
             focus, last, what = desk.moved(), news.get("last") if new and news.get("came") else None, ""
             turn = news["turn"]
             if last:
@@ -362,7 +378,7 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
             try:
                 desk.show(f"winding {sheet['winding_shown']} {name}", sheet.pop("files"), at, flat)
                 if dots and last:
-                    desk.dots(sheet["across"])
+                    desk.points(DOTS, sheet["across"])
             except Trouble as e:
                 say(str(e))
                 continue
@@ -371,7 +387,7 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
         say(str(e))
     finally:
         try:
-            desk.end(dots)
+            desk.end((DOTS, NEXT) if dots or many else ())
         except (Trouble, OSError):
             pass
 
@@ -384,6 +400,7 @@ def main():
     ap.add_argument("--high", type=float, default=12, help="mm above and below it (default: 12)")
     ap.add_argument("--lines", action="store_true", help="draw the sheets in the slices only, and leave the flat view as it is")
     ap.add_argument("--dots", action="store_true", help="show the sheet also as points across the new fibre, in the tab where fibres are traced")
+    ap.add_argument("--next", type=int, default=0, metavar="N", help="put the N most doubtful places into VC3D's list of points: there a fibre helps most")
     ap.add_argument("--folder", help="for the store turnlinks.vcobj (default: beside the project)")
     ap.add_argument("--check", action="store_true", help="say whether VC3D answers, and what it has open")
     a = ap.parse_args()
@@ -397,7 +414,7 @@ def main():
             if state.get("project"):
                 print("fibres: ", fibres_from(bridge))
             return
-        follow(a.live, a.bridge, a.wide, a.high, not a.lines, a.folder, a.dots)
+        follow(a.live, a.bridge, a.wide, a.high, not a.lines, a.folder, a.dots, a.next)
     except Trouble as e:
         sys.exit(str(e))
     except KeyboardInterrupt:

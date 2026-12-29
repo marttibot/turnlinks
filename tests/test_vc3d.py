@@ -195,7 +195,7 @@ def main():
         done = []
         threading.Thread(target=lambda: done.append(tl_live.page(live, Picture(), 0, None, False, lambda url: address.append(url))), daemon=True).start()
         until(lambda: address)
-        client = threading.Thread(target=tl_vc3d.follow, args=(address[0], None, 6, 2), kwargs=dict(dots=True), daemon=True)
+        client = threading.Thread(target=tl_vc3d.follow, args=(address[0], None, 6, 2), kwargs=dict(dots=True, next_=3), daemon=True)
         client.start()
         ours = lambda: list(vc3d.stores.get("ours", dict(surfaces={}))["surfaces"].values())
         shown = lambda name: len(ours()) == 1 and name in ours()[0]["name"] and vc3d.active == ours()[0]["id"]
@@ -205,8 +205,10 @@ def main():
         far = np.linalg.norm(s["points"][:, None] - np.array(scan(way))[None, ::10], axis=2).min(0) * UM / 1000
         check(f"it is the sheet with the fibre: {s['name']}, {len(s['points'])} vertices, {step:.2f} mm apart, the fibre {np.median(far):.2f} mm from the next one", np.median(far) < 0.8 * step and s["tags"] == ["turnlinks"])
         check("it lies in a store of ours, and the annotator's has what it had", vc3d.routes["surface"] == "ours" and vc3d.stores["mine"]["surfaces"].keys() == {"old"} and not any(q.get("store") == "mine" for _, q in vc3d.asked))
-        until(lambda: tl_vc3d.DOTS in vc3d.points)
-        dots, at, line = np.array(vc3d.points[tl_vc3d.DOTS]), np.array(fibre(way)["control_points"]), np.array(scan(way))
+        until(lambda: tl_vc3d.DOTS[0] in vc3d.points and tl_vc3d.NEXT[0] in vc3d.points)
+        places = np.array([scan(q[:3]) for q in live.doubts()[:3]])
+        check(f"the {len(places)} most doubtful places are in the list of points", len(places) and np.abs(np.array(vc3d.points[tl_vc3d.NEXT[0]]) - places).max() < 0.02)
+        dots, at, line = np.array(vc3d.points[tl_vc3d.DOTS[0]]), np.array(fibre(way)["control_points"]), np.array(scan(way))
         near = np.linalg.norm(dots[:, None] - at[None], axis=2).argmin(1)  # each belongs to one of the points that were set
         course = [line[min(k + 4, len(line) - 1)] - line[max(k - 4, 0)] for k in (np.linalg.norm(line - q, axis=1).argmin() for q in at)]
         off = np.abs([(d - at[k]) @ course[k] / np.linalg.norm(course[k]) for d, k in zip(dots, near)])

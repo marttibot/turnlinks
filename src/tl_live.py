@@ -1284,12 +1284,12 @@ def take(live, file, um, talk=False, but=None):
         print(f"{len(times)} marks of {file}: {1000 * np.median(times):.0f} ms in the median, {1000 * max(times):.0f} ms at most, {sum(times):.1f} s for all", flush=True)
 
 
-def beside(url, place, dots):
+def beside(url, place, **more):
     """Shows in VC3D what comes in, in a thread beside the page"""
 
     def run():
         try:
-            tl_vc3d.follow(url, place, dots=dots)
+            tl_vc3d.follow(url, place, **more)
         except (tl_vc3d.Trouble, OSError) as e:
             print(f"  VC3D: {e}", flush=True)
 
@@ -1305,6 +1305,7 @@ def main():
     ap.add_argument("--watch", help="the object store of VC3D, or point collections or fibres that are being edited, or a folder of such files")
     ap.add_argument("--vc3d", nargs="?", const="", metavar="SOCKET", help="show in a running VC3D what its new fibres change, without a page. VC3D has to be started with --agent-bridge")
     ap.add_argument("--dots", action="store_true", help="with --vc3d: show the sheet also as points across the new fibre, in the tab where fibres are traced")
+    ap.add_argument("--next", type=int, default=0, metavar="N", help="with --vc3d: put the N most doubtful places into VC3D's list of points")
     ap.add_argument("--um", type=float, help="voxel size of the positions in these files and in the saved one (default: that of the run)")
     ap.add_argument("--port", type=int, default=8770, help="0 = any free one")
     ap.add_argument("--no-browser", action="store_true")
@@ -1363,7 +1364,7 @@ def main():
     if a.watch:
         live.news["file"] = os.path.basename(tl_store.where(a.watch))
         threading.Thread(target=watch, args=(live, a.watch, um), daemon=True).start()
-    show = None if a.vc3d is None else lambda url: beside(url, a.vc3d or None, a.dots)
+    show = None if a.vc3d is None else lambda url: beside(url, a.vc3d or None, dots=a.dots, next_=a.next)
     if not a.write and not page(live, Scan(live.about, live.folder), a.port, um, not a.no_browser and not show, show):
         live.quit()  # if a mark is being searched for
         live.close()
