@@ -8,7 +8,7 @@
 
 **Do it yourself:** start VC3D with `--agent-bridge`, take [two Python files](docs/INSIDE_VC3D.md#start), and run `python tl_vc3d.py --page`. A page in your browser does the solving for the scroll that is open, so there is nothing to install but Python. Ready now: PHerc. 332, 18 mm each of Scroll 1, PHerc. 139, 1451 and MANB, and 9 mm of each of the 13 scrolls of the 2027 Grand Prize. **Or without VC3D:** [the whole of PHerc. 332 in the browser](https://marttibot.github.io/turnlinks-data/pherc0332/) (45 MB: press **Take in an example fibre**, click on sheets, or drop a fibre that VC3D has exported), or [18 mm of Scroll 1](https://marttibot.github.io/turnlinks-data/scroll1_slab/) (66 MB: press **7**, then **T**, and a torn sheet closes).
 
-**To download:** the closed windings of [three whole scrolls of the 2027 Grand Prize](docs/DATA.md#whole-prize-scrolls), unrolled automatically, and of [five scrolls](docs/DATA.md) in which people have traced fibres.
+**To download:** the closed windings of [four whole scrolls of the 2027 Grand Prize](docs/DATA.md#whole-prize-scrolls), unrolled automatically, and of [five scrolls](docs/DATA.md) in which people have traced fibres.
 
 Automatic unrollers now cover whole scrolls, but even the best still slip onto the neighbouring layer of papyrus, a **sheet switch**, every 10 to 50 cm. In Scroll 1 that is about once in every wrap, and from there on the text comes from another place. Repairing it has meant a new fit on a GPU.
 
@@ -48,17 +48,17 @@ Most of the gain is the work of `scrollturns`. Its winding numbers as released c
 
 ## The 13 scrolls of the 2027 Grand Prize
 
-![Three whole prize scrolls, each cut across and laid flat](docs/figures/whole_scrolls.jpg)
+![Four whole prize scrolls, each cut across and laid flat](docs/figures/whole_scrolls.jpg)
 
-**Three of the 13 are unrolled whole, fully automatically**, from the public files to closed windings in 2.2 to 2.6 hours each on 24 CPU threads, without a GPU (the others as slabs of 9 mm, in 5 to 62 minutes). With `sheetwalk` as a witness, **90.0 %** of the area of a patch of sheet lies on one winding, against 86.9 % for `sheetwalk` alone, and over the whole height of these scrolls it is ahead in **53 of 57** bands of 9 mm. [The closed windings](docs/DATA.md#whole-prize-scrolls) are ready to download (4.5 m², `tifxyz` for VC3D). Scroll along [PHerc. 211](https://marttibot.github.io/turnlinks-data/p0211/), [1203](https://marttibot.github.io/turnlinks-data/p1203/) or [1545](https://marttibot.github.io/turnlinks-data/p1545/) in the browser, or roll them open. **All 13 are ready to trace in:** open the scroll in VC3D, run `python tl_vc3d.py --page` as above, and the middle 9 mm follow every fibre that you save.
+**Four of the 13 are unrolled whole, fully automatically**, from the public files to closed windings in 2.2 to 4.0 hours each on 24 CPU threads, without a GPU (the others as slabs of 9 mm, in 5 to 62 minutes). With `sheetwalk` as a witness, **90.6 %** of the area of a patch of sheet lies on one winding, against 87.2 % for `sheetwalk` alone, and over the whole height of these scrolls it is ahead in **73 of 77** bands of 9 mm. [The closed windings](docs/DATA.md#whole-prize-scrolls) are ready to download (6.2 m², `tifxyz` for VC3D). Scroll along [PHerc. 211](https://marttibot.github.io/turnlinks-data/p0211/), [1203](https://marttibot.github.io/turnlinks-data/p1203/) or [1545](https://marttibot.github.io/turnlinks-data/p1545/) in the browser, or roll them open. **All 13 are ready to trace in:** open the scroll in VC3D, run `python tl_vc3d.py --page` as above, and the middle 9 mm follow every fibre that you save.
 
-| medians of the three whole scrolls | the published windings of [`sheetwalk`](https://github.com/musicowololo-source/sheetwalk) | TurnLinks alone | TurnLinks with `sheetwalk` as a witness |
+| medians of the four whole scrolls | the published windings of [`sheetwalk`](https://github.com/musicowololo-source/sheetwalk) | TurnLinks alone | TurnLinks with `sheetwalk` as a witness |
 |---|---:|---:|---:|
-| area of a patch of sheet that lies on one winding | 86.9 % | 89.6 % | **90.0 %** |
-| patches that touch and lie one winding apart | **94.9 %** | 94.1 % | 94.2 % |
-| places 10 to 15 mm apart on a patch that lie on one winding | 79.8 % | 79.8 % | **83.4 %** |
+| area of a patch of sheet that lies on one winding | 87.2 % | 89.8 % | **90.6 %** |
+| patches that touch and lie one winding apart | **95.1 %** | 93.8 % | 94.7 % |
+| places 10 to 15 mm apart on a patch that lie on one winding | 78.6 % | 78.2 % | **83.4 %** |
 
-*Evaluated on 35,812 patches of [sheetvote](https://github.com/samvsnvsn/sheetvote), made by neither of the two, where all three have a winding. A program made them, and nobody has checked them, nor these windings. [Every scroll, what is hard in it, and what goes wrong](docs/PRIZE_SCROLLS.md).*
+*Evaluated on 54,213 patches of [sheetvote](https://github.com/samvsnvsn/sheetvote), made by neither of the two, where all three have a winding. A program made them, and nobody has checked them, nor these windings. [Every scroll, what is hard in it, and what goes wrong](docs/PRIZE_SCROLLS.md).*
 
 ## For people who trace in VC3D
 
@@ -126,7 +126,7 @@ The solver is [one C++ header without dependencies](docs/SOLVER.md), also for Py
 
 ## Data and licence
 
-[turnlinks-data](https://github.com/marttibot/turnlinks-data): the closed windings of six scrolls (5.6 m², of which 4.2 m² on detected sheets) and of three whole prize scrolls (4.5 m²) as `tifxyz` with support and trust, the number of every piece of sheet, solved states, and inputs for the spiral fit ([what is in the files](docs/DATA.md)).
+[turnlinks-data](https://github.com/marttibot/turnlinks-data): the closed windings of six scrolls (5.6 m², of which 4.2 m² on detected sheets) and of four whole prize scrolls (6.2 m²) as `tifxyz` with support and trust, the number of every piece of sheet, solved states, and inputs for the spiral fit ([what is in the files](docs/DATA.md)).
 
 Scroll 1 is under a [publication notice](https://scrollprize.org/data_browser/PHercParis4) until 25 June 2027: its text is reserved for the teams named by the Vesuvius Challenge and the Institut de France. What we show is a technical test of the unrolling, without any reading of the text. Please use it the same way.
 

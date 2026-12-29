@@ -5,16 +5,16 @@ A label voxel is `r` level-0 voxels wide: `x0 = r * x + (r - 1) / 2`. `r` is 2 f
 
 ## Winding numbers
 
-- The number of a sheet grows by 1 from one sheet to the next one outward. The zero is arbitrary.
+- The number increases by 1 from one sheet to the next one outward. Where zero lies is arbitrary.
 - The numbering is cut along a half-plane that starts at the last point of the umbilicus and runs in the direction `cut_deg`.
-  Following one sheet across the cut towards growing angle (image coordinates, y down) changes the number by `chirality`.
+  Following one sheet across the cut towards increasing angle (image coordinates, y down) changes the number by `chirality`.
   So one sheet has number k from cut to cut, then k + chirality, and so on.
 - `chirality` is +1 if the sheet runs clockwise on its way outward, and -1 if it runs counter-clockwise, in a picture with y pointing down. `turnlinks.py sense` finds it from the data.
 
 ## Run folder
 
 `run.json` holds the configuration and the list of chunks. `solve.cfg` holds the umbilicus and the cut for `tl_label`. `solve.json` holds the cost and says whether it is proven to be the minimum.
-Its key `solved` is `in one piece`, or it names the parts that were joined. In the second case the minimum is proven for groups of sheetlets only (`proven_minimum_over`).
+Its key `solved` is `in one piece`, or it names the parts that were joined. In the second case the minimum is proven only for groups of sheetlets (`proven_minimum_over`).
 A chunk is 8 window layers (24 planes each); neighbouring chunks share one more layer. Each chunk `cNNNNN` (NNNNN = first layer) has these files, all little-endian without a header:
 
 | File | Written by | Record |
@@ -29,12 +29,12 @@ A chunk is 8 window layers (24 planes each); neighbouring chunks share one more 
 | `.den` | `tl_evidence.py`, `tl_recount.py` | float32 per sheetlet: number of sheets up to the next sheetlet of its window that the solver uses, -1 = not counted; comes last and says that the evidence of this chunk is complete |
 | `.pri` | you, optional | 2 x float32 per sheetlet: wanted number (any fraction) and weight; e.g. from another method or from annotations |
 | `.wit` | `tl_witness.py`, optional | 2 x int16 per sheetlet and other unrolling: the number that it has there, in our way of counting (with the steps at the cut), and how sure that is, 0 (no surface there) to 1000. `"VOICES"` in the `settings` of `run.json` is the number of unrollings, and `"witnesses"` names them |
-| `.see` | `tl_witness.py --look`, optional | the same for unrollings that the solver does not hear, only to be looked at in `live`; `"beside"` in `run.json` names them |
+| `.see` | `tl_witness.py --look`, optional | the same for unrollings that the solver ignores and that are only shown in `live`; `"beside"` in `run.json` names them |
 | `.lab` | `tl_label`, `tl_join` | 4 x int32 per sheetlet: number, orientation of its normal (+1 = outward), confidence 0..1000, 0 |
 
 With `"sheet_by_place"` in the configuration the evidence stage also writes `sheet_mass.npz`: the mass of a sheet in cells of 192 x 128 x 128 voxels (`value`, in units of `sheet_mass`), the number of pairs of sheets in each (`pairs`), the first corner (`low`) and the size of a cell (`cell`).
 
-`state` (0.03 GB per million sheetlets) holds the numbers and forces of the finished solve, so that it can go on from there when marks are added. The empty file `state.<key>` beside it says which inputs it belongs to. `state_marks` is the same after the solve with `marks.bin`; a live session begins with it, so it is ready at once.
+`state` (0.03 GB per million sheetlets) holds the numbers and forces of the finished solve, so that the solver can continue from there when marks are added. The empty file `state.<key>` next to it says which inputs it belongs to. `state_marks` is the same after the solve with `marks.bin`; a live session starts from it, so it is ready at once.
 
 `turnlinks.py marks` adds these to a run folder:
 
@@ -49,7 +49,7 @@ With `"sheet_by_place"` in the configuration the evidence stage also writes `she
 
 | File | Content |
 |---|---|
-| `marks.json` | all marks of the session as point collections of VC3D, in voxels of `voxel_size_um`; the next session begins with them. `"all_round": true` in the metadata of a collection: its count holds all the way round the core. Collections that follow each other and have the same `"part_of"` are one mark, the same said at several heights. For the object store of VC3D every collection has a `uuid`, no point id comes twice in the file, and `coordinates` names the scan (`volume_uuid`) and the units of the positions in one of its voxels (`scale_factor`). `tl_live.py --places`, `constraints` and the page in the browser write their files in the same way |
+| `marks.json` | all marks of the session as point collections of VC3D, in voxels of `voxel_size_um`; the next session starts with them. `"all_round": true` in the metadata of a collection: its count holds all the way round the core. Collections that follow each other and have the same `"part_of"` are one mark, the same count given at several heights. For the object store of VC3D every collection has a `uuid`, no point id occurs twice in the file, and `coordinates` names the scan (`volume_uuid`) and the units of the positions in one of its voxels (`scale_factor`). `tl_live.py --places`, `constraints` and the page in the browser write their files in the same way |
 | `suggestions.json` | what `--suggest` has found, a list. With `places`, a question about the count: `names` of the unrollings that count `more` windings (+1, -1 ...) than the run, between the `planes`; every place has two `points` (z y x, voxels of the run) the number of windings between them that the run `has`, and in `counts` what the other unrollings have there. `heights` are such places too, one for about every 10 mm of height: the mark that takes the other count says it of all of them. Without `places`, a sheet that another unrolling (`name`) has more whole: its `place`, the shares of it that are there `now`, `there` and `after` it was taken over, and by how much the weight of the `torn` links and the numbers have `changed` |
 | `numbers` | int32 per sheetlet of the whole run, always up to date while a session runs: other programs can map this file and look |
 | `changed` | what the last answer has changed: two int32 for each, the place in `numbers` and the number that it had before |
@@ -57,7 +57,7 @@ With `"sheet_by_place"` in the configuration the evidence stage also writes `she
 | `tiles/` | the pictures of the scan that the page has shown |
 | `surfaces/w-027_z01484_1/` | a sheet that was saved with S, as tifxyz: winding, plane of the run, and which one of this place. `meta.json` has the winding at the first and at the last column (`turns`), `support.tif` is 2 on a detected sheet with this number, 1 where the surface goes over a hole, 0 where there is none |
 
-The solver behind it is `tl_label` with `LIVE=FOLDER START=RUN/state`. It reads one command per line and answers in JSON: `+ CHUNK_A A CHUNK_B B D WEIGHT` is one more relation of the mark that is being made (the fields of `marks.bin`), `go` completes it, `- K` takes mark K away, `write` and `quit` end the session with or without writing the `.lab` files. So any viewer can drive it.
+The solver behind it is `tl_label` with `LIVE=FOLDER START=RUN/state`. It reads one command per line and answers in JSON: `+ CHUNK_A A CHUNK_B B D WEIGHT` adds a relation to the mark that is being made (the fields of `marks.bin`), `go` completes it, `- K` removes mark K, `write` and `quit` end the session with or without writing the `.lab` files. So any viewer can drive it.
 
 `src/tl_common.h` has the exact columns.
 
@@ -79,7 +79,7 @@ A plain file of labelled points, for tools that do not read run folders. `src/ex
 
 One tifxyz folder per winding: `x.tif`, `y.tif`, `z.tif` (float32, level-0 voxels, -1 where there is no surface) and `meta.json` with `"format": "tifxyz"`, `"type": "seg"`, `uuid`, `scale`, `bbox`.
 This is the format of VC3D and of the Python reader in [villa](https://github.com/ScrollPrize/villa). Two more channels (uint8): `support.tif` says what a vertex rests on: 2 a detected sheet with this number, 3 a detected sheet with another number, 1 no detected sheet, only the field, 0 outside;
-`trust.tif` how likely it is, in percent, that the winding has kept to its sheet there ([SURFACES.md](SURFACES.md)). `field.npz` holds the field from which the windings are taken; `tl_surfaces.Field` reads it.
+`trust.tif` how likely it is, in percent, that the winding is still on its sheet there ([SURFACES.md](SURFACES.md)). `field.npz` holds the field from which the windings are taken; `tl_surfaces.Field` reads it.
 
 ## Inputs for the spiral fit
 

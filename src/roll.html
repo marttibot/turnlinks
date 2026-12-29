@@ -115,7 +115,7 @@ function drawSure() {  // the redder, the less sure
   const wide = Math.max(1, Math.ceil(1.6 / D.mm / D.W * c.width));  // a place every 1.6 mm
   sum.forEach((v, x) => { if (many[x]) { g.globalAlpha = Math.min(1, Math.max(0, (92 - v / many[x]) / 45)); g.fillRect(x, 0, wide, 7); } });
 }
-if (told) $("note").textContent += " Red line at the bottom: here it is less sure that the winding has kept to its sheet.";
+if (told) $("note").textContent += " Red line at the bottom: here it is less certain that the winding is still on its sheet.";
 
 let waiting = 0, later = 0;
 function show() {

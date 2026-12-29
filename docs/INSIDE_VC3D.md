@@ -93,7 +93,7 @@ python src\tl_vc3d.py                                       # and this on Window
 
 **In a prize scroll** there are no fibre predictions to follow. For every new fibre, choose *Lasagna* in the box at the upper left of the fibre tab (VC3D starts each one with *Fiber model*), and wait until it says "optimized".
 
-The terminal says what each fibre changed and how long it took, for example `winding 61, 30 cm2 of it after astra-ai_...000009: 1,903 pieces of sheet have another number (surface 1.4 s, VC3D 0.8 s)`.
+The terminal says what each fibre changed and how long it took, for example `winding 61, 30 cm2 of it after astra-ai_...000009: 1,903 pieces of sheet have another number (surface 1.4 s, VC3D 0.8 s)`. A saved fibre can get two answers, because VC3D goes on optimizing it: wait until it says "optimized", and take the last one. When a click finds no sheet, the one before it stays in view, so keep an eye on the terminal.
 
 <details>
 <summary>To repeat the film on the front page</summary>

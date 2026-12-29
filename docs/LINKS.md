@@ -1,13 +1,13 @@
 # Links to look at again
 
-In VC3D the team's annotators link two traced fibres where they meet, and say whether both lie on one winding or on two neighbouring ones. The spiral fit takes these links in, and so do we. In the stores of five scrolls (copies of 27 December 2026, Scroll 1 of 18 December) there are 2,736. 31 of them fail a simple test, and may be worth a second look.
+In VC3D the team's annotators link two traced fibres where they meet, and say whether both lie on one winding or on two neighbouring ones. The spiral fit uses these links, and so do we. In the stores of five scrolls (copies of 27 December 2026, Scroll 1 of 18 December) there are 2,736 of them. Of these, 31 fail a simple test and may be worth a second look.
 
-**The test** needs no winding number. A fibre along the scroll lies on the back of its sheet, one round the scroll on the front. So where a link says "one winding", the fibre along the scroll has to run outside of the other one, and at a link between neighbours inside, on the back of the sheet before. Nearly everywhere it does so, mostly by 30 to 180 µm. At 18 links it runs on the other side, by 30 µm or more. And at 13 links the two fibres do not come close to each other at all: perhaps one of them was changed after the link had been set. (At 105 links no sheet was detected that could tell which way is out, and 231 join two fibres that run the same way. These were only asked for their distance.)
+**The test** needs no winding number. A fibre along the scroll lies on the back of its sheet, one round the scroll on the front. So where a link says "one winding", the fibre along the scroll has to run outside the other one; at a link between neighbours it has to run inside, on the back of the sheet before. Nearly everywhere it does, mostly by 30 to 180 µm. At 18 links it runs on the other side, by 30 µm or more. And at 13 links the two fibres do not come close to each other at all: perhaps one of them was changed after the link had been made. (At 105 links no sheet was detected that could tell which way is out, and 231 join two fibres that run the same way. For these we checked only the distance.)
 
 ![The scan at four of these links](figures/odd_links.jpg)
-*Four of them. Left the scan across the scroll, right along it, outward to the right in both. Yellow: the fibre along the scroll. Blue: the one that goes round. All four links say "one winding", but the yellow fibre runs inside of the blue one. In PHerc. 139 one can see why: the blue fibre passes here twice. The yellow one lies on the back of its first pass, and the link has been set at the second, on the other side of the gap. White line: 0.5 mm. Each of the 18 links of this kind has such a picture in its table below.*
+*Four of them. Left: the scan across the scroll. Right: along it. Outward is to the right in both. Yellow: the fibre along the scroll. Blue: the one that goes round. All four links say "one winding", but the yellow fibre runs inside the blue one. In PHerc. 139 you can see why: the blue fibre passes here twice. The yellow one lies on the back of its first pass, and the link has been made at the second, on the other side of the gap. White line: 0.5 mm. Each of the 18 links of this kind has such a picture in its table below.*
 
-Not every one of them has to be wrong. Where a sheet is folded back, inside and outside change places. We have only looked at the scan, and changed nothing in anybody's files.
+Not all of them have to be wrong. Where a sheet is folded back, inside and outside swap places. We have only looked at the scan, and changed nothing in anybody's files.
 
 The places are x, y, z in voxels of the scan. As points for VC3D: [places/links_*.json](https://github.com/marttibot/turnlinks-data/tree/main/places), with `vc_object_ingest --db project.vcobj --author YOU --point-collections links_PHerc0139.json`.
 
@@ -83,4 +83,4 @@ The places are x, y, z in voxels of the scan. As points for VC3D: [places/links_
 python3 turnlinks.py live OUT --links STORE links.json
 ```
 
-OUT is a run of this scroll ([a solved one](DATA.md#solved-scrolls) will do), STORE the object store of VC3D: a file (`project.vcobj`), or the address of one that a server keeps. A session that follows the store (`live OUT --watch STORE`) names such a link by itself, seconds after it has been set. The program is [tl_links.py](../src/tl_links.py).
+OUT is a run of this scroll ([a solved one](DATA.md#solved-scrolls) will do), STORE the object store of VC3D: a file (`project.vcobj`), or the address of one that a server keeps. A session that follows the store (`live OUT --watch STORE`) reports such a link on its own, seconds after it has been made. The program is [tl_links.py](../src/tl_links.py).
