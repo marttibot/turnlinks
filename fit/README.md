@@ -6,24 +6,24 @@ With these programs we put the corrected windings of PHerc. 332 into the spiral 
 
 ## 1. The machine
 
+All commands are for the folder of TurnLinks (`git clone https://github.com/marttibot/turnlinks && cd turnlinks`).
+
 ```
 export FIT=$HOME/fit       # a new folder: an absolute path without spaces. Keep it set for the other programs
-bash fit/setup.sh          # 12 to 20 minutes on a quick line, 40 GB
+bash fit/setup.sh          # 12 to 30 minutes, 40 GB
 ```
 
-This fetches the fitter (villa 0bddf2757) with its Python, and from the team's data set the settings of its fit FR20, the store with all inputs (21 GB), the frozen scorer and the public normals. Folders that it has not made it leaves alone.
+This fetches the fitter (villa 0bddf2757) with its Python, and from the team's data set the settings of its fit FR20, the store with all inputs (21 GB), the frozen scorer and the public normals. Folders that it has not made it leaves alone. If a step hangs, stop it with Ctrl + C and start it again: it goes on from there. (With us the download of PyTorch once crawled for a quarter of an hour. After a new start it took 24 seconds.)
 
 The team starts its fits with a script of its own, `run_main.sh`. It is not in this repository, because it is theirs. It is fetched to your machine and changed there by [make_runner.py](make_runner.py), so that it can run other inputs by the same recipe. Every change stands in that file.
 
-A test before you go on: score the team's published fit again. This takes 3 minutes on the processor and must say `leaves compared: 4139` and `differences: 0`.
+A test before you go on: score the team's published fit again. This takes 1 to 3 minutes on the processor and must say `leaves compared: 4139` and `differences: 0`.
 
 ```
 bash $FIT/run_arm.sh score --data $FIT/data --src $FIT/src --villa $FIT/villa --out $FIT/check
 ```
 
 ## 2. The inputs
-
-In the folder of TurnLinks:
 
 ```
 python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt

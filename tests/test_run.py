@@ -141,6 +141,14 @@ def in_browser(t, env):
         assert said.returncode == 0, said.stdout[-3000:] + said.stderr[-3000:]
     with open(t + "/seen.json") as f:
         seen = json.load(f)
+    # a page without pictures of the scan, which only solves for VC3D: the same data, and nothing else, make the same surface
+    for command in ([sys.executable, web + "/export_live.py", t + "/rounded", t + "/bare", "--whole", "--tiles", "none"], ["node", web + "/test_page.mjs", t + "/bare", *place, t + "/seen_bare"]):
+        said = subprocess.run(command, env=env, capture_output=True, text=True)
+        assert said.returncode == 0, said.stdout[-3000:] + said.stderr[-3000:]
+    data = ["graph.bin", "live.wasm", "pieces.bin", "said.bin", "small.bin"]
+    assert sorted(os.listdir(t + "/bare")) == sorted([*data, "index.html"]) and all(open(f"{t}/bare/{f}", "rb").read() == open(f"{t}/site/{f}", "rb").read() for f in data), os.listdir(t + "/bare")
+    with open(t + "/seen_bare.json") as f:
+        assert json.load(f)["surface"] == seen["surface"]
     assert seen["proven"] and seen["same"] and seen["kept"] == 1 and [seen["again"][k] for k in ("set", "not")] == [1, 0], {k: v for k, v in seen.items() if k != "surface"}
     line = seen["mark"]["line"]  # connections that stop, break off, or begin anew; and a file that is not there
     assert line["from"][:2] == [0, 1000] and line["from"][2] == 2000 and line["right"] and line["gone"] == "gone.bin did not come", line

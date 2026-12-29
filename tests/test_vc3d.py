@@ -34,6 +34,16 @@ from test_live import Picture, keep
 VOLUME, UM = "20250101000000", 2.4
 
 
+class Asked:
+    """A VC3D that gives these answers, one after the other"""
+
+    def __init__(self, *has):
+        self.has = list(has)
+
+    def ask(self, _):
+        return self.has.pop(0)
+
+
 class Stand:
     """A VC3D that is running, with a project and a volume open"""
 
@@ -42,7 +52,7 @@ class Stand:
         self.stores = {"mine": dict(path=fibres, surfaces={"old": dict(id="old", name="of the annotator", tags=[])}, seen=set())}
         self.routes, self.active, self.volume = dict(surface="mine", fiber="mine", point_collection="mine"), "old", VOLUME
         self.dots, self.lit, self.project, self.open_fibre = {"mine": {"of the annotator": [[1, 2, 3]]}, "ours": {}}, ["old"], "/project.vcproj", True
-        self.focus, self.late, self.too_soon = dict(x=1.0, y=1.0, z=1.0), 0, 0
+        self.focus, self.late, self.too_soon, self.shared = dict(x=1.0, y=1.0, z=1.0), 0, 0, None
         self.write()
         self.open("bridge")
 
@@ -100,8 +110,8 @@ class Stand:
         return dict(pong=True, pid=1, version="stand-in", protocolVersion=2)
 
     def state_get(self):
-        stores = [dict(id=k, path=s["path"], hosted=False, writable=True, available=os.path.exists(s["path"])) for k, s in self.stores.items()]
-        return dict(project=dict(path=self.folder + self.project), stores=stores, routes=dict(self.routes), volume=dict(id=self.volume, voxelSize=UM), segmentationEditingEnabled=self.edited,
+        stores = [dict(id=k, path=s["path"], hosted=bool(self.shared) and k == "mine", writable=True, available=os.path.exists(s["path"])) for k, s in self.stores.items()]
+        return dict(author=self.shared, authorConfigured=True, project=dict(path=self.folder + self.project), stores=stores, routes=dict(self.routes), volume=dict(id=self.volume, voxelSize=UM), segmentationEditingEnabled=self.edited,
                     activeSurface=self.active and dict(id=self.active), focusPoi=dict(position=dict(self.focus)), viewers=self.viewers())
 
     def viewers(self):
@@ -286,7 +296,12 @@ def main():
         with open(folder + "/notes/b.json", "w") as f:  # a VC3D that has crashed
             json.dump(dict(name="b", path=folder + "/nobody", pid=2, startedAt=9), f)
         bridge = tl_vc3d.Bridge()
-        check("the VC3D that is still there is found by its note, and says where it keeps its fibres", bridge.about["version"] == "stand-in" and tl_vc3d.fibres_from(bridge) == store)
+        check("the VC3D that is still there is found by its note, and says where it keeps its fibres", bridge.about["version"] == "stand-in" and tl_vc3d.fibres_from(bridge) == (store, None))
+        names = [("Zoë Ann", True), ("zoe", False)]  # what is set in VC3D, or the login name if nothing is
+        shared = [tl_vc3d.fibres_from(Asked(dict(stores=[dict(id="s", endpoint="ssh://h:1", hosted=True)], routes=dict(fiber="s"), author=a, authorConfigured=q))) for a, q in names]
+        check(f"a store that others share, and how this annotator's fibres are called there: {shared}", [q[1] for q in shared] == ["Zo___Ann", "anon"] and shared[0][0] == "ssh://h:1")
+        ours_, his = "a_b_20261229T153408369_000072.json", "b_20261229T153408369_000001.json"
+        check("whose fibre it is", [tl_vc3d.mine(name, "a_b") for name in (ours_, his, f"{his} and {ours_}", "one.json")] == [True, False, True, True] and tl_vc3d.mine(his, None))
         try:
             bridge.ask("segments.activate", segmentId="nothing")
             said = ""
@@ -445,13 +460,14 @@ def main():
                     continue
                 sent = q["sent"]
                 if q["what"] == "about":
-                    r = dict(unit=live.unit, volume=VOLUME)
+                    r = dict(unit=live.unit, volume=VOLUME, um=UM, z0=0, z1=199, scroll="a scroll", pieces=1234)
                 elif q["what"] == "doubts":
                     r = live.doubts()
                 elif q["what"] == "fibres":
                     had.append((name, sorted(f["filename"] for f in sent["fibres"])))
-                    at = [(v + 0.5) * UM / live.unit - 0.5 for v in reversed(sent["fibres"][-1]["line_points"][3])]
-                    r = dict(came=len(sent["fibres"]), went=0, changed=5, at=None, last=dict(name=sent["fibres"][-1]["filename"], at=at, changed=5, cuts=[]))
+                    some = sent["fibres"] or [dict(line_points=[[0, 0, 0]] * 4, filename="")]
+                    at = [(v + 0.5) * UM / live.unit - 0.5 for v in reversed(some[-1]["line_points"][3])]
+                    r = dict(came=len(sent["fibres"]), went=0, changed=5, at=None, last=dict(name=some[-1]["filename"], at=at, changed=5, cuts=[]))
                 else:
                     r = sheets.make(**sent)
                 urllib.request.urlopen(urllib.request.Request(address + "/vc3d/answer", json.dumps(dict(id=q["id"], answer=r)).encode(), head)).close()
@@ -460,7 +476,11 @@ def main():
             tabs.append(address.split("/?")[0])
             threading.Thread(target=tab, args=(tabs[-1], ("first", "web")[len(tabs) - 1]), daemon=True).start()
 
-        tl_vc3d.webbrowser.open, vc3d.open_fibre = opened, False
+        opens, wait, tl_vc3d.time.sleep = Asked(*(dict(volume=v and dict(id=v)) for v in (None, "other", "other", "20251211183505"))), tl_vc3d.time.sleep, lambda _: None
+        chosen = [tl_vc3d.page_for(name, opens) for name in ("", "pherc1447", folder)]
+        tl_vc3d.time.sleep = wait
+        check(f"the page for the volume that is open: {chosen[0]}", chosen == [tl_vc3d.PAGES["pherc0332"][1], tl_vc3d.PAGES["pherc1447"][1], folder] and not opens.has)
+        tl_vc3d.webbrowser.open, vc3d.open_fibre, vc3d.shared = opened, False, "me"  # and others work in the same store
         page = tl_vc3d.Page(folder)
         with urllib.request.urlopen(tabs[0] + "/?vc3d") as r:
             check("the page comes from its folder", r.read() == b"the page")
@@ -476,6 +496,19 @@ def main():
         threading.Thread(target=tab, args=(tabs[0], "second"), daemon=True).start()
         again = until(lambda: len(had) == 2)
         check(f"it is loaded again, and gets all fibres again: {had}", again and had[0][1] == had[1][1] and had[1][0] == "second")
+        time.sleep(1)
+        name, (his, next_, own) = ours()[0]["name"], [f"{who}_20261229T153408369_00000{i}" for i, who in enumerate(("him", "him", "me"))]
+        old = {"two": fibre(way[: len(way) // 2]), "three": fibre(way)}
+        keep(store, dict(old, **{his: fibre(way)}))
+        came = until(lambda: len(had) == 3)
+        time.sleep(1)
+        check(f"a fibre of another annotator comes in, and the view stays where it is: {had[2:]}", came and had[2][1] == [his + ".json"] and ours()[0]["name"] == name)
+        keep(store, dict(old, **{own: fibre(way[len(way) // 3 :]), his: fibre(way), next_: fibre(way)}))
+        came = until(lambda: shown(own))
+        check(f"his own is shown, if both come in at once: {[h[1] for h in had[3:]]}", came and [h[1] for h in had[3:]] == [[next_ + ".json"], [own + ".json"]])
+        keep(store, old)
+        came = until(lambda: len(had) == 6)
+        check(f"the page is told when fibres go, too: {[h[1] for h in had[5:]]}", came and had[5][1] == [])
         gone.add("second")
 
         class Site(http.server.BaseHTTPRequestHandler):  # a site that can go on in the middle of a file, and that breaks off at /half.bin

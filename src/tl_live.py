@@ -1320,7 +1320,7 @@ def main():
     a = ap.parse_args()
     if a.vc3d is not None and not a.watch:
         try:
-            a.watch = tl_vc3d.fibres_from(tl_vc3d.Bridge(a.vc3d or None))
+            a.watch, _ = tl_vc3d.fibres_from(tl_vc3d.Bridge(a.vc3d or None))
         except tl_vc3d.Trouble as e:
             sys.exit(str(e))
     if a.watch and tl_store.is_one(a.watch):

@@ -100,7 +100,7 @@ This is PHerc. 332 with its solved state (283 MB), ready after 6.0 s. A store on
 
 ## Limits
 
-- **No person has worked with it yet, only AI agents.** One of them (Astra) has traced eight fibres in the real VC3D: seven agreed with the numbers and changed nothing. For the film we chose a place where a fibre does. A store on the team's server is tried only with a stand-in.
+- **No person has worked with it yet, only AI agents.** One of them (Astra) has traced eight fibres in the real VC3D: seven agreed with the numbers and changed nothing. For the film we chose a place where a fibre does. A store that several people share is tried with the team's own server program (`vc_object_server`) on one computer, not on the team's server.
 - **By itself it is not the best unroller.** Without marks or a witness it switches sheets every 4 to 8 cm, and its own surfaces run up to half a sheet beside the right place in pressed papyrus. So begin with the best unrolling there is, and take its surfaces (`onto`).
 - **PHerc. 332 was in view while we built this:** its lines and numbered training fibres for the settings, the five rounds above for the last step (`onto`). The unrollings that we start from read a network that learned from cubes of this scan.
 - **Where an unrolling was right already, a correction can harm.** The 153 other fibres of the five rounds stay as they were with `scrollturns` (10.1 → 10.4 %) and get worse with `VOLUTA` (15.7 → 20.7 %), and so do its held patches (82.4 → 76.4 %). On the benchmark the whole gain with `scrollturns` at the 22 held fibres is the one near the core.

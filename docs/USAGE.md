@@ -127,7 +127,7 @@ If several people share a store on a server, as the annotators of the Vesuvius C
 python3 turnlinks.py live OUT --watch ssh://YOUR_USER@dl.ash2txt.org:PORT
 ```
 
-`ssh` makes the tunnel as it does for VC3D, with your key. Then TurnLinks asks the server every two seconds whether something is new, and fetches only the fibres and links that have changed, whoever has traced them. Nothing is written there. (We have no login on that server. So this is tried, through a real `ssh`, with a stand-in that answers as [the team's description](https://github.com/ScrollPrize/villa/blob/main/vc_object_store/docs/hosted.md) and the source of its server say: [test](../tests/test_store.py).)
+`ssh` makes the tunnel as it does for VC3D, with your key. Then TurnLinks asks the server every two seconds whether something is new, and fetches only the fibres and links that have changed, whoever has traced them. Nothing is written there. (We have no login on that server. So it is tried with the team's own server program, [`vc_object_server`](https://github.com/ScrollPrize/villa/blob/main/vc_object_store/docs/hosted.md), on one computer, and through a real `ssh` with a stand-in that answers as this program does: [test](../tests/test_store.py).)
 
 **Where does a fibre help most?** Most of the fibres that people have traced so far agree with the numbers and change nothing. So let the program say where to begin:
 

@@ -287,7 +287,7 @@ function toOne(groups, tie) {  // the pieces of a fibre, each tied to one of the
 }
 S = {
   loaded,
-  flat: A.small ? async (p, by = null, piece) => {  // piece: the one that is meant, where two lie on each other
+  flat: A.small && A.tiles.length ? async (p, by = null, piece) => {  // piece: the one that is meant, where two lie on each other
     await loaded; const i = piece ?? under(...p); if (i < 0) return "No sheet there."; await smallPictures();
     if (!A.small.whole && small.of[i] < 0) return `This page has pictures of the windings ${A.small.from} to ${A.small.to} only, around the examples.`;
     FLAT.place = [i, p[0]]; if (by === null && !layFlat(i, p[0], null, true)) return "No sheet there."; strip(by); return true;

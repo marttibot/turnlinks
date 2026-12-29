@@ -2,8 +2,8 @@
 """The corrected sheet in VC3D itself, seconds after a fibre has been saved there.  Part of TurnLinks, MIT licence.
 
 usage: python3 turnlinks.py live RUN --vc3d                      TurnLinks and VC3D on one computer (Linux, Mac)
-       python3 src/tl_vc3d.py --page                             a page in the browser does the solving (PHerc. 332, or --page NAME):
-                                                                 nothing to compile, also for Windows
+       python3 src/tl_vc3d.py --page                             a page in the browser does the solving (there is one for each of
+                                                                 the volumes under PAGES): nothing to compile, also for Windows
        python3 src/tl_vc3d.py [--live http://127.0.0.1:8770]     VC3D on Windows and TurnLinks in WSL: this with the Python of
                                                                  Windows, beside `turnlinks.py live RUN --no-browser` in WSL
        python3 src/tl_vc3d.py --check                            does VC3D answer, and what has it open?
@@ -63,8 +63,14 @@ WINDOWS = os.name == "nt"
 TAG = "turnlinks-live"  # of our surfaces
 DOTS, NEXT = ("TurnLinks: the sheet across the fibre", [0.0, 1.0, 0.45]), ("TurnLinks: trace here next", [1.0, 0.35, 0.2])  # our points: name, colour
 FAR = 0.02  # mm: the focus has been moved, if only to the next sheet
-SITE, AWAY = "https://marttibot.github.io/", 45  # seconds: the page in the browser has gone
-PAGES = {"pherc0332": "turnlinks-data/pherc0332", "scroll1_slab": "turnlinks-data/scroll1_slab", "pherc1447": "turnlinks/pherc1447"}  # that can solve
+SITE, SLABS = "https://marttibot.github.io/", "https://raw.githubusercontent.com/marttibot/turnlinks-data/main/slabs/"
+AWAY = 45  # seconds: the page in the browser has gone
+PAGES = {  # that can solve: the volume that has to be open in VC3D, and where the page is
+    "pherc0332": ("20251211183505", SITE + "turnlinks-data/pherc0332"),
+    "scroll1_slab": ("20260411134726", SITE + "turnlinks-data/scroll1_slab"),
+    "pherc1447": ("20250521151220", SITE + "turnlinks/pherc1447"),
+    "pherc1545": ("20250821151648", SLABS + "pherc1545"),
+}
 DIGITS, MANY = 2, 40  # of the positions that are handed over, in voxels of the scan; fibres at a time
 
 
@@ -200,7 +206,7 @@ class Page:
     folder, or we pass them on from the web"""
 
     def __init__(self, source, port=8772, browser=True):
-        self.source = SITE + PAGES[source] if source in PAGES else source.rstrip("/")
+        self.source = source.rstrip("/")
         self.turn, self.work, self.out, self.answers = threading.Condition(), [], set(), {}
         self.count = self.asks = 0
         self.seen, self.which, self.fresh, self.news = 0.0, None, False, dict(turn=0, came=0)
@@ -218,6 +224,9 @@ class Page:
         if browser:
             webbrowser.open(self.address)
         self.about = dict(self.ask("about", seconds=900, away=900), watch=None)
+        if "z0" in self.about:
+            low, high = (round(self.about[k] * self.about["unit"] / self.about["um"]) for k in ("z0", "z1"))
+            print(f"the page is ready: {self.about['scroll']}, planes {low:,} to {high:,}, {self.about['pieces']:,} pieces of sheet", flush=True)
 
     def answerer(page):
         class Answer(http.server.BaseHTTPRequestHandler):
@@ -604,23 +613,31 @@ class Desk:
 
 
 def fibres_from(bridge):
-    """The store in which VC3D keeps the fibres of the open project: a file, or the address of a server"""
+    """The store in which VC3D keeps the fibres of the open project, a file or the address of a server. And if it is one that others share,
+    the name with which VC3D begins the names of this annotator's fibres"""
     state = bridge.ask("state.get")
     one = next((s for s in state["stores"] if s["id"] == (state.get("routes") or {}).get("fiber")), None)
     if one is None:
         raise Trouble("VC3D has no project open, or none that keeps fibres")
-    return one.get("path") or one["endpoint"]
+    me = re.sub(rb"[^A-Za-z0-9_-]", b"_", str(state.get("author") or "").strip().encode()).decode() if state.get("authorConfigured") else "anon"
+    return one.get("path") or one["endpoint"], me if one.get("hosted") else None
+
+
+def mine(name, me):
+    """Whether this annotator has made a fibre, or one of two that are linked. Their names are like NAME_20261229T153408369_000072"""
+    who = re.findall(r"(\S+)_\d{8}T\d+_\d+", name)
+    return not me or not who or me in who
 
 
 class Hand:
-    """Hands the fibres of VC3D over to a session that does not read the store itself"""
+    """Hands the fibres of VC3D over to a session that does not read the store itself. me: see fibres_from"""
 
-    def __init__(self, live, store):
+    def __init__(self, live, store, me=None):
         try:
             import tl_store
         except ImportError:
             raise Trouble("to read VC3D's fibres this needs tl_store.py beside it") from None
-        self.tool, self.live, self.store, self.stamp, self.known = tl_store, live, store, None, {}
+        self.tool, self.live, self.store, self.me, self.stamp, self.known = tl_store, live, store, me, None, {}
         tl_store.check(store)
 
     def over(self):
@@ -636,11 +653,31 @@ class Hand:
             return
         signs = {k: hashlib.sha256(json.dumps(f, sort_keys=True).encode()).hexdigest() for k, f in some.items()}
         new = [k for k in some if self.known.get(k) != signs[k]]
-        for i in range(0, max(len(new), 1), MANY):
+        own = [k for k in new if mine(str(some[k].get("filename")), self.me)]
+        kinds = [k for k in new if k not in own], own  # his own come last, so that the news are about them
+        parts = [kind[i : i + MANY] for kind in kinds for i in range(0, len(kind), MANY)] or [[]] * (some.keys() != self.known.keys())  # some have gone
+        for i, part in enumerate(parts):
             if len(new) > MANY:
-                print(f"  {i:,} of {len(new):,} fibres of the project are in", flush=True)
-            self.live.ask("fibres", dict(fibres=[some[k] for k in new[i : i + MANY]], there=list(some)))
+                print(f"  {sum(map(len, parts[:i])):,} of {len(new):,} fibres of the project are in", flush=True)
+            self.live.ask("fibres", dict(fibres=[some[k] for k in part], there=list(some)))
         self.stamp, self.known = now, signs
+
+
+def page_for(name, bridge):
+    """The address of a page (or its folder): the one with this name, or the one for the volume that is open in VC3D. Waits for such a volume"""
+    if name:
+        return PAGES[name][1] if name in PAGES else name
+    told = ""
+    while True:
+        volume = (bridge.ask("state.get").get("volume") or {}).get("id")
+        for its, address in PAGES.values():
+            if volume == its:
+                return address
+        if volume != told:
+            has = f"VC3D has the volume {volume} open, and there is no page for it" if volume else "No volume is open in VC3D"
+            print(f"{has}. As soon as you open one of these, this goes on:", *(f"  {its}  {key}" for key, (its, _) in PAGES.items()), sep="\n", flush=True)
+        told = volume
+        time.sleep(1)
 
 
 def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, dots=False, next_=0, seconds=0.4):
@@ -650,7 +687,8 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
     points = bool(dots or next_)
     desk, turn, told, again, left = Desk(bridge, live.about, folder, points=points), live.ask("news")["turn"], None, 0, ""
     focus = None
-    hand = Hand(live, fibres_from(bridge)) if live.about.get("watch") in (None, "vc3d") else None
+    store, me = fibres_from(bridge)
+    hand = Hand(live, store, me) if live.about.get("watch") in (None, "vc3d") else None
     say = lambda text: print("  VC3D: " + text, flush=True)
     more = f". It was started last; {bridge.others} more with a bridge are open (--bridge)" if bridge.others else ""
     say(f"version {bridge.about['version']} answers{more}. Save a fibre or a link there, or press Ctrl and click on a sheet in a slice")
@@ -689,6 +727,9 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
                     desk.places = True
                     say(f"{len(places[:next_])} places where a fibre helps most are in the list of points, the first one first: {NEXT[0]}")
                 focus, last, what = desk.moved() or focus, news.get("last") if new and news.get("came") else None, ""
+                if last and not mine(last["name"], me):  # his view does not jump when somebody else saves something
+                    say(f"{last['name'].removesuffix('.json')}, by another annotator: {news['changed']:,} pieces of sheet have another number")
+                    last = None
                 if last:  # and what has been clicked meanwhile the next time
                     at, name = news.get("at") or last["at"], last["name"].removesuffix(".json")
                     what = f" after {name}: {news['changed']:,} pieces of sheet have another number"
@@ -704,7 +745,8 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
                     continue
                 made = time.time() - t
                 if not sheet:
-                    say("no sheet, or too little of one, at this place")
+                    outside = "z0" in live.about and not live.about["z0"] <= at[0] <= live.about["z1"]
+                    say("this place is above or below what has been solved" if outside else "no sheet, or too little of one, at this place")
                     continue
                 desk.show(f"winding {sheet['winding_shown']} {name}", sheet.pop("files"), at, flat)
                 say(f"winding {sheet['winding_shown']}, {sheet['area_cm2']:.0f} cm2 of it{what} (surface {made:.1f} s, VC3D {time.time() - t - made:.1f} s)")
@@ -731,7 +773,7 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--live", default="http://127.0.0.1:8770", help="address of the live session (default: %(default)s)")
-    ap.add_argument("--page", nargs="?", const="pherc0332", metavar="WHERE", help="solve in the browser instead of a live session. WHERE: pherc0332 (the default), scroll1_slab or pherc1447, or the folder or address of another page made with web/export_live.py --whole")
+    ap.add_argument("--page", nargs="?", const="", metavar="WHERE", help=f"solve in the browser instead of a live session, with the page for the volume that is open in VC3D. WHERE: the name of a page ({', '.join(PAGES)}), or the folder or address of another one made with web/export_live.py --whole")
     ap.add_argument("--bridge", help="name or path of VC3D's socket (default: the VC3D that was started last)")
     ap.add_argument("--wide", type=float, default=60, help="mm of the sheet to either side of the place (default: 60)")
     ap.add_argument("--high", type=float, default=12, help="mm above and below it (default: 12)")
@@ -750,7 +792,8 @@ def main():
             print("project:", (state.get("project") or {}).get("path"))
             print("volume: ", (state.get("volume") or {}).get("id"))
             if state.get("project"):
-                print("fibres: ", fibres_from(bridge))
+                store, me = fibres_from(bridge)
+                print("fibres: ", store + f" (shared: sheets are shown for the fibres of {me})" * bool(me))
             return
         if a.undo:
             desk = Desk(Bridge(a.bridge), dict(unit=1.0), a.folder, points=True)
@@ -759,9 +802,7 @@ def main():
                 desk.begin()
             print(why or desk.end() or "the project is as it was before. Only our store is still in its list of stores, empty")
             return
-        if a.page:
-            Bridge(a.bridge)  # first of all: is VC3D there?
-        follow(Page(a.page) if a.page else a.live, a.bridge, a.wide, a.high, not a.lines, a.folder, a.dots, a.next)
+        follow(a.live if a.page is None else Page(page_for(a.page, Bridge(a.bridge))), a.bridge, a.wide, a.high, not a.lines, a.folder, a.dots, a.next)
     except Trouble as e:
         sys.exit(str(e))
     except KeyboardInterrupt:

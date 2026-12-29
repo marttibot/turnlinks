@@ -4,6 +4,7 @@
 usage: SC=32 python3 web/export_live.py RUN OUT [--tiles 2,0,-1] [--fine PLANE ...] [--example MARKS.json:NAME[@POINT] ...]
            [--take NAME@Z,Y,X ...] [--um 9.6] [--flat 4] [--about TEXT]
        SC=32 python3 web/export_live.py RUN OUT --whole [--tiles 2,0] [--start Z,Y,X[@NAME]] [--about TEXT] [--credit TEXT]
+       SC=32 python3 web/export_live.py RUN OUT --whole --tiles none [--about TEXT] [--credit TEXT]
 
 RUN is a run (up to a few million pieces of sheet) whose label stage was done with SC=32: whole weights of 1/32, which makes
 the files small. OUT gets index.html, live.wasm, graph.bin, pieces.bin and pictures of the scan, one plane for every 24. Put
@@ -11,6 +12,7 @@ the folder on any web server. live.wasm is made from live_wasm.cpp, see web/READ
 up in RUN (tl_witness.py --look), the page can lay a sheet flat as each of them has it, too.
 Without --whole the page is a demonstration: examples to watch, and only the sheets around them can be laid flat. With it the
 page is for work: every sheet can be laid flat and saved as a surface for VC3D, and marks are saved as a file and taken in.
+With --tiles none it has no picture of the scan. It solves for VC3D, which shows the scan (src/tl_vc3d.py --page), and is six files.
 """
 
 import argparse
@@ -128,17 +130,21 @@ def close_ups(scan, planes, places, out, wide=2.6, high=1.6, finer=3):
     return found
 
 
-def all_pictures(live, label, layer, out):
+def all_pictures(live, label, layer, out, bare=False):
     """The pictures of all pieces, those of one winding and TALL layers in one JPEG file, in the order of their numbers in the files
-    of the solver. The page fetches the few that a strip needs. small.bin says which pieces have one, a bit for each"""
+    of the solver. The page fetches the few that a strip needs. small.bin says which pieces have one, a bit for each: surfaces are
+    made from these, so a page without pictures (bare) has this file, too"""
     strips, first, low = tl_strip.Strips(live), layer.min(), int(label.min())
     windings, there, held, count, total = int(label.max()) - low + 1, np.zeros(len(label), bool), {}, 0, 0
     for c in [*live.chunks, None]:
         if c:
             table = dict(strips.part(c), pictures=None)
+            there[table["node"]] = True
+            if bare:
+                strips.parts.clear()
+                continue
             table["picture"] = np.full(len(table["node"]), -1, np.int32)
             strips.look(table, np.arange(len(table["node"])))
-            there[table["node"]] = True
             for g in np.unique((table["layer"] - first) // TALL):
                 some = np.flatnonzero((table["layer"] - first) // TALL == g)
                 held.setdefault(int(g), []).append((table["node"][some], table["pictures"][table["picture"][some]]))
@@ -160,14 +166,14 @@ def all_pictures(live, label, layer, out):
         if c:
             print(f"  pictures of the pieces up to layer {int(c[1:]) + live.layers}: {count} files, {total / 1e6:.0f} MB", flush=True)
     pack(out + "/small.bin", [np.packbits(there, bitorder="little").tobytes()])
-    return dict(whole=True, tall=TALL, across=ACROSS, windings=windings, low=low, ink=pictures.shape[1] > 1), strips
+    return dict(whole=True, tall=TALL, across=ACROSS, windings=windings, low=low, ink=not bare and pictures.shape[1] > 1), strips
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("run")
     ap.add_argument("out")
-    ap.add_argument("--tiles", default="2,0,-1", help="levels of the pictures, 0 = voxels of the run, -1 = twice as fine")
+    ap.add_argument("--tiles", default="2,0,-1", help="levels of the pictures, 0 = voxels of the run, -1 = twice as fine; none = no picture of the scan, for a page with --whole that solves for VC3D")
     ap.add_argument("--fine", type=int, nargs="*", help="planes that get pictures of the levels below 0 (default: all)")
     ap.add_argument("--example", action="append", default=[], help="FILE:NAME of a point collection that the page can show; NAME@3: it first lays the sheet of point 3 flat")
     ap.add_argument("--take", action="append", default=[], help="NAME@Z,Y,X: a button that takes the sheet at this place over from another unrolling")
@@ -182,7 +188,10 @@ def main():
     ap.add_argument("--send", help="with --whole: the page gets a button that opens this form with the marks in it, for example https://github.com/OWNER/REPOSITORY/issues/new")
     ap.add_argument("--flat", type=int, default=4, help="so many sheets on either side of the examples can be laid flat; -1 = none")
     a = ap.parse_args()
-    os.makedirs(a.out + "/ct", exist_ok=True)
+    bare = a.tiles == "none"
+    if bare and not a.whole:
+        ap.error("--tiles none goes with --whole")
+    os.makedirs(a.out + ("" if bare else "/ct"), exist_ok=True)
     live, bytes_ = tl_live.Live(a.run), {}
     live.ask("dump " + os.path.abspath(a.out) + "/problem")
     live.number = np.array(live.number)
@@ -214,10 +223,10 @@ def main():
         parts = [column(v, k) for j in range(len(live.names)) for v, k in ((np.where(sure[:, j] > 0, label - said[:, j, 0], 0), "<i2"), (sure[:, j], "u1"))]
         bytes_["said.bin"] = pack(a.out + "/said.bin", parts)
         del said, sure, parts
-    scan, levels = tl_live.Scan(live.about, live.folder), [int(v) for v in a.tiles.split(",")]
+    scan, levels = tl_live.Scan(live.about, live.folder), [] if bare else [int(v) for v in a.tiles.split(",")]
     planes = [int(k) * tl_live.LAYER + tl_live.LAYER // 2 for k in np.unique(layer)]
     size, count, pictures = scan.array(scan.level).shape, 0, []
-    fine = planes if a.fine is None else [min(planes, key=lambda p: abs(p - z)) for z in a.fine]
+    fine = [] if bare else planes if a.fine is None else [min(planes, key=lambda p: abs(p - z)) for z in a.fine]
     for z, l, whole in cross_sections(scan, planes, fine, levels):
         for row, col in np.ndindex(*(-(-n // TILE) for n in whole.shape)):
             part = whole[row * TILE : (row + 1) * TILE, col * TILE : (col + 1) * TILE]
@@ -248,7 +257,7 @@ def main():
     about.update({k: v for k, v in (("credit", a.credit), ("shows", a.shows)) if v})
     about.update(pictures=pictures, about=a.about, high=round((planes[-1] - planes[0] + tl_live.LAYER) * live.unit / 2000, 2))
     if a.whole or examples and a.flat >= 0:
-        about["small"], *_, strips = all_pictures(live, label, layer, a.out) if a.whole else small_pictures(live, examples, a.flat, a.out)
+        about["small"], *_, strips = all_pictures(live, label, layer, a.out, bare) if a.whole else small_pictures(live, examples, a.flat, a.out)
         about.update(down=bool(strips.down), outward=strips.outward)
     about["first"], about["witnesses"], about["link"] = int(np.percentile(label, 0.1)), live.names, heaviest_link(live.run)
     if a.whole:
@@ -257,7 +266,7 @@ def main():
     if os.path.exists(live.folder + "/suggestions.json"):  # found before with tl_live.py --suggest
         with open(live.folder + "/suggestions.json") as f:
             about["ideas"] = tl_live.known(json.load(f), live.names)
-    if a.whole:  # what will be looked at: both sheets of every question, the suggestions, the most doubtful places
+    if a.whole and not bare:  # what will be looked at: both sheets of every question, the suggestions, the most doubtful places
         places = [np.mean(w["points"], 0).tolist() for q in about.get("ideas", []) if "places" in q for w in q["places"]]
         places += [q["place"] for q in about.get("ideas", []) if "place" in q] + [p[:3] for p in live.doubts(a.close)]
         about["close"] = close_ups(scan, planes, places, a.out, *(float(v) for v in a.near.split(",")))

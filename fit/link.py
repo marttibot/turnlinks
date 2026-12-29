@@ -62,6 +62,7 @@ def main():
     with open(sys.argv[2]) as f:
         config = Config(json.load(f)).as_dict()
     config.update(object_store_location=sys.argv[1], object_store_author="turnlinks")
+    say("reading the store: about five minutes without a word")
     with open_store(config, read_only=False, cache_directory=CACHE) as store:
         request = request_from_config(config)
         read = read_snapshot(store, request, resolve_selection(store, request))

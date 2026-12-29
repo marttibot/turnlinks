@@ -26,7 +26,7 @@ function across(r, cuts) {  // where a surface runs in the planes across a fibre
 }
 const base64 = b => { let s = ""; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s); };
 S.vc3d = {  // what it is asked, in the words of a live session (src/tl_live.py)
-  about: async () => ({ scroll: A.scroll, unit: A.unit, um: A.um, pieces: A.pieces, volume: (frameOf(1).coordinates || {}).volume_uuid ?? null }),
+  about: async () => ({ scroll: A.scroll, unit: A.unit, um: A.um, pieces: A.pieces, z0: A.layer0 * LAYER, z1: (A.layer0 + A.layers) * LAYER - 1, volume: (frameOf(1).coordinates || {}).volume_uuid ?? null }),
   doubts: async () => S.doubts(),
   async fibres({ fibres, there }) {  // fibres: new and changed ones. there: the uuids of all. They come in as those of a file that the page follows, but only what is new is looked at
     await loaded; const all = new Set(there), scan = (frameOf(1).coordinates || {}).volume_uuid;

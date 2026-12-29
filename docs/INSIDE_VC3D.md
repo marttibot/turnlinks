@@ -8,7 +8,7 @@ You trace fibres in VC3D as always. Whenever VC3D has saved one, the winding num
 
 ## Start
 
-You need VC3D of December 2026 (one whose fibre store has schema 22). Open a project first, for example *File, Open Data catalog, PHerc0332*, and choose the volume of the solved scroll, here 20251211183505 (2.4 µm).
+You need VC3D of December 2026 (one whose fibre store has schema 22). Open a project first, for example *File, Open Data catalog, PHerc0332*, and choose the volume of the solved scroll, here 20251211183505 (2.4 µm; not its copy with "fast" in the name).
 
 **The quick way, on Windows, Mac or Linux: a page in your browser does the solving.** Nothing to install or to compile but Python 3.10 or newer. Take two files of this repository:
 
@@ -18,7 +18,14 @@ curl.exe -O https://raw.githubusercontent.com/marttibot/turnlinks/main/src/tl_vc
 python tl_vc3d.py --page
 ```
 
-(On a Mac or Linux `curl`, `python3`, and `open -a VC3D --args --agent-bridge` or `./VC3D-...-linux-x86_64.AppImage VC3D --agent-bridge`.) A page opens with the whole of PHerc. 332 and the solver in it, 45 MB. Leave it open in the background, and trace in VC3D. `--page scroll1_slab` takes 18 mm of Scroll 1 instead, and `--page pherc1447` 9 mm of a [prize scroll](PRIZE_SCROLLS.md).
+(On a Mac or Linux `curl`, `python3`, and `open -a VC3D --args --agent-bridge` or `./VC3D-...-linux-x86_64.AppImage VC3D --agent-bridge`.) A page opens with the solved scroll and the solver in it. Leave it open in the background, and trace in VC3D. TurnLinks takes the page for the volume that is open there:
+
+| in VC3D | volume | what the page knows | to load |
+|---|---|---|---:|
+| PHerc0332 | 20251211183505 | the whole scroll | 45 MB |
+| PHercParis4 (Scroll 1) | 20260411134726 | 18 mm, planes 33,792 to 41,664 | 66 MB |
+| PHerc1447, a [prize scroll](PRIZE_SCROLLS.md) | 20250521151220 | 9 mm, planes 11,616 to 12,672 | 23 MB |
+| PHerc1545, a prize scroll | 20250821151648 | 9 mm, planes 10,176 to 11,136 | 14 MB |
 
 **For your own scroll: the program does the solving,** in a third of the time, on Linux, on a Mac or in WSL ([installation](../README.md#try-it)). PHerc. 332, PHerc. 1451 and Scroll 1 [are there to download](DATA.md#solved-scrolls), any other scroll begins with [a slab](USAGE.md#a-new-scroll).
 
@@ -51,6 +58,8 @@ python src\tl_vc3d.py                                       # and this on Window
 
 The terminal says what each fibre has done and how long it took, for example `winding 61, 30 cm2 of it after astra-ai_...000009: 1,903 pieces of sheet have another number (surface 1.4 s, VC3D 0.8 s)`.
 
+**A store that several people share** (*Stores, Attach Hosted Store*) needs nothing more. TurnLinks asks the server itself, with your ssh key as VC3D does. The fibres of all annotators count, and VC3D shows the sheets of your own only: what others save is one line in the terminal. (Your own are those that begin with the user name in VC3D's settings.)
+
 ## What it touches
 
 - **Your stores are only read.** Not even a point is written there, because VC3D 583a11a cannot save an open fibre any more once something else has been written to its store ("commit sequence changed since the guarded query").
@@ -61,7 +70,7 @@ The terminal says what each fibre has done and how long it took, for example `wi
 - **If TurnLinks is killed**, VC3D still lists our store, and your surfaces seem to be gone. They are not. `python tl_vc3d.py --undo` puts everything back, and so does the next session, or *Stores* in VC3D's menu.
 - While you edit a surface, have another project or volume open, or have chosen another store yourself, nothing is touched.
 
-All of this was tried on VC3D 583a11a on Linux: with a fibre open, with a surface made meanwhile, with VC3D closed first, with a killed session, with another project opened in between. On Windows 11 an AI agent (Astra) has tried the end and VC3D closed first: the list of surfaces, the highlighted ones and the project file were as before. PHerc. 1451 and Scroll 1 were tried, too: the program is ready after 17 and 70 seconds, and then a sheet takes the same two seconds.
+All of this was tried on VC3D 583a11a on Linux: with a fibre open, with a surface made meanwhile, with VC3D closed first, with a killed session, with another project opened in between. On Windows 11 an AI agent (Astra) has tried the end and VC3D closed first: the list of surfaces, the highlighted ones and the project file were as before. A shared store was served by the team's own program (`vc_object_server`), all on one computer; not yet the team's server. PHerc. 1451 and Scroll 1 were tried, too: the program is ready after 17 and 70 seconds, and then a sheet takes the same two seconds.
 
 ## What it does not do
 
