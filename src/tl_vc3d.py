@@ -236,7 +236,7 @@ class Page:
             raise Trouble("no port is free for the page")
         threading.Thread(target=server.serve_forever, daemon=True).start()
         self.address = f"http://127.0.0.1:{port}/?vc3d"
-        print(f"open {self.address} in a browser and leave the page open: it does the solving" + " (up to 65 MB come from the web, once)" * ("://" in self.source), flush=True)
+        print(f"open {self.address} in a browser and leave the page open: it does the solving" + " (up to 71 MB come from the web, once)" * ("://" in self.source), flush=True)
         if browser:
             webbrowser.open(self.address)
         self.about = dict(self.ask("about", seconds=900, away=900), watch=None)
