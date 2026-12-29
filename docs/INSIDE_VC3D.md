@@ -26,7 +26,8 @@ python tl_vc3d.py --page
 
 | in VC3D | volume | what the page knows | to load |
 |---|---|---|---:|
-| PHerc0332 | 20251211183505 | the whole scroll | 45 MB |
+| PHerc0332 | 20251211183505 | the whole scroll, numbered from the scan alone, as in the film | 45 MB |
+| with `--page pherc0332_best` | the same | the whole scroll as we have it at best, with the fibres of the team in it: along 306 of them no sheet switch is left (from the scan alone: 113). A new fibre changes less here, about 90 pieces of sheet in the median | 46 MB |
 | PHercParis4 (Scroll 1) | 20260411134726 | 18 mm, planes 33,792 to 41,664 | 66 MB |
 | the [scrolls of the 2027 Grand Prize](PRIZE_SCROLLS.md), so far 125, 211, 826, 1203, 1218, 1447 and 1545 | the first that VC3D opens | 9 mm from the middle of each | 14 to 24 MB |
 
@@ -69,6 +70,8 @@ python src\tl_vc3d.py                                       # and this on Window
 ![VC3D's fibre tab: a cut across the fibre at a point that was set, yellow, and the sheet on which TurnLinks has it, green](figures/vc3d_fibre_tab.jpg)
 
 *The fibre tab, a cut across a fibre (yellow: a point that was set; traced by an AI agent). Green: the sheet to which it belongs by the numbers, two seconds after it was saved. If the green points leave the papyrus on which you see your fibre, the numbers are still wrong there: go on tracing, or link the fibre to one that has its number.*
+
+**In a prize scroll** there are no fibre predictions to follow. Choose *Lasagna* in the box at the upper left of the fibre tab, for every new fibre (VC3D begins each with *Fiber model*), and wait until it says "optimized".
 
 The terminal says what each fibre has done and how long it took, for example `winding 61, 30 cm2 of it after astra-ai_...000009: 1,903 pieces of sheet have another number (surface 1.4 s, VC3D 0.8 s)`.
 

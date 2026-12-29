@@ -67,6 +67,7 @@ SITE, SLABS = "https://marttibot.github.io/", "https://raw.githubusercontent.com
 AWAY = 45  # seconds: the page in the browser has gone
 PAGES = {  # that can solve: the volume that has to be open in VC3D, and where the page is
     "pherc0332": ("20251211183505", SITE + "turnlinks-data/pherc0332"),
+    "pherc0332_best": ("20251211183505", SLABS + "pherc0332_best"),
     "scroll1_slab": ("20260411134726", SITE + "turnlinks-data/scroll1_slab"),
     "pherc0125": ("20250821151825", SLABS + "pherc0125"),
     "pherc0211": ("20250821151803", SLABS + "pherc0211"),

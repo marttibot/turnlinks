@@ -34,6 +34,22 @@ By these patches the area on one winding is larger with TurnLinks alone than wit
 
 More does not follow. sheetwalk has numbered whole scrolls, and these are 9 mm of each; with the present setting we have not run a whole one yet. Along the fibres that people have traced in other scrolls TurnLinks by itself slips to the next sheet more often than sheetwalk ([the test](RESULTS.md#fibres-that-people-trace)), and for these 13 no such fibres are published. And no patch can say how many windings there are from the core to the rim: in PHerc. 125 we count 86 and sheetwalk 94, in PHerc. 358 116 and 131, in PHerc. 268 182 and 156, and nobody knows which is right.
 
+## Trace in one of them, nothing to install
+
+Open the scroll in VC3D (the first volume that the catalogue offers), take two Python files, and run `python tl_vc3d.py --page`: a page in your browser then solves these 9 mm again with every fibre that you save ([how](INSIDE_VC3D.md)). It holds the windings that were made with sheetwalk as a witness. Places to begin with, good and bad ones, as an AI agent saw them there in VC3D (x, y, z in voxels of the scan):
+
+<!-- places to begin with -->
+
+- **PHerc. 125**, planes 10,128 to 11,086: near (4295, 4612, 10521), windings 27 and 28, the sheet is good over at least 8 mm. Near (5362, 4332, 10767), winding 14, at the sharp turn beside the core, it is good on one side, and in the fold itself the surface cuts across the layers.
+- **PHerc. 211**, planes 9,408 to 10,366: near (4492, 4355, 9531), winding 41, the sheet is good. Near (4877, 3979, 9913), winding 44, it is good for a few millimetres only; beyond that it is stretched over a gap and cuts through several layers.
+- **PHerc. 826**, planes 7,968 to 8,926: near (4394, 3659, 8819), windings 55 and 56 close to the rim, the flat view shows papyrus with its fibres. Near (973, 4834, 8180), winding 62, the outermost sheet leaves the papyrus and runs into the wall of the case. At twelve places all over the slab only a third of a sheet's area (median) lies on a detected sheet (PHerc. 125: 68 %).
+- **PHerc. 1203**, planes 9,216 to 10,174: near (3292, 4042, 9419), windings 27 to 29, the fibres run on in the flat view, but there are many small holes, and the edge of the sheet jumps from one layer to another in places.
+- **PHerc. 1218**, planes 11,088 to 12,142: near (3913, 5194, 11718), winding 59, the sheet is good over at least 8 mm, with some holes. Near (1445, 4876, 11212), winding 65, in the outermost windings at the left fold, it is not one sheet: the surface cuts through many layers.
+
+<!-- to here -->
+
+`--next 20` lists the places where the numbers are most in doubt. In PHerc. 1447, the cleanest, an AI agent (Astra) has traced a fibre across the first six of them, in VC3D on Windows. None of the six changed a number in the end. In doubt does not mean wrong: there two numbers cost nearly the same.
+
 ## Do it yourself
 
 After the [installation](../README.md#try-it), for any part of any of the 13. Here it is the slab of PHerc. 125:
