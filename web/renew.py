@@ -5,7 +5,8 @@ usage: renew.py PAGE/index.html ...
 
 A page is src/live.html with the parts of its code (in_page.js ...) and with what it knows about its run (ABOUT). This writes
 index.html anew from the files of this folder, and keeps of the old one its title, the lines about the page beside the title, and
-ABOUT. Nothing else is read or written: the files of data stay as they are.
+ABOUT. The solver beside it (live.wasm) becomes the one of this folder, too. Nothing else is read or written: the files of data
+stay as they are.
 """
 
 import json
@@ -37,16 +38,26 @@ def renewed(old, root=os.path.dirname(HERE)):
     return new.replace(title[0], head).replace("/*ABOUT*/null", about).replace("/*IN THE PAGE*/", code)
 
 
+def put(name, old, new):
+    if new != old:
+        with open(name + ".new", "wb") as f:
+            f.write(new)
+        os.replace(name + ".new", name)
+    return f"{name}: {'as it was' if new == old else f'{len(old):,} -> {len(new):,} bytes'}"
+
+
 def main():
     if len(sys.argv) < 2 or sys.argv[1].startswith("-"):
         sys.exit(__doc__)
     pages = {name: (read(name), renewed(read(name))) for name in sys.argv[1:]}  # all of them, before the first one is written
+    with open(HERE + "/live.wasm", "rb") as f:
+        solver = f.read()
     for name, (old, new) in pages.items():
-        if new != old:
-            with open(name + ".new", "w", encoding="utf-8", newline="") as f:
-                f.write(new)
-            os.replace(name + ".new", name)
-        print(f"{name}: {'as it was' if new == old else f'{len(old.encode()):,} -> {len(new.encode()):,} bytes'}")
+        print(put(name, old.encode(), new.encode()))
+        beside = os.path.join(os.path.dirname(name), "live.wasm")
+        if os.path.exists(beside):
+            with open(beside, "rb") as f:
+                print(put(beside, f.read(), solver))
 
 
 if __name__ == "__main__":

@@ -27,8 +27,8 @@ const join = (bytes, n, k) => {  // numbers whose first bytes lie together, then
   const out = new Uint8Array(n * k); for (let j = 0; j < k; j++) for (let i = 0, o = j * n; i < n; i++) out[i * k + j] = bytes[o + i]; return out.buffer;
 };
 const three = (bytes, n) => { const out = new Int32Array(n); for (let i = 0; i < n; i++) out[i] = bytes[i] | bytes[n + i] << 8 | bytes[2 * n + i] << 24 >> 8; return out; };  // numbers of 3 bytes
+const nothing = () => 0, wasi = new Proxy({}, { get: () => nothing });  // what the solver would ask of a system. Not made inside of loaded: it stays, and would hold all files as they were unpacked, 125 MB of PHerc. 332
 const loaded = (async () => {
-  const empty = () => 0, wasi = new Proxy({}, { get: () => empty });
   const program = WebAssembly.instantiateStreaming ? WebAssembly.instantiateStreaming(fetch("live.wasm"), { wasi_snapshot_preview1: wasi }) : fetch("live.wasm").then(r => r.arrayBuffer()).then(b => WebAssembly.instantiate(b, { wasi_snapshot_preview1: wasi }));
   const [w, g, p, s] = await Promise.all([program, unpack("graph.bin"), unpack("pieces.bin"), (A.witnesses || []).length ? unpack("said.bin") : null]);
   await painted(); X_ = w.instance.exports; if (X_._initialize) X_._initialize();
@@ -52,7 +52,7 @@ const loaded = (async () => {
   if (!X_.begin(n, m, L, a, bb, f, l, h, rr)) throw new Error("the problem is not solved");
   for (const v of [L, a, bb, f, l, h, rr]) X_.give_back(v);
 })();
-loaded.catch(e => { $("load").hidden = $("example").hidden = true; A.example_fibre = null; $("time").textContent = "It did not start"; $("what").textContent = location.protocol === "file:" ? "A page that is opened as a file may not read the files beside it. Start a web server in its folder, python3 -m http.server 8000, and open http://127.0.0.1:8000" : `${e.message || e}. Load the page again to try it once more.`; });
+loaded.catch(e => { $("load").hidden = $("example").hidden = true; A.example_fibre = null; $("time").textContent = "It did not start"; $("what").textContent = location.protocol === "file:" ? "A page that is opened as a file may not read the files next to it. Start a web server in its folder, python3 -m http.server 8000, and open http://127.0.0.1:8000" : `${e.message || e}. Reload the page to try again.`; });
 
 const numberOf = () => new Int32Array(X_.memory.buffer, X_.labels(), A.pieces);
 let seen_ = null, lately = { nodes: new Int32Array(0), before: new Int32Array(0) };  // all numbers after the last answer; what it has changed, and what that was before

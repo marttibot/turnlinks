@@ -709,6 +709,21 @@ def page_for(name, bridge):
         time.sleep(1)
 
 
+def left_it(some):
+    """What to say of a fibre that has left the sheet which is shown, and what goes behind the name of that surface; else nothing. some:
+    the points that somebody has set on it, as far as the surface shows their side of the core (leaves() in tl_live.py)"""
+    off = [q for q in some if q["off"] and q["mm"] > ASIDE]
+    if not off:
+        return "", ""
+    one = max(off, key=lambda q: q["mm"])
+    place = f"({', '.join(map(str, one['at']))})"
+    where = f"{one['mm']:.1f} mm beside this sheet, "
+    where += "where no sheet was detected: perhaps the trace has crossed layers there" if one["winding"] is None else f"on winding {one['winding']} by the numbers: the trace has crossed layers there, or the numbers are wrong"
+    if len(off) == 1:
+        return f". Point {one['point']} of the fibre {place} lies {where}", f", point {one['point']} lies {one['mm']:.1f} mm beside"
+    return f". {len(off)} of {len(some)} points of the fibre do not lie on this sheet. The furthest is point {one['point']} {place}: {where}", f", {len(off)} points lie up to {one['mm']:.1f} mm beside"
+
+
 def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, dots=False, next_=0, seconds=0.4):
     """Shows in VC3D the sheet of whatever comes in, and the one at its focus point, until the session ends. dots: the sheet as points
     across a new fibre, too. next_: so many of the most doubtful places as points"""
@@ -770,7 +785,7 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
                     continue
                 t = time.time()
                 try:
-                    sheet = live.ask("sheet", dict(point=at, wide=wide, high=high, cuts=last.get("cuts", ()) if dots and last else (), fibre=last["name"] if last else None))
+                    sheet = live.ask("sheet", dict(point=at, wide=wide, high=high, cuts=last.get("cuts", ()) if dots and last else (), fibre=last["name"] if last else None, points=last.get("points", ()) if last else ()))
                 except Gone:
                     focus = focus or (None if last else at)  # the click counts as soon as the page is there again
                     raise
@@ -780,15 +795,18 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
                 made = time.time() - t
                 if not sheet:
                     outside = "z0" in live.about and not live.about["z0"] <= at[0] <= live.about["z1"]
-                    say("this place is above or below what has been solved" if outside else "no sheet, or too little of one, at this place")
+                    why = "this place is above or below what has been solved" if outside else "no sheet, or too little of one, at this place"
+                    say(why + "; the one before stays" * bool(desk.same))
                     continue
                 far = sheet.get("aside") or 0  # where a number lies on two sheets, the surface can follow only one. A page from before 30 December 2026 does not say how far
-                apart, more = sheet.get("apart") or 0, ""  # so far away it would run without this place, with most of the pieces
-                if far > ASIDE:
+                apart = sheet.get("apart") or 0  # so far away it would run without this place, with most of the pieces
+                more, note = left_it(sheet.get("leaves") or ())  # now is the best moment to look at a trace again
+                if not more and far > ASIDE:
+                    note = f", {far:.1f} mm beside"
                     more = f". It runs {far:.1f} mm beside this place: the numbers do not fit together here, because of a fold or a wrong one"
-                elif apart > ASIDE:
+                elif not more and apart > ASIDE:
                     more = f". Most pieces of sheet with this number lie {apart:.1f} mm beside this place: a fold, or a wrong number"
-                desk.show(f"winding {sheet['winding_shown']} {name}", sheet.pop("files"), at, flat, f", {far:.1f} mm beside" * (far > ASIDE))
+                desk.show(f"winding {sheet['winding_shown']} {name}", sheet.pop("files"), at, flat, note)
                 say(f"winding {sheet['winding_shown']}, {sheet['area_cm2']:.0f} cm2 of it{what} (surface {made:.1f} s, VC3D {time.time() - t - made:.1f} s){more}")
                 if dots and last:
                     desk.points(DOTS, sheet["across"])

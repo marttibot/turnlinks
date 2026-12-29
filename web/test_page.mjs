@@ -3,6 +3,7 @@
 // out to OUT.json and OUT.zip.  Part of TurnLinks, MIT licence.
 import fs from "fs";
 import path from "path";
+import v8 from "v8";
 import vm from "vm";
 import { fileURLToPath } from "url";
 
@@ -17,8 +18,11 @@ globalThis.window = { open: address => { globalThis.opened = address; } }; Objec
 globalThis.location = { href: "https://example.org/page/?marks=x", protocol: "https:" }; globalThis.loading = () => {}; globalThis.painted = async () => {}; globalThis.wait = ms => new Promise(r => setTimeout(r, ms));  // what the page itself brings along
 A.send = "https://example.org/issues/new"; globalThis.$ = element; globalThis.N = String; globalThis.S = {};
 globalThis.fetch = async name => new Response(fs.readFileSync(`${folder}/${name}`), { headers: { "Content-Type": name.endsWith("wasm") ? "application/wasm" : "application/octet-stream" } });
+v8.setFlagsFromString("--expose-gc"); globalThis.collect = vm.runInNewContext("gc");  // throws away at once what nobody holds any more
 const test = async place => {
-  await loaded; await smallPictures();
+  await loaded; collect(); await wait(20); collect(); const tables = new Set(), look = v => { if (ArrayBuffer.isView(v)) tables.add(v.buffer); else if (Array.isArray(v)) v.forEach(look); }; Object.values(Q).forEach(look);
+  const spare = (process.memoryUsage().arrayBuffers - [...tables].reduce((s, b) => s + b.byteLength, 0)) / (2 * A.pieces + 10 * A.relations);  // what stays besides the tables of the page, as a part of graph.bin as it was unpacked: that must be gone
+  await smallPictures();
   // a file whose first connection stops moving, whose second one breaks off, and whose third one begins anew because the server cannot go on in the middle; and one that is not there
   const real = fetch, packed = new Uint8Array(await (await real("pieces.bin")).arrayBuffer()), from = [], n_ = A.bytes["pieces.bin"], part = (a, b, end) => new ReadableStream({ start(c) { c.enqueue(packed.slice(a, b)); if (end) c.close(); } });
   globalThis.fetch = async (name, how) => {
@@ -69,6 +73,18 @@ const test = async place => {
   await hands([], ["a", "b"]); await hands([{ ...all.b, line_points: all.b.line_points.slice(0, -1) }], ["a", "b"]); await hands([{ ...all.c, coordinates: { volume_uuid: "19990101000000" } }], ["a", "b", "c"]); solved.sheet = await S.vc3d.sheet({ ...wanted, cuts: first_.last.cuts }); solved.cuts = first_.last.cuts; solved.at = at_;
   solved.same = (await S.vc3d.sheet(wanted)).files["meta.json"] === solved.sheet.files["meta.json"]; solved.none = await S.vc3d.sheet({ point: [at_[0], -999, -999] }); solved.about = await S.vc3d.about(); solved.doubts = (await S.vc3d.doubts()).every(q => q.length === 4); solved.own = own() - had; await hands([], []); solved.back = numberOf().every((v, i) => v === before[i]);
   globalThis.setTimeout = timer; document.hidden = false; A.volume = volume; fibre.solver = solved;
+  // what is said of the points that somebody has set on a fibre: one that stays on its sheet, one that ends two sheets further out, and one that goes on along the next sheet. Points beside or above what is shown are not spoken of
+  const out_ = (k, many) => { const p = points[k], some = Array.from({ length: 160 }, (_, i) => [Q.nz, Q.ny, Q.nx].map((n, e) => p[e] + (3 + i / 5) * n[row[k]] / 127)).filter(q => { const i = under(...q); return i >= 0 && numberOf()[i] === numberOf()[row[k]] + many; }); return some[some.length >> 1]; };
+  solved.leaves = []; for (const [uuid, line, at] of [["stays", points, [0, 3, 7]], ["ends", [...points.slice(0, 6), out_(6, 2)], [0, 3, 6]], ["goes on", [...points.slice(0, 3), ...[3, 4, 5, 6, 7].map(k => out_(k, 1))], [0, 2, 7]]]) {
+    const c = { type: "vc3d_fiber", uuid, line_points: dense(line).map(scanned), control_points: at.map(i => ({ position: scanned(line[i]) })), hv_classification: { automatic_tag: "H" }, branches: [], adjacent_branches: [] }, r = await S.vc3d.fibres({ fibres: [c], there: [uuid] }), place = r.last.at, q = { point: place, wide: 3, high: 1.2, fibre: r.last.name, points: r.last.points };
+    const s = await S.vc3d.sheet(q), m = kept.findLast(Boolean), i = under(...place), r_ = surfaceFiles(i, place[0], "", 3, 1.2, follow(m.points).filter(v => v >= 0)), away = leaves(r_, r.last.points.flatMap(p => [[p[0] + 500, ...p.slice(1)], [...p.slice(0, 3), p[3] + 1, ...p.slice(4)]]), m.points, place, i).length;
+    solved.leaves.push({ c, q, line: m.points, said: s.leaves, away, moved: [...numberOf()].flatMap((v, k) => v === before[k] ? [] : [[Q.z[k], Q.y[k], Q.x[k], v - before[k]]]) }); await S.vc3d.fibres({ fibres: [], there: [] });
+  }
+  // a long session: again and again a fibre comes in, its sheet is asked for, it is changed, and it goes. How many bytes stay in the solver and in the scripts?
+  const holds = () => { collect(); collect(); const m = process.memoryUsage(); return [X_.memory.buffer.byteLength, m.heapUsed + m.arrayBuffers]; }, session = async many => {
+    for (let k = 0; k < many; k++) { const c = [all.a, all.b, all.c][k % 3], r = await S.vc3d.fibres({ fibres: [set(c)], there: [c.uuid] }); if (r.last) await S.vc3d.sheet({ ...wanted, cuts: r.last.cuts, fibre: r.last.name }); await S.vc3d.fibres({ fibres: [{ ...c, line_points: c.line_points.slice(0, -1 - k % 2) }], there: [c.uuid] }); await S.vc3d.fibres({ fibres: [], there: [] }); } return holds();
+  };
+  const early = await session(24), late = await session(48); solved.grown = late.map((v, i) => v - early[i]); solved.stays = [TRACED.size, FROM.had.size, kept.filter(Boolean).length]; solved.spare = spare;
   const surface = makeSurface(seed, place[0], 3, 1.2), files = surfaceFiles(seed, place[0]);
   // the next sheet outward gets the number of this one, too, around this place: the surface goes through the one that somebody has clicked, and through the points of a fibre there
   const k_ = numberOf(), aj = turnOf(seed), far_ = i => Math.hypot(Q.z[i] - Q.z[seed], Q.y[i] - Q.y[seed], Q.x[i] - Q.x[seed]), at3 = i => [Q.z[i], Q.y[i], Q.x[i]], on = [...k_.keys()].filter(i => far_(i) < 70 && k_[i] - steps(aj + near1(turnOf(i) - aj)) === k_[seed] - steps(aj) + 1), next = on.reduce((a, b) => far_(b) < far_(a) ? b : a);

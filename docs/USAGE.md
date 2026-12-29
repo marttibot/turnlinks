@@ -180,7 +180,7 @@ How to make such a page from a scroll of your own: [web/README.md](../web/README
 python3 turnlinks.py segment OUT Z Y X FOLDER --um 9.6
 ```
 
-This makes a surface for VC3D from the sheet around one place: 60 mm to either side and 12 mm up and down, or as much as `--wide` and `--high` say. Z Y X is a place on the sheet, in voxels of `--um` (without it, in those of the run). It needs a finished numbering but not the solver, so it also works on a scroll that was [handed on](#hand-a-numbered-scroll-on-pack-and-unpack). S in `live` does the same with the sheet that is shown.
+This makes a surface for VC3D from the sheet around one place: 60 mm to either side and 12 mm up and down, or as much as `--wide` and `--high` say. Z Y X is a place on the sheet, in voxels of `--um` (without it, in those of the run). It needs a finished numbering but not the solver, so it also works on a scroll that was [handed on](#hand-on-a-numbered-scroll-pack-and-unpack). S in `live` does the same with the sheet that is shown.
 
 It uses only the pieces of this sheet. Where the sheet has a hole, the surface continues between the sheets on either side; `support.tif` says where that is, and further than 2 mm from the sheet there is no surface. On detected sheets it is nearly the same as the closed windings: a median of 5 µm away on Scroll 1, 96 % within 40 µm ([test](RESULTS.md#one-sheet-at-once-or-all-closed-windings)). Where a sheet is folded or crushed, use the closed windings.
 
@@ -213,7 +213,7 @@ For a few dozen marks `live` is quicker, for thousands of patches `marks` is: it
 
 To add more marks later with `marks`, give all of them again, including `OUT/live/marks.json`. What marks gain on Scroll 1 is in [RESULTS.md](RESULTS.md#with-the-marks-of-people).
 
-### Hand a numbered scroll on: `pack` and `unpack`
+### Hand on a numbered scroll: `pack` and `unpack`
 
 Numbering a whole scroll takes hours, correcting it does not. So one person can number it, and others can continue from there:
 

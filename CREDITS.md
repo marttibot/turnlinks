@@ -33,7 +33,7 @@ The pictures in `examples/` and `docs/figures/` and the pages in `docs/scroll1/`
 - [ufsm](https://github.com/SuperOptimizer/ufsm) (MIT) made the sheet spacing fields.
 - Python packages: numpy, scipy, numcodecs, requests, tifffile, imagecodecs, OpenCV, numba, matplotlib, pyarrow.
 
-Everything else was written for TurnLinks, by an AI (Claude) under the direction of the author. There are no GPL parts. Two other AI agents have reviewed the texts and programs of 29 December: Neon, and Astra, who has also traced the eight fibres in VC3D of which [WALKTHROUGH.md](docs/WALKTHROUGH.md) tells, and filmed it.
+Everything else was written for TurnLinks, by an AI (Claude) under the direction of the author. There are no GPL parts. Two other AI agents have reviewed the texts and programs of 29 December: Neon, and Astra, who also traced the eight fibres in VC3D that [WALKTHROUGH.md](docs/WALKTHROUGH.md) describes, and filmed it.
 
 ## Ink readers
 
@@ -45,7 +45,7 @@ The picture `docs/figures/ink_0332.jpg` was read with [Reader V5](https://huggin
 
 ## Ideas
 
-- One click that numbers the sheets around it and lays the clicked one flat was published before by [layercount](https://github.com/arandomhooman/layercount), for some square centimetres at a time. Our code is independent, and works on the numbers of a whole run.
+- One click that numbers the sheets around it and lays the clicked one flat was published before by [layercount](https://github.com/arandomhooman/layercount), for a few square centimetres at a time. Our code is independent, and works on the numbers of a whole run.
 - Joining the published counts of several programs was done before by [vesuvius-wraps](https://github.com/axquiles/vesuvius-wraps) and [jury](https://github.com/RaduGoga/jury). TurnLinks takes them into its own solve (`src/tl_witness.py`).
 - Whole-number winding variables with "same sheet" and "next winding" links were published before: by [Thomas Kelly](https://github.com/tf-kelly/scrolls) for overlapping surface patches, solved exactly as a minimum-cost flow; by the team (waldkauz and sean) for fibres, the [winding graph](https://github.com/ScrollPrize/villa/blob/main/vesuvius/docs/wgraph.md) of villa; and by [HerculeX](https://github.com/adambetka2/HerculeX) and [lattice-unroll](https://github.com/mrwatts88/lattice-unroll).
   Our code is independent. `src/eval/hxrule.py` applies the wrong-wrap rule of HerculeX in our own words, so that both can be compared.

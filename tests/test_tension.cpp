@@ -1,5 +1,5 @@
 // test_tension: compares the solver of src/tl_tension.h with exhaustive search on small random problems, and checks
-// that it can be stopped and continued.  Part of TurnLinks. MIT licence.
+// that it can be stopped and continued, and that a long search holds little memory.  Part of TurnLinks. MIT licence.
 //
 // usage: test_tension [problems 5000] [seed 1]        exit code 1 if a check fails
 //
@@ -17,6 +17,24 @@
 #include <thread>
 
 #include "../src/tl_tension.h"
+
+// How much memory the program holds, and the most that it held: for little_memory()
+static std::atomic<size_t> held{0}, highest{0};
+void* operator new(size_t bytes) {
+  size_t* p = (size_t*)malloc(bytes + 16);
+  if (!p) abort();
+  *p = bytes;
+  const size_t now = held += bytes;
+  if (now > highest) highest = now;
+  return p + 16 / sizeof(size_t);
+}
+void operator delete(void* p) noexcept {
+  if (!p) return;
+  size_t* q = (size_t*)p - 16 / sizeof(size_t);
+  held -= *q;
+  free(q);
+}
+void operator delete(void* p, size_t) noexcept { operator delete(p); }
 
 typedef std::array<int, 5> Row;  // a, b, d, lo, hi
 
@@ -314,6 +332,36 @@ static bool taken_back(unsigned seed, size_t remember) {
   return !wrong && back + middle > (remember > 1000000 ? 100 : 5) && (remember > 1000000 ? pile.size() == 1 && !forgotten : forgotten > 0);
 }
 
+// A long search, as after a mark that wants one sheet against the next one far away: nodes are cut off and found again many times.
+// It must not hold more and more memory for that, because a page in a browser never gives back what its solver has once taken. With
+// queues that only grew it was 387 bytes for every node.
+static bool little_memory(unsigned seed) {
+  const int side = 80, layers = 12, nodes = side * side * layers;
+  std::mt19937 random(seed);
+  tl::Tension live(nodes);
+  for (int i = 0; i < nodes; i++)
+    for (int step : {1, side, side * side})
+      if (i + step < nodes) {
+        const int d = (int)(random() % 3) - 1, lo = 1 + random() % 900, hi = random() % 2 ? lo : 1 + random() % 900;
+        live.add(i, i + step, d, lo, hi);
+      }
+  live.solve();
+  live.remember = 4000000;
+  live.attach(0, 1, live.label[1] - live.label[0], 1);  // the first change makes the lists that every change needs
+  live.settle();
+  const size_t before = held;
+  highest = before;
+  for (int k = 0; k < 49; k++) {
+    const int a = (layers / 2 * side + side / 4 + k / 7) * side + side / 4 + k % 7, b = a + 30 * side + 30;
+    live.attach(a, b, live.label[b] - live.label[a] + 1, 20000);
+  }
+  const auto s = live.settle();
+  const double each = 1.0 * (highest - before) / nodes, found = 1.0 * s.visited / nodes;
+  const bool ok = live.optimal() && found > 10 && each < 60;
+  printf("a long search: every node found %.0f times on average, %.0f bytes held for each: %s\n", found, each, ok ? "ok" : "FAILED");
+  return ok;
+}
+
 int main(int argc, char** argv) {
   const int problems = argc > 1 ? atoi(argv[1]) : 5000;
   std::mt19937 random(argc > 2 ? atoi(argv[2]) : 1);
@@ -347,5 +395,5 @@ int main(int argc, char** argv) {
     }
   }
   printf("%d of %d random problems solved exactly\n", problems - bad, problems);
-  return bad != 0 || !stop_and_continue(1) || !added_later(1) || !settled(1) || !settled(2) || !taken_back(1, 1 << 24) || !taken_back(2, 1 << 24) || !taken_back(3, 600);
+  return bad != 0 || !stop_and_continue(1) || !added_later(1) || !settled(1) || !settled(2) || !taken_back(1, 1 << 24) || !taken_back(2, 1 << 24) || !taken_back(3, 600) || !little_memory(2);
 }

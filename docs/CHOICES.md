@@ -133,7 +133,7 @@ Patches: 97 ATLAS patches with 98 % or more of their area on one winding.*
 The table shows two things. The count of the windings is right only if it pulls hard. And the harder it pulls, the more often a sheet changes its number on the way round: two sheets that were detected as one cannot both keep theirs.
 So we chose a value in between. It loses one or two windings near the rim, and its lines and patches are nearly as good as before. We tried 27 settings on the whole scroll; these are the ones that led there.
 
-## `RISE`: how the field is held to rise
+## `RISE`: how the field is made to rise
 
 The field behind the surfaces must rise outward, or a winding would pass a place twice. But a real gap between two sheets is a place where it hardly rises. `RISE` has two numbers: where the field rises by less than the first (windings per voxel), it is made to rise by at least the second.
 
@@ -230,7 +230,9 @@ In pressed papyrus our closed windings are off, because the surface prediction t
 
 We saw both columns while we worked, so the second one is no longer truly unseen. The best row is the same in both. From here on we chose with the training fibres alone, in five rounds:
 
-## One unrolling in the place of the scan
+<a name="one-unrolling-in-the-place-of-the-scan"></a>
+
+## One unrolling in place of the scan
 
 `onto` puts the numbers of TurnLinks on the surfaces of one unrolling, and that one is a witness in the solve before. How much weight should it have, and on what? For this we no longer looked at the fibres that the team holds back. The 172 numbered training fibres were split into five parts; four were given, the fifth was used for checking, five times over ([how](RESULTS.md#the-teams-benchmark-for-every-unrolling)). Points of the fifth part on a wrong winding, mean of the 172 fibres:
 

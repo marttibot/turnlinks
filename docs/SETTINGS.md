@@ -3,7 +3,7 @@
 The programs read their settings from environment variables, for example `SKIP=0.6 python3 turnlinks.py run ...`.
 `turnlinks.py` prints every setting that it finds in the environment, and keeps it in `OUT/stages.json`. Some names are short (`SC`, `GAP`, `DEPTH`), so look at that line once.
 
-Finished stages are not repeated when a setting changes. Settings of `tl_label` and `tl_join`: run the stage again with `--stages label --redo`; it notices by itself which parts are out of date.
+Finished stages are not repeated when a setting changes. Settings of `tl_label` and `tl_join`: run the stage again with `--stages label --redo`; it detects on its own which parts are out of date.
 Settings of the first stages: use a new `OUT` folder.
 
 A scroll can have settings of its own: `"settings": {"TILT": 25, "SHARE": 4}` in its configuration. The environment comes first. Only the settings of `tl_label` and `tl_join` are read from there, not those of the earlier stages. Only the scrolls whose sheets are counted by mass use this (next section).
@@ -16,12 +16,12 @@ A voxel is a voxel of the surface level (about 17-19 µm). A window is the box o
 |---|---|
 | `air_level` | CT value of the air between the sheets |
 | `sheet_mass` | mass of one sheet: CT value above air, summed over the voxels across it |
-| `sheet_by_place` | optional, used by none of our configurations: the mass of a sheet is then measured at every place of the roll, from sheets that touch each other, and multiplied by this number (`tl_place.py`). `sheet_mass` is only the unit in this case. Without this key one mass counts for the whole scan |
-| `count_beyond` | voxels: within this distance from the umbilicus nothing is counted by mass, because crumbs in the core weigh too |
+| `sheet_by_place` | optional, used by none of our configurations: the mass of a sheet is then measured at every place of the roll, from sheets that touch each other, and multiplied by this number (`tl_place.py`). `sheet_mass` is only the unit in this case. Without this key one mass is used for the whole scan |
+| `count_beyond` | voxels: within this distance from the umbilicus nothing is counted by mass, because crumbs in the core have mass, too |
 | `spacing_unit` | what the public spacing field counts for one sheet |
 
 With `air_level` and `sheet_mass` the evidence stage counts the sheets between two neighbours by the mass of the papyrus between them. Without them the public spacing field is used, where one exists for the scan. With all three keys the mean of the two counts is taken.
-`python3 src/tl_weigh.py OUT` measures both numbers as soon as the `sheets` stage is done. Then put them into the configuration, and the same command goes on with the evidence. So for a new scroll: `turnlinks.py run CONFIG OUT --stages sheets,orient`, `src/tl_weigh.py OUT`, both numbers into CONFIG, `turnlinks.py run CONFIG OUT`. A run that has its evidence already can be counted again with `tl_recount.py` ([TOOLS.md](TOOLS.md)).
+`python3 src/tl_weigh.py OUT` measures both numbers as soon as the `sheets` stage is done. Then put them into the configuration, and the same command continues with the evidence. So for a new scroll: `turnlinks.py run CONFIG OUT --stages sheets,orient`, `src/tl_weigh.py OUT`, both numbers into CONFIG, `turnlinks.py run CONFIG OUT`. A run that has its evidence already can be counted again with `tl_recount.py` ([TOOLS.md](TOOLS.md)).
 
 How hard the count pulls is set by `TILT`, `RHO` and `RHO_LOW`. On PHerc0332 the soft default (`TILT` = 5) lost seven of 62 windings, `TILT` = 25 with `RHO` = 1, `RHO_LOW` = 0.9 and `SHARE` = 4 one or two near the rim. Scroll 1 has the same values.
 How all this was chosen: [CHOICES.md](CHOICES.md).
@@ -33,16 +33,16 @@ How all this was chosen: [CHOICES.md](CHOICES.md).
 | `SHARE` | 2 | weight of the measured odds against one number for two neighbours in a window (one sheet seen twice). 1 = as measured. The number of windings depends on `SHARE` and `SKIP`, see [CHOICES.md](CHOICES.md) |
 | `SKIP` | 1 | weight of the measured odds against a skipped number between two neighbours (a hidden sheet). 1 = as measured |
 | `TILT` | 5 | weight of the tilt of these odds by the local sheet count: more hidden sheets where it finds more sheets than there are pieces, more split ones where it finds fewer. 0 = no tilt. A step without a count is not tilted. See [METHOD.md](METHOD.md) |
-| `RHO` | 1.05 | the most that the sheet count gives for one sheet in good places. Above it sheets are taken for hidden. For a new scroll that is counted with the spacing field take 1.05 times what `python3 src/eval/touching.py OUT` prints ([why](PRIZE_SCROLLS.md#the-setting-that-was-wrong)) |
-| `RHO_LOW` | 0.97 | the least that it gives for one sheet in good places. Below it sheets are taken for split. If the value of a scan is known, set both to it |
+| `RHO` | 1.05 | the most that the sheet count gives for one sheet in good places. Above it, sheets are assumed to be hidden. For a new scroll that is counted with the spacing field, use 1.05 times what `python3 src/eval/touching.py OUT` prints ([why](PRIZE_SCROLLS.md#the-setting-that-was-wrong)) |
+| `RHO_LOW` | 0.97 | the least that it gives for one sheet in good places. Below it, sheets are assumed to have split. If the value of a scan is known, set both to it |
 | `DOWN` | 4 | largest cost of one number for two neighbours, and cost of every step further down. For comparison: a link along a sheet with full agreement and no fibre evidence costs 1 per number |
 | `FOLD` | 0.5 | cost per number between two neighbours that face each other at a crease |
 | `NEAR` | 2 | links are used up to this squared distance of their windows: 1 = shared face, 2 = also shared edge, 3 = also shared corner |
 | `WCUT` | 0.03 | links with a smaller weight are left out |
 | `WREL` | 1 | 0 = ignore the fibre evidence (`.wrel`) and use the plain links (`.rel`) |
-| `VOICES` | 0 | number of other unrollings that `turnlinks.py witness` has asked (`.wit`). It writes this into `run.json`; 0 = ignore them |
-| `SAY` | 0.5 | most that one of them can add to a link along a sheet; `turnlinks.py witness OUT NAME=FOLDER --say 4` keeps another weight with the run |
-| `ACROSS` | as `SAY` | the same for a step from one sheet to the next, `--across`. An unrolling follows its sheets for a long way, but may have lost one between two others: with `--say 4 --across 0` it is heard only in what it is good at ([what that brings](CHOICES.md#one-unrolling-in-the-place-of-the-scan)) |
+| `VOICES` | 0 | number of other unrollings that `turnlinks.py witness` has looked up (`.wit`). It writes this into `run.json`; 0 = ignore them |
+| `SAY` | 0.5 | most that one of them can add to a link along a sheet; `turnlinks.py witness OUT NAME=FOLDER --say 4` stores a different weight with the run |
+| `ACROSS` | as `SAY` | the same for a step from one sheet to the next, `--across`. An unrolling follows its sheets over a long distance, but may have lost one between two others: with `--say 4 --across 0` it is used only for what it is good at ([what that gains](CHOICES.md#one-unrolling-in-the-place-of-the-scan)) |
 | `DEN` | 1 | 0 = ignore the sheet count (`.den`) and use distances |
 | `UH` | 0.03 | how firmly the hint of `tl_orient.py` holds the outward side of a sheetlet, against the links |
 | `SC` | 512 | weights are rounded to 1 / `SC` |

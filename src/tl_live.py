@@ -68,7 +68,7 @@ import tl_store
 import tl_vc3d
 import tl_witness
 import vesdata
-from tl_marks import BESIDE, HEIGHT, LINK, OURS, RECORD, SURE, called, collections, fibres, follow_line, heaviest_link, keep_unmarked, links, nearest, one_sheet, points_file, set_points, sign, way_of
+from tl_marks import BESIDE, HEIGHT, LINK, OURS, RECORD, SURE, called, collections, fibres, follow_line, heaviest_link, keep_unmarked, links, nearest, one_sheet, points_file, set_by_people, set_points, sign, voxel, way_of
 
 PULL = 24000.0  # of all wishes on one side of a winding that comes in all the way round, in weights of the strongest link
 LIGHT = 12.0  # weight of the points of a traced fibre, in weights of the strongest link, as in tl_marks.py: nobody has looked at each of them. A mark that is set here weighs SURE
@@ -80,6 +80,7 @@ MUCH = 0.03  # of all pieces of sheet: a fibre that moves more than this is name
 RUNG, APART = 4, 64  # layers: such a count, said at two heights, is asked in every fourth layer between them, if they are at most 29 mm apart
 ACROSS, DOT, CUTS = 0.8, 0.05, 12  # mm: so far to either side the sheet is drawn across a fibre, so far apart are its points; at so many of the points that were set last
 ROUGH = 0.3  # mm: the rough sheet runs so far from the piece that was clicked. Then it is worth a look where the others lie
+NEXT = 0.15  # mm: so far beside a sheet the next one lies
 NONE = -(2**15)  # no number
 TILE = 512
 
@@ -877,7 +878,7 @@ class Flat:
         there = [f.rsplit("_", 1) for f in os.listdir(folder)]
         k = max([int(b) for a, b in there if a.endswith(f"_z{int(self.place[2]):05d}") and b.isdigit()], default=0) + 1
         r = tl_segment.make(self.strips, *self.place, f"{folder}/w{{winding}}_z{int(self.place[2]):05d}_{k}")
-        return r
+        return r and {key: v for key, v in r.items() if key != "columns_at"}
 
     def after(self):
         """The numbers have changed"""
@@ -919,11 +920,12 @@ class Sheets:
     def __init__(self, live):
         self.live, self.strips, self.lock = live, None, threading.Lock()
 
-    def make(self, point, wide=60.0, high=12.0, cuts=(), fibre=None):
+    def make(self, point, wide=60.0, high=12.0, cuts=(), fibre=None, points=()):
         """wide, high: mm on either side of the place. Answers what tl_segment.py says about it and its files, {name: base64}; or
         None if there is no sheet. cuts: points of a fibre and its way there (set_points); then the answer says, too, where the sheet
         runs across the fibre at each of them, x y z in voxels of the full scan. fibre: the name of a mark that lies on the sheet. The
-        surface goes through its points, too"""
+        surface goes through its points, too. points: those that somebody has set on this fibre (points_of); then the answer says how
+        far the sheet runs beside each of them (leaves)"""
         import tifxyz
         import tl_segment
         import tl_strip
@@ -943,11 +945,80 @@ class Sheets:
                     with open(f"{folder}/sheet/{name}", "rb") as f:
                         files[name] = base64.b64encode(f.read()).decode()
                 if r:
-                    grid, um = tifxyz.load(folder + "/sheet")[0], vesdata.voxel_um(about)
+                    (grid, support, _), um = tifxyz.load(folder + "/sheet"), vesdata.voxel_um(about)
                     most = tl_segment.lay(self.nearby, *place, float(point[0]), None) if r["apart"] > ROUGH else None  # where a number lies on two sheets: the surface without this place, with most of the pieces
                     r["apart"] = aside(np.where(most["support"][..., None] > 0, most["place"].astype(float), np.nan), point, 1, 1) * self.live.unit if most else 0
                     r.update(files=files, aside=aside(grid, point, self.live.unit, um), across=across(grid, np.array(cuts), self.live.unit, um, tl_segment.STEP))
+                    at = r.pop("columns_at")
+                    r["leaves"] = leaves(self.live, grid, support, at, points, np.array(mark["points"], float), point, um) if mark and len(points) else []
         return r
+
+
+def points_of(live, found, first, scan):
+    """Every point that somebody has set on a traced fibre: z y x moved onto the sheet as the others of the fibre are (first: the first one
+    of these), how far round the core the fibre has come there, in turns, and z y x as it was set. pointsOf() in web/for_vc3d.js"""
+    line, p = (set_by_people(found)[:, ::-1] + 0.5) * voxel(found, scan) / live.unit - 0.5, set_points(found, scan, live.unit)[:, :3]
+    if not len(p) or len(line) < 2:
+        return []
+    turn = follow_line(live.angle(np.r_[[first], line]))[1:]
+    near = [int(np.linalg.norm(line - q, axis=1).argmin()) for q in p]
+    return np.c_[live.onto(p, way_of(found, scan, live.unit)[1]), turn[near], p].round(4).tolist()
+
+
+def leaves(live, grid, support, at, points, line, place, um):
+    """The points that somebody has set on a fibre, as far as a surface shows their side of the core at their height: how far it runs beside
+    each of them in mm, which winding is there (None: no sheet was found), and whether the fibre has left the sheet ("off"). grid: z y x of
+    the vertices in voxels of um; support: what they rest on; at: of every column its number and how far round it is; points: points_of();
+    line: the points of the mark of this fibre; place: where the surface was asked for. leaves() in web/for_vc3d.js"""
+    import tl_segment
+
+    def full(c, k):  # the number of a piece, and how far round it is
+        q = live.chunk(c)
+        return float(live.number[q["node"][k]]) + live.sense * (float(q["angle"][k]) - live.cut) % 1
+
+    def pieces(p):  # under a point, the nearest one first
+        c, some, far = next((q for q in (live.beside(p), live.beside(p, high=2 * HEIGHT)) if len(q[1])), (None, [], np.zeros(0)))
+        return [full(c, int(some[k])) for k in np.argsort(far, kind="stable")]
+
+    out, step, at = [], tl_segment.STEP * live.unit, np.asarray(at)
+    with live.along():
+        near1 = lambda d: d - np.round(d)
+        way, on = live.along_line(line)[0], live.follow(line)
+        start = lambda q, t: full(*q) - live.sense * (t + near1(live.chunk(q[0])["angle"][q[1]] - t))
+        far = np.linalg.norm(line - place, axis=1)
+        seed = live.under(place) or live.under(place, high=2 * HEIGHT)
+        if far.min() * live.unit < 1000 and seed:  # the number and the turn of its sheet are this much more than the way round that the fibre has come
+            here = start(seed, way[far.argmin()])
+        else:  # the place is one of another fibre: the number that most of the points have
+            some = np.array([start(q, t) for q, t in zip(on, way) if q])
+            if not len(some):
+                return out
+            value, many = np.unique(np.round(some - some[0]), return_counts=True)
+            here = some[0] + value[many.argmax()]
+        there = np.isfinite(grid[..., 0])
+        high = np.array([row[some][0] if some.any() else np.inf for row, some in zip(grid[..., 0], there)])
+        for j, (z, y, x, t, *own) in enumerate(points):
+            p, turn = np.array([z, y, x]), here + live.sense * t
+            middle = (p + 0.5) * live.unit / um - 0.5
+            i = int(np.abs(high - middle[0]).argmin())
+            some = np.flatnonzero(there[i] & (np.abs(at - turn) < 0.15))
+            if np.abs(high[i] - middle[0]) * um >= step or not len(some):  # above or below it, or it does not reach so far
+                continue
+            v = (grid[i, some] + 0.5) * um / live.unit - 0.5
+            off = np.abs(near1(live.angle(np.c_[np.full(len(some), z), v[:, 1:]]) - t))
+            c, radius = some[off.argmin()], np.hypot(*(p[k] - np.interp(z, live.core[:, 0], live.core[:, 3 - k]) for k in (1, 2)))
+            if off.min() * 2 * np.pi * radius * live.unit >= 1.5 * step:  # it has a hole there
+                continue
+            w = 3 + int(np.ceil(np.linalg.norm(grid[i, c] - middle) * um / step))
+            mm = aside(grid[max(i - w, 0) : i + w + 1, max(c - w, 0) : c + w + 1], p, live.unit, um)
+            found, same = pieces(np.array(own)) + pieces(p), lambda v: round(v - turn) == 0  # as a click there finds them, and as the fibre is followed
+            k = int(np.linalg.norm(line - p, axis=1).argmin())
+            near = next((on[k + d] for d in (0, -1, 1, -2, 2) if 0 <= k + d < len(on) and on[k + d]), None)
+            parted = near is not None and not same(full(*near))  # for some millimetres around it the numbers have the fibre on another sheet
+            off = not any(map(same, found)) and (parted or mm > NEXT and support[i, c] == 2)
+            found = [full(*near)] if parted else found
+            out.append(dict(point=j + 1, mm=round(mm, 3), winding=int(np.floor(found[0])) - live.innermost + 1 if found else None, off=bool(off), at=[round((v + 0.5) * live.unit / um - 0.5) for v in reversed(own)]))
+    return out
 
 
 def aside(grid, place, unit, um):
@@ -1119,7 +1190,7 @@ def page(live, scan, port, um=None, browser=True, ready=None):
             elif what == "fibres":
                 return self.send(handed.take(sent["fibres"], sent["there"]))
             elif what == "sheet":
-                return self.send(sheets.make(sent["point"], sent.get("wide", 60), sent.get("high", 12), sent.get("cuts", ()), sent.get("fibre")))
+                return self.send(sheets.make(sent["point"], sent.get("wide", 60), sent.get("high", 12), sent.get("cuts", ()), sent.get("fibre"), sent.get("points", ())))
             elif what == "save":
                 r = dict(saved=live.save(live.folder + "/marks.json", um), file=live.folder + "/marks.json")
             elif what == "finish":
@@ -1188,7 +1259,7 @@ def watch(live, place, um):
             way = r["way"] if r else [-1 if q is None else int(live.chunk(q[0])["node"][q[1]]) for q in live.follow(p)]
             if r:  # the place to look at, or the nearest one of the fibre that lies on a sheet
                 heavy(r, p[min((j for j, node in enumerate(way) if node >= 0), key=lambda j: np.linalg.norm(p[j] - at))], called(f))
-                last[0]["cuts"] = set_points(f, scan, live.unit)[-CUTS:].round(4).tolist()
+                last[0].update(cuts=set_points(f, scan, live.unit)[-CUTS:].round(4).tolist(), points=points_of(live, f, p[0], scan))
         lines[called(f)] = p, way, r and r["hold"]
         return called(f), len(p), r
 

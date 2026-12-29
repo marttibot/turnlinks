@@ -275,8 +275,8 @@ def lay(strips, chunk, piece, z, through=()):
 
 
 def make(strips, chunk, piece, z, folder, through=()):
-    """Writes the surface of the sheet through one piece; {winding} in the name of the folder is filled in. Answers what is in it, or
-    None if there is too little of the sheet"""
+    """Writes the surface of the sheet through one piece; {winding} in the name of the folder is filled in. Answers what is in it, and
+    the turn of every column (columns_at), or None if there is too little of the sheet"""
     t0, live, found = time.time(), strips.live, lay(strips, chunk, piece, z, through)
     if found is None:
         return None
@@ -300,7 +300,7 @@ def make(strips, chunk, piece, z, folder, through=()):
     gz, gy, gx = np.moveaxis(roll.full(p.astype(np.float64)), -1, 0)
     meta = tifxyz.save(folder, gx, gy, gz, support, KINDS, roll.ratio * STEP, roll.um, more)
     size = dict(area_cm2=round(meta["area_cm2"], 2), detected_cm2=round(meta["area_cm2_by_support"]["detected"], 2))
-    return dict(about, folder=folder, pieces=found["pieces"], apart=round(found["apart"] * live.unit / 1000, 3), rows=p.shape[0], columns=p.shape[1], **size, seconds=round(time.time() - t0, 2))
+    return dict(about, folder=folder, columns_at=turn, pieces=found["pieces"], apart=round(found["apart"] * live.unit / 1000, 3), rows=p.shape[0], columns=p.shape[1], **size, seconds=round(time.time() - t0, 2))
 
 
 def main():
@@ -323,6 +323,7 @@ def main():
     out = make(tl_strip.Strips(live, a.wide, a.high), *found, place[0], a.folder)
     if out is None:
         sys.exit("too little of the sheet at this place")
+    out.pop("columns_at")
     print(json.dumps(out))
 
 

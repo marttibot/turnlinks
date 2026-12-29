@@ -441,22 +441,108 @@ void surf_chain(i64 nz, i64 ny, i64 nx, const f32* u, const double* low, const d
   }
 }
 
-// Where on a curve (n points, along = length up to each point) are the places nearest to the vertices of the plane before?
-// guess = where they are expected; the search looks `reach` voxels to both sides.
-void surf_nearest(i64 count, const f32* vertex, i64 n, const f32* curve, const double* along, const double* guess, double reach, double* out) {
-  for (i64 v = 0; v < count; v++) {
+// Where on the curve of a plane (n points, along = length up to each point) do the columns of the planes before go on? vertex = the
+// last sure place of every column, from the cut to the cut. All places of the curve near it are looked up, several where the sheet
+// is folded, and the one that lies the same part of the way along (guess). Of these the chain is chosen that stays near the vertices,
+// goes forward along the curve and keeps their distances. So where a curve takes a detour that the one before did not take, only the
+// columns beside it have to move.
+void surf_follow(i64 count, const f32* vertex, const double* guess, i64 n, const f32* curve, const double* along, double* out) {
+  struct Place {
+    double at, away, cost;
+    int before;
+  };
+  const double BOX = 16, NEAR = 40, HOLLOW = 2;      // voxels: how much further than the nearest place another one may be; what divides two places
+  const double BACK = 0.5, FORTH = 0.05, MOST = 8;  // what a voxel back costs, a voxel more or less, and any detour at most; a voxel beside the vertex costs 1
+  double low[2] = {1e30, 1e30}, high[2] = {-1e30, -1e30};
+  for (i64 i = 0; i < 2 * n; i++) low[i % 2] = std::min(low[i % 2], (double)curve[i]), high[i % 2] = std::max(high[i % 2], (double)curve[i]);
+  const i64 by = (i64)((high[0] - low[0]) / BOX) + 1, bx = (i64)((high[1] - low[1]) / BOX) + 1;
+  vector<i64> begin(by * bx + 1, 0), box(n), order(n);
+  for (i64 i = 1; i < n; i++) begin[1 + (box[i] = (i64)((curve[2 * i] - low[0]) / BOX) * bx + (i64)((curve[2 * i + 1] - low[1]) / BOX))]++;
+  for (i64 b = 0; b < by * bx; b++) begin[b + 1] += begin[b];
+  vector<i64> next(begin.begin(), begin.end() - 1);
+  for (i64 i = 1; i < n; i++) order[next[box[i]]++] = i;  // the pieces of the curve that end in a box, one after the other
+
+  vector<vector<Place>> places(count);
+  vector<i64> near;
+  places[0].push_back({0, 0, 0, -1});  // the ends stay on the cut
+  places[count - 1].push_back({along[n - 1], 0, 0, -1});
+  for (i64 v = 1; v + 1 < count; v++) {
     const f32* q = vertex + 2 * v;
-    i64 j = std::lower_bound(along, along + n, guess[v] - reach) - along;
-    double best = 1e30;
-    out[v] = guess[v];
-    for (j = std::max<i64>(j, 1); j < n && along[j - 1] < guess[v] + reach; j++) {
-      const double ay = curve[2 * j - 2], ax = curve[2 * j - 1], by = curve[2 * j] - ay, bx = curve[2 * j + 1] - ax;
-      const double t = std::min(std::max(((q[0] - ay) * by + (q[1] - ax) * bx) / (by * by + bx * bx + 1e-12), 0.0), 1.0);
-      const double d = std::hypot(q[0] - ay - t * by, q[1] - ax - t * bx), at = along[j - 1] + t * (along[j] - along[j - 1]);
-      const double cost = d + 0.02 * std::fabs(at - guess[v]);
-      if (cost < best) best = cost, out[v] = at;
+    auto away = [&](i64 j, double& at) {  // from the piece of the curve that ends in point j
+      const double ay = curve[2 * j - 2], ax = curve[2 * j - 1], vy = curve[2 * j] - ay, vx = curve[2 * j + 1] - ax;
+      const double t = std::min(std::max(((q[0] - ay) * vy + (q[1] - ax) * vx) / (vy * vy + vx * vx + 1e-12), 0.0), 1.0);
+      at = along[j - 1] + t * (along[j] - along[j - 1]);
+      return std::hypot(q[0] - ay - t * vy, q[1] - ax - t * vx);
+    };
+    double best = 1e30, at;
+    for (double reach = 1.2 * NEAR;; reach *= 2) {
+      near.clear();
+      const i64 j0 = std::max((i64)std::floor((q[0] - reach - low[0]) / BOX), (i64)0), j1 = std::min((i64)std::floor((q[0] + reach - low[0]) / BOX), by - 1);
+      const i64 i0 = std::max((i64)std::floor((q[1] - reach - low[1]) / BOX), (i64)0), i1 = std::min((i64)std::floor((q[1] + reach - low[1]) / BOX), bx - 1);
+      for (i64 j = j0; j <= j1; j++)
+        if (i0 <= i1) near.insert(near.end(), order.begin() + begin[j * bx + i0], order.begin() + begin[j * bx + i1 + 1]);
+      for (const i64 j : near) best = std::min(best, away(j, at));
+      if (best + NEAR < reach || (j0 == 0 && i0 == 0 && j1 == by - 1 && i1 == bx - 1)) break;
+    }
+    std::sort(near.begin(), near.end());
+    // every hollow in the distance along the curve is a place, if the distance rises by HOLLOW on both sides of it
+    double least = 1e30, most = 0, where = 0;
+    bool down = true;
+    auto take = [&] {
+      if (down && least < best + NEAR) places[v].push_back({where, least, 0, -1});
+    };
+    for (size_t i = 0; i < near.size(); i++) {
+      if (i && near[i] > near[i - 1] + 1) take(), least = 1e30, down = true;  // the curve has been further away
+      const double d = away(near[i], at);
+      if (down) {
+        if (d < least) least = d, where = at;
+        if (d > least + HOLLOW) take(), most = d, down = false;
+      } else {
+        most = std::max(most, d);
+        if (d < most - HOLLOW) least = d, where = at, down = true;
+      }
+    }
+    take();
+    const i64 j = std::min(std::max((i64)(std::lower_bound(along, along + n, guess[v]) - along), (i64)1), n - 1);
+    const double t = (guess[v] - along[j - 1]) / (along[j] - along[j - 1] + 1e-12);
+    double p[2];
+    for (int c = 0; c < 2; c++) p[c] = curve[2 * j - 2 + c] + t * (curve[2 * j + c] - curve[2 * j - 2 + c]);
+    places[v].push_back({guess[v], std::hypot(p[0] - q[0], p[1] - q[1]), 0, -1});
+  }
+  for (i64 v = 1; v < count; v++) {
+    const double gap = std::hypot(vertex[2 * v] - vertex[2 * v - 2], vertex[2 * v + 1] - vertex[2 * v - 1]);
+    for (Place& p : places[v]) {
+      p.cost = 1e30;
+      for (size_t i = 0; i < places[v - 1].size(); i++) {
+        const Place& q = places[v - 1][i];
+        const double forward = p.at - q.at, cost = q.cost + p.away + (forward < 0 ? -BACK * forward : std::min(FORTH * std::fabs(forward - gap), MOST));
+        if (cost < p.cost) p.cost = cost, p.before = (int)i;
+      }
     }
   }
+  for (i64 v = count - 1, i = 0; v >= 0; v--) out[v] = places[v][i].at, i = places[v][i].before;
+}
+
+// The columns that have a hold: of those that stay near their place (stays) the most that go forward along the curve, each at
+// least `apart` beyond the one before. The first and the last column always have one. Answers how many there are.
+i64 surf_apart(i64 count, const double* at, const uint8_t* stays, double apart, i64* hold) {
+  vector<double> ends{at[0]};  // of all chains of a length the one that has come least far: how far, its last column, and for every column the one before it
+  vector<i64> last{0}, before(count, 0);
+  for (i64 v = 1; v + 1 < count; v++) {
+    if (!stays[v] || at[v] > at[count - 1] - apart) continue;
+    const i64 n = std::upper_bound(ends.begin(), ends.end(), at[v] - apart) - ends.begin();
+    if (!n) continue;
+    before[v] = last[n - 1];
+    if (n == (i64)ends.size()) {
+      ends.push_back(at[v]), last.push_back(v);
+    } else if (at[v] < ends[n]) {
+      ends[n] = at[v], last[n] = v;
+    }
+  }
+  const i64 n = ends.size();
+  for (i64 i = n - 1, v = last[n - 1]; i >= 0; v = before[v], i--) hold[i] = v;
+  hold[n] = count - 1;
+  return n + 1;
 }
 
 // Moves vertices onto the points of the sheet. The points are sorted into boxes of `box` voxels: first_in_box. For every

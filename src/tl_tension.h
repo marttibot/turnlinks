@@ -115,7 +115,7 @@ class TensionT {
     int64_t excess;           // net force that arrives; > 0: source side, wants a smaller label
     int parent, stamp, dist;  // parent = arc to the parent in the search tree; dist = steps to the root, found at stamp
     int8_t tree;
-    bool queued;
+    bool queued, found;  // it waits in a queue; settle() has it in its list of what was seen
   };
   struct Block {
     int lo, hi, now = 0, moves = 0;  // nodes lo..hi-1; now = time stamp of the search
@@ -280,7 +280,7 @@ bool TensionT<Weight>::solve(const std::vector<uint32_t>& code, int base, bool t
   const double t0 = omp_get_wtime();
   index();
   const int64_t m = relations.size();
-  node.assign(n, Node{0, NONE, 0, 0, FREE, false});
+  node.assign(n, Node{0, NONE, 0, 0, FREE, false, false});
   moves = 0;
   paths = 0;
   pause = false;
@@ -468,7 +468,7 @@ bool TensionT<Weight>::minimise(Block& w) {
     w.head = 0;
     w.turn = w.idle = 0;
     w.busy = true;
-    for (int i = w.lo; i < w.hi; i++) node[i] = Node{node[i].excess, NONE, 0, 0, FREE, false};
+    for (int i = w.lo; i < w.hi; i++) node[i] = Node{node[i].excess, NONE, 0, 0, FREE, false, false};
     for (int i = w.lo; i < w.hi; i++)
       if (node[i].excess) {
         node[i].tree = node[i].excess > 0 ? SOURCE : SINK;
@@ -774,7 +774,7 @@ void TensionT<Weight>::first_change() {
   if (!attached.empty()) return;
   attached.assign(n, NONE);
   first_attached = relations.size();
-  node.assign(n, Node{0, NONE, 0, 0, FREE, false});
+  node.assign(n, Node{0, NONE, 0, 0, FREE, false, false});
   shift.assign(n, 0);
 }
 
@@ -834,6 +834,19 @@ typename TensionT<Weight>::Settled TensionT<Weight>::settle(int64_t most, int64_
     if (!node[i].queued) {
       node[i].queued = true;
       queue[side_of(node[i].tree)].push_back(i);
+    }
+  };
+  auto next = [&](int s) {  // gives back the used part of a long queue, so that a long search does not need more and more memory
+    if (++head[s] > 1u << 16 && head[s] * 2 > queue[s].size()) {
+      queue[s].erase(queue[s].begin(), queue[s].begin() + head[s]);
+      head[s] = 0;
+    }
+  };
+  auto note = [&](int i) {  // a node that is cut off is often found again
+    out_.visited++;
+    if (!node[i].found) {
+      node[i].found = true;
+      seen.push_back(i);
     }
   };
   auto rooted_ = [&](int j, int& d) {
@@ -913,7 +926,7 @@ typename TensionT<Weight>::Settled TensionT<Weight>::settle(int64_t most, int64_
           node[i].tree = node[i].excess > 0 ? SOURCE : SINK;
           node[i].parent = ROOT;
           node[i].dist = 1;
-          seen.push_back(i);
+          note(i);
           open(i);
           left += std::max<int64_t>(0, node[i].excess);
         }
@@ -935,8 +948,8 @@ typename TensionT<Weight>::Settled TensionT<Weight>::settle(int64_t most, int64_
       const int i = queue[s][head[s]];
       Node& p = node[i];
       if (p.tree == FREE || side_of(p.tree) != s) {  // it was cut off, and perhaps found by the other side
-        head[s]++;
         if (p.tree == FREE) p.queued = false;
+        next(s);
         continue;
       }
       int bridge = NONE;
@@ -952,7 +965,7 @@ typename TensionT<Weight>::Settled TensionT<Weight>::settle(int64_t most, int64_
           o.stamp = p.stamp;
           o.dist = p.dist + 1;
           o.queued = false;
-          seen.push_back(j);
+          note(j);
           open(j);
         } else if (o.tree != p.tree) {
           bridge = source ? a : a ^ 1;
@@ -967,7 +980,7 @@ typename TensionT<Weight>::Settled TensionT<Weight>::settle(int64_t most, int64_
       now++;
       if (bridge == NONE) {
         p.queued = false;
-        head[s]++;
+        next(s);
         continue;
       }
       // send as much force as fits from the root of the source tree over the bridge to the root of the sink tree
@@ -1011,12 +1024,10 @@ typename TensionT<Weight>::Settled TensionT<Weight>::settle(int64_t most, int64_
       }
     }
     search.round = false;
-    out_.visited += seen.size();
     if (closed >= 0) {
       const int8_t side = closed == 0 ? SOURCE : SINK;
       const int s = side == SOURCE ? -1 : 1;
-      std::sort(seen.begin(), seen.end());  // a node can have been found twice
-      seen.erase(std::unique(seen.begin(), seen.end()), seen.end());
+      std::sort(seen.begin(), seen.end());
       for (int i : seen)
         if (node[i].tree == side) {
           if (!shift[i]) moved.push_back(i);
@@ -1034,7 +1045,7 @@ typename TensionT<Weight>::Settled TensionT<Weight>::settle(int64_t most, int64_
         }
       out_.moves++;
     }
-    for (int i : seen) node[i] = Node{node[i].excess, NONE, 0, 0, FREE, false};
+    for (int i : seen) node[i] = Node{node[i].excess, NONE, 0, 0, FREE, false, false};
     if (closed < 0 || out_.stopped) break;
   }
   if (!out_.stopped) uneasy.clear();
@@ -1084,7 +1095,7 @@ typename TensionT<Weight>::Settled TensionT<Weight>::settle(int64_t most, int64_
 template <class Weight>
 void TensionT<Weight>::drop() {
   if (search.round)
-    for (int i : search.seen) node[i] = Node{node[i].excess, NONE, 0, 0, FREE, false};
+    for (int i : search.seen) node[i] = Node{node[i].excess, NONE, 0, 0, FREE, false, false};
   for (int i : search.moved)
     if (shift[i]) {
       if (change == WRITING) {

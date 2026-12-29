@@ -11,6 +11,7 @@ import http.server
 import io
 import json
 import os
+import re
 import socket
 import sqlite3
 import subprocess
@@ -350,6 +351,27 @@ def main():
             apart = until(lambda: shown("focus") and not shown("beside") and "with this number lie 0.9 mm beside this place" in words.getvalue())
         tl_live.aside, tl_segment.make = real
         check("where the surface runs beside the place, or most of its winding does, one is told: " + "; ".join(q.strip() for q in words.getvalue().splitlines() if "beside" in q), aside and apart)
+        # a trace that leaves its sheet at its last point: somebody has to hear it now, and where. And a click where nothing is
+        last = way[-1] + 40 * np.array([0, *way[-1][1:]]) / np.linalg.norm(way[-1][1:])
+        last = at_all[np.linalg.norm(at_all - last, axis=1).argmin()]
+        strays = np.concatenate([way[: 2 * len(way) // 3], way[2 * len(way) // 3] + np.linspace(0, 1, 40)[:, None] * (last - way[2 * len(way) // 3])])
+        strays, words = dict(fibre(strays), control_points=scan(strays[[0, len(way) // 3, -1]])), io.StringIO()
+        with contextlib.redirect_stdout(words):
+            keep(store, {"one": fibre(way), "strays": strays})
+            told = until(lambda: shown("strays") and "Point 3 of the fibre" in words.getvalue())
+            name, stray = ours()[0]["name"], re.search(r"Point 3 of the fibre \(([-\d, ]+)\) lies ([\d.]+) mm beside this sheet, on winding (-?\d+) by the numbers: the trace has crossed layers there, or the numbers are wrong", words.getvalue())
+            vc3d.focus = dict(zip("xyz", scan(last)))
+            there = until(lambda: shown(f"winding {stray[3]} focus")) if stray else False
+            vc3d.focus = dict(zip("xyz", scan([168, 0, 0])))
+            stays = until(lambda: "no sheet, or too little of one, at this place; the one before stays" in words.getvalue()) and shown(f"winding {stray and stray[3]} focus")
+            keep(store, {"one": fibre(way)})
+            vc3d.focus = dict(zip("xyz", scan(place)))
+            until(lambda: shown("focus") and np.linalg.norm(ours()[0]["points"] - scan(place), axis=1).min() * UM / 1000 < 0.1)
+        check(f"a point of a fibre that does not lie on its sheet is named: {stray and stray[0]}; {name}", told and stray and np.abs(np.array(stray[1].split(", "), float) - scan(last)).max() < 1 and float(stray[2]) > 0.15 and name.endswith(f", point 3 lies {stray[2]} mm beside"))
+        check("a click there shows that winding, and a click where nothing is says that this surface stays", there and stays)
+        some = [dict(point=k, mm=mm, winding=w, off=off, at=[1, 2, k]) for k, mm, w, off in ((1, 0.05, 7, False), (2, 0.3, None, True), (3, 0.4, 7, False), (4, 0.9, 9, True))]
+        said = [tl_vc3d.left_it(q) for q in ([], some[:1], some[2:3], some[:2], some)]
+        check(f"nothing is said of points on their sheet; several are counted: {said[3:]}", said[:3] == [("", "")] * 3 and said[3][0].startswith(". Point 2 of the fibre (1, 2, 2) lies 0.3 mm beside this sheet, where no sheet was detected") and said[4][0].startswith(". 2 of 4 points of the fibre do not lie on this sheet. The furthest is point 4 (1, 2, 4): 0.9 mm beside this sheet, on winding 9 by the numbers") and said[4][1] == ", 2 points lie up to 0.9 mm beside")
         number = lambda: ours()[-1]["name"] if ours() else ""
         inner = at_all[np.argmin(np.abs(np.hypot(at_all[:, 1], at_all[:, 2]) - 130) + np.abs(at_all[:, 0] - 168) + 100 * np.abs(np.arctan2(at_all[:, 1], at_all[:, 2]) + 1.6))]
         was = number()

@@ -61,6 +61,9 @@ HEAVY, WHOLE, FIBRE = 4.0, 240.0, 10**9  # the strip of a fibre weighs so many t
 REACH, BESIDE = 0.45, 8.0  # a sheet pulls a vertex over this part of the way to the next turn; voxels beside the vertex
 PITCH = 8.0  # voxels between two turns where nothing else is known
 MOST_STEPS = 60000  # of 2 voxels: longer curves are lost
+SLIP, LATE = 10.0, 6  # voxels that a column may be drawn along the sheet from one plane to the next; planes for which it remembers its place
+CLOSE, LEAP = 0.5, 50.0  # of the usual distance: columns nearer to each other than this have lost their hold; voxels: a jump of the cut
+LONG = 3  # steps: a cell with a longer side is not papyrus
 TRUST = 4.3, -6.9, -1.0  # logistic: the share of points around that fit, turns per voxel, constant. Fitted on 51 lines of PHerc0332
 MARGIN = np.array([20, 80, 80])  # voxels of the field outside the roll: torn outer turns go on there until the cut
 NONE = -9999
@@ -87,7 +90,8 @@ def library(threads):
     lib.surf_around.argtypes = [*grid, U8, D, D, D]
     lib.surf_trace.argtypes, lib.surf_trace.restype = [*grid, F64, F64, *[D] * 8, U8, Q, Q, F64, Q, F32], Q
     lib.surf_chain.argtypes = [*grid, F64, F64, Q, F64, F64, F64, D, D, D, Q, Q, U8, Q, Q, F64, Q, F32]
-    lib.surf_nearest.argtypes = [Q, F32, Q, F32, F64, F64, D, F64]
+    lib.surf_follow.argtypes = [Q, F32, F64, Q, F32, F64, F64]
+    lib.surf_apart.argtypes, lib.surf_apart.restype = [Q, F64, U8, D, I64], Q
     lib.surf_snap.argtypes = [Q, F32, F32, F32, I32, F32, F32, I32, I64, Q, Q, Q, F64, D, D, F32, F32, F32]
     lib.omp_set_num_threads(max(1, threads))
 
@@ -491,6 +495,17 @@ def spread_shift(shift, weight, say=None):
     return out
 
 
+def cut_long(grid, support, trust, most=LONG):
+    """No side of a cell may be longer than `most` steps. Where the sheets above a plane lie on another turn than those below it, a turn
+    has to go over from one to the other. That is no papyrus: of two vertices that are too far apart the second one is taken out."""
+    for axis in (0, 1):
+        g, s = np.moveaxis(grid, axis, 0), np.moveaxis(support, axis, 0)
+        for i in range(1, len(g)):
+            far = np.linalg.norm(g[i] - g[i - 1], axis=-1) > most * STEP
+            g[i][far], s[i][far] = np.nan, 0
+    return grid, support, np.where(support > 0, trust, 0).astype(np.uint8)
+
+
 def lengths(curve):
     return np.r_[0, np.cumsum(np.hypot(*np.diff(curve, axis=0).T).astype(float))]
 
@@ -542,23 +557,37 @@ class Turns:
 
     def columns(self, curves, good, count):
         """The curves as a grid. In the middle plane the columns are evenly spaced. From there up and down a column goes on to
-        the nearest place of the next curve, and is drawn a little towards even spacing."""
-        grid, rows = np.full((len(curves), count, 2), np.nan, np.float32), np.flatnonzero(good)
-        even, middle = np.linspace(0, 1, count), len(rows) // 2
-        ramp = np.minimum(1, np.minimum(np.arange(count), np.arange(count)[::-1]) / 20)
+        the nearest place of the next curve (surf_follow), and is drawn a little towards even spacing. Where a curve leaves the
+        course of those before, or leaves a part of the sheet out, the columns lose their hold: they lie evenly between their
+        neighbours that have one, and remember for LATE planes where they have been. Where the cut itself jumps, because the
+        core ends elsewhere, or where most columns lose their hold, all begin anew."""
+        grid, rows, index = np.full((len(curves), count, 2), np.nan, np.float32), np.flatnonzero(good), np.arange(count)
+        even, middle = index / (count - 1), len(rows) // 2
+        ramp = np.minimum(1, np.minimum(index, index[::-1]) / 20)
         for way in (rows[middle:], rows[: middle + 1][::-1]):
-            last, where = None, even
+            sure, where = None, even
             for i in way:
                 c, along = curves[i], lengths(curves[i])
-                if last is not None:
-                    at = np.empty(count)
-                    lib.surf_nearest(count, last, len(c), c, along, where * along[-1], 25.0, at)
-                    at = even + ramp * (at / along[-1] - even)  # the ends stay on the cut
-                    at = even + 0.95 * ndi.gaussian_filter1d(at - even, 2.0, mode="nearest")
-                    where = np.maximum.accumulate(np.clip(at, 0, 1))
-                    where[0], where[-1] = 0, 1
-                last = np.stack([np.interp(where * along[-1], along, c[:, a]) for a in (0, 1)], 1).astype(np.float32)
-                grid[i] = last
+                place = lambda at: np.stack([np.interp(at, along, c[:, a]) for a in (0, 1)], 1).astype(np.float32)
+                hold = ()
+                if sure is not None and np.hypot(*(c[0] - sure[0])) < LEAP + 2 * STEP * abs(i - seen[0]):
+                    near, late, kept = np.empty(count), abs(i - seen), np.empty(count, np.int64)
+                    lib.surf_follow(count, sure, where * along[-1], len(c), c, along, near)
+                    stays = np.hypot(*(place(near) - sure).T) < 1.5 * STEP + 2 * late
+                    hold = kept[: lib.surf_apart(count, near, stays.astype(np.uint8), CLOSE * along[-1] / (count - 1), kept)]
+                if len(hold) < 0.2 * count:
+                    where, grid[i] = even, place(even * along[-1])
+                    sure, seen = grid[i].copy(), np.full(count, i)
+                    continue
+                near = np.interp(index, hold, near[hold])
+                spread = even * along[-1]
+                at = spread + 0.95 * ndi.gaussian_filter1d(ramp * (near - spread), 2.0, mode="nearest")  # the ends stay on the cut
+                at = np.clip(at, near - SLIP, near + SLIP)
+                at[[0, -1]] = 0, along[-1]
+                at = np.interp(index, hold, at[hold])
+                where, grid[i] = at / along[-1], place(at)
+                held = np.isin(index, hold) | (late >= LATE)
+                sure[held], seen[held] = grid[i][held], i
         return grid
 
     def off(self, p, way, k):
@@ -639,7 +668,7 @@ class Turns:
         out = np.full((*there.shape, 3), np.nan)
         out[there] = np.stack([p[:, 0], p[:, 1] + shift * normal[:, 1], p[:, 2] + shift * normal[:, 2]], 1)
         support = np.where(there, np.where(weight < 0.5, 1, np.where(own > 0.5, 2, 3)), 0).astype(np.uint8)
-        return out, support, np.where(there, np.clip(np.round(100 * trust), 1, 100), 0).astype(np.uint8)
+        return cut_long(out, support, np.clip(np.round(100 * trust), 1, 100))
 
 
 class Writer:

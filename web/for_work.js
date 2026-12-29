@@ -29,14 +29,17 @@ function setByPeople(c) {  // the line between the outermost points that somebod
   const at = c.control_points.map(q => { const p = q.position || q; let best = 0; line.forEach((v, i) => { if (far(v, p) < far(line[best], p)) best = i; }); return best; });
   return at.length > 1 ? line.slice(Math.min(...at), Math.max(...at) + 1) : [];
 }
-function fibreLine(c) {  // a fibre that was traced in VC3D: a point every half millimetre, moved from its layer onto the detected surface. As in src/tl_marks.py
+const placeOf = (v, f) => [2, 1, 0].map(i => (v[i] + 0.5) / f - 0.5);  // x y z in its file as z y x in voxels of the run
+function onto([z, y, x], lift) {  // a point so far outside of its sheet, moved onto it: Numbered.onto in src/tl_live.py
+  const i = under(z, y, x, lift), o = coreAt(z), r = Math.max(1e-3, Math.hypot(y - o[1], x - o[0]));
+  return i < 0 ? [z, y - lift * (y - o[1]) / r, x - lift * (x - o[0]) / r] : [z - lift * Q.nz[i] / 127, y - lift * Q.ny[i] / 127, x - lift * Q.nx[i] / 127];
+}
+function fibreLine(c, also = []) {  // a fibre that was traced in VC3D: a point every half millimetre, moved from its layer onto the detected surface. As in src/tl_marks.py. also: more points x y z of it; then these alone, moved in the same way
   const line = setByPeople(c), f = voxelsOf(c), mm = A.unit / f / 1000, step = line.slice(1).map((v, i) => Math.hypot(v[0] - line[i][0], v[1] - line[i][1], v[2] - line[i][2]) * mm), all = step.reduce((s, v) => s + v, 0);
   const lift = LIFT[line.slice(1).reduce((s, v, i) => s + Math.abs(v[2] - line[i][2]), 0) * mm > 0.7 * all ? 1 : 0], points = [], on = new Set(); let way = 0, at = 0;
+  if (also.length) return also.map(v => onto(placeOf(v, f), lift));
   for (let to = 0; line.length && to < all + 0.5; to += 0.5) { while (at < line.length - 1 && way < to) way += step[at++]; on.add(at); }
-  for (const k of on) {
-    const v = line[k], [z, y, x] = [2, 1, 0].map(i => (v[i] + 0.5) / f - 0.5), i = under(z, y, x, lift), o = coreAt(z), r = Math.max(1e-3, Math.hypot(y - o[1], x - o[0]));
-    points.push(i < 0 ? [z, y - lift * (y - o[1]) / r, x - lift * (x - o[0]) / r] : [z - lift * Q.nz[i] / 127, y - lift * Q.ny[i] / 127, x - lift * Q.nx[i] / 127]);
-  }
+  for (const k of on) points.push(onto(placeOf(line[k], f), lift));
   return points;
 }
 function fibreLinks(some) {  // where two of them meet: one winding, or two neighbours, then the fibre along the scroll lies further in. Those that VC3D has set by itself are left out. As links() in src/tl_marks.py
@@ -103,12 +106,12 @@ S.open = async (text, told) => {  // sets them all, and the links between the fi
 const ASKS = "“Access other apps and services on this device”";  // the words of Chrome and Edge, when they ask whether a page may read from 127.0.0.1
 const MUCH = 0.03; let FILE = null;  // MUCH: as in src/tl_live.py. FILE: { handle, stamp, had, bad }; had: what was in it the last time, and which mark it is
 S.address = text => {  // a file at an address (?marks=) instead of one that was dropped: a handle of the same kind. Whether it has been changed is seen by its text
-  let u; try { u = new URL(text, location.href); } catch { throw new Error("this is no address."); }
+  let u; try { u = new URL(text, location.href); } catch { throw new Error("this is not an address."); }
   const here = ["localhost", "127.0.0.1", "[::1]"].includes(u.hostname), git = u.hostname === "github.com" && /^\/([^/]+\/[^/]+)\/(?:blob|raw)\/(.+)$/.exec(u.pathname); if (git) u = new URL(`https://raw.githubusercontent.com/${git[1]}/${git[2]}`);
   if (u.protocol !== "https:" && !(here && u.protocol === "http:")) throw new Error("only https addresses can be read, and http ones on this computer (127.0.0.1, localhost).");
   let last = null, turn_ = 0; const fail = text => Object.assign(new Error(text), { away: true }), state = async () => { for (const name of ["loopback-network", "local-network-access"]) try { return (await navigator.permissions.query({ name })).state; } catch { /* a browser that does not know it */ } };
   return { kind: "file", away: true, here, host: u.host, name: decodeURIComponent(u.pathname.split("/").pop()) || u.pathname, getFile: async () => {
-    let r; try { r = await fetch(u.href, { cache: "no-store" }); } catch { const may = here && await state(); throw fail(!here ? "no answer, or its server does not let other pages read it (CORS). The page keeps asking." : may === "denied" ? `the browser has blocked ${ASKS} for this page. The icon beside the address of the page changes that.` : `no answer. Is src/serve_marks.py running${["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) ? "?" : `, and has the browser blocked ${ASKS} for this page? The icon beside the address of the page shows it.`} The page keeps asking.`); }
+    let r; try { r = await fetch(u.href, { cache: "no-store" }); } catch { const may = here && await state(); throw fail(!here ? "no answer, or its server does not let other pages read it (CORS). The page keeps asking." : may === "denied" ? `the browser has blocked ${ASKS} for this page. The icon next to the address of the page changes that.` : `no answer. Is src/serve_marks.py running${["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) ? "?" : `, and has the browser blocked ${ASKS} for this page? The icon next to the address of the page shows it.`} The page keeps asking.`); }
     if (!r.ok) throw Object.assign(fail(`the server says ${r.status}. The page keeps asking.`), here && r.status === 404 && !/only one file/.test(await r.text().catch(() => "")) ? { waits: last === null ? "first" : "next" } : {}); const now = await r.text(); if (now !== last) { last = now; turn_++; } return { lastModified: turn_, text: async () => last };  // waits: VC3D has not written it yet
   } };
 };

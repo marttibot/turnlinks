@@ -3,6 +3,7 @@
 network. The configuration does not say in which direction the sheet turns. Every piece of sheet must get its true number."""
 
 import base64
+import filecmp
 import glob
 import json
 import os
@@ -149,6 +150,19 @@ def in_browser(t, env):
     assert sorted(os.listdir(t + "/bare")) == sorted([*data, "index.html"]) and all(open(f"{t}/bare/{f}", "rb").read() == open(f"{t}/site/{f}", "rb").read() for f in data), os.listdir(t + "/bare")
     with open(t + "/seen_bare.json") as f:
         assert json.load(f)["surface"] == seen["surface"]
+    # a page with older code and an older solver becomes this one again (web/renew.py). Its title stays, and what it knows of its run; the data are not touched
+    name = t + "/bare/index.html"
+    with open(name, encoding="utf-8") as f:
+        page = f.read()
+    files, mine = {f: os.stat(f"{t}/bare/{f}").st_mtime_ns for f in data if f != "live.wasm"}, page.replace("<title>", "<title>Mine, ")
+    with open(name, "w", encoding="utf-8") as f:
+        f.write(mine.replace("const numberOf = ", "const older = 0, numberOf = "))
+    with open(t + "/bare/live.wasm", "ab") as f:
+        f.write(b"older")
+    subprocess.run([sys.executable, web + "/renew.py", name], check=True, capture_output=True)
+    with open(name, encoding="utf-8") as f:
+        assert mine != page and f.read() == mine and filecmp.cmp(web + "/live.wasm", t + "/bare/live.wasm", shallow=False)
+    assert sorted(os.listdir(t + "/bare")) == sorted([*data, "index.html"]) and files == {f: os.stat(f"{t}/bare/{f}").st_mtime_ns for f in files}
     assert seen["proven"] and seen["same"] and seen["kept"] == 1 and [seen["again"][k] for k in ("set", "not")] == [1, 0], {k: v for k, v in seen.items() if k != "surface"}
     line = seen["mark"]["line"]  # connections that stop, break off, or begin anew; and a file that is not there
     assert line["from"][:2] == [0, 1000] and line["from"][2] == 2000 and line["right"] and line["gone"] == "gone.bin did not come", line
@@ -163,6 +177,8 @@ def in_browser(t, env):
     assert [[q[k] for k in ("place", "came", "went", "kept")] for q in (wrong, right)] == [[True, 1, 0, 2], [False, 0, 1, 1]] and wrong["changed"] == right["changed"] == seen["wrong"]["changed"], (wrong, right)
     solver = fibre["solver"]  # the page solves for VC3D (web/for_vc3d.js): two fibres and a link, nothing new, one of them changed, one from another scan, all gone. No timer
     assert solver["fibres"] == [[3, 0, 0, "a.json", 3], [0, 0, 0, None, 3], [1, 1, 0, "b.json", 3], [0, 0, 0, None, 3], [0, 3, 0, None, 0]] and [solver[k] for k in ("timers", "own", "same", "none", "doubts", "back")] == [0, 0, True, None, True, True], solver["fibres"]
+    assert solver["stays"] == [0, 0, 0] and solver["grown"][0] == 0 and solver["grown"][1] < 1e6, (solver["stays"], solver["grown"])  # a long session, 48 more fibres in, changed and out: it holds no more bytes than before
+    assert solver["spare"] < 0.5, solver["spare"]  # and not the files as they were unpacked
     assert solver["about"]["volume"] == "20250101000000" and solver["about"]["pieces"] > 1000, solver["about"]
     os.makedirs(t + "/solver")
     for name, data in solver["sheet"]["files"].items():
@@ -198,6 +214,7 @@ def in_browser(t, env):
     marks = [list(c["points"].values()) for c in tl_collect.collect(issues, form["title"][0].split()[2])[0]["collections"].values()]
     assert [len(p) for p in marks] == [8, 8, 300] and np.allclose(marks[0][0]["p"], [(v + 0.5) * 1 - 0.5 for v in marks[1][0]["p"]], atol=0.06), [len(p) for p in marks]
     two_sheets(t + "/rounded", seen["doubled"])
+    traces(t + "/rounded", solver["leaves"], seen["first"])
     s = seen["surface"]
     y, x, support = (np.array(s[k], float).reshape(s["rows"], s["columns"]) for k in ("y", "x", "support"))
     turn, off = turn_of(y, x)
@@ -238,6 +255,34 @@ def two_sheets(run, seen):
         tl_segment.ROUGHLY, tl_segment.CLOSELY = hold
         missed.append(off(np.where(without["support"][..., None] > 0, without["place"].astype(float), np.nan), places))
     assert min(missed) < 1.5 and max(missed) > 5, missed  # without that rule it is the same sheet for both
+
+
+def traces(run, seen, first):
+    """What is said of the points that somebody has set on a fibre, in the page and here: nothing of one that stays on its sheet; a trace
+    that ends two sheets further out, or goes on along the next one, has left it there"""
+    import tl_live
+    import vesdata
+    from tl_marks import way_of
+
+    live = tl_live.Numbered(run)
+    live.innermost, numbers, scan = first, live.number.copy(), vesdata.voxel_um(live.about)
+    for q, wanted in zip(seen, ([], [3], [1, 2])):
+        said = {s["point"]: s for s in q["said"]}
+        assert q["c"]["uuid"] in ("stays", "ends", "goes on") and sorted(said) == [1, 2, 3] and [k for k, s in said.items() if s["off"]] == wanted and q["away"] == 0, (q["c"]["uuid"], q["said"], q["away"])
+        assert all((s["mm"] > 0.15) == s["off"] for s in said.values()), q["said"]
+        live.number[:] = numbers
+        for *place, more in q["moved"]:  # as they are in the page with this fibre
+            c, k = live.under(np.array(place))
+            live.number[live.ids(c)[k]] += more
+        line = live.onto(*way_of(q["c"], scan, live.unit))
+        points = tl_live.points_of(live, q["c"], line[0], scan)
+        assert np.abs(line - q["line"]).max() < 0.02 and np.abs(np.array(points) - q["q"]["points"]).max() < 0.02, (np.abs(line - q["line"]).max(), points, q["q"]["points"])
+        live.marks = [dict(name=q["q"]["fibre"], points=line.tolist())]
+        here = tl_live.Sheets(live).make(q["q"]["point"], 3, 1.2, (), q["q"]["fibre"], points)["leaves"]
+        same = [(a["point"], a["winding"], a["off"], a["at"]) == (b["point"], b["winding"], b["off"], b["at"]) and abs(a["mm"] - b["mm"]) < 0.02 for a, b in zip(here, q["said"])]
+        assert len(here) == 3 and all(same), (here, q["said"])
+    ends = seen[1]["said"]
+    assert ends[2]["winding"] == ends[0]["winding"] + 2 and abs(ends[2]["mm"] - 2 * PITCH * 0.0192) < 0.05, ends
 
 
 def packed(t, env, chunks):

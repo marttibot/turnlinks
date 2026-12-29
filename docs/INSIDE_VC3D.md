@@ -93,7 +93,9 @@ python src\tl_vc3d.py                                       # and this on Window
 
 **In a prize scroll** there are no fibre predictions to follow. For every new fibre, choose *Lasagna* in the box at the upper left of the fibre tab (VC3D starts each one with *Fiber model*), and wait until it says "optimized".
 
-The terminal says what each fibre changed and how long it took, for example `winding 61, 30 cm2 of it after astra-ai_...000009: 1,903 pieces of sheet have another number (surface 1.4 s, VC3D 0.8 s)`. A saved fibre can get two answers, because VC3D goes on optimizing it: wait until it says "optimized", and take the last one. When a click finds no sheet, the one before it stays in view, so keep an eye on the terminal.
+The terminal says what each fibre changed and how long it took, for example `winding 61, 30 cm2 of it after astra-ai_...000009: 1,903 pieces of sheet have another number (surface 1.4 s, VC3D 0.8 s)`. A saved fibre can get two answers, because VC3D goes on optimizing it: wait until it says "optimized", and take the last one. When a click finds no sheet, the one before it stays in view, and the terminal says so.
+
+**If one of your points does not lie on the sheet that is shown**, the terminal says which, and the name of the surface does too: `Point 3 of the fibre (4669, 3574, 12490) lies 0.9 mm beside this sheet, on winding 82 by the numbers: the trace has crossed layers there, or the numbers are wrong`. The first point of a fibre is number 1; the place is x, y, z for the field *Focus*. Look there before you trace on. It speaks up when a point is more than 0.15 mm away from the sheet at a place where the sheet itself was detected, or when the fibre runs on another winding for some millimetres; and only for points within the part of the sheet that is shown.
 
 <details>
 <summary>To repeat the film on the front page</summary>
