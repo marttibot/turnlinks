@@ -202,7 +202,7 @@ In pressed papyrus our closed windings run beside the right place, because the s
 | the same, and then twice as fine | 9.0 % | 10.7 % |
 | the same without matching neighbouring places | 9.8 % | 11.8 % |
 | **as it is in the program now**: the surface is looked for in the direction of the winding's own count, up to its finest vertices | **8.8 %** | **9.7 %** |
-| *scrollturns itself* | *19.0 %* | *18.6 %* |
+| *scrollturns itself* | *14.6 %* | *13.8 %* |
 
 We saw both columns while we worked, so the second one is no longer quite unseen. The order is the same in both.
 

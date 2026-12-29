@@ -55,12 +55,15 @@ class Windings:
         self.sheets, self.height, self.close = [], [], None
         for w, d in u.windings:
             x, ok = u.read(d)
-            x = np.where(ok[..., None], x, np.nan).astype(np.float32)
             if not ok.any():
                 continue
-            self.sheets.append((w * u.sign, x))
+            some = np.where(ok[..., None], x, 0)
+            # a winding may run past the place where the next one begins: there it lies on the sheet of the next one, and counts as that
+            more = np.where(ok, np.round(u.turns(w, some, ok) - w * u.sign - self.way(some)), 0).astype(np.int8)
+            x = np.where(ok[..., None], x, np.nan).astype(np.float32)
+            self.sheets.append((w * u.sign, x, more))
             self.height.append((np.nanmin(x[..., 0]), np.nanmax(x[..., 0])))
-        apart = [np.nanmedian(np.linalg.norm(x[1:] - x[:-1], axis=-1)) for _, x in self.sheets[:: max(1, len(self.sheets) // 8)]]
+        apart = [np.nanmedian(np.linalg.norm(x[1:] - x[:-1], axis=-1)) for _, x, _ in self.sheets[:: max(1, len(self.sheets) // 8)]]
         self.steps = max(1, int(round(float(np.median(apart)) / FINE)))  # samples along a cell
 
     def way(self, p):
@@ -68,9 +71,9 @@ class Windings:
         return np.mod(self.u.angle(p) - self.u.seam, 1)
 
     def near(self, low, high):
-        """Samples of all surfaces between two planes: positions, normals away from the core, winding with its part of a turn"""
+        """Samples of all surfaces between two planes: positions, normals away from the core, windings counted from the cut"""
         out = []
-        for (w, x), (a, b) in zip(self.sheets, self.height):
+        for (w, x, more), (a, b) in zip(self.sheets, self.height):
             if b < low or a > high:
                 continue
             inside = np.nanmin(np.where(np.isfinite(x[..., 0]), x[..., 0], np.inf), 1) <= high
@@ -78,17 +81,19 @@ class Windings:
             r = np.flatnonzero(inside)
             if len(r) < 2:
                 continue
-            x = x[max(0, r[0] - 1) : r[-1] + 2]
+            rows = slice(max(0, r[0] - 1), r[-1] + 2)
+            x = x[rows]
             c = x[:-1, :-1], x[:-1, 1:], x[1:, :-1], x[1:, 1:]
             i, j = np.nonzero(np.isfinite(sum(c)[..., 0]) & (c[0][..., 0] >= low - 8) & (c[0][..., 0] <= high + 8) & self.close(c[0]))
             p, q, s, t = (v[i, j].astype(float) for v in c)
+            own, begin = w + more[rows][i, j].astype(float), self.way(p)
             for e in (np.arange(self.steps) + 0.5) / self.steps:
                 for f in (np.arange(self.steps) + 0.5) / self.steps:
                     across, down = (1 - e) * (q - p) + e * (t - s), (1 - f) * (s - p) + f * (t - q)
                     n = np.cross(across, down)
                     n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
                     at = (1 - e) * ((1 - f) * p + f * q) + e * ((1 - f) * s + f * t)
-                    out.append((at.astype(np.float32), n.astype(np.float32), np.full(len(p), w, np.float32)))
+                    out.append((at.astype(np.float32), n.astype(np.float32), (own + np.round(begin - self.way(at))).astype(np.float32)))
         if not out:
             return None
         at, n, w = (np.concatenate(v) for v in zip(*out))

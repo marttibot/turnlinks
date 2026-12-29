@@ -9,17 +9,19 @@ Several programs unroll whole scrolls now, and all of them make mistakes that on
 
 ## On the team's own benchmark
 
-The team measures its spiral fits of PHerc0332 [on lines, patches and fibres that the fits have not been given](https://dl.ash2txt.org/datasets/spiral_datasets/PHerc0332/20251211183505/README.md). We gave TurnLinks an automatic unrolling of this scroll, [scrollturns](https://github.com/NikhilGogu/scrollturns), and what the team trains its fits with: 231 traced fibres, 160 of them with the number of their winding.
+The team measures its spiral fits of PHerc0332 [on lines, patches and fibres that the fits have not been given](https://dl.ash2txt.org/datasets/spiral_datasets/PHerc0332/20251211183505/README.md). We took two unrollings of this scroll that others made in December without any annotation, [scrollturns](https://github.com/NikhilGogu/scrollturns) and [max-unroll](https://github.com/SuperOptimizer/max-public), and gave TurnLinks 244 of the traced fibres that the team trains its fits with, 172 of them with the number of their winding:
 
 | | 51 lines: within a quarter winding | within half a winding | held patches: on one winding | held fibres: on a wrong winding |
 |---|---|---|---|---|
 | FR20, the team's best published fit, by the team's own account | 60.0&nbsp;% | 88.0&nbsp;% | 75.1&nbsp;% | 17.7&nbsp;% |
-| scrollturns, its published surfaces | 70.0&nbsp;% | 87.0&nbsp;% | 76.4&nbsp;% | 19.5&nbsp;% |
-| **the same, corrected in TurnLinks** | **75.4&nbsp;%** | **93.1&nbsp;%** | **82.0&nbsp;%** | **12.1&nbsp;%** |
+| max-unroll | 68.7&nbsp;% | 84.4&nbsp;% | 78.6&nbsp;% | 50.0&nbsp;% |
+| **max-unroll, corrected in TurnLinks** | **74.7&nbsp;%** | **92.4&nbsp;%** | **80.6&nbsp;%** | **24.4&nbsp;%** |
+| scrollturns | 74.8&nbsp;% | 91.3&nbsp;% | 80.9&nbsp;% | 15.6&nbsp;% |
+| **scrollturns, corrected in TurnLinks** | **75.4&nbsp;%** | **93.1&nbsp;%** | **82.2&nbsp;%** | **11.7&nbsp;%** |
 
-This is ahead of all eleven fits in the team's list, in all four questions.
+Both get better in all four questions. (They read a network that the team published after these fits. scrollturns is ahead of all eleven fits in the team's list by itself, and further ahead afterwards.)
 
-*Three things to know. The team's program asks the model of a fit, ours the surfaces of any unrolling; for FR20 it finds 57.3, 85.9, 77.7 and 21.0&nbsp;%. scrollturns also makes a winding volume, on a graphics card; for this volume, which is not among its files, its author reports 83.1 and 94.4 % in the first two questions, more than any surfaces reach. And our last step, which lays the corrected numbers on the surfaces of scrollturns, was written on 29 December with these measures in view. [All unrollings, and how it is asked](docs/RESULTS.md#the-teams-benchmark-for-every-unrolling).*
+*The team's program asks the model of a fit, ours the surfaces of any unrolling; for FR20 it finds 57.9, 87.0, 78.9 and 20.6&nbsp;%. scrollturns also makes a winding volume, on a graphics card; for this volume, which is not among its files, its author reports 83.1 and 94.4 % in the first two questions, more than any surfaces reach. Our last step, which lays the corrected numbers on the surfaces of the other unrolling, was written on 29 December with these measures in view. [All unrollings, how it is asked, and what we had measured wrongly at first](docs/RESULTS.md#the-teams-benchmark-for-every-unrolling).*
 
 ## With the fibres of the annotators
 
@@ -33,7 +35,7 @@ A fibre stays on one sheet. Where the winding number under it changes all the sa
 | PHerc. MANB | 0.11 m (sheetwalk) | 0.10 m |  | **none in 10.3 m** |
 | Scroll 1 | 0.10 m (scrollturns) | 0.06 m | 0.22 m (September 2026) | **10.3 m** |
 
-*Counted where a numbered piece of sheet lies under the fibre, six tenths of its length. The fibres were given: so the last column says that the numbers follow the annotators, not how right they are elsewhere (next section). By itself TurnLinks switches sheets more often than any of these, every 4 to 8 cm. So it begins with another unrolling, in Scroll 1 with four. FR20 was made with 303 traced fibres, and the team's fit of Scroll 1 with the lines and patches of people, which TurnLinks had, too. [Every scroll, every program](docs/RESULTS.md#fibres-that-people-trace).*
+*Counted where a numbered piece of sheet lies under the fibre, six tenths of its length. The fibres were given: so the last column says that the numbers follow the annotators, not how right they are elsewhere (next section). By itself TurnLinks switches sheets more often than any of these, every 4 to 8 cm. So it begins with another unrolling, in Scroll 1 with four. FR20 was made with about 280 of the team's traced fibres, and the team's fit of Scroll 1 with the lines and patches of people, which TurnLinks had, too. [Every scroll, every program](docs/RESULTS.md#fibres-that-people-trace).*
 
 [![The whole of PHerc. MANB as one sheet, and what each traced fibre changes in it](docs/figures/manb_fibres.webp)](docs/figures/manb_fibres.jpg)<br>
 *PHerc. MANB as one sheet, and its 421 fibres (yellow) in the order in which they were traced. Orange: this papyrus lies one winding further out than before the first fibre. Blue: one further in.*
@@ -68,7 +70,7 @@ So a fibre mends its own sheet, and one a centimetre away stays as it was. A cou
 ## What does not work yet
 
 - **No person but us has worked with it, and we have run neither VC3D nor the spiral fit** with our files. What the two ask for we took from their source and their documentation; a store on a server is tried with a stand-in.
-- **Surfaces of our own** rest on an older surface prediction, and in pressed papyrus they run up to half a sheet beside the right place: with the same numbers 25.5 instead of 12.1 % in the last column of the first table. So where another unrolling runs better inside its sheets, take its surfaces ([`onto`](docs/SURFACES.md#on-the-surfaces-of-another-unrolling-tl_ontopy)).
+- **Surfaces of our own** rest on an older surface prediction, and in pressed papyrus they run up to half a sheet beside the right place: with the same numbers 25.5 instead of 11.7 % in the last column of the first table. So where another unrolling runs better inside its sheets, take its surfaces ([`onto`](docs/SURFACES.md#on-the-surfaces-of-another-unrolling-tl_ontopy)).
 - **Links between fibres** go in as marks, too, but in the end 16 % of them do not fit the numbers, no fewer than before (14 %). The annotators are right there: mostly two sheets are pressed together, and only one was detected.
 - **Crushed sheets.** In the crushed part of Scroll 1, 46 % of its area, only 67 % of the pairs of people's marks are counted rightly (in the other unrollings 37 to 61 %).
 - **Closed windings also go on where no sheet was detected**, on 30 % of the area of Scroll 1. `support.tif` marks these places.

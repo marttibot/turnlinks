@@ -10,11 +10,12 @@ with every mark of people:
   1. A piece of sheet that lies on one of its surfaces says how the two count there: its own number less that of the surface.
   2. Every place of a closed winding asks the pieces of its winding within two millimetres, and so knows the surface to lie on.
   3. It moves there, up to 0.15 mm along its normal; where the other unrolling has no surface or the pieces disagree, it keeps to its
-     neighbours (one_height in tl_surfaces.cpp), and no winding may pass the one before it.
+     neighbours (one_height in tl_surfaces.cpp). To pass the winding inside it has a high price.
   4. Between any two vertices a new one is set, and all are laid onto that surface once more, as finely as it is drawn.
 
 Writes FOLDER (OUT/surfaces_onto_NAME)/windings/ and surfaces.json as tl_surfaces.py does, with half its step. In support.tif 4 says: on
-a surface of the other unrolling, where no sheet with this number was detected.
+a surface of the other unrolling, where no sheet with this number was detected. The other values, and trust.tif, are those of the vertex
+before it moved.
 """
 
 import argparse
