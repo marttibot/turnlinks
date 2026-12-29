@@ -460,7 +460,14 @@ class Desk:
             if one != but:
                 self.bridge.ask("segments.delete", segmentId=one, confirm=True)
         for name in points if not but and "point_collection" in self.kinds else ():
-            self.bridge.ask("points.clear_collection", collection=name)
+            self.clear(name)
+
+    def clear(self, name, seconds=10):
+        """One of our collections of points goes. When VC3D has just been opened, it knows them a moment later than the file does"""
+        end = time.time() + seconds
+        while name not in [c["name"] for c in self.bridge.ask("points.list")["collections"]] and time.time() < end:
+            time.sleep(0.2)
+        self.bridge.ask("points.clear_collection", collection=name)
 
     def listed(self, one=None, seconds=20):
         """The surfaces that VC3D lists, as soon as it has read them all, and this one is among them"""
@@ -514,7 +521,7 @@ class Desk:
         if not self.store:
             self.begin()
         if kind[0] in self.things()[1]:
-            self.bridge.ask("points.clear_collection", collection=kind[0])
+            self.clear(kind[0])
         if points:
             self.bridge.ask("points.commit", collection=kind[0], points=[dict(zip("xyz", p)) for p in points])
             self.bridge.ask("points.set_collection_color", collection=kind[0], color=kind[1])

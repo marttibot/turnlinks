@@ -43,7 +43,7 @@ packages_() { # the first two lines: what the C++ modules of the fitter are buil
     libsqlite3-dev libssl-dev libcurl4-openssl-dev zlib1g-dev libblosc-dev libblosc2-dev liblz4-dev libzstd-dev libopencv-dev libtiff-dev libpng-dev libjpeg-dev python3-dev \
     python3-venv curl aria2 zstd unzip tmux
 }
-uv_() { curl -LsSf https://astral.sh/uv/install.sh | sh && uv python install 3.14; }
+uv_() { curl -LsSf https://astral.sh/uv/install.sh | sh && uv python install --no-bin 3.14; }
 s5cmd_() { curl -LsSf https://github.com/peak/s5cmd/releases/download/v2.3.0/s5cmd_2.3.0_Linux-64bit.tar.gz | tar xz -C bin s5cmd && s5cmd version; }
 
 villa_() { # under another name until it is complete

@@ -30,7 +30,7 @@ python src\tl_vc3d.py                                       # and this on Window
 
 **Two more things to show**, with each of these ways: `--dots` draws the sheet in the fibre tab, too, and `--next 50` puts the 50 most doubtful places into the list of points. Both show our points instead of your own while TurnLinks runs.
 
-`python tl_vc3d.py --check` says whether VC3D answers and what it has open. (Tried whole on Linux only. On Windows an AI agent has tried the parts, the connection to VC3D, reading its store and the sheets, but not yet the whole way.) VC3D listens to other programs only if it was started with `--agent-bridge`. To have it always on Windows, right-click its shortcut, *Properties*, and write ` --agent-bridge` at the end of *Target*, after the last quotation mark.
+`python tl_vc3d.py --check` says whether VC3D answers and what it has open. (Tried on Linux, and by an AI agent (Astra) on Windows 11, there with the program in WSL: a fibre, Ctrl + click, a link, Ctrl-C, and VC3D closed first. The page on Windows is not tried yet.) VC3D listens to other programs only if it was started with `--agent-bridge`. To have it always on Windows, right-click its shortcut, *Properties*, and write ` --agent-bridge` at the end of *Target*, after the last quotation mark.
 
 ## While you trace
 
@@ -61,7 +61,7 @@ The terminal says what each fibre has done and how long it took, for example `wi
 - **If TurnLinks is killed**, VC3D still lists our store, and your surfaces seem to be gone. They are not. `python tl_vc3d.py --undo` puts everything back, and so does the next session, or *Stores* in VC3D's menu.
 - While you edit a surface, have another project or volume open, or have chosen another store yourself, nothing is touched.
 
-All of this was tried on VC3D 583a11a on Linux: with a fibre open, with a surface made meanwhile, with VC3D closed first, with a killed session, with another project opened in between. PHerc. 1451 and Scroll 1 were tried, too: the program is ready after 17 and 70 seconds, and then a sheet takes the same two seconds.
+All of this was tried on VC3D 583a11a on Linux: with a fibre open, with a surface made meanwhile, with VC3D closed first, with a killed session, with another project opened in between. On Windows 11 an AI agent (Astra) has tried the end and VC3D closed first: the list of surfaces, the highlighted ones and the project file were as before. PHerc. 1451 and Scroll 1 were tried, too: the program is ready after 17 and 70 seconds, and then a sheet takes the same two seconds.
 
 ## What it does not do
 

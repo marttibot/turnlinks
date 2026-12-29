@@ -11,13 +11,16 @@ original is not in this repository. What we change stands here, and nothing else
   --rays DIR      name DIR as winding_inference in the input manifest
   --last-only     score the model after 25,000 steps only, not the one after 10,000 as well
   CACHE=DIR       (environment) one cache for all runs, with the packed normals
-  and a check of a scored model that fails (verify_held.py) ends the run; in the original its text went into an echo that always succeeds
+  a check of a scored model that fails (verify_held.py) ends the run; in the original its text went into an echo that always succeeds
+  and the original keeps the folder of the 51 lines in a variable LINES. If it writes to a terminal, bash puts the height of the window there,
+  and the lines are missing in the score. So we switch that off (our own runs had not this line: they wrote into a pipe, where nothing happens)
 
 If the original is another one than ours of December 2026 (sha256 911a70da...), a text below is not found, and nothing is written."""
 
 import sys
 
 CHANGES = [  # a text of the original, what stands there afterwards, how often it is there
+    ("set -euo pipefail\n", "set -euo pipefail\nshopt -u checkwinsize\n", 1),
     ("P=FR20 AUTHOR=${USER:-replay}", "P=FR20 AUTHOR=${USER:-replay} SET= ST= RAYS= LAST=", 1),
     (
         "  --author) AUTHOR=$2; shift 2;; *)",

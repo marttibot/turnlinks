@@ -42,7 +42,7 @@ class Stand:
         self.stores = {"mine": dict(path=fibres, surfaces={"old": dict(id="old", name="of the annotator", tags=[])}, seen=set())}
         self.routes, self.active, self.volume = dict(surface="mine", fiber="mine", point_collection="mine"), "old", VOLUME
         self.dots, self.lit, self.project, self.open_fibre = {"mine": {"of the annotator": [[1, 2, 3]]}, "ours": {}}, ["old"], "/project.vcproj", True
-        self.focus = dict(x=1.0, y=1.0, z=1.0)
+        self.focus, self.late, self.too_soon = dict(x=1.0, y=1.0, z=1.0), 0, 0
         self.write()
         self.open("bridge")
 
@@ -205,7 +205,14 @@ class Stand:
             d.execute("UPDATE objects SET state = 1, version = version + 1 WHERE uuid = ?", (uuid.UUID(segmentId).bytes,))
         return {}
 
+    def points_list(self):
+        self.late -= 1  # after VC3D has been opened, a moment later than the file
+        return dict(collections=[dict(name=k, points=p) for k, p in self.points.items() if self.late < 0])
+
     def points_clear_collection(self, collection):
+        if self.late >= 0:
+            self.too_soon += 1
+            raise ValueError("Unknown collection: " + collection)
         self.guard(self.routes["point_collection"])
         del self.points[collection]
         with sqlite3.connect(self.stores[self.routes["point_collection"]]["path"]) as d:
@@ -368,10 +375,11 @@ def main():
         vc3d.close()
         check("VC3D is closed first: its project file lists the annotator's own surfaces again", until(lambda: before == "ours" and project()["selections"] == dict(surface="mine", fiber="mine", point_collection="mine")) and len(project()["stores"]) == 2)
         keep(store, {"two": fibre(way[: len(way) // 2]), "three": fibre(way)})
-        vc3d.routes["surface"], vc3d.active, vc3d.lit = "mine", "old", ["old"]
+        vc3d.routes["surface"], vc3d.active, vc3d.lit, vc3d.late = "mine", "old", ["old"], 4
         vc3d.open("second")
         noted("c")
         check("it is opened again: the fibre that came in meanwhile is shown", until(lambda: shown("three") and our(tl_vc3d.NEXT)))
+        check("our points are cleared only when VC3D knows them", vc3d.late < 0 and not vc3d.too_soon)
 
         changed = ours()[0]["id"]  # a sheet of ours that the annotator edits is his from then on
         with sqlite3.connect(vc3d.stores["ours"]["path"]) as d:
