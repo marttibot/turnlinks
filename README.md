@@ -25,18 +25,19 @@ TurnLinks is the step after the unroller. It gives every detected piece of papyr
 
 *The gain, with 95 % intervals from drawing the fibres anew: 3.6 to 10.2, 38.0 to 48.7 and 25.4 to 37.7 points.*
 
-**In the team's own spiral fit.** We gave the team's own fitter, with its present recipe, inputs and scorer, the rays, patches and winding numbers of `scrollturns` as well: once as released, once corrected by TurnLinks. [The plan](docs/FIT.md) was online before any of these scores.
+**In the team's own spiral fit.** We gave the team's own fitter, with its present recipe, inputs and scorer, what `scrollturns` offers for a fit as well: as released, and corrected by TurnLinks. [The plan](docs/FIT.md) was online before any of these scores.
 
 | inputs of the fit (two seeds) | held fibres: points on a wrong winding | lines within ½ winding | within ¼ | patches: area on one winding | may it replace the first? |
 |---|---:|---:|---:|---:|---|
 | the team's inputs, its present recipe | 17.6, 17.3 % | 87.9, 88.0 % | 59.8, 60.0 % | 75.5, 75.9 % |  |
+| + rays and patches of `scrollturns` | 13.7, 13.2 % | 92.2, 92.2 % | 68.2, 68.4 % | 74.8, 74.7 % | INCONCLUSIVE |
 | + rays, patches and winding numbers of `scrollturns` | 16.7, 16.8 % | 92.7, 92.7 % | 69.9, 69.9 % | 76.4, 76.5 % | NOT PROMOTED |
 | **+ the same three, corrected by TurnLinks** | **13.3, 13.1 %** | **92.7, 92.8 %** | **69.8, 70.0 %** | **77.0, 77.2 %** | **PROMOTE** |
 | *FR20, the team's best published fit* | *18.0, 17.3 %* | *88.0, 88.0 %* | *60.0, 60.0 %* | *74.9, 75.4 %* |  |
 
-*The last column is the word of `promote.py`, the team's program that decides whether a new fit may replace an old one. The third row passes against FR20, too.*
+*The last column is the word of `promote.py`, the team's program that decides whether a new fit may replace an old one. Only the row of TurnLinks passes. (Against FR20 it passes, too, and so does the second row.)*
 
-The lines are the work of `scrollturns`. But its count is a number off near the core, and the fit follows it: of the held-back fibre that runs there 81 % of the points are wrong instead of 14, and with the corrected numbers 7. At the 21 others little changes. [Every run, fibre by fibre](docs/RESULTS.md#in-the-teams-own-spiral-fit), and [how to do it again](fit/README.md).
+Most of the gain is the work of `scrollturns`. Its winding numbers as released cost the fit a held-back fibre near the core, where `scrollturns` counts a winding too many: 81 % of the fibre's points are wrong instead of 11, and 7 after the correction. The last three rows lie close together, and among themselves `promote.py` lets none replace another. [Every run, fibre by fibre](docs/RESULTS.md#in-the-teams-own-spiral-fit), and [how to do it again](fit/README.md).
 
 ## For people who trace in VC3D
 

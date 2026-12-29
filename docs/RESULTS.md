@@ -830,6 +830,10 @@ With scrollturns, 5 of the 22 held fibres got better by more than 2 % of their p
 
 *One of the held-back fibres (`dj_20260828T133213319_000008`, in the round in which TurnLinks was not given it). Top: a cut across the scan, 4 mm wide. The winding that should carry the fibre is orange, the dots are the fibre. Below: 5 cm of this winding laid flat, the fibre between the two lines, red where the unrolling has it on another winding. We chose the place because both programs change sheets along this one fibre. It shows what a switch looks like, not how frequent it is: that is what the tables are for. The corrected winding holds the fibre here all the way; the small islands in its right half are places without a detected sheet.*
 
+![The same place in two windings of scrollturns and in the corrected one, drawn by the team's renderer](figures/vc_render.jpg)
+
+*Such a repair, drawn by the team's own renderer (`vc_render_tifxyz` of villa): 11 x 50 mm of PHerc. 332. Two windings of scrollturns, as published, tear along the same line (white: no surface there). The corrected winding follows the one on the left of this line and the other on the right of it, and runs through. The dark places are gaps in the papyrus. These are the windings that one can download, with all training fibres in them.*
+
 **Where can the corrected windings be trusted?** `trust.tif` says it here, too. Where it is 80 or more (52 % of the points of the held fibres, 60 % of those of the lines), 95 and 96 % of them lie on the right winding, asked as above within half a winding. Below 60 (22 and 14 % of the points) it is 81 and 82 %. (The estimate was fitted on these lines, so only the fibres are a test of it.)
 
 **scrollturns has a better answer for the lines, in another form.** It also makes a winding volume, which says for every voxel how far it lies between one sheet and the next. For this volume its author [reports](https://github.com/NikhilGogu/scrollturns#the-networks-share-and-ours) 83.1 and 94.4 % within a quarter and half a winding, with the team's own scorer, and at the held fibres a wrong count on 13 % of the points. The volume is not among its files: it takes a graphics card and about two hours to make it. We ask surfaces, as VC3D opens them. By another measure of the same author, points within 38 µm of the surface of their own winding, scrollturns and its corrected windings are nearly level: 86.3 and 88.3 % on the lines, 84.2 and 85.4 % on the held fibres (FR20: 71.8 and 73.7 %; that test, repeated with a program of our own).
@@ -842,31 +846,42 @@ With scrollturns, 5 of the 22 held fibres got better by more than 2 % of their p
 
 Does it help a fit if TurnLinks takes the annotators' fibres in first? [The plan](FIT.md) was published before the first score: which inputs, which settings, what is compared, and what the runs cannot show. The program is the team's own, at the commit of its published fits, the scores come from its frozen scorer. Its present recipe comes out of our machines as the team has published it (59.9 and 59.8 % of the lines within a quarter winding, 17.5 and 17.2 % at the held fibres).
 
-| inputs of the fit | 22 held fibres: points on a wrong winding | lines within ½ winding | within ¼ | patches: area on one winding |
-|---|---:|---:|---:|---:|
-| NTW: the team's inputs alone (its present recipe) | 17.6 and 17.3 % | 87.9 and 88.0 % | 59.8 and 60.0 % | 75.5 and 75.9 % |
-| N: with scrollturns' rays, patches and winding numbers | 16.7 and 16.8 % | 92.7 and 92.7 % | 69.9 and 69.9 % | 76.4 and 76.5 % |
-| **T**: the same three, corrected by TurnLinks first | **13.3 and 13.1 %** | **92.7 and 92.8 %** | **69.8 and 70.0 %** | **77.0 and 77.2 %** |
+| inputs of the fit | 22 held fibres: points on a wrong winding | lines within ½ winding | within ¼ | patches: area on one winding | jumps in 1,000 points of the lines |
+|---|---:|---:|---:|---:|---:|
+| NTW: the team's inputs alone (its present recipe) | 17.6 and 17.3 % | 87.9 and 88.0 % | 59.8 and 60.0 % | 75.5 and 75.9 % | 1.0 and 1.1 |
+| D: with scrollturns' rays and patches | 13.7 and 13.2 % | 92.2 and 92.2 % | 68.2 and 68.4 % | 74.8 and 74.7 % | 0.7 and 0.7 |
+| N: with scrollturns' rays, patches and winding numbers | 16.7 and 16.8 % | 92.7 and 92.7 % | 69.9 and 69.9 % | 76.4 and 76.5 % | 0.7 and 0.7 |
+| **T**: the same three, corrected by TurnLinks first | **13.3 and 13.1 %** | **92.7 and 92.8 %** | **69.8 and 70.0 %** | **77.0 and 77.2 %** | 0.7 and 0.7 |
+| S: as T, only the numbers it is sure of | 13.4 and 13.0 % | 92.6 and 92.6 % | 69.7 and 69.5 % | 76.6 and 76.9 % | 0.8 and 0.8 |
 
-*Two seeds each, seed 1 first. Still running when this was written: D seed 1, D seed 2, S seed 1, S seed 2, U seed 1, U seed 2. Scored by the team's program, which asks the model of the fit. The tables above ask closed windings, so the two are not to be compared line by line.*
+*Two seeds each, seed 1 first. Still running when this was written: U seed 1, U seed 2. Scored by the team's program, which asks the model of the fit. The tables above ask closed windings, so the two are not to be compared line by line.*
 
-**TurnLinks against the same inputs without it (T against N).** The first measure of the plan, the share of a held-back fibre's points on a wrong winding, in the mean of the 22: T is 3.4 and 3.7 points below N (seed 1 and seed 2). Both seeds say the same, so by the plan the answer is yes, TurnLinks helps. But nearly all of this is one fibre near the core, `kb_20260820T151152927_000020` on windings 6 to 11. In N 79 and 82 % of its points are off, in T 6 and 8 %. Without this fibre the difference is −0.1 and −0.4 points. At the 21 others and on the lines the two are level, on the patches T is 0.6 points ahead.
+**TurnLinks against the same inputs without it (T against N).** The first measure of the plan is the share of a held-back fibre's points on a wrong winding, in the mean of the 22. T is 3.4 and 3.7 points below N (seed 1 and seed 2). So by the plan TurnLinks helps, with both seeds. But nearly all of it comes from one fibre near the core, `kb_20260820T151152927_000020` on windings 6 to 11, 36 to 38 mm down: in N 79 and 82 % of its points are off, in T 6 and 8 %. Without this fibre −0.1 and −0.4 points are left. (Whichever one fibre is left out, the mean lies between −3.8 and −0.1 with seed 1, between −4.1 and −0.4 with seed 2. The two seeds are two fits asked at the same 22 fibres, not 44 tests.) At the 21 others, on the lines and in the jumps along them the two are level, on the patches T is 0.6 points ahead.
 
-What happens at this fibre is no accident of the drawing. `scrollturns` counts one winding too many at winding 12 (the map above, "Where do they lose a winding?"), so everything inside of it is a number off. The fits NTW and FR20 have only 14 to 15 % of the fibre wrong. Given the numbers of `scrollturns` as they are, the fit follows them and loses it. Given the corrected ones, it has it nearly whole. So: let somebody's fibres go through the numbers of an automatic unrolling before a fit gets them.
+Is it the numbers? D has the same rays and patches as N and no numbers, and has 11 % of this fibre wrong. With the numbers of `scrollturns` it becomes 79 and 82 %. That fits the map above ("Where do they lose a winding?"): `scrollturns` counts one winding too many at winding 12. In T the numbers are corrected, and 0.6 % of the steps on the rays and 2,488 patches as well, so what each of these does by itself we cannot say. What one can take from it: let somebody's fibres go through the numbers of an automatic unrolling before a fit gets them.
 
 **May they replace the team's fits?** The team decides that with a program, `promote.py`: the lines have to gain a point or more, and it has to be unlikely that the held fibres lose one. In its words:
 
 | | seeds | lines within ¼ winding | held fibres: on a wrong winding | patches | `promote.py` |
 |---|---:|---:|---:|---:|---|
+| T against N | 2 | +0.0 (−0.1 to +0.2) | −3.6 (−10.1 to +0.3) | +0.6 (−0.3 to +1.6) | NOT PROMOTED |
+| D against NTW | 2 | +8.4 (+7.1 to +9.7) | −4.0 (−6.5 to −1.4) | −0.9 (−2.1 to +0.1) | INCONCLUSIVE |
 | N against NTW | 2 | +10.0 (+8.3 to +11.7) | −0.6 (−6.0 to +5.7) | +0.7 (−0.7 to +2.0) | NOT PROMOTED |
 | T against NTW | 2 | +10.0 (+8.4 to +11.7) | −4.2 (−7.5 to −0.9) | +1.4 (−0.1 to +2.8) | **PROMOTE** |
+| N against D | 2 | +1.6 (+1.1 to +2.1) | +3.4 (−0.5 to +9.5) | +1.7 (+0.2 to +3.2) | NOT PROMOTED |
+| T against D | 2 | +1.6 (+1.2 to +2.0) | −0.2 (−1.4 to +1.1) | +2.3 (+0.9 to +3.6) | NOT PROMOTED |
+| D against FR20 | 2 | +8.3 (+7.1 to +9.5) | −4.3 (−6.7 to −1.7) | −0.4 (−1.9 to +1.1) | **PROMOTE** |
 | T against FR20 | 2 | +9.9 (+8.4 to +11.5) | −4.5 (−7.7 to −1.1) | +1.9 (+0.3 to +3.5) | **PROMOTE** |
-| T against N | 2 | +0.0 (−0.1 to +0.2) | −3.6 (−10.1 to +0.3) | +0.6 (−0.3 to +1.6) | NOT PROMOTED |
+| S against T | 2 | −0.3 (−0.7 to +0.1) | +0.0 (−0.7 to +0.7) | −0.3 (−1.0 to +0.2) | NOT PROMOTED |
 | NTW against FR20 | 2 | −0.1 (−0.3 to +0.1) | −0.3 (−0.9 to +0.4) | +0.6 (+0.0 to +1.2) | NOT PROMOTED |
 
 *Differences in points, with the 90 % intervals of the program. At the held fibres less is better.*
 
-So the inputs of `scrollturns` with its own numbers do not pass against the team's present recipe: at the held fibres up to 5.7 points could be lost. After TurnLinks the same inputs pass, against this recipe and against FR20. Of the 22 held fibres 16 then gain more than two points with either seed and 3 lose, above all `kb_20261014T212252875_000096` (7 to 24 %) and `lt_20261014T055552490_000033` (19 to 33 %), both at the rim; N loses them, too.
+Against the team's present recipe (NTW) only T passes. The rays and patches of `scrollturns` alone (D) miss it by a hair: the lines gain 8.4 points and the held fibres 4.0, but at the patches up to 2.1 points could be lost, and the program allows 2.0. With its winding numbers as released (N) up to 5.7 points could be lost at the held fibres. Against FR20 both D and T pass; for D its author has reported it.
+
+Among themselves none of the three may replace another. T gains 1.6 points on the lines and 2.3 on the patches over D, but at the held fibres the two are level, and 1.1 points could be lost where the program allows 1.0. Against N the gain of T is mostly the one fibre above, and its interval reaches past zero. (With seed 1 alone D would have passed against the team's recipe, and T against D. So near the limit are these two.)
+
+Of the 22 held fibres 15 gain more than two points from the team's recipe (NTW) to T with both seeds, and 3 lose as much, above all `kb_20261014T212252875_000096` (7 and 7 to 24 and 24 %) and `lt_20261014T055552490_000033` (19 and 14 to 33 and 33 %), both at the rim. Every fit with inputs of `scrollturns` loses them.
 
 **Two kinds of fibres** (looked at afterwards, not in the plan). Twelve of the 22 held fibres run up and down the scroll, ten around it, and the fits treat them differently:
 
@@ -874,63 +889,70 @@ So the inputs of `scrollturns` with its own numbers do not pass against the team
 |---|---:|---:|---:|---:|
 | fibres | 10 | 12 | 102 | 70 |
 | NTW | 8.9 / 8.6 % (+0.02) | 24.8 / 24.5 % (+0.06) | 5.9 / 5.9 % (+0.04) | 8.6 / 8.7 % (+0.03) |
+| D | 3.7 / 3.3 % (+0.02) | 21.9 / 21.4 % (+0.13) | 4.4 / 4.7 % (+0.04) | 7.2 / 7.0 % (+0.06) |
 | N | 10.0 / 10.5 % (+0.04) | 22.4 / 22.1 % (+0.16) | 3.4 / 3.3 % (+0.04) | 13.0 / 12.8 % (+0.14) |
 | T | 3.1 / 2.7 % (+0.05) | 21.8 / 21.7 % (+0.16) | 2.3 / 2.2 % (+0.05) | 12.2 / 12.6 % (+0.15) |
+| S | 2.8 / 2.9 % (+0.05) | 22.2 / 21.4 % (+0.14) | 2.4 / 2.3 % (+0.05) | 10.8 / 10.4 % (+0.11) |
 
 *Share of the points on a wrong winding, mean of the fibres, seed 1 / seed 2. In brackets how far out from the fit's own sheet the points lie in the median, in windings. A point counts as wrong from half a winding on.*
 
-Around the scroll the corrected inputs leave a third of the errors of the team's recipe. Up and down it they change little at the held fibres and make it worse at the training fibres. N has that as well, so it comes with the rays and patches of `scrollturns`. We read it as a matter of where in the sheet the fit runs. Fibres around the scroll lie on the inner face of the papyrus, those up and down on the outer one, and a point counts by the nearest whole winding. In T the fit's sheet keeps to the inner fibres as before, while the outer ones lie 0.15 windings (about 20 µm) outside of it instead of 0.03, so more of them round to the next one.
+Around the scroll the corrected inputs leave a third of the errors of the team's recipe. (The fibre near the core is one of these ten. Without it: NTW 8.2 and 8.0, D 2.9 and 2.6, N 2.3 and 2.6, T 2.7 and 2.2 %.) Up and down it they change little at the held fibres and make it worse at the training fibres. That comes with the winding numbers: N has it as well, the fit on rays and patches alone (D) hardly. A possible explanation, not tested: fibres around the scroll lie on the inner face of the papyrus, those up and down on the outer one, and a point counts by the nearest whole winding. The numbers are given at 9,759 points of `scrollturns`' surfaces, and may hold the fit's sheet nearer to the inner face. The fibres up and down then lie 0.15 windings (about 20 µm) outside of it in the median instead of 0.03, and more of their points round to the next winding.
+
+**Only the numbers that it is sure of (S against T).** With the 5,229 of the 9,759 numbers to which TurnLinks gives 80 % or more the fit is level with T: −0.3 points on the lines within a quarter winding, +0.0 at the held fibres, −0.3 on the patches. So the less sure numbers neither help nor harm here, and these runs do not show that the measure of confidence is worth something to a fit.
 
 **And without a fit?** These tables ask the model of the fit. Asked by its closed windings, as every unrolling [above](#the-teams-benchmark-for-every-unrolling), and spliced onto the patches as the fitter writes them for reading:
 
 | closed windings of | held fibres: points on a wrong winding | lines within ½ winding | within ¼ | patches: area on one winding |
 |---|---:|---:|---:|---:|
 | the team's fitter, its present recipe (NTW), seed 1 | 22.3 % | 85.4 % | 57.9 % | 79.8 % |
-| the same with scrollturns' inputs (N), seed 1 | 24.9 % | 89.3 % | 64.3 % | 80.0 % |
-| the same, corrected by TurnLinks (T), seed 1 | 21.6 % | 89.2 % | 64.3 % | 81.5 % |
+| the same with scrollturns' rays and patches (D), seed 1 | 20.2 % | 88.7 % | 63.4 % | 80.8 % |
+| the same with its numbers as well (N), seed 1 | 24.9 % | 89.3 % | 64.3 % | 80.0 % |
+| the same with its numbers as well (N), seed 2 | 24.1 % | 89.2 % | 64.3 % | 80.2 % |
+| all three corrected by TurnLinks (T), seed 1 | 21.6 % | 89.2 % | 64.3 % | 81.5 % |
+| all three corrected by TurnLinks (T), seed 2 | 21.1 % | 89.1 % | 64.3 % | 81.3 % |
 | **`scrollturns` corrected by TurnLinks, no fit** | **11.5 %** | **93.1 %** | **75.5 %** | **82.4 %** |
 
 So on this scroll the correction alone goes further than a new fit with the same inputs, by all four questions, in 25 minutes on two CPU cores instead of two hours on an RTX 5090. (The fitter writes a vertex every 0.19 mm, so asking its surfaces is harder on it than asking its model; but by the model, in the first table, it stays behind on all four as well.) What a fit gives beyond it is one smooth surface without gaps.
 
-**Six fibres that the team may want to look at.** FR20 and NTW, both seeds of both, have six of the training fibres that they were given wholly on a wrong winding, all near the rim. With the inputs of `scrollturns`, corrected or not, the same fitter has five of them right:
+**Six fibres that the team may want to look at.** FR20 and NTW, both seeds of both, have six of the training fibres that they were given wholly on a wrong winding, all near the rim. With the numbers of `scrollturns`, corrected or not, all six lie mostly on the right winding: three without a wrong point, two with 8 to 15 %, the sixth with 41 to 43 %.
 
-| training fibre | winding | a point on it (z, y, x) | z from, to | FR20 | NTW | N | T |
-|---|---:|---|---|---:|---:|---:|---:|
-| dj_20261021T180728527_000039 | 57 | 2498, 1115, 563 | 2496 to 2500 | 100 / 100 | 100 / 100 | 0 / 0 | 0 / 0 |
-| dj_20261022T132938878_000045 | 60 | 2424, 1022, 477 | 2051 to 2837 | 100 / 100 | 100 / 100 | 43 / 43 | 41 / 43 |
-| dj_20261022T133246051_000046 | 61 | 2199, 934, 378 | 2183 to 2216 | 100 / 100 | 100 / 100 | 8 / 8 | 8 / 8 |
-| dj_20261022T152714932_000052 | 61 | 2230, 848, 370 | 1880 to 2577 | 100 / 100 | 100 / 100 | 15 / 12 | 9 / 15 |
-| dj_20261022T181520615_000056 | 61 | 1935, 773, 355 | 1933 to 1939 | 100 / 100 | 100 / 100 | 0 / 0 | 0 / 0 |
-| dj_20261022T181520615_000057 | 61 | 1947, 961, 391 | 1947 to 1951 | 100 / 100 | 100 / 100 | 0 / 0 | 0 / 0 |
+| training fibre | winding | a point on it (z, y, x) | z from, to | FR20 | NTW | D | N | T | S |
+|---|---:|---|---|---:|---:|---:|---:|---:|---:|
+| dj_20261021T180728527_000039 | 57 | 2498, 1115, 563 | 2496 to 2500 | 100 / 100 | 100 / 100 | 5 / 5 | 0 / 0 | 0 / 0 | 0 / 0 |
+| dj_20261022T132938878_000045 | 60 | 2424, 1022, 477 | 2051 to 2837 | 100 / 100 | 100 / 100 | 0 / 0 | 43 / 43 | 41 / 43 | 43 / 41 |
+| dj_20261022T133246051_000046 | 61 | 2199, 934, 378 | 2183 to 2216 | 100 / 100 | 100 / 100 | 92 / 92 | 8 / 8 | 8 / 8 | 8 / 4 |
+| dj_20261022T152714932_000052 | 61 | 2230, 848, 370 | 1880 to 2577 | 100 / 100 | 100 / 100 | 59 / 56 | 15 / 12 | 9 / 15 | 12 / 9 |
+| dj_20261022T181520615_000056 | 61 | 1935, 773, 355 | 1933 to 1939 | 100 / 100 | 100 / 100 | 93 / 93 | 0 / 0 | 0 / 0 | 0 / 0 |
+| dj_20261022T181520615_000057 | 61 | 1947, 961, 391 | 1947 to 1951 | 100 / 100 | 100 / 100 | 100 / 100 | 0 / 0 | 0 / 0 | 0 / 0 |
 
-*Per cent of the points on a wrong winding, by the team's scorer. z in planes of the 19.2 µm level.*
+*Per cent of the points on a wrong winding, by the team's scorer, seed 1 / seed 2. z, y and x in voxels of the 19.2 µm level (times 8: the full scan).*
 
 <details><summary>All 22 held-back fibres in every fit</summary>
 
-| fibre | winding | height, mm | points | FR20 | NTW | N | T |
-|---|---|---|---:|---:|---:|---:|---:|
-| kb_20260820T151152927_000020 | 6 to 11 | 36 to 38 | 157 | 15 / 14 | 15 / 14 | 79 / 82 | 6 / 8 |
-| kb_20261019T182355177_000101 | 20 | 7 to 62 | 133 | 38 / 40 | 41 / 41 | 35 / 36 | 38 / 38 |
-| lt_20261014T091434689_000044 | 20 to 24 | 57 to 60 | 260 | 2 / 2 | 2 / 2 | 2 / 2 | 3 / 2 |
-| lt_20261015T071645041_000052 | 22 | 8 to 67 | 148 | 25 / 26 | 26 / 24 | 18 / 16 | 17 / 19 |
-| lt_20261016T084726310_000070 | 24 to 28 | 53 to 58 | 311 | 8 / 8 | 9 / 8 | 2 / 2 | 3 / 2 |
-| lt_20261016T092817272_000071 | 31 | 7 to 77 | 178 | 11 / 9 | 7 / 4 | 4 / 3 | 4 / 4 |
-| lt_20261014T095124662_000046 | 32 to 33 | 10 to 73 | 159 | 1 / 1 | 0 / 0 | 2 / 3 | 2 / 2 |
-| lt_20261015T092618871_000061 | 33 to 35 | 59 to 60 | 271 | 8 / 7 | 8 / 7 | 2 / 1 | 2 / 1 |
-| lt_20261016T073323561_000068 | 35 to 37 | 68 to 70 | 173 | 9 / 9 | 10 / 10 | 0 / 1 | 1 / 1 |
-| dj_20260901T161301263_000014 | 38 to 42 | 21 to 22 | 371 | 6 / 6 | 6 / 6 | 3 / 4 | 4 / 3 |
-| dj_20261021T161111211_000032 | 41 to 43 | 36 to 38 | 196 | 7 / 7 | 6 / 7 | 1 / 1 | 1 / 1 |
-| lt_20261020T065435715_000093 | 43 | 8 to 76 | 168 | 35 / 34 | 34 / 35 | 26 / 24 | 26 / 24 |
-| lt_20261020T070106089_000094 | 45 | 11 to 46 | 82 | 20 / 20 | 18 / 18 | 23 / 22 | 23 / 22 |
-| lt_20261020T094920047_000103 | 46 | 13 to 55 | 102 | 43 / 43 | 43 / 44 | 17 / 16 | 16 / 16 |
-| lt_20261012T064223338_000005 | 47 | 14 to 74 | 152 | 34 / 32 | 34 / 34 | 28 / 28 | 28 / 28 |
-| lt_20261014T074939731_000037 | 53 to 54 | 68 to 69 | 108 | 6 / 7 | 6 / 7 | 3 / 4 | 4 / 4 |
-| dj_20261021T172922352_000036 | 55 to 57 | 30 to 33 | 354 | 11 / 11 | 11 / 10 | 6 / 5 | 6 / 6 |
-| dj_20261022T112602488_000044 | 55 | 21 to 51 | 71 | 38 / 38 | 35 / 38 | 34 / 30 | 31 / 31 |
-| kb_20261014T211547317_000093 | 59 | 12 | 42 | 14 / 7 | 17 / 14 | 2 / 2 | 2 / 0 |
-| lt_20261013T082112091_000022 | 60 | 71 to 78 | 20 | 40 / 40 | 35 / 35 | 25 / 30 | 20 / 20 |
-| kb_20261014T212252875_000096 | 60 | 12 to 31 | 45 | 7 / 7 | 7 / 7 | 20 / 20 | 24 / 24 |
-| lt_20261014T055552490_000033 | 62 | 71 to 79 | 21 | 19 / 14 | 19 / 14 | 38 / 38 | 33 / 33 |
+| fibre | winding | height, mm | points | FR20 | NTW | D | N | T | S |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|
+| kb_20260820T151152927_000020 | 6 to 11 | 36 to 38 | 157 | 15 / 14 | 15 / 14 | 11 / 10 | 79 / 82 | 6 / 8 | 8 / 8 |
+| kb_20261019T182355177_000101 | 20 | 7 to 62 | 133 | 38 / 40 | 41 / 41 | 35 / 33 | 35 / 36 | 38 / 38 | 37 / 35 |
+| lt_20261014T091434689_000044 | 20 to 24 | 57 to 60 | 260 | 2 / 2 | 2 / 2 | 1 / 1 | 2 / 2 | 3 / 2 | 2 / 3 |
+| lt_20261015T071645041_000052 | 22 | 8 to 67 | 148 | 25 / 26 | 26 / 24 | 20 / 20 | 18 / 16 | 17 / 19 | 18 / 17 |
+| lt_20261016T084726310_000070 | 24 to 28 | 53 to 58 | 311 | 8 / 8 | 9 / 8 | 3 / 3 | 2 / 2 | 3 / 2 | 2 / 2 |
+| lt_20261016T092817272_000071 | 31 | 7 to 77 | 178 | 11 / 9 | 7 / 4 | 3 / 5 | 4 / 3 | 4 / 4 | 3 / 3 |
+| lt_20261014T095124662_000046 | 32 to 33 | 10 to 73 | 159 | 1 / 1 | 0 / 0 | 0 / 0 | 2 / 3 | 2 / 2 | 0 / 1 |
+| lt_20261015T092618871_000061 | 33 to 35 | 59 to 60 | 271 | 8 / 7 | 8 / 7 | 2 / 3 | 2 / 1 | 2 / 1 | 2 / 2 |
+| lt_20261016T073323561_000068 | 35 to 37 | 68 to 70 | 173 | 9 / 9 | 10 / 10 | 3 / 2 | 0 / 1 | 1 / 1 | 2 / 1 |
+| dj_20260901T161301263_000014 | 38 to 42 | 21 to 22 | 371 | 6 / 6 | 6 / 6 | 3 / 3 | 3 / 4 | 4 / 3 | 3 / 3 |
+| dj_20261021T161111211_000032 | 41 to 43 | 36 to 38 | 196 | 7 / 7 | 6 / 7 | 1 / 1 | 1 / 1 | 1 / 1 | 1 / 1 |
+| lt_20261020T065435715_000093 | 43 | 8 to 76 | 168 | 35 / 34 | 34 / 35 | 27 / 25 | 26 / 24 | 26 / 24 | 29 / 27 |
+| lt_20261020T070106089_000094 | 45 | 11 to 46 | 82 | 20 / 20 | 18 / 18 | 24 / 23 | 23 / 22 | 23 / 22 | 22 / 20 |
+| lt_20261020T094920047_000103 | 46 | 13 to 55 | 102 | 43 / 43 | 43 / 44 | 24 / 24 | 17 / 16 | 16 / 16 | 15 / 14 |
+| lt_20261012T064223338_000005 | 47 | 14 to 74 | 152 | 34 / 32 | 34 / 34 | 30 / 30 | 28 / 28 | 28 / 28 | 26 / 28 |
+| lt_20261014T074939731_000037 | 53 to 54 | 68 to 69 | 108 | 6 / 7 | 6 / 7 | 3 / 2 | 3 / 4 | 4 / 4 | 3 / 3 |
+| dj_20261021T172922352_000036 | 55 to 57 | 30 to 33 | 354 | 11 / 11 | 11 / 10 | 8 / 9 | 6 / 5 | 6 / 6 | 5 / 5 |
+| dj_20261022T112602488_000044 | 55 | 21 to 51 | 71 | 38 / 38 | 35 / 38 | 27 / 27 | 34 / 30 | 31 / 31 | 25 / 28 |
+| kb_20261014T211547317_000093 | 59 | 12 | 42 | 14 / 7 | 17 / 14 | 2 / 0 | 2 / 2 | 2 / 0 | 0 / 2 |
+| lt_20261013T082112091_000022 | 60 | 71 to 78 | 20 | 40 / 40 | 35 / 35 | 25 / 25 | 25 / 30 | 20 / 20 | 30 / 20 |
+| kb_20261014T212252875_000096 | 60 | 12 to 31 | 45 | 7 / 7 | 7 / 7 | 16 / 11 | 20 / 20 | 24 / 24 | 24 / 27 |
+| lt_20261014T055552490_000033 | 62 | 71 to 79 | 21 | 19 / 14 | 19 / 14 | 33 / 33 | 38 / 38 | 33 / 33 | 38 / 38 |
 
 *Per cent of the points of a fibre on a wrong winding, seed 1 / seed 2.*
 
