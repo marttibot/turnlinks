@@ -23,7 +23,7 @@ TurnLinks is the step after the unroller. It gives every detected piece of papyr
 | | held-back points on a wrong winding | after TurnLinks | fibres that lie mostly on a wrong winding |
 |---|---:|---:|---:|
 | [`scrollturns`](https://github.com/NikhilGogu/scrollturns) | 18.9 % | **12.2 %** | 19 → **2** of 172 |
-| [`max-unroll`](https://github.com/SuperOptimizer/max-public) | 64.9 % | **21.5 %** | 109 → **18** |
+| [`max-unroll`](https://github.com/SuperOptimizer/max-public) of 24 December | 64.9 % | **21.5 %** | 109 → **18** |
 | [`VOLUTA` 1.1](https://github.com/AndreasHad04/voluta-pherc0332) | 61.7 % | **30.1 %** | 95 → **37** |
 | *the team's fit FR20, which was given all 172* | *17.6 %* | | *17* |
 
