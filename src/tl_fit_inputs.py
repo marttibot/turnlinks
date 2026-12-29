@@ -163,14 +163,20 @@ def commands(folder, uuid, normals, patches):
     """run_fit.sh"""
     out = [
         "#!/bin/bash",
-        "# A spiral fit with the inputs of this folder. Written after the README of spiral-fitting (December 2026), not run by us.",
-        "# Needs: a checkout of https://github.com/ScrollPrize/villa with spiral-fitting installed (uv sync), its vc_object_ingest",
-        "# in the PATH, the AWS command line tool for the normals, a GPU (FIT_SPIRAL_DEVICE=cpu: without one, slowly). Start it inside villa/spiral-fitting: bash FOLDER/run_fit.sh",
+        "# A spiral fit with the inputs of this folder, after the README of spiral-fitting (December 2026).",
+        "# Start it inside villa/spiral-fitting: bash FOLDER/run_fit.sh   If it breaks off, start it again: it goes on from there.",
+        "#",
+        "# It needs a checkout of https://github.com/ScrollPrize/villa with spiral-fitting installed (uv sync), a GPU (FIT_SPIRAL_DEVICE=cpu: without",
+        "# one, slowly), and two programs in the PATH:",
+        "#   aws               the AWS command line tool, for the normals (pip install awscli). No account is needed",
+        "#   vc_object_ingest  uv sync does not build it. In the folder villa, 4 to 5 minutes; afterwards it is in build/bin:",
+        "#     cmake -S vc_object_store -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DVC_OBJECT_STORE_BUILD_TESTS=OFF -DVC_OBJECT_STORE_BUILD_SERVER=OFF",
+        "#     cmake --build build --target vc_object_ingest",
         "set -e",
         'HERE=$(cd "$(dirname "$0")" && pwd)',
     ]
     if normals:
-        out.append("# surface normals: the two arrays that the fit reads by default")
+        out.append("# surface normals: the two arrays that the fit reads by default, in very many small files (PHerc1203: 6 GB in 254,000 files, 40 minutes)")
         out += [
             f'aws s3 sync --no-sign-request {shlex.quote("s3://vesuvius-challenge-open-data/" + a)} "$HERE/lasagna/"{shlex.quote(b)} --exclude "*" --include ".z*" --include "{level}/*"'
             for a, b, level in normals
@@ -178,25 +184,30 @@ def commands(folder, uuid, normals, patches):
     else:
         out.append('# there are no public normals of this scan: set "input_use_normals": false in fit-config.json, or make them first')
     out += [
-        "# the object store: names are derived from one namespace, so that a second run finds the same objects",
-        'NS=$(python3 -c "import uuid; print(uuid.uuid5(uuid.NAMESPACE_URL, \'turnlinks/%s\'))")' % uuid,
-        "add() {",
-        f'  vc_object_ingest --db "$HERE/scroll.vcobj" --author "${{USER:-turnlinks}}" --derive-uuids "$NS" --volume-uuid {uuid} --scale-factor 1 "$@"',
-        "}",
-        'add --tag spiral-outer-shell --surface "$HERE/outer_shell"',
-        'add --point-collections "$HERE/relative_windings.json"',
+        "# the object store: it is filled under another name and renamed when it is complete, because the program takes nothing in a second time",
+        'if [ ! -e "$HERE/scroll.vcobj" ]; then',
+        '  rm -f "$HERE"/scroll.vcobj.part*',
+        '  NS=$(python3 -c "import uuid; print(uuid.uuid5(uuid.NAMESPACE_URL, \'turnlinks/%s\'))")' % uuid,
+        "  add() {",
+        f'    vc_object_ingest --db "$HERE/scroll.vcobj.part" --author "${{USER:-turnlinks}}" --derive-uuids "$NS" --volume-uuid {uuid} --scale-factor 1 "$@"',
+        "  }",
+        '  add --point-collections "$HERE/relative_windings.json" # before the surfaces: after them it takes minutes instead of seconds',
+        '  add --tag spiral-outer-shell --surface "$HERE/outer_shell"',
     ]
     if patches:
         out += [
-            "shopt -s nullglob",
-            'P=("$HERE"/patches/*/)',
-            'for ((i = 0; i < ${#P[@]}; i += 500)); do',
-            '  S=(); for p in "${P[@]:i:500}"; do S+=(--surface "$p"); done',
-            '  add --tag turnlinks "${S[@]}"',
-            "done",
+            "  shopt -s nullglob",
+            '  P=("$HERE"/patches/*/)',
+            '  for ((i = 0; i < ${#P[@]}; i += 500)); do',
+            '    S=(); for p in "${P[@]:i:500}"; do S+=(--surface "$p"); done',
+            '    add --tag turnlinks "${S[@]}"',
+            "  done",
         ]
     out += [
-        "# add your own verified patches, fibres and annotations here in the same way",
+        "  # your own verified patches, fibres and annotations: add them here in the same way, before the first start",
+        '  mv "$HERE/scroll.vcobj.part" "$HERE/scroll.vcobj"',
+        '  rm -f "$HERE"/scroll.vcobj.part*',
+        "fi",
         'FIT_SPIRAL_CONFIG_OVERRIDES="$(cat "$HERE/fit-config.json")" \\',
         '  .venv/bin/python fit_spiral.py --inputs "$HERE/spiral-inputs.json" --object-store "$HERE/scroll.vcobj"',
     ]

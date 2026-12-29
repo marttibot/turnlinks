@@ -95,7 +95,7 @@ This is the format of VC3D and of the Python reader in [villa](https://github.co
 | `patches/w+012_0001/` ... | the sure places of our closed windings as tifxyz patches of about 24 x 24 mm (up to 25.5 mm with the strip that a patch shares with the next one): all points of a patch lie on one winding (`src/tl_patches.py`) |
 | `umbilicus.json` | the axis of the roll as `control_points`: the middle of the umbilicus, smoothed over about 2 mm if the core is flat |
 | `lasagna/` | the manifest of the public surface normals of this scan, if there are any |
-| `run_fit.sh` | the commands: fetch the normals (nx and ny, about 1 GB), fill an object store with `vc_object_ingest`, start `fit_spiral.py` |
+| `run_fit.sh` | the commands: fetch the normals (nx and ny, 1 to 6 GB in very many small files), fill an object store with `vc_object_ingest`, start `fit_spiral.py` |
 
 - **Voxels.** The rays are in voxels of pyramid level N of the scan, because the fit reads them as they are. Everything else is in voxels of the full scan; `fit_volume_level` makes the fit convert it. Default for N: the level nearest to 9.6 µm.
 - **`num_windings`** counts from the axis, as the fit does, so an empty core has windings as well; scraps at both ends do not count. So it can be a little larger or smaller than the number of closed windings.

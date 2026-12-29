@@ -8,7 +8,7 @@
 
 **Do it yourself:** start VC3D with `--agent-bridge`, take [two Python files](docs/INSIDE_VC3D.md#start), and run `python tl_vc3d.py --page`. A page in your browser does the solving for the scroll that is open, so there is nothing to install but Python. Ready are PHerc. 332, 18 mm each of Scroll 1, PHerc. 139, 1451 and MANB, and 9 mm of each of the 13 scrolls of the 2027 Grand Prize. **Or without VC3D:** [the whole of PHerc. 332 in the browser](https://marttibot.github.io/turnlinks-data/pherc0332/) (45 MB: press **Take in an example fibre**, click on sheets, or drop a fibre that VC3D has exported), or [18 mm of Scroll 1](https://marttibot.github.io/turnlinks-data/scroll1_slab/) (66 MB: press **7**, then **T**, and a torn sheet closes).
 
-**To download:** the closed windings of [three whole scrolls of the 2027 Grand Prize](docs/DATA.md#whole-prize-scrolls), unrolled without a hand, and of [five scrolls](docs/DATA.md) in which people have traced fibres.
+**To download:** the closed windings of [three whole scrolls of the 2027 Grand Prize](docs/DATA.md#whole-prize-scrolls), unrolled automatically, and of [five scrolls](docs/DATA.md) in which people have traced fibres.
 
 Automatic unrollers now cover whole scrolls, but even the best still slip onto the neighbouring layer of papyrus, a **sheet switch**, every 10 to 50 cm. In Scroll 1 that is about once in every wrap, and from there on the text comes from another place. Repairing it has meant a new fit on a GPU.
 
@@ -50,7 +50,7 @@ Most of the gain is the work of `scrollturns`. Its winding numbers as released c
 
 ![Three whole prize scrolls, each cut across and laid flat](docs/figures/whole_scrolls.jpg)
 
-**Three of the 13 are unrolled whole, without a hand**, from the public files to closed windings in 2.2 to 2.6 hours each on 24 CPU threads, without a GPU (of the others 9 mm, in 5 to 62 minutes). With `sheetwalk` as a witness **90.0 %** of the area of a patch of sheet lies on one winding, on `sheetwalk`'s own 86.9 %, and over the whole height of these scrolls it is ahead in **53 of 57** bands of 9 mm. [The closed windings](docs/DATA.md#whole-prize-scrolls) are there to download (4.5 m², `tifxyz` for VC3D). **And each is there to trace in:** open the scroll in VC3D, run `python tl_vc3d.py --page` as above, and 9 mm from its middle answer to every fibre.
+**Three of the 13 are unrolled whole, fully automatically**, from the public files to closed windings in 2.2 to 2.6 hours each on 24 CPU threads, without a GPU (of the others 9 mm, in 5 to 62 minutes). With `sheetwalk` as a witness **90.0 %** of the area of a patch of sheet lies on one winding, on `sheetwalk`'s own 86.9 %, and over the whole height of these scrolls it is ahead in **53 of 57** bands of 9 mm. [The closed windings](docs/DATA.md#whole-prize-scrolls) are there to download (4.5 m², `tifxyz` for VC3D). **And each is there to trace in:** open the scroll in VC3D, run `python tl_vc3d.py --page` as above, and 9 mm from its middle answer to every fibre.
 
 | medians of the three whole scrolls | the published windings of [`sheetwalk`](https://github.com/musicowololo-source/sheetwalk) | TurnLinks alone | TurnLinks with `sheetwalk` as a witness |
 |---|---:|---:|---:|
