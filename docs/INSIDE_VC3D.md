@@ -29,7 +29,9 @@ python tl_vc3d.py --page
 | PHerc0332 | 20251211183505 | the whole scroll, numbered from the scan alone, as in the film | 45 MB |
 | with `--page pherc0332_best` | the same | the whole scroll as we have it at best, with the fibres of the team in it: along 306 of them no sheet switch is left (from the scan alone: 113). A new fibre changes less here, about 90 pieces of sheet in the median | 46 MB |
 | PHercParis4 (Scroll 1) | 20260411134726 | 18 mm, planes 33,792 to 41,664 | 66 MB |
-| the [scrolls of the 2027 Grand Prize](PRIZE_SCROLLS.md), so far 125, 211, 826, 1203, 1218, 1447 and 1545 | the first that VC3D opens | 9 mm from the middle of each | 14 to 24 MB |
+| PHerc1451 | 20260319101107 | 18 mm, planes 45,312 to 53,176, as we have it at best, with the fibres of the team in it: along 238 of them 5 sheet switches are left (from the scan alone: 59) | 19 MB |
+| PHercMANB | 20260323091048 | 18 mm, planes 33,024 to 40,888, as we have it at best: along 127 fibres of the team 2 are left (from the scan alone: 28) | 15 MB |
+| the [scrolls of the 2027 Grand Prize](PRIZE_SCROLLS.md), so far 125, 211, 257, 826, 1203, 1218, 1447 and 1545 | the first that VC3D opens | 9 mm from the middle of each | 14 to 24 MB |
 
 <details>
 <summary>Volume and planes of each prize scroll</summary>
@@ -38,6 +40,7 @@ python tl_vc3d.py --page
 |---|---|---|---:|
 | PHerc0125 | 20250821151825 | 10,128 to 11,086 | 24 MB |
 | PHerc0211 | 20250821151803 | 9,408 to 10,366 | 18 MB |
+| PHerc0257 | 20250821151750 | 9,168 to 10,126 | 22 MB |
 | PHerc0826 | 20250821151701 | 7,968 to 8,926 | 18 MB |
 | PHerc1203 | 20250820131727 | 9,216 to 10,174 | 19 MB |
 | PHerc1218 | 20250521120456 | 11,088 to 12,142 | 18 MB |

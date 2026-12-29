@@ -6,7 +6,7 @@
 
 *PHerc. 332 in the real VC3D, nothing else on the screen. Winding 56, numbered from the scan alone, hops to the next sheet (white rings): the orange line leaves its layer, and the flat papyrus is full of swirls. Three clicks trace a fibre across the place, the whole scroll is solved again, and two seconds later the line stays on its layer and the papyrus is flat. Then Ctrl + click on two other sheets. Traced and filmed by an AI agent in one take; faster than real time only where it says ×4, and “Before” is shown a second time.*
 
-**Do it yourself:** start VC3D with `--agent-bridge`, take [two Python files](docs/INSIDE_VC3D.md#start), and run `python tl_vc3d.py --page`. A page in your browser does the solving for the scroll that is open, so there is nothing to install but Python. Ready are PHerc. 332, 18 mm of Scroll 1, and 9 mm of PHerc. 125, 211, 826, 1203, 1218, 1447 and 1545. **Or without VC3D:** [the whole of PHerc. 332 in the browser](https://marttibot.github.io/turnlinks-data/pherc0332/) (45 MB: press **Take in an example fibre**, click on sheets, or drop a fibre that VC3D has exported), or [18 mm of Scroll 1](https://marttibot.github.io/turnlinks-data/scroll1_slab/) (66 MB: press **7**, then **T**, and a torn sheet closes).
+**Do it yourself:** start VC3D with `--agent-bridge`, take [two Python files](docs/INSIDE_VC3D.md#start), and run `python tl_vc3d.py --page`. A page in your browser does the solving for the scroll that is open, so there is nothing to install but Python. Ready are PHerc. 332, 18 mm each of Scroll 1, PHerc. 1451 and MANB, and 9 mm of PHerc. 125, 211, 257, 826, 1203, 1218, 1447 and 1545. **Or without VC3D:** [the whole of PHerc. 332 in the browser](https://marttibot.github.io/turnlinks-data/pherc0332/) (45 MB: press **Take in an example fibre**, click on sheets, or drop a fibre that VC3D has exported), or [18 mm of Scroll 1](https://marttibot.github.io/turnlinks-data/scroll1_slab/) (66 MB: press **7**, then **T**, and a torn sheet closes).
 
 Automatic unrollers now cover whole scrolls, but even the best still slip onto the neighbouring layer of papyrus, a **sheet switch**, every 10 to 50 cm. In Scroll 1 that is about once in every wrap, and from there on the text comes from another place. Repairing it has meant a new fit on a GPU.
 
@@ -47,7 +47,7 @@ Most of the gain is the work of `scrollturns`. Its winding numbers as released c
 
 ![The middle slice of all 13 scrolls, every piece of sheet in the colour of its winding](docs/figures/prize_scrolls.jpg)
 
-**All 13 run as they are, without a hand.** 9 mm from the middle of each took 5 to 17 minutes on 16 threads (PHerc. 268: 62) and at most 8 GB of memory. Such a slab then opens in `live` within 13 seconds. **And each is there to trace in:** open the scroll in VC3D, run `python tl_vc3d.py --page` as above, and these 9 mm answer to every fibre (so far PHerc. 125, 211, 826, 1203, 1218, 1447 and 1545).
+**All 13 run as they are, without a hand.** 9 mm from the middle of each took 5 to 17 minutes on 16 threads (PHerc. 268: 62) and at most 8 GB of memory. Such a slab then opens in `live` within 13 seconds. **And each is there to trace in:** open the scroll in VC3D, run `python tl_vc3d.py --page` as above, and these 9 mm answer to every fibre (so far PHerc. 125, 211, 257, 826, 1203, 1218, 1447 and 1545).
 
 | medians of the 13 slabs | the published windings of [`sheetwalk`](https://github.com/musicowololo-source/sheetwalk) | TurnLinks alone | TurnLinks with `sheetwalk` as a witness |
 |---|---:|---:|---:|
@@ -100,7 +100,7 @@ This is PHerc. 332 with its solved state (283 MB), ready after 6.0 s. A store on
 
 ## Limits
 
-- **No person has worked with it yet, only AI agents.** One of them (Astra) has traced eight fibres in the real VC3D: seven agreed with the numbers and changed nothing. For the film we chose a place where a fibre does. A store that several people share is tried with the team's own server program (`vc_object_server`) on one computer, not on the team's server.
+- **No person has worked with it yet, only AI agents.** One of them (Astra) has traced fibres at 14 places in the real VC3D, 8 in PHerc. 332 and 6 in PHerc. 1447: at 13 of them they agreed with the numbers and changed nothing. For the film we chose a place where a fibre does. A store that several people share is tried with the team's own server program (`vc_object_server`) on one computer, not on the team's server.
 - **By itself it is not the best unroller.** Without marks or a witness it switches sheets every 4 to 8 cm, and its own surfaces run up to half a sheet beside the right place in pressed papyrus. So begin with the best unrolling there is, and take its surfaces (`onto`).
 - **PHerc. 332 was in view while we built this:** its lines and numbered training fibres for the settings, the five rounds above for the last step (`onto`). The unrollings that we start from read a network that learned from cubes of this scan.
 - **Where an unrolling was right already, a correction can harm.** The 153 other fibres of the five rounds stay as they were with `scrollturns` (10.1 → 10.4 %) and get worse with `VOLUTA` (15.7 → 20.7 %), and so do its held patches (82.4 → 76.4 %). On the benchmark the whole gain with `scrollturns` at the 22 held fibres is the one near the core.

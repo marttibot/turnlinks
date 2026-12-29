@@ -42,9 +42,11 @@ Open the scroll in VC3D (the first volume that the catalogue offers), take two P
 
 - **PHerc. 125**, planes 10,128 to 11,086: near (4295, 4612, 10521), windings 27 and 28, the sheet is good over at least 8 mm. Near (5362, 4332, 10767), winding 14, at the sharp turn beside the core, it is good on one side, and in the fold itself the surface cuts across the layers.
 - **PHerc. 211**, planes 9,408 to 10,366: near (4492, 4355, 9531), winding 41, the sheet is good. Near (4877, 3979, 9913), winding 44, it is good for a few millimetres only; beyond that it is stretched over a gap and cuts through several layers.
+- **PHerc. 257**, planes 9,168 to 10,126: near (2684, 2945, 9293), winding 60, the papyrus is pressed so tightly that the layers cannot be told apart; lower down the surface shows papyrus with its fibres, at the top it cuts across layers. Near (3456, 2936, 9787), winding 22, there are fibres only in patches, with bands of cut layers between them, so it is not one sheet. Half of a sheet's area lies on a detected sheet.
 - **PHerc. 826**, planes 7,968 to 8,926: near (4394, 3659, 8819), windings 55 and 56 close to the rim, the flat view shows papyrus with its fibres. Near (973, 4834, 8180), winding 62, the outermost sheet leaves the papyrus and runs into the wall of the case. At twelve places all over the slab only a third of a sheet's area (median) lies on a detected sheet (PHerc. 125: 68 %).
 - **PHerc. 1203**, planes 9,216 to 10,174: near (3292, 4042, 9419), windings 27 to 29, the fibres run on in the flat view, but there are many small holes, and the edge of the sheet jumps from one layer to another in places.
 - **PHerc. 1218**, planes 11,088 to 12,142: near (3913, 5194, 11718), winding 59, the sheet is good over at least 8 mm, with some holes. Near (1445, 4876, 11212), winding 65, in the outermost windings at the left fold, it is not one sheet: the surface cuts through many layers.
+- **PHerc. 1545**, planes 10,176 to 11,134: near (2540, 3500, 10591), winding 37, and (2382, 3385, 10681), winding 38, there is papyrus with its fibres, and the line follows the sheet; dark cracks run through the lower part.
 
 <!-- to here -->
 
