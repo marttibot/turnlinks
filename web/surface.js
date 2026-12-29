@@ -157,7 +157,7 @@ function surfaceFiles(seed, z, name) {  // the files of a tifxyz folder, and wha
   const cm2 = v => v * (A.um * 1e-4) ** 2, number = Math.floor(f.here), folder = `w${number < 0 ? "-" : "+"}${String(Math.abs(number)).padStart(3, "0")}_z${String(Math.round(z)).padStart(5, "0")}${name || ""}`;
   const meta = { format: "tifxyz", type: "seg", uuid: identity(JSON.stringify([folder, A.volume, low, high, area])), name: folder, scale: [1 / (A.ratio * EVERY), 1 / (A.ratio * EVERY)], bbox: [low, high], area_vx2: area, area_cm2: cm2(area), area_cm2_by_support: { field_only: cm2(own[1]), detected: cm2(own[2]) }, voxel_size_um: A.um, ...frameOf(1),
     source: `TurnLinks in the browser, ${kept.filter(Boolean).length} marks, volume ${A.volume}`, scroll: A.scroll, layout: { columns: "outermost end first", rows: "increasing z" }, normal_outward_sign: A.sense > 0 ? -1 : 1,
-    support_note: "2 detected sheet with this number, 1 a hole that the surface goes over, 0 nothing", winding: number, turns: [f.turns[c1], f.turns[c0]].map(v => Math.round(1000 * v) / 1000) };
+    support_note: "2 detected sheet with this number, 1 a hole that the surface goes over, 0 nothing", winding: number, winding_shown: number - A.first + 1, turns: [f.turns[c1], f.turns[c0]].map(v => Math.round(1000 * v) / 1000) };
   const files = [["x.tif", tiff(X_, rows, columns)], ["y.tif", tiff(Y_, rows, columns)], ["z.tif", tiff(Z_, rows, columns)], ["support.tif", tiff(support, rows, columns)], ["meta.json", new TextEncoder().encode(JSON.stringify(meta, null, 1))]];
-  return { folder, files: files.map(([n, b]) => [`${folder}/${n}`, b]), area_cm2: cm2(area), detected_cm2: cm2(own[2]), pieces: f.pieces, rows, columns };
+  return { folder, winding: number, winding_shown: meta.winding_shown, files: files.map(([n, b]) => [`${folder}/${n}`, b]), area_cm2: cm2(area), detected_cm2: cm2(own[2]), pieces: f.pieces, rows, columns };
 }

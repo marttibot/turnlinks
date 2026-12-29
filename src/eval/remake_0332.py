@@ -6,7 +6,9 @@
 This makes the correction again that docs/RESULTS.md asks on the team's benchmark, from the start, and asks it:
 
   1. The solved scroll RUN (PHerc0332 from the data repository, turnlinks.py unpack) is copied to OUT and solved once more, with
-     the other unrolling as a witness of weight 4 (NAME=WINDINGS, for example scrollturns=FOLDER_OF_ITS_RELEASE).
+     the other unrolling as a witness (NAME=WINDINGS, for example scrollturns=FOLDER_OF_ITS_RELEASE): with weight 4 along its own
+     sheets, but with none in the question how many sheets lie between two of them (--say 4 --across 0). That is what such an
+     unrolling gets wrong, if anything: it follows a sheet for a long way, and loses one between two others.
   2. The fibres that the team trains its fits with are given as marks. They are fetched once from its server: hub_fibers_266, and
      of these all but the 22 that it holds back (anchors_held_records.json). To 172 of the 244 the team has given the number of
      their winding: so from each numbered fibre to the next one further out so many windings are given, too.
@@ -89,11 +91,12 @@ def between(run, files, to):
 
 def count_round(run, given):
     """The person who counts from the core to the rim, step 3"""
+    import counts
     import held_back
     from tl_live import Live
 
     live = Live(run)
-    said = held_back.rings(live, held_back.seen_by(live, given), 12)
+    said = held_back.rings(live, counts.Points(live, given), 12)
     live.save(run + "/round.json")
     live.close(write=True)
     return said
@@ -107,10 +110,7 @@ def wrong(folder, held):
     with open(os.path.join(SRC, "..", "configs", "PHerc0332.json")) as f:
         w = Windings(folder, json.load(f))
     p, want, name = B.numbered("train")
-    d, some = w.ask(p)[0] + w.way(p) - want, np.isin(name, held)
-    s = np.sort(d[~some & np.isfinite(d)])
-    many = np.searchsorted(s, s + 1, "right") - np.arange(len(s))
-    off = ~(np.abs(d - np.median(s[many == many.max()]) - 0.5) < 0.5)
+    off = B.wrong_by(w.ask(p)[0] + w.way(p) - want, ~np.isin(name, held))
     return np.array([(off[name == f].sum(), (name == f).sum()) for f in held])
 
 
@@ -123,6 +123,7 @@ def main():
     ap.add_argument("--part", type=int, choices=range(5))
     ap.add_argument("--mem", type=float, default=4)
     ap.add_argument("--threads", type=int, default=os.cpu_count())
+    ap.add_argument("--across", type=float, default=0, help="weight of the other unrolling from one sheet to the next (0)")
     a = ap.parse_args()
     import benchmark_0332 as B
 
@@ -155,7 +156,7 @@ def main():
             json.dump(dict(type="vc3d_fiber_collection", point_collections=some), f)
         return f"{len(some)} fibres, {between(out, list(files.values()), counts)} of them with a number"
 
-    step("witness", lambda: call("tl_witness.py", out, f"{name}={os.path.abspath(folder)}", "--say", 4))
+    step("witness", lambda: call("tl_witness.py", out, f"{name}={os.path.abspath(folder)}", "--say", 4, "--across", a.across))
     step("solve", lambda: call("tl_parts.py", out, "--threads", a.threads, "--mem", a.mem, INIT=out))
     step("fibres", give)
     print(done["fibres"], flush=True)

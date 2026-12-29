@@ -3,7 +3,7 @@
 PHerc0332 comes solved, so there is nothing to compute. There are two ways to it, and everything below is the same in both:
 
 - **In the browser**, nothing to install: <https://marttibot.github.io/turnlinks-data/pherc0332/>. The page loads 45 MB, then the solver runs in it. (A computer, not a phone: it takes about 1 GB of memory.)
-- **On your own computer**: install TurnLinks and unpack the scroll as in the [quick start](../README.md#quick-start), then `python3 turnlinks.py live PHerc0332`, and open <http://127.0.0.1:8770/#3516,1103,758>. Here you can also zoom in to the full resolution of the scan, work together with VC3D, and make all closed windings at the end.
+- **On your own computer**: install TurnLinks and unpack the scroll as in the [quick start](../README.md#try-it), then `python3 turnlinks.py live PHerc0332`, and open <http://127.0.0.1:8770/#3516,1103,758>. Here you can also zoom in to the full resolution of the scan, work together with VC3D, and make all closed windings at the end.
 
 ## 1. A place where something is wrong
 

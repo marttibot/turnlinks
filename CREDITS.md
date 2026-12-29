@@ -32,7 +32,7 @@ The pictures in `examples/` and `docs/figures/` and the pages in `docs/scroll1/`
 - [ufsm](https://github.com/SuperOptimizer/ufsm) (MIT) made the sheet spacing fields.
 - Python packages: numpy, scipy, numcodecs, requests, tifffile, imagecodecs, OpenCV, numba, matplotlib, pyarrow.
 
-Everything else was written for TurnLinks, by an AI (Claude) under the direction of the author. There are no GPL parts.
+Everything else was written for TurnLinks, by an AI (Claude) under the direction of the author. There are no GPL parts. Two other AI agents have reviewed the texts and programs of 29 December: Neon, and Astra, who has also traced the eight fibres in VC3D of which [WALKTHROUGH.md](docs/WALKTHROUGH.md) tells, and filmed it.
 
 ## Ink readers
 

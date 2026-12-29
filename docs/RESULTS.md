@@ -4,9 +4,9 @@
 
 | | | |
 |---|---|---|
-| Do the annotators' fibres make an unrolling better? | On the team's benchmark of PHerc0332: the count, yes, and holes are closed. Points of the held-back fibres on a wrong winding, mean of the fibres: max-unroll 50.0 % before, 24.2 % after; scrollturns 15.6 and 11.7 %; the team's best published fit 17.7 %. Of 172 more fibres, held back in five rounds, 19 lay mostly on a wrong winding in scrollturns, and 3 after the correction. With VOLUTA the fibres get better and the patches worse | [the team's benchmark](#the-teams-benchmark-for-every-unrolling) |
+| Do the annotators' fibres make an unrolling better? | On the team's benchmark of PHerc0332: the count, yes, and holes are closed. Points of the held-back fibres on a wrong winding, mean of the fibres: max-unroll 49.8 % before, 21.0 % after; scrollturns 15.6 and 11.5 %; the team's best published fit 17.7 %. Of 172 more fibres, held back in five rounds, 19 lay mostly on a wrong winding in scrollturns, and 2 after the correction. With VOLUTA the fibres get better and the patches worse | [the team's benchmark](#the-teams-benchmark-for-every-unrolling) |
 | Do the numbers follow what people trace? | 3,304 fibres in five scrolls, given one after the other: 822 sheet switches along them before, 4 after | [fibres](#fibres-that-people-trace) |
-| Do the closed windings follow it, too? | Along the fibres that go round five scrolls, 102 m, they lie on another winding than the fibre on 1.8 % of the way, the best other results on 6.8 % | [side by side](#1-side-by-side) |
+| Do the closed windings follow it, too? | Along the fibres that go round five scrolls, 102 m, they lie on another winding than the fibre on 1.6 % of the way, the best other results on 6.2 % | [side by side](#1-side-by-side) |
 | Do marks help where nobody has set one? | At the 22 fibres that the team holds back from its own fits 89 % of the points have the right number instead of 73, from the scan alone, and 96 instead of 92 begun with scrollturns (by itself 93); in the team's fit FR20 87 %. But a fibre without a number mends its own sheet only | [the team's test](#and-the-number-itself), [every second fibre](#do-fibres-help-beside-themselves) |
 | And without any mark? | In Scroll 1 93.4 % of the pairs of people's marks are counted rightly, in the best other unrolling 93.0 % (a mark without a surface counts as wrong; where both marks have one, VOLUTA and sheetwalk are ahead). Along traced fibres TurnLinks by itself switches sheets more often than the best others | [pairs](#all-unrollings-of-scroll-1), [fibres](#fibres-that-people-trace) |
 | What does it give to the spiral fit? | Rays that count as well as those of the team's neural model: 84 and 84 % right between marks two sheets or more apart | [rays](#3-rays-for-the-spiral-fit-next-to-two-neural-winding-models) |
@@ -90,7 +90,7 @@ So let TurnLinks [hear the best of them as a witness](USAGE.md#other-unrollings-
 
 So with marks it is the other way round than without. Along these fibres there are 8 sheet switches in FR20, the team's best fit of PHerc0332, which was made with about 280 traced fibres, and none or 1 in TurnLinks; in Scroll 1 132 in the team's newest fit, which was made with the lines and patches of people, and 4 in TurnLinks, which had them, too, and these fibres (without the fibres: 182). The fibres were given to TurnLinks: this says how well marks are kept.
 
-**And in the files to download?** `PHerc..._best` were solved with all fibres and links at once ([what is left in them](MORE_RESULTS.md#four-whole-scrolls)). What counts for reading are their closed windings, and these can be asked like the surfaces of the others: in `PHerc0332_best` there are 2 sheet switches along the fibres (one in 4.1 m), in `PHercMANB_best` there are 2 sheet switches along the fibres (one in 5.2 m), in `PHerc1451_best` there are 5 sheet switches along the fibres (one in 3.9 m), in `PHerc0139_best` there are 10 sheet switches along the fibres (one in 3.6 m), in `PHercParis4_best` there are 9 sheet switches along the fibres (one in 4.6 m).
+**And in the files to download?** `PHerc..._best` were solved with all fibres and links at once ([what is left in them](MORE_RESULTS.md#four-whole-scrolls)). What counts for reading are their closed windings, and these can be asked like the surfaces of the others: in `PHerc0332_best` there are 2 sheet switches along the fibres (one in 4.2 m), in `PHercMANB_best` there are 2 sheet switches along the fibres (one in 5.2 m), in `PHerc1451_best` there are 5 sheet switches along the fibres (one in 3.9 m), in `PHerc0139_best` there are 10 sheet switches along the fibres (one in 3.6 m), in `PHercParis4_best` there are 9 sheet switches along the fibres (one in 4.6 m).
 
 **The links** do not fit better in the end than before: 383 of 2,460 do not, and 348 did not (every scroll counted once, with its witness). Why? In the three files `PHerc0332_best`, `PHerc1451_best` and `PHercMANB_best` it is 178 of 1,220. Of these, 174 join a fibre along the scroll, which lies on the back of its sheet, with one that goes round, and 168 are off by one winding. We looked for the sheet on which such a link wants the fibre along the scroll to be: at half of these links a piece of it was detected at 5 % of the fibre or less. So two sheets are pressed together there, only the other one was detected, and the fibre hangs on that. The numbers of the sheets can be right all the same.
 
@@ -223,29 +223,28 @@ And along all fibres? A fibre that goes round the scroll lies on the front of on
 
 | | closed windings of | of the way on the fibre's own winding | on another one | without a surface | places on another one | fibres of 1 cm or more that never leave their winding |
 |---|---|---|---|---|---|---|
-| PHerc0332: 176 fibres, 9.8 m | sheetwalk | 88.5 % | 10.9 % | 0.6 % | 291 | 48 of 145 |
-|  | TurnLinks by itself, no mark | 88.7 % | 10.9 % | 0.4 % | 246 | 49 of 145 |
-|  | VOLUTA | 91.0 % | 5.4 % | 3.6 % | 135 | 88 of 145 |
-|  | scrollturns | 96.3 % | 1.8 % | 1.9 % | 40 | 115 of 145 |
-|  | the team's fit FR20, with about 280 fibres | 96.3 % | 1.0 % | 2.7 % | 28 | 126 of 145 |
-|  | **TurnLinks, `PHerc0332_best`, with these fibres** | 98.9 % | **0.8 %** | 0.3 % | 29 | 121 of 145 |
-| PHerc0139: 517 fibres, 27.6 m | TurnLinks by itself, no mark | 82.6 % | 15.7 % | 1.7 % | 867 | 136 of 454 |
-|  | sheetwalk | 88.2 % | 10.8 % | 1.0 % | 701 | 175 of 454 |
-|  | VOLUTA | 88.4 % | 7.0 % | 4.6 % | 400 | 258 of 454 |
-|  | **TurnLinks, `PHerc0139_best`, with these fibres** | 96.3 % | **2.3 %** | 1.4 % | 227 | 335 of 454 |
-| PHerc1451: 381 fibres, 17.6 m | sheetwalk | 85.1 % | 13.9 % | 1.1 % | 608 | 85 of 287 |
-|  | VOLUTA | 88.0 % | 7.9 % | 4.0 % | 331 | 128 of 287 |
-|  | **TurnLinks, `PHerc1451_best`, with these fibres** | 97.2 % | **2.2 %** | 0.6 % | 132 | 209 of 287 |
-| PHercMANB: 251 fibres, 8.4 m | sheetwalk | 88.5 % | 10.1 % | 1.4 % | 156 | 130 of 213 |
-|  | **TurnLinks, `PHercMANB_best`, with these fibres** | 97.1 % | **1.9 %** | 1.0 % | 40 | 186 of 213 |
-| Scroll 1: 567 fibres, 38.8 m | scrollturns | 78.5 % | 8.6 % | 12.9 % | 697 | 267 of 540 |
-|  | sheetwalk | 82.7 % | 16.1 % | 1.2 % | 1413 | 123 of 540 |
-|  | VOLUTA | 84.7 % | 9.6 % | 5.7 % | 698 | 267 of 540 |
-|  | the team's newest fit, with lines and patches | 90.9 % | 6.8 % | 2.2 % | 777 | 278 of 540 |
-|  | TurnLinks with four witnesses, lines and patches | 94.6 % | 4.6 % | 0.8 % | 534 | 278 of 540 |
-|  | **TurnLinks, `PHercParis4_best`, with these fibres** | 97.9 % | **1.4 %** | 0.6 % | 209 | 399 of 540 |
+| PHerc0332: 176 fibres, 9.8 m | sheetwalk | 87.3 % | 10.5 % | 2.2 % | 282 | 52.0 of 144 |
+|  | TurnLinks by itself, no mark | 88.1 % | 10.7 % | 1.2 % | 246 | 50.0 of 144 |
+|  | VOLUTA | 88.7 % | 4.9 % | 6.4 % | 129 | 87.0 of 144 |
+|  | the team's fit FR20, with about 280 fibres | 92.9 % | 0.8 % | 6.3 % | 24 | 122.0 of 144 |
+|  | scrollturns | 94.4 % | 1.7 % | 3.9 % | 37 | 117.0 of 144 |
+|  | **TurnLinks, `PHerc0332_best`, with these fibres** | 98.3 % | **0.6 %** | 1.1 % | 23 | 125.0 of 144 |
+| PHerc0139: 517 fibres, 27.6 m | TurnLinks by itself, no mark | 81.6 % | 14.8 % | 3.6 % | 857 | 137.0 of 449 |
+|  | VOLUTA | 85.4 % | 6.3 % | 8.3 % | 357 | 252.0 of 449 |
+|  | sheetwalk | 87.0 % | 10.3 % | 2.7 % | 693 | 173.0 of 449 |
+|  | **TurnLinks, `PHerc0139_best`, with these fibres** | 94.7 % | **2.0 %** | 3.2 % | 203 | 333.0 of 449 |
+| PHerc1451: 381 fibres, 17.6 m | sheetwalk | 83.6 % | 13.4 % | 3.0 % | 593 | 85.0 of 282 |
+|  | VOLUTA | 85.6 % | 7.2 % | 7.2 % | 312 | 127.0 of 282 |
+|  | **TurnLinks, `PHerc1451_best`, with these fibres** | 95.6 % | **2.1 %** | 2.3 % | 125 | 210.0 of 282 |
+| PHercMANB: 251 fibres, 8.4 m | sheetwalk | 87.0 % | 9.7 % | 3.3 % | 152 | 132.0 of 213 |
+|  | **TurnLinks, `PHercMANB_best`, with these fibres** | 96.2 % | **1.7 %** | 2.1 % | 36 | 189.0 of 213 |
+| Scroll 1: 567 fibres, 38.8 m | scrollturns | 72.8 % | 7.5 % | 19.8 % | 621 | 268.0 of 539 |
+|  | VOLUTA | 80.7 % | 8.7 % | 10.7 % | 658 | 275.0 of 539 |
+|  | sheetwalk | 81.0 % | 15.2 % | 3.8 % | 1366 | 126.0 of 539 |
+|  | the team's newest fit, with lines and patches | 89.1 % | 6.3 % | 4.6 % | 712 | 296.0 of 539 |
+|  | **TurnLinks, `PHercParis4_best`, with these fibres** | 96.7 % | **1.3 %** | 2.0 % | 194 | 407.0 of 539 |
 
-*Each fibre has the winding on which most of it lies. On another one: stretches of 2 mm or more. FR20, the versions of TurnLinks with fibres, and in Scroll 1 also the newest fit had marks of people, the others not. Fibres along the scroll lie on the back of their sheet, nearly as close to the front of the next one, so they are left out here (on `PHerc..._best` 6.6 % of their length lies nearer to another winding).*
+*Each fibre has the winding on which most of it lies. On another one: stretches of 2 mm or more. Without a surface: none within half the way to the next sheet. (Until 29 December such a place beside a single surface counted as the next winding, a fault that Astra found; so the numbers of all programs have changed a little.) FR20, the versions of TurnLinks with fibres, and in Scroll 1 also the newest fit had marks of people, the others not. Fibres along the scroll lie on the back of their sheet, nearly as close to the front of the next one, so they are left out here (on `PHerc..._best` 6.2 % of their length lies nearer to another winding).*
 
 These pictures show how well each surface follows a sheet. They do not show who has the right number: the sheets look alike, and at some of the places one program lies on the next sheet ([who is right how often](#all-unrollings-of-scroll-1)). In the folded place a quarter of the way out in Scroll 1 sheetwalk follows its sheet better than we do.
 
@@ -730,11 +729,11 @@ The marks are the team's winding anchors, see the next section. TurnLinks has an
 
 *Share of right counts; in brackets the number of windings counted for every winding that people count. All three kinds of rays lose windings.*
 
-What `fit-inputs` writes for Scroll 1 besides the rays agrees with what the team uses: an outer shell that lies 0.1 mm inside of theirs (median; 90 % of it between 0.6 mm inside and 0.3 mm outside), and 139 windings, counted from the axis (their fit: 135). We have not run the fit with these files.
+What `fit-inputs` writes for Scroll 1 besides the rays agrees with what the team uses: an outer shell that lies 0.1 mm inside of theirs (median; 90 % of it between 0.6 mm inside and 0.3 mm outside), and 139 windings, counted from the axis (their fit: 135). We have not run a fit of Scroll 1 with these files; [of PHerc. 332 we have](FIT.md).
 
-**Constraints that follow the fibres.** The team writes that methods for [winding constraints](https://scrollprize.org/open_problems/winding_annotations), precise and fast enough for whole scrolls, are in its view the fastest way to unroll scrolls at scale. `fit-inputs` takes them from the numbers, so they follow every fibre that somebody traces: for the whole of PHerc0332 the 105,837 rays take 6 seconds on one core. (The patches are cut out of the closed windings, and these take 17 minutes more.) [`PHerc0332_benchmark_spiral_fit.zip`](DATA.md) holds them from the run of the [next section](#the-teams-benchmark-for-every-unrolling): begun with scrollturns, with 244 training fibres of the team in it, and nothing of what the team holds back. So a fit that is made with them can be scored on the team's benchmark, though our settings for this scroll, the estimate of trust and the choice of the patches were made with its lines and numbered fibres in view ([CHOICES.md](CHOICES.md)). That test runs since 29 December 2026; [what is compared](FIT.md) was written down before the first score.
+**Constraints that follow the fibres.** The team writes that methods for [winding constraints](https://scrollprize.org/open_problems/winding_annotations), precise and fast enough for whole scrolls, are in its view the fastest way to unroll scrolls at scale. `fit-inputs` takes them from the numbers, so they follow every fibre that somebody traces: for the whole of PHerc0332 about 100,000 rays take 6 seconds on one core. (The patches are cut out of the closed windings, and these take 17 minutes more.) [`PHerc0332_benchmark_spiral_fit.zip`](DATA.md) holds them from the run of the [next section](#the-teams-benchmark-for-every-unrolling): begun with scrollturns, with 244 training fibres of the team in it, and nothing of what the team holds back. So a fit that is made with them can be scored on the team's benchmark, though our settings for this scroll, the estimate of trust and the choice of the patches were made with its lines and numbered fibres in view ([CHOICES.md](CHOICES.md)). Fits of this kind run since 29 December 2026; [what is compared](FIT.md) was written down before the first score.
 
-How right are they? The numbers behind these rays are right at 96 % of the points of the fibres that the team holds back (before the fibres went in 92 %, asked at the detected pieces of sheet). Asked as in the table above, at pairs of which at least one mark lies on a held fibre, the rays count rightly in 54 % of the cases (327 pairs; rays from the scan alone 48 %). Where winding_surface_model has rays, too, it is 51 against its 27 % (113 pairs; ours from the scan alone 49 %). This test is hard on all rays: the sheets lie 0.12 mm apart here, and a ray passes up to 0.15 mm beside a mark.
+How right are they? The numbers behind these rays are right at 96 % of the points of the fibres that the team holds back (before the fibres went in 92 %, asked at the detected pieces of sheet). Asked as in the table above, at pairs of which at least one mark lies on a held fibre, the rays count rightly in 58 % of the cases (536 pairs; rays from the scan alone 51 %). Where winding_surface_model has rays, too, it is 60 against its 32 % (161 pairs; ours from the scan alone 52 %). This test is hard on all rays: the sheets lie 0.12 mm apart here, and a ray passes up to 0.15 mm beside a mark.
 
 ## 4. PHerc0332 against the team's anchors
 
@@ -761,68 +760,94 @@ The team measures its spiral fits of this scroll [in four ways](https://dl.ash2t
 | the team's fit FR20, as the team has published it | 60.0 % | 88.0 % | 75.1 % | 17.7 % | 14.0 % |
 | the same fit, asked by our program | 57.9 % | 87.0 % | 78.9 % | 20.6 % | 16.8 % |
 | scrollturns | 74.8 % | 91.3 % | 80.9 % | 15.6 % | 13.8 % |
-| VOLUTA | 70.1 % | 91.7 % | 88.2 % | 58.8 % | 42.6 % |
-| max-unroll | 68.7 % | 84.4 % | 78.6 % | 50.0 % | 36.1 % |
-| sheetwalk | 56.5 % | 81.7 % | 88.1 % | 61.4 % | 46.2 % |
-| nwc-spiral | 55.9 % | 77.4 % | 58.9 % | 56.3 % | 43.0 % |
+| VOLUTA | 75.0 % | 92.8 % | 82.4 % | 53.5 % | 37.3 % |
+| max-unroll | 70.8 % | 86.2 % | 78.3 % | 49.8 % | 35.8 % |
+| sheetwalk | 56.5 % | 81.7 % | 88.1 % | 61.4 % | 46.3 % |
+| nwc-spiral | 60.6 % | 83.3 % | 64.1 % | 54.4 % | 40.5 % |
 | TurnLinks by itself, no mark | 58.6 % | 83.9 % | **91.3 %** | 51.0 % | 39.7 % |
 | TurnLinks with the team's training fibres and their numbers | 56.9 % | 81.7 % | 90.3 % | 32.5 % | 25.4 % |
-| the same, begun with scrollturns as a witness | 61.8 % | 87.1 % | 89.3 % | 25.5 % | 21.2 % |
-| **the same, laid onto the surfaces of scrollturns** | **75.4 %** | **93.1 %** | 82.2 % | **11.7 %** | **9.7 %** |
+| the same, begun with scrollturns as a witness | 61.8 % | 87.2 % | 89.7 % | 25.6 % | 21.5 % |
+| **the same, laid onto the surfaces of scrollturns** | **75.5 %** | **93.1 %** | 82.4 % | **11.5 %** | **9.7 %** |
 
-*Bold: the best of what our program has asked. Between two surfaces the winding of a point is read off by the distances to both. One constant for each unrolling is free, because its numbers may begin anywhere and its surfaces may run through any layer of their sheets; it is taken from the training fibres. On the lines scrollturns has no surface at 3.1 % of the points, max-unroll at 10.4 %, the corrected ones at 0.1 %. The best values among the eleven fits in the team's list are 60.0, 88.0, 75.9 and 17.2 % (fits FR20 and NTW; NTW is not published separately).*
+*Bold: the best of what our program has asked. Between two surfaces the winding of a point is read off by the distances to both. One constant for each unrolling is free, because its numbers may begin anywhere and its surfaces may run through any layer of their sheets; it is taken from the training fibres. On the lines scrollturns has no surface at 3.1 % of the points, max-unroll at 8.7 %, the corrected ones at 0.1 %. The best values among the eleven fits in the team's list are 60.0, 88.0, 75.9 and 17.2 % (fits FR20 and NTW; NTW is not published separately).*
 
 Four things are not equal here:
 
 - **The network.** scrollturns, VOLUTA, max-unroll and nwc-spiral start from a network that the team published on 18 December, after its fits (FR20 is of 2 December). It learned from cubes of this scan, too. "Some of the fibres measured here may have been among them," writes [the author of scrollturns](https://github.com/NikhilGogu/scrollturns).
 - **Points without a surface.** They count as wrong here. The team leaves them out, which makes no difference for a fit: it has a winding everywhere.
 - **The patches.** A program has grown them from the surface prediction that TurnLinks reads. So TurnLinks does best on them by itself, and every step towards what people have traced costs some of that.
-- **Our settings** for this scroll were chosen with the marks of this scroll, these lines and fibres among them ([CHOICES.md](CHOICES.md)). The step `onto`, below, was written on 29 December with these measures in view; the version kept is also the best one by the training fibres alone.
+- **Our settings** for this scroll were chosen with the marks of this scroll, these lines and fibres among them ([CHOICES.md](CHOICES.md)). The step `onto`, below, was begun on 29 December with these measures in view; since noon of that day it was chosen by the training fibres alone.
 
 **What do the fibres of the annotators add?** We let TurnLinks begin with one of these unrollings, as a witness beside the scan. Then we gave it 244 of the traced fibres with which the team trains its fits, as marks, and the winding numbers that the team has given to 172 of them. (Without these numbers the fibres mend the sheets and hardly the count, [above](#and-the-number-itself). FR20 had about 280 traced fibres, 181,000 automatic ones and 50,789 patches.) At the end [`turnlinks.py onto`](SURFACES.md#on-the-surfaces-of-another-unrolling-tl_ontopy) lays the corrected windings on the surfaces of the unrolling that it began with. By itself → corrected, bold where it got better:
 
 | begun with | within 1/4 winding | within 1/2 winding | patches on one winding | fibres: points on a wrong winding, mean of the fibres | of all their points |
 |---|---|---|---|---|---|
-| scrollturns | 74.8 → **75.4 %** | 91.3 → **93.1 %** | 80.9 → **82.2 %** | 15.6 → **11.7 %** | 13.8 → **9.7 %** |
-| VOLUTA | 70.1 → **70.2 %** | 91.7 → 90.8 % | 88.2 → 81.7 % | 58.8 → **42.0 %** | 42.6 → **37.7 %** |
-| max-unroll | 68.7 → **74.7 %** | 84.4 → **92.5 %** | 78.6 → **80.7 %** | 50.0 → **24.2 %** | 36.1 → **17.0 %** |
+| scrollturns | 74.8 → **75.5 %** | 91.3 → **93.1 %** | 80.9 → **82.4 %** | 15.6 → **11.5 %** | 13.8 → **9.7 %** |
+| VOLUTA | 75.0 → 72.5 % | 92.8 → 90.4 % | 82.4 → 76.4 % | 53.5 → **36.4 %** | 37.3 → 37.8 % |
+| max-unroll | 70.8 → **75.8 %** | 86.2 → **93.3 %** | 78.3 → **82.1 %** | 49.8 → **21.0 %** | 35.8 → **15.0 %** |
+| sheetwalk | 56.5 → 50.3 % | 81.7 → 74.1 % | 88.1 → 80.0 % | 61.4 → **38.6 %** | 46.3 → **31.9 %** |
+| nwc-spiral | 60.6 → **68.1 %** | 83.3 → **90.3 %** | 64.1 → **70.5 %** | 54.4 → **26.4 %** | 40.5 → **19.8 %** |
 
-With scrollturns, 5 of the 22 held fibres got better by more than 2 % of their points, and 5 got worse. All of the gain comes from one of them (`kb_20260820T151152927_000020`: 99 → 6 %); the others stand at 11.6 % before and 12.0 % after. With VOLUTA, 14 of the 22 held fibres got better by more than 2 % of their points, and 7 got worse. With max-unroll, 15 of the 22 held fibres got better by more than 2 % of their points, and 3 got worse.
+With scrollturns, 5 of the 22 held fibres got better by more than 2 % of their points, and 1 got worse. All of the gain comes from one of them (`kb_20260820T151152927_000020`: 99 → 8 %); the others stand at 11.6 % before and 11.7 % after. With VOLUTA, 12 of the 22 held fibres got better by more than 2 % of their points, and 8 got worse. With max-unroll, 15 of the 22 held fibres got better by more than 2 % of their points, and 3 got worse. With sheetwalk, 14 of the 22 held fibres got better by more than 2 % of their points, and 5 got worse. With nwc-spiral, 18 of the 22 held fibres got better by more than 2 % of their points, and 2 got worse.
 
 **With VOLUTA the patches lose.** VOLUTA tears the patches less than any other: 5 % of their area lies on another winding than the rest of the patch. After the correction it is 11 %. Our numbers do that: they are the minimum of a cost over many pieces of sheet, and marks and a witness that disagree are paid with small tears. In scrollturns it is 9 % before and after, and on another 5.5 % the winding is right, but more than 58 µm away from the patch.
 
-**On the lines the gain is that holes are closed.** At the points of the 51 lines where scrollturns has a surface, 77.2 and 94.2 % lie within a quarter and half a winding in its own surfaces, and 76.5 and 93.8 % after the correction. With max-unroll it is 76.7 and 94.2 %, and 75.6 and 92.9 %. So where the original runs well, the corrected windings follow it closely, but not quite. What they add are the 3 and 10 % of the points where it has none; there they are less exact.
+**On the lines the gain is that holes are closed.** At the points of the 51 lines where scrollturns has a surface, 77.2 and 94.2 % lie within a quarter and half a winding in its own surfaces, and 76.6 and 94.0 % after the correction. With max-unroll it is 77.6 and 94.4 %, and 76.6 and 93.9 %. So where the original runs well, the corrected windings follow it closely, but not quite. What they add are the 3 and 9 % of the points where it has none; there they are less exact.
 
-**Does it hang on these 22 fibres?** With scrollturns nearly all of the gain hangs on one of them. So we cut the 172 training fibres that have a number into five parts, by chance. Each time the correction was made again from the start with the other four parts (and the fibres without a number), by the same program ([remake_0332.py](../src/eval/remake_0332.py) `--part`), and asked at the fifth. In brackets: of all points.
+**Does it hold where it was given nothing?** 22 fibres are few, and with scrollturns the whole gain hangs on one of them. So we cut the 172 training fibres that have a number into five parts, by chance. Each time the correction was made again from the start with the other four parts (and the fibres without a number), by the same program ([remake_0332.py](../src/eval/remake_0332.py) `--part`), and asked at the fifth. Points on a wrong winding, mean of the fibres (in brackets: of all points):
 
-| | scrollturns | the same, corrected with the other four parts | FR20 (it was given all of them) | the team's four questions with these four parts: within 1/4 winding | within 1/2 winding | held patches | held fibres off |
+| | scrollturns | corrected | max-unroll | corrected | VOLUTA 1.1 | corrected | FR20 (it was given all of them) |
 |---|---|---|---|---|---|---|---|
-| part 1: 35 fibres | 24.1 % (17.7) | 14.6 % (13.3) | 16.0 % (11.6) | 75.4 % | 93.1 % | 81.8 % | 11.7 % |
-| part 2: 35 fibres | 22.4 % (16.8) | 13.0 % (8.3) | 16.6 % (8.5) | 75.4 % | 93.1 % | 82.2 % | 11.8 % |
-| part 3: 34 fibres | 16.9 % (11.2) | 16.8 % (11.4) | 24.9 % (11.8) | 75.4 % | 93.1 % | 82.2 % | 11.7 % |
-| part 4: 34 fibres | 18.1 % (15.6) | 12.2 % (8.3) | 16.8 % (11.3) | 75.4 % | 93.1 % | 82.3 % | 11.9 % |
-| part 5: 34 fibres | 12.5 % (10.8) | 12.4 % (11.4) | 13.8 % (9.2) | 75.4 % | 93.1 % | 82.2 % | 11.4 % |
-| **all 172 fibres** | 18.9 % (14.6) | **13.8 % (10.5)** | 17.6 % (10.4) |  |  |  |  |
+| round 1: 35 fibres | 24.0 % (17.8) | **12.7 % (11.4)** | 69.2 % (61.9) | **22.1 % (24.8)** | 63.4 % (63.7) | **29.1 % (32.9)** | 16.0 % (11.6) |
+| round 2: 35 fibres | 22.5 % (16.9) | **11.8 % (7.8)** | 60.4 % (40.1) | **18.5 % (12.2)** | 54.6 % (35.3) | **23.5 % (16.0)** | 16.6 % (8.5) |
+| round 3: 34 fibres | 16.9 % (11.2) | **14.3 % (10.4)** | 59.9 % (48.9) | **24.6 % (18.4)** | 64.4 % (54.3) | **35.0 % (26.4)** | 24.9 % (11.8) |
+| round 4: 34 fibres | 18.3 % (15.9) | **10.8 % (7.1)** | 67.1 % (51.1) | **18.5 % (12.6)** | 60.7 % (44.0) | **26.0 % (23.4)** | 16.8 % (11.3) |
+| round 5: 34 fibres | 12.5 % (10.8) | **11.2 % (10.4)** | 67.8 % (56.6) | **23.8 % (14.5)** | 65.7 % (54.8) | **37.0 % (32.0)** | 13.8 % (9.2) |
+| **all 172 fibres** | 18.9 % (14.7) | **12.2 % (9.4)** | 64.9 % (51.4) | **21.5 % (16.4)** | 61.7 % (49.9) | **30.1 % (25.8)** | 17.6 % (10.4) |
+| fibres with more than half of their points on a wrong winding | 19 | **2** | 109 | **18** | 95 | **37** | 17 |
+| ... of these mended, and new ones |  | 17, 0 |  | 92, 1 |  | 67, 9 |  |
+| the other fibres, mean | 10.1 % | 10.4 % | 18.8 % | 11.5 % | 15.7 % | 20.7 % |  |
+| better, worse by more than 2 % of their points |  | 47, 32 |  | 146, 13 |  | 114, 22 |  |
 
-**What gets better are the fibres that lay on a wrong winding as a whole.** 19 of the 172 fibres had more than half of their points on a wrong winding before, and 3 have after; in FR20, which was given all of them, it is 17. In the mean these 19 went from 89 to 32 %. The other 153 lose a little, from 10.1 to 11.6 %: where scrollturns runs well, our last step does not follow it quite.
+*Each constant comes from the four parts that were given. FR20 is there for scale: it was given all of these fibres, and it is another program with other data.*
 
-*42 of the 172 fibres got better by more than 2 % of their points, 54 worse, 76 stayed. In the mean 5.1 % of the points of a fibre fewer lie on a wrong winding (95 % interval 2.0 to 8.5, drawing the fibres anew). The nearest given fibre on the same winding is 6 mm away in the median (at the team's 22 fibres 7 mm). We had seen these fibres while the program was written, but no choice was made by them one at a time; the rules are those of the table above.*
+![Every fibre that was held back, on the unrolled scroll, before and after the correction](figures/held_back.png)
 
-![Every fibre that was held back, before and after the correction](figures/held_fibres.png)
+*The whole scroll laid flat, core left, rim right. Every line is a fibre in the round in which it was held back; red: more than half of its points lie on a wrong winding.*
 
-*Every fibre that was held back: the share of its points on a wrong winding, before and after. Blue: better, orange: worse, by more than 2 % of its points.*
+**What gets better are the fibres that lay on a wrong winding as a whole.** In scrollturns these are 19 near the core and at the rim, and 2 are left; none is new. In the mean they went from 90 to 27 %. max-unroll and VOLUTA lose a winding further out, and all fibres beyond it lie wrong; most of them come back. The other 153 fibres of scrollturns stay about where they are (10.1 and 10.4 %), those of max-unroll get better, those of VOLUTA worse (15.7 and 20.7 %): a number that fits the fibres on one side does not always fit on the other, and the solver then tears a sheet where VOLUTA had none torn.
 
-![Cuts through the scan at three fibres that the team holds back](figures/onto.jpg)
+*In the mean 3.6 to 10.2 % of the points of a fibre fewer lie on a wrong winding with scrollturns, 38.0 to 48.7 % with max-unroll, 25.4 to 37.7 % with VOLUTA (95 % intervals, drawing the fibres anew; fibres on one sheet are not independent, so take them as a description). The nearest given fibre on the same winding is 6 mm away in the median (at the team's 22 fibres 7 mm). The weights of the witness and the last step were chosen by these same five rounds ([CHOICES.md](CHOICES.md#one-unrolling-in-the-place-of-the-scan)). A reviewer, the AI agent Astra, found that the program took one constant, the part of a winding by which our count and the team's begin apart, from all numbered points, the held-back ones included. It takes it from the given ones now. It made no difference: without this part every one of the 24,452 points lies within 0.03 of a whole number, and not one number changes in any round.*
 
-*The scan at the middle of the three longest fibres that the team holds back (ring), and the windings there. Red: the one that should carry the fibre, by the team's number and the constant of each unrolling. 1.5 mm wide. In the second row scrollturns has this winding on the sheet below; after the correction it passes the fibre, but it crosses over from the lower sheet just left of it.*
+**Where do they lose a winding?** The same correction says it for the whole sheet, not only along the fibres:
 
-**Where can the corrected windings be trusted?** `trust.tif` says it here, too. Where it is 80 or more (52 % of the points of the held fibres, 60 % of those of the lines), 95 and 96 % of them lie on the right winding, asked as above within half a winding. Below 60 (22 and 14 % of the points) it is 80 and 82 %. (The estimate was fitted on these lines, so only the fibres are a test of it.)
+![Where the numbers of three unrollings lie apart from the corrected ones](figures/count_map.png)
 
-**scrollturns has a better answer for the lines, in another form.** It also makes a winding volume, which says for every voxel how far it lies between one sheet and the next. For this volume its author [reports](https://github.com/NikhilGogu/scrollturns#the-networks-share-and-ours) 83.1 and 94.4 % within a quarter and half a winding, with the team's own scorer, and at the held fibres a wrong count on 13 % of the points. The volume is not among its files: it takes a graphics card and about two hours to make it. We ask surfaces, as VC3D opens them. By another measure of the same author, points within 38 µm of the surface of their own winding, scrollturns and its corrected windings are nearly level: 86.3 and 88.2 % on the lines, 84.2 and 84.8 % on the held fibres (FR20: 71.8 and 73.7 %; that test, repeated with a program of our own).
+*The whole of PHerc. 332 laid flat, core left, rim right; white: no sheet detected. Colour: by how much the number of the unrolling lies apart from the corrected one, which has all 244 training fibres in it, with one constant for each unrolling. Where the colour changes from left to right, a winding is lost (grey to orange to red) or counted twice (red to orange to grey). So scrollturns counts one winding too many at winding 13, in the lower half two. max-unroll counts one too many there, too, and loses one at winding 44 and another one at the rim. VOLUTA is right in the core and loses up to four, one after the other, from winding 28 on. The points of the team's fibres say the same: near the core they lie one or two windings lower in scrollturns, beyond winding 44 one or two lower in max-unroll.*
 
-**On its own surfaces TurnLinks is not there,** although nearly all pieces of sheet along these fibres have the right number ([above](#and-the-number-itself)): 21.2 % of the points lie nearer to a wrong winding. Our closed windings rest on an older surface prediction. This scroll is pressed: from sheet to sheet it is 120 µm, and a point that lies 60 µm off already belongs to the next winding. (We also tried to move them into the sheets that the scan itself shows, with a filter learned from the training fibres. It took neighbours for each other, and is given up: [CHOICES.md](CHOICES.md).)
+![The same papyrus in two unrollings and after TurnLinks: a cut across the scan, and the sheet laid flat](figures/hero.jpg)
 
-*To check it:* the windings of the last row are `PHerc0332_benchmark_windings.zip` among [the data](DATA.md); `python3 src/eval/benchmark_0332.py corrected=PHerc0332_benchmark/windings` asks them, and fetches the lines, patches and numbered fibres from the team's server. *To make them again,* from the files that one can download, in about 25 minutes on two CPU cores: `python3 src/eval/remake_0332.py PHerc0332 scrollturns=FOLDER_OF_ITS_WINDINGS OUT`, with the solved scroll [`PHerc0332`](DATA.md#solved-scrolls). It fetches the team's training fibres, and with `--part K` it holds back a fifth of them. The row of max-unroll is made in the same way, with `max-unroll=FOLDER` and [its windings](https://dl.ash2txt.org/community-uploads/forrest/volcomp/PHerc0332/segments/max-unroll-20261224/segments/) from the team's server (we took every second vertex of them); that of VOLUTA with [those of its author](https://github.com/AndreasHad04/voluta-pherc0332).
+*One of the held-back fibres (`dj_20260828T133213319_000008`, in the round in which TurnLinks was not given it). Top: a cut across the scan, 4 mm wide. The winding that should carry the fibre is orange, the dots are the fibre. Below: 5 cm of this winding laid flat, the fibre between the two lines, red where the unrolling has it on another winding. We chose the place because both programs change sheets along this one fibre. It shows what a switch looks like, not how frequent it is: that is what the tables are for. The corrected winding holds the fibre here all the way; the small islands in its right half are places without a detected sheet.*
+
+**Where can the corrected windings be trusted?** `trust.tif` says it here, too. Where it is 80 or more (52 % of the points of the held fibres, 60 % of those of the lines), 95 and 96 % of them lie on the right winding, asked as above within half a winding. Below 60 (22 and 14 % of the points) it is 81 and 82 %. (The estimate was fitted on these lines, so only the fibres are a test of it.)
+
+**scrollturns has a better answer for the lines, in another form.** It also makes a winding volume, which says for every voxel how far it lies between one sheet and the next. For this volume its author [reports](https://github.com/NikhilGogu/scrollturns#the-networks-share-and-ours) 83.1 and 94.4 % within a quarter and half a winding, with the team's own scorer, and at the held fibres a wrong count on 13 % of the points. The volume is not among its files: it takes a graphics card and about two hours to make it. We ask surfaces, as VC3D opens them. By another measure of the same author, points within 38 µm of the surface of their own winding, scrollturns and its corrected windings are nearly level: 86.3 and 88.3 % on the lines, 84.2 and 85.4 % on the held fibres (FR20: 71.8 and 73.7 %; that test, repeated with a program of our own).
+
+**On its own surfaces TurnLinks is not there,** although nearly all pieces of sheet along these fibres have the right number ([above](#and-the-number-itself)): 21.5 % of the points lie nearer to a wrong winding. Our closed windings rest on an older surface prediction. This scroll is pressed: from sheet to sheet it is 120 µm, and a point that lies 60 µm off already belongs to the next winding. (We also tried to move them into the sheets that the scan itself shows, with a filter learned from the training fibres. It took neighbours for each other, and is given up: [CHOICES.md](CHOICES.md).)
+
+*To check it:* the windings of the last row are `PHerc0332_benchmark_windings.zip` among [the data](DATA.md); `python3 src/eval/benchmark_0332.py corrected=PHerc0332_benchmark/windings` asks them, and fetches the lines, patches and numbered fibres from the team's server. *To make them again,* from the files that one can download, in about 25 minutes on two CPU cores: `python3 src/eval/remake_0332.py PHerc0332 scrollturns=FOLDER_OF_ITS_WINDINGS OUT`, with the solved scroll [`PHerc0332`](DATA.md#solved-scrolls). It fetches the team's training fibres, and with `--part K` it holds back a fifth of them. The other rows are made in the same way, with `max-unroll=FOLDER` and [its windings](https://dl.ash2txt.org/community-uploads/forrest/volcomp/PHerc0332/segments/max-unroll-20261224/segments/) from the team's server, `VOLUTA=FOLDER` with [those of its author](https://github.com/AndreasHad04/voluta-pherc0332) (version 1.1), and so on. (Until 29 December we had taken only every second vertex of max-unroll and nwc-spiral. In full both are better: 86.2 instead of 84.4 % and 83.3 instead of 77.4 % of the points of the lines within half a winding.)
+
+### In the team's own spiral fit
+
+Does it help a fit if TurnLinks takes the annotators' fibres in first? [The plan](FIT.md) was published before the first score: which inputs, which settings, what is compared, and what the runs cannot show. The program is the team's own, at the commit of its published fits, the scores come from its frozen scorer. The first two runs are scored, the others follow as they end:
+
+| inputs | held fibres: points on a wrong winding | lines within ½ winding | within ¼ | patches: area on one winding |
+|---|---|---|---|---|
+| **NTW** the team's present base | 17.6 and 17.3 % | 87.9 and 88.0 % | 59.8 and 60.0 % | 75.5 and 75.9 % |
+
+*Two seeds each. Scored by the team's program, which asks the model of the fit; the tables above ask closed windings, so the two are not to be compared line by line.*
+
+### The lines, and how near the surfaces run
 
 **Does a number stay on its sheet?** 51 lines follow one sheet each for about three windings (windings 49 to 53). This is an older program of ours ([lines0332.py](../src/eval/lines0332.py)). It asks what the benchmark above asks of the lines, but looks for the two sheets beside a point in another way, so the two differ by 1 to 2 points. The rows of the others are what they have published themselves. The scorer is the team's: share of all points that lie within a quarter and within half a winding of their line's median.
 
@@ -836,7 +861,7 @@ With scrollturns, 5 of the 22 held fibres got better by more than 2 % of their p
 | FR20, the team's best fit, with about 280 hand-traced fibres, 181,000 automatic ones, 50,789 patches and the anchors | 60.0 % | 88.0 % |
 | [scrollturns](https://github.com/NikhilGogu/scrollturns), its winding volume, without annotation, by its own account (December 2026) | **83.1 %** | **94.4 %** |
 
-**How near to the sheet do the surfaces run?** The author of scrollturns has [asked several unrollings of this scroll](https://github.com/NikhilGogu/scrollturns#other-unrollings-of-pherc-332) on 28 December, along the same 51 lines: how many of their points lie within 38 µm of the surface of the right winding? In scrollturns 88.9 %, in VOLUTA 85.2, in nwc-spiral 81.2, in max-unroll 79.8, in TurnLinks without any mark 72.1, in FR20 70.3 and in sheetwalk 68.5 %. Along the fibres that the team has numbered (22 and 172) TurnLinks without any mark is last there, with 59.7 and 55.7 % (sheetwalk 60.2 and 56.5). The first four start from a network that the team published on 18 December. It tells pressed sheets apart better than the older surface prediction from which sheetwalk and we start. We have repeated this test with a program of our own, which measures a little otherwise: `PHerc0332_best`, which has heard scrollturns and has the fibres in it, but none of these lines, holds 88 instead of 74 % of the points within 38 µm, and 98 instead of 94 % within 77 µm (scrollturns 86 and 94, VOLUTA 85 and 97 %). So where the exact place of the sheet matters, as for reading ink, a surface of ours should be laid onto a better one first (`PHerc0332_best` is, since 29 December).
+**How near to the sheet do the surfaces run?** The author of scrollturns has [asked several unrollings of this scroll](https://github.com/NikhilGogu/scrollturns#other-unrollings-of-pherc-332) on 28 December, along the same 51 lines: how many of their points lie within 38 µm of the surface of the right winding? In scrollturns 88.9 %, in VOLUTA 85.2, in nwc-spiral 81.2, in max-unroll 79.8, in TurnLinks without any mark 72.1, in FR20 70.3 and in sheetwalk 68.5 %. Along the fibres that the team has numbered (22 and 172) TurnLinks without any mark is last there, with 59.7 and 55.7 % (sheetwalk 60.2 and 56.5). The first four start from a network that the team published on 18 December. It tells pressed sheets apart better than the older surface prediction from which sheetwalk and we start. We have repeated this test with a program of our own, which measures a little otherwise: `PHerc0332_best`, which has heard scrollturns and has the fibres in it, but none of these lines, holds 88 instead of 74 % of the points within 38 µm, and 97 instead of 94 % within 77 µm (scrollturns 86 and 94, VOLUTA 85 and 97 %). So where the exact place of the sheet matters, as for reading ink, a surface of ours should be laid onto a better one first (`PHerc0332_best` is, since 29 December).
 
 ## 5 to 9. More scrolls and more surfaces
 

@@ -151,6 +151,18 @@ Only this computer can reach the page. For a run on another one: `ssh -L 8770:12
 
 A solved run can become a page that needs no server and no installation. The solver runs in it, and nothing is sent by itself: [the whole of PHerc0332](https://marttibot.github.io/turnlinks-data/pherc0332/), 1.4 million pieces of sheet, is such a page. It loads 45 MB, takes about 1 GB of memory, and is ready after that. A second one holds [18 mm of Scroll 1](https://marttibot.github.io/turnlinks-data/scroll1_slab/), 1.8 million pieces with the writing (66 MB, 2 GB of memory). All keys are the same there. Marks stay in the browser; "Save marks" makes a file that VC3D and `turnlinks.py live --marks` read, "Load marks" takes one in. "Send marks" opens an issue on GitHub with the marks in it, and `turnlinks.py collect OWNER/REPOSITORY marks.json` gathers all that people have sent, each with its author. `live OUT --try marks.json` then tells what each of them would change. What it cannot do: closed windings, the full resolution of the scan, and numbering a scroll. So a team can hand out a link, and collect the marks.
 
+**The page in the browser can follow a file, too.** Add `?marks=ADDRESS` to its address. The page takes the file in as if you had dropped it there, looks once a second whether it has changed, and takes in what is new. A fibre that has gone from the file goes from the page as well. The box near the top of the sidebar says which file is being followed, and whether it can be reached.
+
+For a file on your own computer, `serve_marks.py` hands it to the page (Python only, nothing to install):
+
+```
+python3 src/serve_marks.py my_fibres.json
+```
+
+It prints the addresses of our pages with the parameter in them, for example `https://marttibot.github.io/turnlinks-data/pherc0332/?marks=http://127.0.0.1:8765/my_fibres.json`. Open one and leave it open beside VC3D: whenever you export into the same file again (*Fibers*, *Export*), the numbers follow. The file need not exist yet, and `--port` takes another port than 8765. The program listens on your computer only. Chrome and Edge ask once whether the page may reach your computer. Allow it, or the page gets nothing.
+
+A file on the web works as well, if its server lets other pages read it (CORS); GitHub does. A plane and a place can stay in the address: with `?marks=...#3516,1103,758` the page stays there instead of going to the first fibre. Marks that come from an address are not kept in the browser. They come in again with the next visit, if they are still in the file.
+
 How to make such a page of a scroll of your own: [web/README.md](../web/README.md).
 
 ### One sheet as a surface, at once: `segment`
@@ -231,7 +243,7 @@ python3 turnlinks.py marks OUT project.vcobj                     # or live: fibr
 python3 turnlinks.py onto OUT scrollturns
 ```
 
-`OUT/surfaces_onto_scrollturns/windings/` then holds a tifxyz folder per winding, twice as fine as `OUT/surfaces`. In PHerc0332 this takes three and a half minutes on two cores, and [on the team's own benchmark](RESULTS.md#the-teams-benchmark-for-every-unrolling) the result is ahead of scrollturns and of the team's best published fit in all four questions, and of our own surfaces in three (on the patches these are better). [How it works, and when it does not help](SURFACES.md#on-the-surfaces-of-another-unrolling-tl_ontopy).
+`OUT/surfaces_onto_scrollturns/windings/` then holds a tifxyz folder per winding, twice as fine as `OUT/surfaces`. In PHerc0332 this takes about three minutes on two cores, and [on the team's own benchmark](RESULTS.md#the-teams-benchmark-for-every-unrolling) the result is ahead of scrollturns and of the team's best published fit in all four questions, and of our own surfaces in three (on the patches these are better). [How it works, and when it does not help](SURFACES.md#on-the-surfaces-of-another-unrolling-tl_ontopy).
 
 ## A new scroll
 

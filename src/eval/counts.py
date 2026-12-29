@@ -26,6 +26,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.dirname(HERE)]
 import anchors
 import tl_counts
+import traced
 from live_marks import Judge
 from tl_live import Live, answer
 
@@ -35,18 +36,19 @@ STEP = 12.0  # points: so many must agree that the count changes at a winding
 
 
 class Points:
-    """The numbered points, each on the piece of sheet under it, and the number that this piece should have"""
+    """The numbered points, each on the piece of sheet under it, and the number that this piece should have; given: those of these fibres alone"""
 
-    def __init__(self, live):
+    def __init__(self, live, given=None):
         self.live = live
-        p, winding, _ = anchors.load()
-        p = p.astype(np.float32)
+        p, winding, name = anchors.load()
+        some = np.isin(name, sorted(given)) if given is not None else slice(None)
+        p, winding = p[some].astype(np.float32), winding[some]
         judge = Judge.__new__(Judge)
         judge.live = live
         self.angle = live.angle(p)
         self.node, _ = judge.pieces(p, self.angle)
         x = winding - live.sense * ((self.angle - live.cut) % 1)
-        part = np.angle(np.exp(2j * np.pi * x).mean()) / (2 * np.pi)
+        part = traced.begins_beside(x)
         ok = self.node >= 0
         self.at, self.angle, self.node, self.want = p[ok], self.angle[ok], self.node[ok], np.round(x - part).astype(int)[ok]
 

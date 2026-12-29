@@ -26,7 +26,6 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.dirname(HERE)]
-import anchors
 import counts
 import traced
 from tl_live import Live
@@ -36,24 +35,11 @@ SAME = 3  # windings: so far apart it can still be the same one, seen at another
 
 
 def share(fibres, number, part):
-    """Points of these fibres with the right number, with the one beside it, and all that have one"""
+    """Points of the fibres of this part with the right number, with the one beside it, and all that have one; the constant from the other fibres"""
     off = [(f.part, f.follow(number)[0] - f.level) for f in fibres]
-    value, many = np.unique(np.concatenate([d for _, d in off]), return_counts=True)
+    value, many = np.unique(np.concatenate([d for p, d in off if p != part]), return_counts=True)
     d = np.concatenate([d for p, d in off if p == part]) - value[many.argmax()]
     return [int((d == 0).sum()), int((np.abs(d) == 1).sum()), len(d)]
-
-
-def seen_by(live, given):
-    """The numbered points of these fibres alone"""
-    points = counts.Points(live)
-    p, _, name = anchors.load()
-    p = p.astype(np.float32)
-    judge = counts.Judge.__new__(counts.Judge)
-    judge.live = live
-    node, _ = judge.pieces(p, live.angle(p))
-    keep = np.isin(name, sorted(given))[node >= 0]
-    points.at, points.angle, points.node, points.want = (a[keep] for a in (points.at, points.angle, points.node, points.want))
-    return points
 
 
 def rings(live, points, most=4):
@@ -106,7 +92,7 @@ def main():
             ways = traced.ways(live, [])
             ask = lambda: share(fibres, ways[0][1], "held")
             row = dict(held=len(held), before=ask(), others={name: share(fibres, way, "held") for name, way in ways[1:]})
-            t0, row["rings"] = time.time(), rings(live, seen_by(live, {f.name for f in fibres} - held))
+            t0, row["rings"] = time.time(), rings(live, counts.Points(live, {f.name for f in fibres} - held))
             row["counted"], row["seconds"] = ask(), round(time.time() - t0, 1)
             traced.give(live, fibres, True)
             row["given"] = ask()

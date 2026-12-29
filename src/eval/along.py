@@ -29,14 +29,14 @@ import traced
 from windings import Windings, unit_of
 
 STEP, SHORT = 0.5, 4  # mm from point to point; points on another winding that count
-LONG = 20  # points: fibres of a centimetre or more
+LONG = 20  # steps: fibres of a centimetre or more
 
 
 def follow(windings, lines):
     """For every line the winding at each of its points, counted along the sheet without a cut, less that of the line; NaN: no surface"""
     p = np.concatenate(lines).astype(float)
-    turn, _ = windings.ask(p)
-    whole = np.round(turn) + windings.way(p)
+    turn, _, own = windings.ask(p, nearest=True)
+    whole = np.where(np.abs(turn - own) <= 0.5, own, np.nan) + windings.way(p)  # half the way to the next sheet, whether that has a surface or not
     angle, out, begin = windings.u.angle(p), [], 0
     for line in lines:
         k = slice(begin, begin + len(line))
@@ -55,7 +55,7 @@ def follow(windings, lines):
 
 def count(levels):
     """Millimetres on the own winding, on another one, without a surface; changes from one to the other; long fibres, and those of
-    them that never leave their winding"""
+    them that never leave their winding (and have a surface on half of their way or more)"""
     own = other = none = changes = long = whole = 0
     for level in levels:
         there = np.isfinite(level)
@@ -64,8 +64,8 @@ def count(levels):
         stretches = [(a, b) for a, b in zip(edge[::2], edge[1::2]) if b - a >= SHORT]
         away = sum(b - a for a, b in stretches)
         own, other, none = own + there.sum() - away, other + away, none + (~there).sum()
-        if len(level) >= LONG:
-            long, whole = long + 1, whole + (not stretches)
+        if len(level) > LONG:
+            long, whole = long + 1, whole + (not stretches and 2 * there.sum() >= len(level))
         changes += len(stretches)
     return {"own": own * STEP, "other": other * STEP, "none": none * STEP, "places": changes, "long": long, "whole": whole}
 

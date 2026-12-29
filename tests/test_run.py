@@ -179,7 +179,7 @@ def in_browser(t, env):
         box.extractall(t + "/seen")
     p, support, meta = tifxyz.load(f"{t}/seen/{seen['folder']}")
     turn, off = turn_of(p[..., 1], p[..., 2])
-    assert np.nanmax(np.abs(off + 1.5)) < 1.5 and (np.diff(turn, axis=1)[:, 2:-2] < 0).mean() > 0.95 and meta["voxel_size_um"] == 19.2, (np.nanmax(np.abs(off + 1.5)), (np.diff(turn, axis=1)[:, 2:-2] < 0).mean(), meta)
+    assert np.nanmax(np.abs(off + 1.5)) < 1.5 and (np.diff(turn, axis=1)[:, 2:-2] < 0).mean() > 0.95 and meta["voxel_size_um"] == 19.2 and meta["winding_shown"] == meta["winding"] - seen["first"] + 1, (np.nanmax(np.abs(off + 1.5)), (np.diff(turn, axis=1)[:, 2:-2] < 0).mean(), meta)
 
 
 def packed(t, env, chunks):

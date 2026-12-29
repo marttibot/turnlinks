@@ -144,15 +144,21 @@ def meetings(name, fibres, number, live, there):
 
 
 def right(name, fibres, number):
-    """How many points of the fibres that the team has numbered have the right number?"""
+    """How many points of the fibres that the team has numbered have the right number? The one constant comes from those of the first part"""
     off = [(f.part, f.follow(number)[0] - f.level) for f in fibres if f.level is not None]
-    value, many = np.unique(np.concatenate([d for _, d in off]), return_counts=True)
+    value, many = np.unique(np.concatenate([d for p, d in off if p == "train"]), return_counts=True)
     out = dict(name=name)
     for part in ("train", "held"):
         d = np.concatenate([d for p, d in off if p == part]) - value[many.argmax()]
         out[part] = [round(100 * float(x), 1) for x in ((d == 0).mean(), (np.abs(d) == 1).mean(), (np.abs(d) > 1).mean())] + [len(d)]
     print(f"{name:24s}" + ";".join(f"  {p}: right {out[p][0]} %, one off {out[p][1]} %, more {out[p][2]} % of {out[p][3]} points" for p in ("train", "held")), flush=True)
     return out
+
+
+def begins_beside(x, known=None):
+    """Our count and the team's begin at two sides of the core: by which part of a turn are they apart? From the points that somebody may know:
+    those of fibres that are held back say nothing here, although it would change no whole number"""
+    return np.angle(np.exp(2j * np.pi * (x if known is None or not known.any() else x[known])).mean()) / (2 * np.pi)
 
 
 def numbered(live, fibres):
@@ -166,7 +172,7 @@ def numbered(live, fibres):
         held = {q["source_fiber"] for q in json.load(f)}
     angle = live.angle(p.astype(float))
     x = winding - live.sense * ((angle - live.cut) % 1)
-    want = np.round(x - np.angle(np.exp(2j * np.pi * x).mean()) / (2 * np.pi)).astype(int)
+    want = np.round(x - begins_beside(x, np.isin(name, [f.name for f in fibres if f.name not in held]))).astype(int)
     for f in fibres:
         some = np.flatnonzero(name == f.name)
         if not len(some) or not len(f.points):

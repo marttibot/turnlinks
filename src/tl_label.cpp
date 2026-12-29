@@ -320,8 +320,8 @@ int main(int argc, char** argv) {
   say("%d sheetlets in %d windows", count, windows);
   // What other unrollings of the scroll say (tl_witness.py): <chunk>.wit, per sheetlet and unrolling two int16: the number
   // there in our way of counting (with the steps at our cut), and how near its surface lies, 0 (none) to 1000.
-  const f32 SAY = setting("SAY", 0.5);
-  const int voices = SAY > 0 ? (int)setting("VOICES", 0) : 0;
+  const f32 SAY = setting("SAY", 0.5), ACROSS = setting("ACROSS", SAY);  // along a sheet, and from one sheet to the next
+  const int voices = SAY > 0 || ACROSS > 0 ? (int)setting("VOICES", 0) : 0;
   vector<int16_t> heard((size_t)count * voices * 2, 0);
   if (voices)
     for (int c = 0; c < chunks; c++) {
@@ -337,10 +337,10 @@ int main(int argc, char** argv) {
         }
     }
   // calls use(d, weight) for every unrolling that has a number at both: it says that number(b) - number(a) = d
-  auto witnesses = [&](int a, int b, auto&& use) {
+  auto witnesses = [&](int a, int b, f32 most, auto&& use) {
     for (int v = 0; v < voices; v++) {
       const int16_t *p = &heard[((size_t)a * voices + v) * 2], *q = &heard[((size_t)b * voices + v) * 2];
-      if (p[1] > 0 && q[1] > 0) use(q[0] - p[0], SAY * std::min(p[1], q[1]) / 1000);
+      if (p[1] > 0 && q[1] > 0) use(q[0] - p[0], most * std::min(p[1], q[1]) / 1000);
     }
   };
 
@@ -503,7 +503,7 @@ int main(int argc, char** argv) {
         if (voices) {
           f32 more = 0;
           std::array<f32, 9> other{};
-          witnesses(e.a, e.b, [&](int d, f32 w) {
+          witnesses(e.a, e.b, SAY, [&](int d, f32 w) {
             if (d == e.d) more += w;
             else if (std::abs(d - e.d) <= 4) other[d - e.d + 4] += w;
           });
@@ -565,7 +565,7 @@ int main(int argc, char** argv) {
                     above[t] += hi;
                   });
         if (voices)
-          witnesses(a, b, [&](int d, f32 w) {
+          witnesses(a, b, ACROSS, [&](int d, f32 w) {
             const int t = (d - cut) * s;
             if (t < 0 || t > 4) return;  // it runs across the sheets here
             below[t] += w;

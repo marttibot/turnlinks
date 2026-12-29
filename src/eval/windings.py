@@ -103,10 +103,11 @@ class Windings:
         n[flip] *= -1
         return at, n, w
 
-    def ask(self, points):
+    def ask(self, points, nearest=False):
         """For every point the winding, with its part between two surfaces, counted along the sheet without a cut; NaN without a
-        surface on either side. And how far the point lies from the nearest surface, towards the core (voxels)"""
-        turn, far = np.full(len(points), np.nan), np.full(len(points), np.nan)
+        surface on either side. And how far the point lies from the nearest surface, towards the core (voxels). nearest: also the
+        winding of this surface, a whole number; with a surface on one side alone, or a gap in the count, it need not be the winding rounded"""
+        turn, far, own = np.full(len(points), np.nan), np.full(len(points), np.nan), np.full(len(points), np.nan)
         self.close = beside(points)
         z = points[:, 0]
         for low in np.arange(np.floor(z.min() / SLAB) * SLAB, z.max() + 1, SLAB):
@@ -152,5 +153,5 @@ class Windings:
                         turn[m] = vv[j] + hh[j] / APART
                     else:
                         continue
-                    far[m] = abs(hh[j]) / slant[a + j]
-        return turn, far
+                    far[m], own[m] = abs(hh[j]) / slant[a + j], vv[j]
+        return (turn, far, own) if nearest else (turn, far)

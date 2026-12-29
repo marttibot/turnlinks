@@ -875,7 +875,7 @@ async function saveSurface() {  // the sheet that is laid flat becomes a surface
   if (!S.surface || !FL || BY !== null || busy) return; await still();
   busy = true; $("time").textContent = "..."; $("what").textContent = "The surface of this sheet is being made."; const r = await S.surface(); busy = false;
   if (!r) { $("hint").textContent = "Too little of this sheet for a surface."; return; }
-  $("time").textContent = `${r.seconds.toFixed(1)} s`; $("what").innerHTML = `<b>${r.area_cm2.toFixed(0)} cm² of this sheet</b> are saved as a surface for VC3D, ${r.detected_cm2.toFixed(0)} cm² of them on a detected sheet: <span></span>`; $("what").lastChild.textContent = r.folder;
+  $("time").textContent = `${r.seconds.toFixed(1)} s`; $("what").innerHTML = `<b>${r.area_cm2.toFixed(0)} cm²</b> of ${r.winding_shown === undefined ? "this sheet" : `winding ${r.winding_shown} of this page (w${r.winding < 0 ? "-" : "+"}${String(Math.abs(r.winding)).padStart(3, "0")} in the files)`} are saved as a surface for VC3D, ${r.detected_cm2.toFixed(0)} cm² of them on a detected sheet: <span></span>`; $("what").lastChild.textContent = r.folder;
 }
 let waits = 0;
 async function flatWait(again = false) {  // again: after a mark, the same place with other numbers

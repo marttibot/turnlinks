@@ -46,7 +46,7 @@ const loaded = (async () => {
   if (!X_.begin(n, m, L, a, bb, f, l, h, rr)) throw new Error("the problem is not solved");
   for (const v of [L, a, bb, f, l, h, rr]) X_.give_back(v);
 })();
-loaded.catch(e => { $("load").hidden = true; $("time").textContent = "It did not start"; $("what").textContent = `${e.message || e}. Load the page again to try it once more.`; });
+loaded.catch(e => { $("load").hidden = true; $("time").textContent = "It did not start"; $("what").textContent = location.protocol === "file:" ? "A page that is opened as a file may not read the files beside it. Start a web server in its folder, python3 -m http.server 8000, and open http://127.0.0.1:8000" : `${e.message || e}. Load the page again to try it once more.`; });
 
 const numberOf = () => new Int32Array(X_.memory.buffer, X_.labels(), A.pieces);
 let seen_ = null, lately = { nodes: new Int32Array(0), before: new Int32Array(0) };  // all numbers after the last answer; what it has changed, and what that was before
@@ -248,7 +248,7 @@ function compose({ mine, spot, rows, columns, way, z, by, winding, seed, turns, 
 }
 async function strip(by = null) {  // the sheet at FLAT.place, as the numbers are now or as another unrolling has it
   const turn_ = ++FLAT.turn; FLAT.share = 0; const g = layFlat(...FLAT.place, by);
-  if (g) await pictures(g.mine, v => { FLAT.share = 0.97 * v; });
+  if (g) await pictures(g.mine, v => { if (turn_ === FLAT.turn) FLAT.share = 0.97 * v; });  // an older question may still be waiting for its pictures
   if (turn_ !== FLAT.turn) return;  // something else has been asked for in the meantime
   FLAT.cells = g && g.cells; FLAT.last = g ? compose(g) : { rows: 0, count: ++FLAT.count, by }; FLAT.last.whole = wholes(...FLAT.place); FLAT.share = 1;
 }
@@ -280,8 +280,8 @@ function toOne(groups, tie) {  // the pieces of a fibre, each tied to one of the
 }
 S = {
   loaded,
-  flat: A.small ? async (p, by = null) => {
-    await loaded; const i = under(...p); if (i < 0) return "No sheet there."; await smallPictures();
+  flat: A.small ? async (p, by = null, piece) => {  // piece: the one that is meant, where two lie on each other
+    await loaded; const i = piece ?? under(...p); if (i < 0) return "No sheet there."; await smallPictures();
     if (!A.small.whole && small.of[i] < 0) return `This page has pictures of the windings ${A.small.from} to ${A.small.to} only, around the examples.`;
     FLAT.place = [i, p[0]]; if (by === null && !layFlat(i, p[0], null, true)) return "No sheet there."; strip(by); return true;
   } : null,

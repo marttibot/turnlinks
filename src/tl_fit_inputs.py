@@ -24,7 +24,7 @@ how many windings lie between two points. This program writes them from the turn
 --offline      ask no server; leaves out the shape of the scan and the normals
 
 The rays are in voxels of --level, everything else in voxels of the full scan, as the fit expects it. The commands follow the
-README of spiral-fitting of December 2026. We have not run the fit ourselves.
+README of spiral-fitting of December 2026. What of it has gone through the fitter so far: docs/FIT.md.
 """
 
 import argparse

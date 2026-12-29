@@ -54,7 +54,7 @@ const test = async place => {
   fibre.address = { name: source.name, asked: at.asked, twice, own: own(), same: await S.saved(), more: await asks(both_), half: await asks(both_.slice(0, 50)), less: await asks(alone_) }; at.status = 404; fibre.address.lost = await fails(); at.status = 0; fibre.address.silent = await fails(); at.status = 200; fibre.address.again = await S.saved();
   fibre.address.refused = ["http://example.org/x.json", "file:///x.json"].map(u => { try { S.address(u); return false; } catch { return true; } }); fibre.address.git = S.address("https://github.com/o/r/blob/main/f/x.json").host; globalThis.fetch = files_; while (await S.undo());
   const surface = makeSurface(seed, place[0], 3, 1.2), files = surfaceFiles(seed, place[0]);
-  return { here, round, fibre, sent: { short, address, long, pasted }, proven: X_.optimal(), mark, wrong, undone, same, again, kept: Object.keys(JSON.parse(file).collections).length, seed: [Q.z[seed], Q.y[seed], Q.x[seed]],
+  return { first: A.first, here, round, fibre, sent: { short, address, long, pasted }, proven: X_.optimal(), mark, wrong, undone, same, again, kept: Object.keys(JSON.parse(file).collections).length, seed: [Q.z[seed], Q.y[seed], Q.x[seed]],
     surface: { ...surface, y: [...surface.y], x: [...surface.x], support: [...surface.support] }, zip: Buffer.from(await zip(files.files).arrayBuffer()).toString("base64"), folder: files.folder };
 };
 const source = ["in_page.js", "surface.js", "for_work.js"].map(f => fs.readFileSync(`${here}/${f}`, "utf8")).join("\n");

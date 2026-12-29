@@ -193,6 +193,7 @@ def main():
     ap.add_argument("--um", type=float, help="voxel size of the positions of all that have no @UM")
     ap.add_argument("--band", type=int, default=6, help="chunks at a time; fewer need less memory")
     ap.add_argument("--say", type=float, help="the weight of a witness at a link between two pieces, which itself weighs up to 1 (0.5)")
+    ap.add_argument("--across", type=float, help="the same for a step from one sheet to the next (as --say)")
     ap.add_argument("--none", action="store_true", help="take all witnesses away")
     ap.add_argument("--look", action="store_true", help="only to look at them in a live session, the solver does not hear them")
     a = ap.parse_args()
@@ -212,6 +213,7 @@ def main():
         if a.none:
             about.pop("beside", None)
             settings.pop("SAY", None)
+            settings.pop("ACROSS", None)
         write_settings(run, about)  # without witnesses until all have been asked
         for c in chunks:
             for end in gone:
@@ -280,6 +282,8 @@ def main():
         settings["VOICES"], about["witnesses"] = len(told), found
         if a.say is not None:
             settings["SAY"] = a.say
+        if a.across is not None:
+            settings["ACROSS"] = a.across
     write_settings(run, about)
     print("  pieces of sheet with a winding: " + ", ".join(f"{n} {100 * q['share']:.0f} %" for n, q in found.items()))
     for n, q in found.items():

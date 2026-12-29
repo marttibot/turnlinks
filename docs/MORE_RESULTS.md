@@ -264,7 +264,7 @@ Where it fails: PHerc1447 is crushed beyond plane 10,000. In an earlier run two 
 
 | | windings | surface | on a detected sheet | other unrolling heard | fibres traced there | sheet switches along them, TurnLinks by itself | in the corrected result | which was given of these fibres |
 |---|---|---|---|---|---|---|---|---|
-| PHerc0332 | 74 | 1,871 cm² | 73 % | scrollturns | 306, 15 m | 113 | **0** | all, and the winding numbers that the team has given to 194 of them |
+| PHerc0332 | 74 | 1,897 cm² | 72 % | scrollturns | 306, 15 m | 113 | **0** | all, and the winding numbers that the team has given to 194 of them |
 | PHerc0139 | 124 | 13,409 cm² | 81 % | VOLUTA | 908, 53 m | 789 | **4** | all |
 | PHerc1451 | 92 | 4,713 cm² | 79 % | VOLUTA | 759, 31 m | 428 | **1** | all |
 | PHercMANB | 85 | 6,058 cm² | 71 % | none | 421, 18 m | 144 | **1** | all |

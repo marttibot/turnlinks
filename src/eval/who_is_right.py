@@ -72,7 +72,8 @@ def differ(lines, ours, theirs, apart):
     sides = np.array(list(by_line.values())).reshape(-1, 2)
     if sides.sum():
         drawn = sides[np.random.default_rng(0).integers(0, len(sides), (2000, len(sides)))].sum(1)
-        share = drawn[:, 0] / np.maximum(drawn.sum(1), 1)
+        drawn = drawn[drawn.sum(1) > 0]  # a draw in which no case is decided says nothing
+        share = drawn[:, 0] / drawn.sum(1)
         out["share"] = [float(sides[:, 0].sum() / sides.sum()), *(float(v) for v in np.percentile(share, [5, 95]))]
     return out
 

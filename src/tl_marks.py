@@ -721,7 +721,8 @@ def heaviest_link(run):
     """What a link between two neighbouring pieces weighs at most: 1, and more with every witness that has a say (tl_witness.py)"""
     with open(run + "/run.json") as f:
         settings = json.load(f).get("settings", {})
-    return 1 + float(settings.get("SAY", 0.5)) * float(settings.get("VOICES", 0))
+    say = float(settings.get("SAY", 0.5))
+    return 1 + max(say, float(settings.get("ACROSS", say))) * float(settings.get("VOICES", 0))
 
 
 def main():

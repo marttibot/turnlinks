@@ -30,7 +30,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 INPUTS = (".sl", ".rel", ".wrel", ".ori", ".den", ".pri", ".wit")
-SETTINGS = "SHARE SKIP TILT RHO RHO_LOW DOWN FOLD SC DEN WREL WCUT NEAR UH LOW BASE VOICES SAY".split()  # what the numbers of a part depend on
+SETTINGS = "SHARE SKIP TILT RHO RHO_LOW DOWN FOLD SC DEN WREL WCUT NEAR UH LOW BASE VOICES SAY ACROSS".split()  # what the numbers of a part depend on
 JOIN = dict(CUBE="2", FREE="99", SHIFT="0")  # settings of tl_join, finer than its own defaults
 running, stopped = [], []
 

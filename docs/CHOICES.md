@@ -201,10 +201,33 @@ In pressed papyrus our closed windings run beside the right place, because the s
 | to the surface of scrollturns that the numbered pieces of sheet name | 11.3 % | 13.9 % |
 | the same, and then twice as fine | 9.0 % | 10.7 % |
 | the same without matching neighbouring places | 9.8 % | 11.8 % |
-| **as it is in the program now**: the surface is looked for in the direction of the winding's own count, up to its finest vertices | **8.8 %** | **9.7 %** |
-| *scrollturns itself* | *14.6 %* | *13.8 %* |
+| the surface is looked for in the direction of the winding's own count, up to its finest vertices | **8.8 %** | **9.7 %** |
+| *scrollturns itself* | *14.7 %* | *13.8 %* |
 
-We saw both columns while we worked, so the second one is no longer quite unseen. The best row is the same in both.
+We saw both columns while we worked, so the second one is no longer quite unseen. The best row is the same in both. From here on we chose by the training fibres alone, in five rounds:
+
+## One unrolling in the place of the scan
+
+`onto` hands the numbers of TurnLinks to the surfaces of one unrolling, and that one is a witness in the solve before. How much should it be heard, and about what? For this we no longer looked at what the team holds back. The 172 numbered training fibres were cut into five parts; four were given, the fifth was asked, five times ([how](RESULTS.md#the-teams-benchmark-for-every-unrolling)). Points of the fifth part on a wrong winding, mean of the 172 fibres:
+
+| | scrollturns | max-unroll | VOLUTA 1.1 |
+|---|---|---|---|
+| the unrolling itself | 18.9 % | 64.9 % | 61.7 % |
+| heard with 4 along a sheet (`SAY`), and with 4 from one sheet to the next (`ACROSS`) | 13.9 % | 27.6 % | 33.9 % |
+| 4 and 1 | 14.0 % | 25.0 % | 33.0 % |
+| 4 and 0.5 | 13.5 % | 23.7 % | 31.0 % |
+| 4 and 0 | 13.6 % | 23.3 % | 30.9 % |
+| **4 and 0, and the last step as it is now** | **12.2 %** | **21.5 %** | **30.1 %** |
+| all five unrollings as witnesses, 4 and 1, on the surfaces of the first | 20.3 % | | |
+| all five, 1 and 1 | 32.1 % | | |
+
+*The first two rows were made with the last step as it was before the map of differences, the next two with the map; for scrollturns the map alone changed little.*
+
+- **Along its sheets yes, across them no.** An unrolling follows a sheet for a long way; what it gets wrong is how many sheets lie between two of its own. This is what the numbered fibres say, and with `ACROSS` = 0 nobody argues with them. That holds where such fibres are given. Without any mark the voice across helps: [votes only along the sheets](#marks-and-witnesses-what-we-tried) were worse there. So the program still takes `ACROSS` = `SAY` unless told otherwise, and `remake_0332.py` says 0.
+- **One is better than five.** The others contradict the first one where it is right, and the last step then has to choose between its surfaces with worse numbers.
+- **The last step.** Every place asks a map of the differences instead of the 24 pieces around it; gaps are closed from the other one's surface, and a place that lies far away on nothing is brought there; where the other one has lost a winding, ours gives way to the ones beside it. The first alone hardly changes the table (scrollturns 13.7 %), the other two bring the rest, in every one of the five rounds. If places on a detected sheet are moved as far, too, it is 12.4 instead of 12.3 %, so they are not. The price of a border in the map (0.12, 0.25 or 0.5 mm) makes no difference, and neither does a term that forbids two far apart surfaces to have one number.
+
+So these five rounds are no longer unseen either: the rows above were chosen by them. Every number, though, comes from fibres that the run in question was not given.
 
 ## Fibres that a model has traced: what we tried
 

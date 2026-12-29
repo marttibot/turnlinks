@@ -96,19 +96,23 @@ def lines(windings):
     return n
 
 
+def wrong_by(d, known):
+    """Which points lie on a wrong winding. d: the windings of an unrolling less the numbers that they should have, NaN without a surface. known:
+    the points from which the one constant is taken that is free for the whole scroll. A stretch of one winding that holds the most of them (the
+    middle one, if several do); what lies outside of it is wrong"""
+    s = np.sort(d[known & np.isfinite(d)])
+    if not len(s):
+        return np.ones(len(d), bool)
+    many = np.searchsorted(s, s + 1, "right") - np.arange(len(s))
+    begins = s[many == many.max()]
+    return ~(np.abs(d - begins[len(begins) // 2] - 0.5) <= 0.5 + 1e-9)
+
+
 def fibres(windings):
     """Points of the held fibres on a wrong winding: {fibre: (wrong, points)}"""
-
-    def apart(part):
-        p, want, name = numbered(part)
-        return windings.ask(p)[0] + windings.way(p) - want, name
-
-    d = np.sort(apart("train")[0])
-    d = d[np.isfinite(d)]
-    many = np.searchsorted(d, d + 1, "right") - np.arange(len(d))  # most of the training points lie within half a winding of this
-    constant = np.median(d[many == many.max()]) + 0.5
-    d, name = apart("held")
-    wrong = ~(np.abs(d - constant) < 0.5)
+    (p, want, _), (q, held, name) = numbered("train"), numbered("held")
+    p, want, known = np.concatenate([p, q]), np.concatenate([want, held]), np.arange(len(p) + len(q)) < len(p)
+    wrong = wrong_by(windings.ask(p)[0] + windings.way(p) - want, known)[~known]
     return {str(f): (int(wrong[name == f].sum()), int((name == f).sum())) for f in np.unique(name)}
 
 

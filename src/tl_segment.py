@@ -256,6 +256,8 @@ def make(strips, chunk, piece, z, folder):
     p, support, turn, roll = p[rows, columns], support[rows, columns], turn[columns], tl_surfaces.Roll(live.run)
     number, many = int(np.floor(found["here"])), sum(m is not None for m in live.marks)
     about = dict(winding=number, turns=[round(float(v), 3) for v in turn[[0, -1]]])
+    if hasattr(live, "innermost"):  # a live session: its page calls the innermost winding 1
+        about["winding_shown"] = number - live.innermost + 1
     more = dict(
         source=f"TurnLinks segment, numbers {roll.name}{f' and {many} marks' if many else ''}, volume {roll.volume}",
         scroll=roll.scroll,
