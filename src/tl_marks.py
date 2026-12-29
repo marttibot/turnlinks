@@ -321,6 +321,17 @@ def way_of(found, scan, unit):
     return ((at[:, ::-1] + 0.5) * um / unit - 0.5).astype(np.float32), lift
 
 
+def set_points(found, scan, unit):
+    """The points of a traced fibre that somebody has set, z y x in voxels of the run, and the way of the fibre at each of them"""
+    um, line, there = voxel(found, scan), np.asarray(found["line_points"], float).reshape(-1, 3), found.get("control_points")
+    p = np.array([q["position"] if isinstance(q, dict) else q for q in (there if there is not None else [])], float).reshape(-1, 3)
+    if not len(p) or len(line) < 2:
+        return np.zeros((0, 6))
+    k = np.array([np.linalg.norm(line - q, axis=1).argmin() for q in p])
+    way = line[np.minimum(k + 4, len(line) - 1)] - line[np.maximum(k - 4, 0)]
+    return np.c_[(p[:, ::-1] + 0.5) * um / unit - 0.5, way[:, ::-1] / np.maximum(np.linalg.norm(way, axis=1), 1e-9)[:, None]]
+
+
 def nearest(line, there, place):
     """Which point of a traced fibre is the nearest to a place, of those that lie on a piece of sheet (there)? None if it is more
     than a millimetre away, two points"""

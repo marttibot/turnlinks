@@ -2,7 +2,7 @@
 # setup.sh: puts all that the team's published spiral fit of PHerc0332 needs onto a bare Ubuntu 24.04 with an NVIDIA card and its driver.
 # Part of TurnLinks, MIT licence.
 #
-#   bash setup.sh          into the folder FIT (environment variable, default ~/fit)
+#   bash setup.sh          into the folder FIT (environment variable, default ~/fit): a new one, an absolute path without spaces
 #
 #   FIT/villa       the team's fitter, github.com/ScrollPrize/villa at 0bddf2757, with its Python
 #   FIT/data        from the team's data set: the settings and results of the fit FR20, its store, umbilicus, what the scorer reads
@@ -12,15 +12,23 @@
 #
 # Administrator rights (sudo) are needed for the packages and for one folder outside of FIT, see pack_ below.
 # Every step leaves a mark in FIT/done and a log in FIT/logs. If one fails: look into its log, and start setup.sh again. It goes on from there.
+# It changes and removes only what it has made itself. The two folders that it makes have a file .turnlinks in them.
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 FIT=${FIT:-$HOME/fit}
-mkdir -p "$FIT"/{done,logs,data,las,bin} && cd "$FIT" && FIT=$PWD || exit 1
+CACHE=/media/djosey/nvme4/spiral_0332/store_m1121/cache_wc21
+NORMALS=$CACHE/lasagna/sha256-201c45c6e54a2ffd77b58fcf541322e4fc5cb031313326dc8d5254d19e5f2521/normals_g4/meta.json
+
+die() { echo "setup.sh: $*" >&2; exit 1; }
+[[ $FIT =~ ^/[A-Za-z0-9._/+-]+$ ]] || die "FIT must be an absolute path and have only letters, digits and . _ / + - in it, not: $FIT"
+[ -e "$FIT/.turnlinks" ] || [ -z "$(ls -A "$FIT" 2> /dev/null)" ] || die "$FIT is not empty, and setup.sh has not made it. Take a new folder: export FIT=/a/new/folder"
+[ ! -e $CACHE ] || [ -e $CACHE/.turnlinks ] || [ -e $NORMALS ] ||
+  die "there is a folder $CACHE already. setup.sh has not made it and leaves it alone, but the normals would have to go into it. Rename it, if you can do without it"
+mkdir -p "$FIT"/{done,logs,data,las,bin} && touch "$FIT/.turnlinks" && cd "$FIT" || exit 1
 SUDO=
 [ "$(id -u)" = 0 ] || SUDO=sudo
 TEAM=https://dl.ash2txt.org/datasets/spiral_datasets/PHerc0332/20251211183505
 OPEN=vesuvius-challenge-open-data # the open data of the challenge, a bucket of S3
-CACHE=/media/djosey/nvme4/spiral_0332/store_m1121/cache_wc21
 # uv with all that it fetches goes into FIT, too
 export PATH=$FIT/bin:$PATH UV_UNMANAGED_INSTALL=$FIT/bin UV_CACHE_DIR=$FIT/uv/cache UV_PYTHON_INSTALL_DIR=$FIT/uv/python
 
@@ -38,9 +46,11 @@ packages_() { # the first two lines: what the C++ modules of the fitter are buil
 uv_() { curl -LsSf https://astral.sh/uv/install.sh | sh && uv python install 3.14; }
 s5cmd_() { curl -LsSf https://github.com/peak/s5cmd/releases/download/v2.3.0/s5cmd_2.3.0_Linux-64bit.tar.gz | tar xz -C bin s5cmd && s5cmd version; }
 
-villa_() {
-  rm -rf villa
-  git clone --filter=blob:none --no-checkout https://github.com/ScrollPrize/villa villa && git -C villa checkout -q 0bddf2757 && git -C villa log -1 --format='%H %cd'
+villa_() { # under another name until it is complete
+  [ ! -e villa ] || { echo "there is a folder $FIT/villa that setup.sh has not made: put it elsewhere"; return 1; }
+  rm -rf villa.part
+  git clone --filter=blob:none --no-checkout https://github.com/ScrollPrize/villa villa.part && git -C villa.part checkout -q 0bddf2757 &&
+    git -C villa.part log -1 --format='%H %cd' && mv villa.part villa
 }
 python_() { # without the group cuda: only a program that we do not call needs it, and torch comes in its CUDA version all the same
   (cd villa/spiral-fitting && uv sync --no-group cuda) &&
@@ -82,8 +92,9 @@ normals_() { # of the channel cos only the description is needed, the fit does n
 # fit (NTW) begins, it compares this name with that of its own normals. If they differ, it holds all links for old and makes them again, which
 # takes hours. So the normals must lie in a folder of the same name here. link.py writes the name into the new links, as in the old ones.
 pack_() {
-  $SUDO mkdir -p $CACHE && $SUDO chown "$(id -u):$(id -g)" $CACHE &&
-    villa/spiral-fitting/.venv/bin/python villa/spiral-fitting/pack_resident_pools.py las/*.lasagna.json --cache $CACHE --what normals
+  [ ! -e $NORMALS ] || { echo "they are there already"; return 0; }
+  [ -e $CACHE ] || { $SUDO mkdir -p $CACHE && $SUDO chown "$(id -u):$(id -g)" $CACHE && touch $CACHE/.turnlinks; } || return 1
+  villa/spiral-fitting/.venv/bin/python villa/spiral-fitting/pack_resident_pools.py las/*.lasagna.json --cache $CACHE --what normals
 }
 runner_() { python3 "$HERE/make_runner.py" data/fr20/scripts/run_main.sh run_arm.sh && bash -n run_arm.sh; }
 

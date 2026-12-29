@@ -8,7 +8,8 @@ INPUTS   the folder pherc332_inputs of scrollturns' release 0.1.0: rays, patches
 BEFORE   the surfaces of the same release
 AFTER    the same unrolling, corrected by TurnLinks with the 244 fibres that the team trains its fits with (src/eval/remake_0332.py)
 OUT      a new folder; it gets
-           before/numbers.json      the points of INPUTS, with the numbers of BEFORE
+           before/numbers.json      the points of INPUTS, with the numbers of BEFORE. For scrollturns they are its own numbers there, less 10 at
+                                    every point: one constant for the whole scroll (see below)
            after/numbers.json       the same points, with the numbers of AFTER
            after/winding_inference  the same rays, their crossings counted by AFTER
            after/patches            the same patches; where AFTER has two numbers in one, it is cut in two

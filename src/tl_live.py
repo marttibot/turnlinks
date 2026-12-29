@@ -68,7 +68,7 @@ import tl_store
 import tl_vc3d
 import tl_witness
 import vesdata
-from tl_marks import BESIDE, HEIGHT, LINK, OURS, RECORD, SURE, called, collections, fibres, follow_line, heaviest_link, keep_unmarked, links, nearest, one_sheet, points_file, sign, way_of
+from tl_marks import BESIDE, HEIGHT, LINK, OURS, RECORD, SURE, called, collections, fibres, follow_line, heaviest_link, keep_unmarked, links, nearest, one_sheet, points_file, set_points, sign, way_of
 
 PULL = 24000.0  # of all wishes on one side of a winding that comes in all the way round, in weights of the strongest link
 LIGHT = 12.0  # weight of the points of a traced fibre, in weights of the strongest link, as in tl_marks.py: nobody has looked at each of them. A mark that is set here weighs SURE
@@ -78,6 +78,7 @@ INNER = 8  # windings next to the core
 WIDE = 8  # windings on either side of a count that holds all the way round: these are asked to stay or to come along
 MUCH = 0.03  # of all pieces of sheet: a fibre that moves more than this is named, so that somebody looks at it
 RUNG, APART = 4, 64  # layers: such a count, said at two heights, is asked in every fourth layer between them, if they are at most 29 mm apart
+ACROSS, DOT, CUTS = 0.8, 0.05, 12  # mm: so far to either side the sheet is drawn across a fibre, so far apart are its points; at so many of the points that were set last
 NONE = -(2**15)  # no number
 TILE = 512
 
@@ -917,9 +918,11 @@ class Sheets:
     def __init__(self, live):
         self.live, self.strips, self.lock = live, None, threading.Lock()
 
-    def make(self, point, wide=60.0, high=12.0):
+    def make(self, point, wide=60.0, high=12.0, cuts=()):
         """wide, high: mm on either side of the place. Answers what tl_segment.py says about it and its files, {name: base64}; or
-        None if there is no sheet"""
+        None if there is no sheet. cuts: points of a fibre and its way there (set_points); then the answer says, too, where the sheet
+        runs across the fibre at each of them, x y z in voxels of the full scan"""
+        import tifxyz
         import tl_segment
         import tl_strip
 
@@ -934,7 +937,34 @@ class Sheets:
                 for name in sorted(os.listdir(r.pop("folder"))) if r else []:
                     with open(f"{folder}/sheet/{name}", "rb") as f:
                         files[name] = base64.b64encode(f.read()).decode()
-        return r and dict(r, files=files)
+                cut = across(tifxyz.load(folder + "/sheet")[0], np.array(cuts), self.live.unit, vesdata.voxel_um(about), tl_segment.STEP) if r and len(cuts) else []
+        return r and dict(r, files=files, across=cut)
+
+
+def across(grid, cuts, unit, um, step):
+    """Where a surface runs in the planes across a fibre, as lines of points. grid: z y x in voxels of um; cuts: points of the fibre and
+    its way there, in voxels of unit. Only the part of the surface around each point, not the next winding of the same one"""
+    out, n = [], int(np.ceil(ACROSS * 1000 / (step * unit)))
+    for q in cuts:
+        middle, line = (q[:3] + 0.5) * unit / um - 0.5, []
+        far = np.linalg.norm(grid - middle, axis=-1)
+        i, j = np.unravel_index(np.nanargmin(far), far.shape)
+        if far[i, j] * um > 1.5 * step * unit:  # the fibre has left this part of the sheet
+            continue
+        g = grid[max(i - n, 0) : i + n + 1, max(j - n, 0) : j + n + 1]
+        d = (g - middle) @ q[3:]
+        for a, b, p, r in ((d[:-1], d[1:], g[:-1], g[1:]), (d[:, :-1], d[:, 1:], g[:, :-1], g[:, 1:])):  # where the lines of the grid go through the plane
+            k = a * b < 0
+            t = (a[k] / (a[k] - b[k]))[:, None]
+            line.append(p[k] * (1 - t) + r[k] * t)
+        line = np.concatenate(line)
+        if len(line) > 1:
+            line = line[np.argsort((line - line.mean(0)) @ np.linalg.svd(line - line.mean(0), full_matrices=False)[2][0])]
+            for a, b in zip(line, line[1:]):
+                gap = np.linalg.norm(b - a) * um / 1000
+                if gap < 1.5 * step * unit / 1000:
+                    out.append(a + np.arange(0, 1, DOT / max(gap, DOT))[:, None] * (b - a))
+    return np.concatenate(out)[:, ::-1].round(2).tolist() if out else []
 
 
 class Handed:
@@ -1068,7 +1098,7 @@ def page(live, scan, port, um=None, browser=True, ready=None):
             elif what == "fibres":
                 return self.send(handed.take(sent["fibres"], sent["there"]))
             elif what == "sheet":
-                return self.send(sheets.make(sent["point"], sent.get("wide", 60), sent.get("high", 12)))
+                return self.send(sheets.make(sent["point"], sent.get("wide", 60), sent.get("high", 12), sent.get("cuts", ())))
             elif what == "save":
                 r = dict(saved=live.save(live.folder + "/marks.json", um), file=live.folder + "/marks.json")
             elif what == "finish":
@@ -1137,6 +1167,7 @@ def watch(live, place, um):
             way = r["way"] if r else [-1 if q is None else int(live.chunk(q[0])["node"][q[1]]) for q in live.follow(p)]
             if r:  # the place to look at, or the nearest one of the fibre that lies on a sheet
                 heavy(r, p[min((j for j, node in enumerate(way) if node >= 0), key=lambda j: np.linalg.norm(p[j] - at))], called(f))
+                last[0]["cuts"] = set_points(f, scan, live.unit)[-CUTS:].round(4).tolist()
         lines[called(f)] = p, way, r and r["hold"]
         return called(f), len(p), r
 
@@ -1253,12 +1284,12 @@ def take(live, file, um, talk=False, but=None):
         print(f"{len(times)} marks of {file}: {1000 * np.median(times):.0f} ms in the median, {1000 * max(times):.0f} ms at most, {sum(times):.1f} s for all", flush=True)
 
 
-def beside(url, place):
+def beside(url, place, dots):
     """Shows in VC3D what comes in, in a thread beside the page"""
 
     def run():
         try:
-            tl_vc3d.follow(url, place)
+            tl_vc3d.follow(url, place, dots=dots)
         except (tl_vc3d.Trouble, OSError) as e:
             print(f"  VC3D: {e}", flush=True)
 
@@ -1273,6 +1304,7 @@ def main():
     ap.add_argument("--marks", nargs="*", default=[], help="point collections or fibres of VC3D to begin with")
     ap.add_argument("--watch", help="the object store of VC3D, or point collections or fibres that are being edited, or a folder of such files")
     ap.add_argument("--vc3d", nargs="?", const="", metavar="SOCKET", help="show in a running VC3D what its new fibres change, without a page. VC3D has to be started with --agent-bridge")
+    ap.add_argument("--dots", action="store_true", help="with --vc3d: show the sheet also as points across the new fibre, in the tab where fibres are traced")
     ap.add_argument("--um", type=float, help="voxel size of the positions in these files and in the saved one (default: that of the run)")
     ap.add_argument("--port", type=int, default=8770, help="0 = any free one")
     ap.add_argument("--no-browser", action="store_true")
@@ -1331,7 +1363,7 @@ def main():
     if a.watch:
         live.news["file"] = os.path.basename(tl_store.where(a.watch))
         threading.Thread(target=watch, args=(live, a.watch, um), daemon=True).start()
-    show = None if a.vc3d is None else lambda url: beside(url, a.vc3d or None)
+    show = None if a.vc3d is None else lambda url: beside(url, a.vc3d or None, a.dots)
     if not a.write and not page(live, Scan(live.about, live.folder), a.port, um, not a.no_browser and not show, show):
         live.quit()  # if a mark is being searched for
         live.close()

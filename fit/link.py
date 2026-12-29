@@ -87,7 +87,7 @@ def main():
             ct_level=0,
             ct_to_base_scale=16.0,
             normal_pool=NORMALS,
-            cache_directory=CACHE + "/strips",
+            cache_directory=FIT + "/strips",
             progress=progress(),
         )
         say("fibres", brief(done))

@@ -123,7 +123,11 @@ python3 turnlinks.py live OUT --vc3d             # on the same computer; Linux o
 - **Ctrl + click** on a sheet in a slice (VC3D's own way to move the focus) shows this sheet, 12 cm of it, with its winding number in the list of surfaces.
 - Nothing in VC3D has to be changed, and nothing is written into your stores. The surfaces go into a store of their own beside the project, `turnlinks.vcobj`, and each one goes when the next one comes. As long as the program runs, VC3D's list of surfaces shows this store instead of yours; Ctrl-C ends it, and your own list and surface are back. While you edit a surface nothing is touched.
 - The volume that is open in VC3D has to be the one of the run (for PHerc. 332 20251211183505); the program says so if it is another.
-- The tab in which fibres are traced does not draw surfaces, so look at the main window.
+- The tab in which fibres are traced draws no surfaces. With `--dots` (`live OUT --vc3d --dots`) the sheet is drawn there as green points, across the new fibre at each of the last twelve points that you have set, 0.8 mm to either side. VC3D keeps these points where your project keeps its own points; they go when the next fibre comes, and at the end. If that store is shared with others, TurnLinks leaves them out.
+
+![VC3D's fibre tab: a cut across the fibre at a point that was set, yellow, and the sheet on which TurnLinks has it, green](figures/vc3d_fibre_tab.jpg)
+
+*VC3D's own tab for fibres, PHerc. 332, a cut across a fibre (yellow: a point that was set; traced by an AI agent). The green points are the sheet to which the fibre belongs by the winding numbers, two seconds after it was saved.*
 
 On Windows VC3D runs there and TurnLinks in WSL. Then `python3 turnlinks.py live OUT --no-browser` runs in WSL, and on Windows, with a Python of version 3.10 or newer that has NumPy, `python tl_vc3d.py` (with `tl_store.py` beside it, both from `src/`). It reads VC3D's fibres there and hands them over. `python tl_vc3d.py --check` says whether VC3D answers. (Tried on Linux with VC3D 583a11a of 29 December 2026; the Windows side is written after the source of VC3D and not tried yet.)
 

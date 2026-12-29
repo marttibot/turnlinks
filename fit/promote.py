@@ -16,7 +16,8 @@ and meta.json of the 597 held-back patches, which says where in the scroll a pat
   promote.py     the folders of the team's workstation become the ones here
   slice_eval.py  the same; and it does not load PyTorch and the fitter, because of all that is in it only the reading of the lines is needed
 
-So this needs no graphics card and no fitter."""
+So this needs no graphics card and no fitter. Above what the program says stands one line of ours, the first measure of docs/FIT.md: how many of a
+held-back fibre's points lie on a wrong winding, in the mean of the fibres, NEW less OLD, and how far that moves if any one fibre is left out."""
 
 import argparse
 import json
@@ -77,6 +78,22 @@ def changed(name, to, changes):
         f.write(text)
 
 
+def first_measure(new, old):
+    """The line that docs/FIT.md promises and the team's program does not have"""
+    shares = []
+    for path in new + old:
+        with open(path) as f:
+            shares.append({n: 100 * v["off"] / v["evaluated"] for n, v in json.load(f)["anchors_held"]["fibers"].items() if v["evaluated"]})
+    names, k = sorted(set.intersection(*map(set, shares))), len(new)
+    seeds = [[a[n] - b[n] for n in names] for a, b in zip(shares[:k], shares[k:])]
+    mean = [sum(d) / k for d in zip(*seeds)]
+    without = {n: (sum(mean) - m) / (len(names) - 1) for n, m in zip(names, mean)}
+    low, high = min(without, key=without.get), max(without, key=without.get)
+    say = ", ".join(f"{sum(d) / len(names):+.2f}" for d in seeds)
+    print(f"{len(names)} held-back fibres, points on a wrong winding, new less old: {say}, mean {sum(mean) / len(names):+.2f} points. With one fibre left out")
+    print(f"the mean lies between {without[low]:+.2f} (without {low}) and {without[high]:+.2f} (without {high})\n", flush=True)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("new", nargs="+", metavar="NEW")
@@ -108,6 +125,7 @@ def main():
         out = os.path.abspath(a.out or here + "/verdict.json")
         command = [sys.executable, here + "/promote.py", "--cand", *new, "--ref", *old, "--patch-meta-dir", COPY + PATCHES, "--out", out]
         done = subprocess.run(command, stdout=subprocess.PIPE, text=True, check=False)
+    first_measure(new, old)
     print(done.stdout if a.out else done.stdout.replace(f"written {out}\n", ""), end="")
     sys.exit(done.returncode)
 

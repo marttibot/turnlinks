@@ -34,7 +34,8 @@ class Stand:
     def __init__(self, folder, fibres):
         self.folder, self.asked, self.jobs, self.edited = folder, [], {}, False
         self.stores = {"mine": dict(path=fibres, surfaces={"old": dict(id="old", name="of the annotator", tags=[])}, seen=set())}
-        self.routes, self.active, self.volume = dict(surface="mine", fiber="mine"), "old", VOLUME
+        self.routes, self.active, self.volume = dict(surface="mine", fiber="mine", point_collection="mine"), "old", VOLUME
+        self.points = {"of the annotator": [[1, 2, 3]]}
         self.focus = dict(x=1.0, y=1.0, z=1.0)
         self.place = folder + "/bridge"
         self.door = socket.socket(socket.AF_UNIX)
@@ -120,6 +121,18 @@ class Stand:
         del self.listed()[segmentId]
         return {}
 
+    def points_clear_collection(self, collection):
+        del self.points[collection]
+        return {}
+
+    def points_commit(self, collection, points):
+        self.points.setdefault(collection, []).extend([p["x"], p["y"], p["z"]] for p in points)
+        return {}
+
+    def points_set_collection_color(self, collection, color):
+        assert collection in self.points and len(color) == 3
+        return {}
+
     def viewer_set_render_settings(self, highlightedSurfaceIds):
         return {}
 
@@ -161,7 +174,7 @@ def main():
         row = whole["place"][row[np.argsort(whole["angle"][row])]]
         way = np.concatenate([a + np.arange(0, 1, 0.05)[:, None] * (b - a) for a, b in zip(row, row[1:])])
         scan = lambda p: ((np.asarray(p, float)[..., ::-1] + 0.5) * live.unit / UM - 0.5).tolist()
-        fibre = lambda p: dict(line_points=scan(p), hv_classification=dict(automatic_tag=None), branches=[], adjacent_branches=[])
+        fibre = lambda p: dict(line_points=scan(p), control_points=scan(p[[0, len(p) // 2, -1]]), hv_classification=dict(automatic_tag=None), branches=[], adjacent_branches=[])
         os.makedirs(folder + "/notes")
         store = folder + "/project.vcobj"
         keep(store, {"one": fibre(way)})
@@ -182,7 +195,7 @@ def main():
         done = []
         threading.Thread(target=lambda: done.append(tl_live.page(live, Picture(), 0, None, False, lambda url: address.append(url))), daemon=True).start()
         until(lambda: address)
-        client = threading.Thread(target=tl_vc3d.follow, args=(address[0], None, 6, 2), daemon=True)
+        client = threading.Thread(target=tl_vc3d.follow, args=(address[0], None, 6, 2), kwargs=dict(dots=True), daemon=True)
         client.start()
         ours = lambda: list(vc3d.stores.get("ours", dict(surfaces={}))["surfaces"].values())
         shown = lambda name: len(ours()) == 1 and name in ours()[0]["name"] and vc3d.active == ours()[0]["id"]
@@ -192,6 +205,13 @@ def main():
         far = np.linalg.norm(s["points"][:, None] - np.array(scan(way))[None, ::10], axis=2).min(0) * UM / 1000
         check(f"it is the sheet with the fibre: {s['name']}, {len(s['points'])} vertices, {step:.2f} mm apart, the fibre {np.median(far):.2f} mm from the next one", np.median(far) < 0.8 * step and s["tags"] == ["turnlinks"])
         check("it lies in a store of ours, and the annotator's has what it had", vc3d.routes["surface"] == "ours" and vc3d.stores["mine"]["surfaces"].keys() == {"old"} and not any(q.get("store") == "mine" for _, q in vc3d.asked))
+        until(lambda: tl_vc3d.DOTS in vc3d.points)
+        dots, at, line = np.array(vc3d.points[tl_vc3d.DOTS]), np.array(fibre(way)["control_points"]), np.array(scan(way))
+        near = np.linalg.norm(dots[:, None] - at[None], axis=2).argmin(1)  # each belongs to one of the points that were set
+        course = [line[min(k + 4, len(line) - 1)] - line[max(k - 4, 0)] for k in (np.linalg.norm(line - q, axis=1).argmin() for q in at)]
+        off = np.abs([(d - at[k]) @ course[k] / np.linalg.norm(course[k]) for d, k in zip(dots, near)])
+        to = np.linalg.norm(dots[:, None] - s["points"][None], axis=2).min(1)
+        check(f"{len(dots)} points show the sheet across the fibre at the points that were set: {off.max():.2f} voxels from their planes, {to.max() * UM / 1000:.2f} mm from the next vertex", set(near) == {0, 1, 2} and off.max() < 0.5 and to.max() * UM / 1000 < 0.8 * step)
         check("the flat view looks at the place", np.linalg.norm(np.array(scan(way)) - [vc3d.middle[k] for k in "xyz"], axis=1).min() * UM / 1000 < 0.1)
 
         first = s["id"]
@@ -210,14 +230,14 @@ def main():
         vc3d.volume = VOLUME
         time.sleep(0.6)
         keep(store, {"one": fibre(way), "two": fibre(way[: len(way) // 2])})
-        check("a second fibre is saved, and its sheet comes", until(lambda: shown("two")))
+        check("a second fibre is saved, and its sheet comes", until(lambda: shown("two") or ours()[0]["id"] == second and len([m for m in live.marks if m]) == 2))
         marks = [m["name"] for m in live.marks if m]
         keep(store, {"two": fibre(way[: len(way) // 2])})
         check(f"a fibre that goes takes its mark along: {marks}", until(lambda: [m["name"] for m in live.marks if m] == ["two.json"]) and len(marks) == 2)
 
         tl_vc3d.Session(address[0]).ask("finish", {})
         client.join(20)
-        check("at the end the annotator's own list and surface are back", done == [True] and not client.is_alive() and vc3d.routes["surface"] == "mine" and vc3d.active == "old" and json.load(open(tl_vc3d.BEFORE)) == {})
+        check("at the end the annotator's own list and surface are back", done == [True] and not client.is_alive() and vc3d.routes["surface"] == "mine" and vc3d.active == "old" and json.load(open(tl_vc3d.BEFORE)) == {} and vc3d.points == {"of the annotator": [[1, 2, 3]]})
         vc3d.routes["surface"], vc3d.active = "ours", None  # as after a session that was killed
         tl_vc3d.Desk.keep({folder + "/project.vcproj": "mine"})
         vc3d.stores["ours"]["surfaces"]["else"] = dict(id="else", name="somebody has grown it here", tags=[])
