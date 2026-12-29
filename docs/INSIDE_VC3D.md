@@ -28,19 +28,20 @@ python tl_vc3d.py --page
 |---|---|---|---:|
 | PHerc0332 | 20251211183505 | the whole scroll | 45 MB |
 | PHercParis4 (Scroll 1) | 20260411134726 | 18 mm, planes 33,792 to 41,664 | 66 MB |
-| the [scrolls of the 2027 Grand Prize](PRIZE_SCROLLS.md), so far 125, 211, 1203, 1218, 1447 and 1545 | the first that VC3D opens | 9 mm from the middle of each | 14 to 24 MB |
+| the [scrolls of the 2027 Grand Prize](PRIZE_SCROLLS.md), so far 125, 211, 826, 1203, 1218, 1447 and 1545 | the first that VC3D opens | 9 mm from the middle of each | 14 to 24 MB |
 
 <details>
 <summary>Volume and planes of each prize scroll</summary>
 
 | in VC3D | volume | planes | to load |
 |---|---|---|---:|
-| PHerc0125 | 20250821151825 | 10,128 to 11,088 | 24 MB |
-| PHerc0211 | 20250821151803 | 9,408 to 10,368 | 18 MB |
-| PHerc1203 | 20250820131727 | 9,216 to 10,176 | 19 MB |
-| PHerc1218 | 20250521120456 | 11,088 to 12,144 | 18 MB |
-| PHerc1447 | 20250521151220 | 11,616 to 12,672 | 23 MB |
-| PHerc1545 | 20250821151648 | 10,176 to 11,136 | 14 MB |
+| PHerc0125 | 20250821151825 | 10,128 to 11,086 | 24 MB |
+| PHerc0211 | 20250821151803 | 9,408 to 10,366 | 18 MB |
+| PHerc0826 | 20250821151701 | 7,968 to 8,926 | 18 MB |
+| PHerc1203 | 20250820131727 | 9,216 to 10,174 | 19 MB |
+| PHerc1218 | 20250521120456 | 11,088 to 12,142 | 18 MB |
+| PHerc1447 | 20250521151220 | 11,616 to 12,670 | 23 MB |
+| PHerc1545 | 20250821151648 | 10,176 to 11,134 | 14 MB |
 
 </details>
 
