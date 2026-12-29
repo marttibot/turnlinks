@@ -851,23 +851,24 @@ With scrollturns, 5 of the 22 held fibres got better by more than 2 % of their p
 
 ### max-unroll of 29 December: 57 windings or 65?
 
-On 29 December [max-unroll](https://github.com/SuperOptimizer/max-public) came out anew. Its author has read the scan at its own size this time, counts 57 windings instead of 65, and writes that it is not settled which count is right. The numbers that the team's annotators have given to 194 fibres (24,452 points, windings 1 to 66) give an answer: 65 is much nearer.
+On 29 December the author of `max-unroll` published [a new unrolling of PHerc. 332](https://dl.ash2txt.org/community-uploads/forrest/volcomp/PHerc0332/segments/max-unroll-20261229/). It has 57 windings, that of 24 December has 65, and its README says that it is not settled which count is right. The team's annotators have given the number of their winding to 194 of their fibres, 24,452 points from winding 1 to 66. We asked both unrollings there, and corrected the new one in the same way as the others. (It comes as one long strip. We cut it into its windings by the way round the centre line and kept everything that is drawn, bridges too: so it does better than without them.)
 
-![How many windings the two versions lose on the way from the core to the rim](figures/count_max.png)
+![How far two versions of max-unroll count apart from the numbers that people gave, from the core to the rim, and where on the unrolled scroll](figures/count_max.png)
 
-*Top: the winding that a version counts, less the one that people gave, along these fibres; dashed: after TurnLinks with the training fibres in it. Below: the whole scroll laid flat, core left, rim right. Colour: by how much the number of the unrolling lies apart from the corrected one.*
+*Top: the count of each version less the number that people gave, the mean over the points of a winding, both set to be right at windings 1 to 9. Below: the whole of PHerc. 332 laid flat, core left, rim right. The colour says how far the number of a place lies apart from the corrected one (for both maps the correction that began with the version of 24 December; it has the number of the people at 88 % of their points). White: no sheet detected, or no surface with this number. In the core beyond 60 mm of height nobody has numbered a fibre.*
 
-Both agree with the annotators from winding 1 to 9. The new version then loses a winding at 23 to 25, 37, 41, 46, 55 to 56, 60 and 63, seven to eight in all, and nearly at the same winding at all heights. That is how it should look where packets are pressed together, as the author suspects. The version of 24 December counts one too many from winding 12 to 42, and loses one at 57 and one at the rim. (At winding 12 four programs, TurnLinks among them, count one more than people do; VOLUTA and the new max-unroll do not.)
+**By the numbers of the annotators 65 is nearly right, and 57 is six to eight too few.** The new version loses its windings one after the other, each at nearly the same place at all heights: at winding 21 to 27, 37 to 39, 43 or 44, 46 to 48, 54 or 55, and 58 to 61. Above plane 21,000 one more goes at 59 to 62, and near the top of the scroll an eighth at 63. This fits what its README suspects: in pressed packets the scan at its own size does not part all sheets. The version of 24 December counts one too many at winding 12, loses one at 43 to 45, and one or two from 57 on. (At winding 12 the people may be wrong: scrollturns, sheetwalk, and TurnLinks from the scan alone count one more there, too.)
 
-| | 24 December | after TurnLinks | 29 December | after TurnLinks |
-|---|---:|---:|---:|---:|
-| **five rounds:** held-back points on a wrong winding | 64.9 % | **21.5 %** | 78.9 % | **35.1 %** |
-| held-back fibres that lie mostly on a wrong winding, of 172 | 109 | **18** | 131 | **43** |
-| **benchmark:** held fibres, points on a wrong winding | 49.8 % | **21.0 %** | 80.1 % | **45.5 %** |
-| lines within half a winding | 86.2 % | **93.3 %** | **91.4 %** | 90.8 % |
-| patches, area on one winding | 78.3 % | **82.1 %** | **86.2 %** | 78.7 % |
+Along its sheets the new version is better than the old one:
 
-So in one thing the new version is ahead of every other unrolling in these tables: it keeps to one sheet, 86.2 % of the area of a patch. And with the fibres in it, TurnLinks puts most of the count right again: 88 of the 131 fibres come back to their winding, none is lost, and at the rim seven of the eight lost windings are there again. But it pays for this with the patches, all the way from winding 12 to 45. The recipe is the same as for the others. Our first guess at the reason was wrong (that it may say at most twelve times that a winding is missing; with thirty the result is the same).
+| PHerc. 332 | lines within ½ winding | within ¼ | held patches: area on one winding | held fibres: points on a wrong winding | five rounds: held-back points on a wrong winding | fibres mostly on a wrong winding |
+|---|---:|---:|---:|---:|---:|---:|
+| `max-unroll`, 24 December | 86.2 % | 70.8 % | 78.3 % | 49.8 % | 64.9 % | 109 of 172 |
+| + TurnLinks | 93.3 % | 75.8 % | 82.1 % | **21.0 %** | **21.5 %** | **18** |
+| `max-unroll`, 29 December | 91.4 % | 73.3 % | 86.2 % | 80.1 % | 78.9 % | 131 |
+| + TurnLinks | 90.8 % | 72.2 % | 78.7 % | **45.5 %** | **35.1 %** | **43** |
+
+In the five rounds the new version gains 43.8 points (95 %: 38.8 to 48.7), 88 fibres that lay mostly on a wrong winding are put right, and none is spoiled. With all 244 fibres one winding is missing at the rim instead of eight, and the number of the people stands at 68 instead of 27 % of their points. But this version does not get as good as the older one, and the correction costs what it had gained on the held patches: they fall from 86.2 to 78.7 %, about where the older version stood before (78.3 %). The loss is spread over windings 12 to 45, between the places where windings had been lost. We think that two voices pull against each other there: the other unrolling, which is heard with weight 4 along its sheets, and the fibres, which want one to four windings more there. We do not know whether that is all. Two trials, both thought of after we had seen the result: more than the twelve counts all the way round that the recipe allows change nothing (the counting ends by itself after 18). Without the bridges, the ground that its author calls a guess, the held fibres come to 40.0 % and the patches to 80.9 %, but the lines to 90.1 %. So the bridges have a part in it, not the main one.
 
 ### In the team's own spiral fit
 

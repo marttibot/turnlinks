@@ -30,7 +30,7 @@ TurnLinks is the step after the unroller. It gives every detected piece of papyr
 | [`VOLUTA` 1.1](https://github.com/AndreasHad04/voluta-pherc0332) | 61.7 % | **30.1 %** | 95 → **37** |
 | *the team's fit FR20, which was given all 172* | *17.6 %* | | *17* |
 
-*Points: of every fibre its share, and the mean of all. The gain, with 95 % intervals from drawing the fibres anew: 3.6 to 10.2 points for `scrollturns`, 38.0 to 48.7 for `max-unroll` of 24 December, 25.4 to 37.7 for `VOLUTA`. The new `max-unroll` counts 57 windings instead of 65; by the annotators' numbers it [loses eight on the way to the rim](docs/RESULTS.md#max-unroll-of-29-december-57-windings-or-65).*
+*Points: of every fibre its share, and the mean of all. The gain, with 95 % intervals from drawing the fibres anew: 3.6 to 10.2 points for `scrollturns`, 38.0 to 48.7 and 38.8 to 48.7 for the two of `max-unroll`, 25.4 to 37.7 for `VOLUTA`. The new `max-unroll` counts 57 windings instead of 65; by the annotators' numbers it [loses six to eight on the way to the rim](docs/RESULTS.md#max-unroll-of-29-december-57-windings-or-65).*
 
 **In the team's own spiral fit.** We gave the team's own fitter, with its present recipe, inputs and scorer, what `scrollturns` offers for a fit as well: as released, and corrected by TurnLinks. [The plan](docs/FIT.md) was online before any of these scores.
 
