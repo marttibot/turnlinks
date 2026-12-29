@@ -119,7 +119,7 @@ VC3D --agent-bridge                                          # the AppImage of L
 python3 turnlinks.py live OUT --vc3d --dots --next 50        # on the same computer; Linux or Mac
 ```
 
-What you see then, how it goes with Windows, and what it touches: [TurnLinks inside VC3D](INSIDE_VC3D.md).
+What you see then, what it touches, and how it goes without this program, with a page in the browser that solves (also on Windows): [TurnLinks inside VC3D](INSIDE_VC3D.md).
 
 If several people share a store on a server, as the annotators of the Vesuvius Challenge do, give the address that you paste in VC3D under *Attach Hosted Store*, every scroll has its own port:
 

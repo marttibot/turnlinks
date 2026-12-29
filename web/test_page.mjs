@@ -56,11 +56,17 @@ const test = async place => {
   const twice = [await S.open(await begun.text()), await S.open(await begun.text()), S.has(kept.findLast(Boolean))]; S.follow(source, await begun.text(), begun.lastModified);
   fibre.address = { name: source.name, asked: at.asked, twice, own: own(), same: await S.saved(), more: await asks(both_), half: await asks(both_.slice(0, 50)), less: await asks(alone_) }; at.status = 404; fibre.address.lost = await fails(); at.status = 0; fibre.address.silent = await fails(); at.status = 200; fibre.address.again = await S.saved();
   fibre.address.refused = ["http://example.org/x.json", "file:///x.json"].map(u => { try { S.address(u); return false; } catch { return true; } }); fibre.address.git = S.address("https://github.com/o/r/blob/main/f/x.json").host; globalThis.fetch = files_; while (await S.undo());
+  // the page as the solver for VC3D, asked as src/tl_vc3d.py asks. Nobody sees it: a timer that somebody waits for would never come
+  const timer = globalThis.setTimeout, volume = A.volume, had = own(), set = c => ({ ...c, control_points: [1, c.line_points.length >> 1, c.line_points.length - 2].map(i => ({ position: c.line_points[i] })) }), solved = { timers: 0, fibres: [] }; globalThis.setTimeout = () => { solved.timers++; }; document.hidden = true; A.volume = "x/20250101000000-2.4um.zarr";
+  const hands = async (fibres, there) => { const r = await S.vc3d.fibres({ fibres, there }); solved.fibres.push([r.came, r.went, r.changed, r.last && r.last.name, kept.filter(Boolean).length]); return r; }, first_ = await hands([all.b, set(all.a)], ["a", "b"]), at_ = first_.last.at, wanted = { point: at_, wide: 3, high: 1.2 };
+  await hands([], ["a", "b"]); await hands([{ ...all.b, line_points: all.b.line_points.slice(0, -1) }], ["a", "b"]); await hands([{ ...all.c, coordinates: { volume_uuid: "19990101000000" } }], ["a", "b", "c"]); solved.sheet = await S.vc3d.sheet({ ...wanted, cuts: first_.last.cuts }); solved.cuts = first_.last.cuts;
+  solved.same = (await S.vc3d.sheet(wanted)).files["meta.json"] === solved.sheet.files["meta.json"]; solved.none = await S.vc3d.sheet({ point: [at_[0], -999, -999] }); solved.about = await S.vc3d.about(); solved.doubts = (await S.vc3d.doubts()).every(q => q.length === 4); solved.own = own() - had; await hands([], []); solved.back = numberOf().every((v, i) => v === before[i]);
+  globalThis.setTimeout = timer; document.hidden = false; A.volume = volume; fibre.solver = solved;
   const surface = makeSurface(seed, place[0], 3, 1.2), files = surfaceFiles(seed, place[0]);
   return { first: A.first, here, round, fibre, sent: { short, address, long, pasted }, proven: X_.optimal(), mark, wrong, undone, same, again, kept: Object.keys(JSON.parse(file).collections).length, seed: [Q.z[seed], Q.y[seed], Q.x[seed]],
     surface: { ...surface, y: [...surface.y], x: [...surface.x], support: [...surface.support] }, zip: Buffer.from(await zip(files.files).arrayBuffer()).toString("base64"), folder: files.folder };
 };
-const source = ["in_page.js", "surface.js", "for_work.js"].map(f => fs.readFileSync(`${here}/${f}`, "utf8")).join("\n");
+const source = ["in_page.js", "surface.js", "for_work.js", "for_vc3d.js"].map(f => fs.readFileSync(`${here}/${f}`, "utf8")).join("\n");
 const answer = await new Function("place", `${source};\nreturn (${test})(place);`)([z, y, x].map(Number));
 fs.writeFileSync(out + ".zip", Buffer.from(answer.zip, "base64"));
 delete answer.zip;

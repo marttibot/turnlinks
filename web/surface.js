@@ -143,8 +143,8 @@ function zip(files) {  // [name, bytes]
   const end = new Uint8Array(22), v = new DataView(end.buffer), size = list.reduce((s, b) => s + b.length, 0); v.setUint32(0, 0x06054b50, true); v.setUint16(8, files.length, true); v.setUint16(10, files.length, true); v.setUint32(12, size, true); v.setUint32(16, at, true);
   return new Blob([...parts, ...list, end], { type: "application/zip" });
 }
-function surfaceFiles(seed, z, name) {  // the files of a tifxyz folder, and what is in it
-  const f = makeSurface(seed, z); if (!f) return null;
+function surfaceFiles(seed, z, name, wideMm, highMm) {  // the files of a tifxyz folder, and what is in it
+  const f = makeSurface(seed, z, wideMm, highMm); if (!f) return null;
   let r0 = Infinity, r1 = -1, c0 = Infinity, c1 = -1; for (let r = 0; r < f.rows; r++) for (let c = 0; c < f.columns; c++) if (f.support[r * f.columns + c]) { r0 = Math.min(r0, r); r1 = Math.max(r1, r); c0 = Math.min(c0, c); c1 = Math.max(c1, c); }
   const rows = r1 - r0 + 1, columns = c1 - c0 + 1, X_ = new Float32Array(rows * columns).fill(-1), Y_ = X_.slice(), Z_ = X_.slice(), support = new Uint8Array(rows * columns), full = v => Math.round((A.ratio * v + (A.ratio - 1) / 2) * 8) / 8, low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity];
   for (let r = 0; r < rows; r++) for (let c = 0; c < columns; c++) {

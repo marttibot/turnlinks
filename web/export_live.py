@@ -262,7 +262,7 @@ def main():
         places += [q["place"] for q in about.get("ideas", []) if "place" in q] + [p[:3] for p in live.doubts(a.close)]
         about["close"] = close_ups(scan, planes, places, a.out, *(float(v) for v in a.near.split(",")))
     script = ""
-    for part in ("in_page.js", "surface.js", "for_work.js") if a.whole else ("in_page.js",):
+    for part in ("in_page.js", "surface.js", "for_work.js", "for_vc3d.js") if a.whole else ("in_page.js",):
         with open(f"{HERE}/{part}", encoding="utf-8") as f:
             script += f.read()
     with open(os.path.dirname(HERE) + "/src/live.html", encoding="utf-8") as f:

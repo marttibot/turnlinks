@@ -116,12 +116,13 @@ function heaviest(some, most, cell = 60) {  // where most of the weight of such 
   }
   return out;
 }
+const breathe = () => new Promise(r => { if (!document.hidden) return setTimeout(r); const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });  // the page has its turn. A browser slows the timers of a page that nobody sees, but not its messages
 let quit = false, pace = 4e6;  // somebody gives the search up; how many relations the solver looks at before the page has its turn
 async function settled() {  // the new minimum, in short turns, so that the page stays alive. Null if it was given up
   for (quit = false; ;) {
     const t = performance.now(), changed = X_.settle(pace), ms = performance.now() - t; if (changed >= 0) return changed;
     pace = Math.round(Math.min(2e9, Math.max(1e5, pace * Math.min(3, Math.max(0.3, 100 / Math.max(1, ms))))));
-    await new Promise(r => setTimeout(r)); if (quit) return null;
+    await breathe(); if (quit) return null;
   }
 }
 async function answer(ties, t0, along = []) {
@@ -164,7 +165,7 @@ function heightsBetween(said) {  // what is said of two heights is asked between
   return out;
 }
 // ---- a sheet laid flat, by the same rules as in src/tl_strip.py; the pictures of the pieces come with the page
-const FLAT = { count: 0, share: 1, turn: 0, last: null, place: null }, PW = 18, PH = 16;  // pixels of the picture of a piece
+const FLAT = { count: 0, share: 1, turn: 0, last: null, place: null, later: false }, PW = 18, PH = 16;  // pixels of the picture of a piece
 let small = null;  // their pictures: papyrus, writing
 const grey = async name => { const i = new Image(); i.src = name; await i.decode(); const c = document.createElement("canvas"); c.width = i.width; c.height = i.height; const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(i, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data, out = new Uint8Array(d.length / 4); for (let k = 0; k < out.length; k++) out[k] = d[4 * k]; return out; };
 async function smallPictures() {
@@ -337,7 +338,7 @@ S = {
       for (let k = 1; k < g.length; k++) tie(g[0], g[k]);
       const h = groups[j + 1]; if (h) for (let k = 0; k < Math.max(g.length, h.length); k++) tie(g[k % g.length], h[k % h.length]);
     });
-    for (const w of wishes) along.push(...w); const r = await answer(ties, t0, along); if (r.gone) return r; if (r.changed && FLAT.place) strip();
+    for (const w of wishes) along.push(...w); const r = await answer(ties, t0, along); if (r.gone) return r; if (r.changed && FLAT.place && !FLAT.later) strip();
     const k = numberOf(), wants = j => m.numbers ? m.numbers[j] : 0, missed = [];
     if (m.traced) partsOf(place).forEach(([i, j, by]) => missed.push([i, j, 0, by]));  // and not every single piece that stays with another sheet
     else for (const [p, q, i, j] of steps_) { const off = k[q[0]] - q[1] - (k[p[0]] - p[1]); if (off) missed.push([i, j, wants(j) - wants(i), wants(j) - wants(i) + off]); }
@@ -348,7 +349,7 @@ S = {
     const t0 = performance.now(), quick = kept[k].change && kept[k].change === X_.last(); let r;  // the latest marks go without a search, one after the other
     if (quick) { const changed = X_.back(); remember(changed); r = named({ seconds: (performance.now() - t0) / 1000, changed, torn: X_.torn() / A.sc, ties: 0, broken: 0, along: 0, not_along: 0 }); }
     else { kept[k].ties.forEach(q => X_.detach(q)); r = await answer([], t0); X_.forget(); }
-    if (r.changed && FLAT.place) strip(); kept[k] = null; return { ...r, mark: k };
+    if (r.changed && FLAT.place && !FLAT.later) strip(); kept[k] = null; return { ...r, mark: k };
   },
   quit() { quit = true; },
   marks: async () => kept,

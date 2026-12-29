@@ -24,6 +24,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
+import urllib.error
 import urllib.request
 import zipfile
 import zlib
@@ -41,6 +43,7 @@ KNOWN = re.compile(r"c\d{5}\.(sl|wrel|ori|den|pri|lab|wit|see|nd|ok)|(state|stat
 STATES = {"state": 1, "state_marks": 1, "marks.bin": 6}  # without and with the marks of marks.bin; 4-byte numbers in a row
 BLOCK = 20_000_000  # of these numbers in one table: those of a whole roll do not fit into one zip file
 FINE = 16  # steps per voxel for the points of the sheets
+SLOW = 15, 3e6  # seconds, bytes: a download that has not come further in this time gets a new connection
 
 
 # ---- tables in few bytes
@@ -204,24 +207,36 @@ def pack(run, name, points=True, mb=95):
 
 
 def fetch(url, folder):
-    """Downloads a file; answers where it lies"""
-    name = os.path.join(folder, os.path.basename(url.split("?")[0]))
-    for last in (False, False, True):
-        try:
-            with urllib.request.urlopen(url, timeout=60) as r, open(name, "wb") as f:
-                size, got, told = int(r.headers.get("Content-Length") or 0), 0, 0
-                while block := r.read(1 << 20):
-                    f.write(block)
-                    got += len(block)
-                    if got - told > 20e6:
-                        told = got
-                        print(f"  {os.path.basename(name)}: {got / 1e6:.0f} of {size / 1e6:.0f} MB", flush=True)
-            if size and got != size:
-                raise OSError("the connection broke off")
-            return name
-        except OSError as e:
-            if last:
-                raise SystemExit(f"{url} could not be downloaded: {e}")
+    """Downloads a file; answers where it lies. A connection that breaks off or hardly moves is given up, and a new one goes on from there"""
+    name, got, told, size, slow, broken = os.path.join(folder, os.path.basename(url.split("?")[0])), 0, 0, None, 0, 0
+    with open(name, "wb") as f:
+        while size is None or got < size:
+            try:
+                with urllib.request.urlopen(urllib.request.Request(url, headers={"Range": f"bytes={got}-"} if got else {}), timeout=30) as r:
+                    if got and r.status != 206:  # this server cannot go on in the middle
+                        got = told = f.seek(0)
+                        f.truncate()
+                    size, since, had = got + int(r.headers.get("Content-Length") or 0), time.time(), got
+                    while block := r.read(1 << 16):
+                        f.write(block)
+                        got += len(block)
+                        if got - told > 20e6:
+                            told = got
+                            print(f"  {os.path.basename(name)}: {got / 1e6:.0f} of {size / 1e6:.0f} MB", flush=True)
+                        if time.time() - since > SLOW[0]:
+                            if got - had < SLOW[1] and slow < 4:  # after that it is the line of this computer
+                                slow += 1
+                                break
+                            since, had = time.time(), got
+                    else:
+                        if got < size:
+                            raise OSError("the connection broke off")
+            except OSError as e:
+                broken += 1
+                if broken > 4 or isinstance(e, urllib.error.HTTPError) and e.code < 500:
+                    raise SystemExit(f"{url} could not be downloaded: {e}") from None
+                time.sleep(broken)
+    return name
 
 
 def unpack(run, names):

@@ -6,6 +6,8 @@ Written on 29 December 2026, 07:40 UTC, before the first of these fits was score
 
 *Added on 29 December, 12:30 UTC, when NTW (both seeds), T and N (seed 1) had been scored:* both fits of U are begun again, because its winding numbers had gone in as relative ones, a mistake of ours in the file. Nothing else is changed. The results stand in [docs/RESULTS.md](RESULTS.md#in-the-teams-own-spiral-fit), and come there as the fits end.
 
+*Added on 29 December, 15:45 UTC, when all fits had been scored:* what a "jump along the fibres" is, which this plan does not say: a step of more than half a winding from one point of a held-back fibre to the next, with a point every 69 µm, the way in which the team's program counts them along its 51 lines ([fit/jumps.py](../fit/jumps.py)). It was chosen with the scores known.
+
 **Question.** An annotator's fibres already go into the fit. Does it help the fit any further if TurnLinks takes the same fibres in first, solves the winding numbers of the whole scroll with them, and hands the fit the corrected numbers?
 
 **Program, recipe, scoring.** The team's fitter at the commit of its published fits (villa 0bddf2757) with the settings of its present base NTW: the published FR20 settings and `input_use_tracks` false; 10,000 + 15,000 steps, seeds 1 and 2. The runner is the team's `fr20/scripts/run_main.sh`; what had to change stands in [fit/make_runner.py](../fit/make_runner.py), and [fit/README.md](../fit/README.md) says how to run it all again. The scores come from its frozen scorer, unchanged. On both of our machines (rented; two RTX 5090, and two RTX PRO 6000 Max-Q) the scorer gives the published FR20 again: 4,139 values, no difference.

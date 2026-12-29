@@ -14,6 +14,8 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.error
+import urllib.request
 import uuid
 
 import numpy as np
@@ -259,6 +261,7 @@ def main():
         # a fibre along one sheet: a line from piece to piece
         at = sl[:, 2:5]
         seed = at[np.argmin(np.abs(np.hypot(at[:, 1], at[:, 2]) - 190) + np.abs(at[:, 0] - 168) + 100 * np.abs(np.arctan2(at[:, 1], at[:, 2]) + 1.6))]
+        at_all = at
         row, whole = live.around(*live.under(seed), 220), live.chunk(live.near(seed[0]))
         row = row[whole["layer"][row] == whole["layer"][row[0]]]
         row = whole["place"][row[np.argsort(whole["angle"][row])]]
@@ -311,6 +314,21 @@ def main():
         place = way[len(way) // 5]
         vc3d.focus = dict(zip("xyz", scan(place)))
         check("the focus point is moved: the sheet there comes, and the one before it goes", until(lambda: shown("focus") and ours()[0]["id"] != first))
+        number = lambda: ours()[-1]["name"] if ours() else ""
+        inner = at_all[np.argmin(np.abs(np.hypot(at_all[:, 1], at_all[:, 2]) - 130) + np.abs(at_all[:, 0] - 168) + 100 * np.abs(np.arctan2(at_all[:, 1], at_all[:, 2]) + 1.6))]
+        was = number()
+        vc3d.focus = dict(zip("xyz", scan(way[len(way) // 2])))
+        time.sleep(0.5)  # the first one is being made
+        vc3d.focus = dict(zip("xyz", scan(inner)))
+        check("a click that comes while the sheet of the one before is made is not lost", until(lambda: len(ours()) == 1 and number() != was, 6))
+        small = tl_vc3d.Desk(tl_vc3d.Bridge(), dict(volume=VOLUME, unit=live.unit))
+        steps = []
+        for i in range(8):  # of 7 µm each: they add up
+            vc3d.focus = dict(vc3d.focus, x=vc3d.focus["x"] + 3)
+            small.state, small.um = vc3d.state_get(), UM
+            steps.append(bool(small.moved()))
+        check(f"small steps of the focus point add up: {steps}", sum(steps) == 2 and not steps[0])
+        time.sleep(1.5)
         second, vc3d.edited = ours()[0]["id"], True
         time.sleep(0.6)
         vc3d.focus = dict(zip("xyz", scan(way[-5])))
@@ -399,6 +417,56 @@ def main():
         desk.begin()
         there, _ = os.path.exists(path), desk.end()
         check("somebody has deleted our store: there is a new one", there and home())
+
+        # a page in a browser solves instead of a session. The browser is played here: it asks for work and answers
+        with open(folder + "/index.html", "w") as f:
+            f.write("the page")
+        sheets, had, gone, tabs = tl_live.Sheets(live), [], set(), []
+
+        def tab(address, name):
+            head = {"X-TurnLinks": "live"}
+            while name not in gone:
+                try:
+                    with urllib.request.urlopen(urllib.request.Request(f"{address}/vc3d/next?{name}", headers=head)) as r:
+                        q = json.loads(r.read())
+                except OSError:  # the test is over
+                    return
+                if not q or name in gone:
+                    continue
+                sent = q["sent"]
+                if q["what"] == "about":
+                    r = dict(unit=live.unit, volume=VOLUME)
+                elif q["what"] == "doubts":
+                    r = live.doubts()
+                elif q["what"] == "fibres":
+                    had.append((name, sorted(f["filename"] for f in sent["fibres"])))
+                    at = [(v + 0.5) * UM / live.unit - 0.5 for v in reversed(sent["fibres"][-1]["line_points"][3])]
+                    r = dict(came=len(sent["fibres"]), went=0, changed=5, at=None, last=dict(name=sent["fibres"][-1]["filename"], at=at, changed=5, cuts=[]))
+                else:
+                    r = sheets.make(**sent)
+                urllib.request.urlopen(urllib.request.Request(address + "/vc3d/answer", json.dumps(dict(id=q["id"], answer=r)).encode(), head)).close()
+
+        def opened(address):
+            tabs.append(address.split("/?")[0])
+            threading.Thread(target=tab, args=(tabs[0], "first"), daemon=True).start()
+
+        tl_vc3d.webbrowser.open, vc3d.open_fibre = opened, False
+        page = tl_vc3d.Page(folder)
+        with urllib.request.urlopen(tabs[0] + "/?vc3d") as r:
+            check("the page comes from its folder", r.read() == b"the page")
+        for bad in ("/../run.json", "/vc3d/next", "/nothing.bin"):
+            try:
+                urllib.request.urlopen(tabs[0] + bad)
+                check(f"{bad} is refused", False)
+            except urllib.error.HTTPError as e:
+                check(f"{bad} is refused: {e.code}", e.code in (403, 404))
+        threading.Thread(target=tl_vc3d.follow, args=(page, vc3d.place, 6, 2), daemon=True).start()
+        check("the page is asked for the sheet of a fibre", until(lambda: len(ours()) == 1 and shown("three")))
+        gone.add("first")
+        threading.Thread(target=tab, args=(tabs[0], "second"), daemon=True).start()
+        again = until(lambda: len(had) == 2)
+        check(f"it is loaded again, and gets all fibres again: {had}", again and had[0][1] == had[1][1] and had[1][0] == "second")
+        gone.add("second")
         live.close()
     print("vc3d:", "FAILED " + ", ".join(failed) if failed else "ok")
     sys.exit(bool(failed))

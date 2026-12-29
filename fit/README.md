@@ -96,7 +96,7 @@ python3 fit/arms.py pherc332_inputs pherc332_surfaces/surfaces later/PHerc0332_b
 
 ## What we have tried, and what not
 
-- The programs of our runs of 29 December 2026 were less tidy than these. With these ones we have set up the fitter anew, scored FR20 again without a difference, and made the inputs and the store of arm T once more: all 59,812 files, all 203,075 patches and point collections in the store and all 173,030 links are the same. Of a fit we have run the first 200 steps with them, with the losses of our own run, but no fit to the end.
+- The programs of our runs of 29 December 2026 were less tidy than these. With these ones we have set up the fitter anew, scored FR20 again without a difference, and made the inputs and the store of arm T once more: all 59,812 files, all 203,075 patches and point collections in the store and all 173,030 links are the same. Of a fit we have run only the first 200 steps with them (loss 370.8; in our own run it was 371.0).
 - `setup.sh` makes one folder outside of `$FIT`, `/media/djosey/nvme4/spiral_0332/store_m1121/cache_wc21`, for the normals (1 GB). There they lay on the team's workstation. The store knows them by this name, and under another one the base fit (NTW) would hold all links for old and make them again, for hours.
 - Both of our machines were rented containers in which we were root. `sudo` as an ordinary user is not tried. Nor is another scroll, a card other than the RTX 5090 and the RTX PRO 6000 Max-Q, another system, or one fit on several cards.
 

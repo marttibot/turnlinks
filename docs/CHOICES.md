@@ -7,7 +7,7 @@ TurnLinks is not trained, but its settings were chosen by looking at results. Th
 | cost of a step (`Odds` in `tl_cost.h`), weight of the fibre evidence | 20,000 steps and matches on published windings of PHerc0139 | all scrolls |
 | `SHARE` = 2, `SKIP` = 1 | slabs of Scroll 1 (July segments), PHerc0139 (published windings), PHerc1218 (ATLAS patches), PHerc0332 (hand-traced lines) | scans at 9 µm |
 | `TILT` = 5, `RHO` = 1.05, `RHO_LOW` = 0.97 | four blocks of Scroll 1 (July segments), hand-traced lines of PHerc0332 | scrolls that are counted with the spacing field |
-| `RHO` = 1.09 to 1.27, 1.05 times what the field counts where two pieces of sheet touch (`src/eval/touching.py`) | our own pieces in 9 mm of each of these scrolls; tried first on PHerc0125, 0211 and 1203 with the patches of sheetvote ([how it came about](PRIZE_SCROLLS.md#the-setting-that-was-wrong)) | the 11 scrolls of the 2027 Grand Prize that are counted with the spacing field |
+| `RHO` = 1.09 to 1.27, 1.05 times what the field counts where two pieces of sheet touch (`src/eval/touching.py`) | our own pieces in 9 mm of each of these scrolls; tried first on PHerc0125, 0211 and 1203 with the patches of sheetvote ([how it came about](#tilt-rho-and-rho_low-with-the-spacing-field)) | the 11 scrolls of the 2027 Grand Prize that are counted with the spacing field |
 | `RHO` = 1.08, `RHO_LOW` = 0.93 for the count by mass | hand-traced lines of PHerc0332 | PHerc0826 |
 | `SHARE` = 4, `TILT` = 25, `RHO` = 1, `RHO_LOW` = 0.9, `count_beyond` = 200 | the team's winding anchors, the hand-traced lines and the ATLAS patches of PHerc0332 | PHerc0332 and, unchanged, Scroll 1, PHerc0139, PHerc1451 and PHercMANB (scans at 2.4 µm) |
 | the weight of VOLUTA as the witness of PHerc1451, `SAY` = 4 | the fibres that the team has traced in PHerc1451, [which are also its test](RESULTS.md#fibres-that-people-trace) | `PHerc1451_best` and the solved PHerc1451; and, unchanged, the witnesses of `PHerc0139_best`, `PHerc0332_best` and `PHerc0332_benchmark` |
@@ -49,6 +49,29 @@ between `RHO_LOW` = 0.97 and `RHO` = 1.05 per expected sheet; above it sheets ar
 | `TILT` = 5, value set to 1.05 | -2 | -1 | 0 | +2 | 70.6 % | 90.7 % |
 
 On the published windings of PHerc0139 (55 mm, 37 windings) the tilt changes next to nothing: 22.0 % of the area is wrong without and 21.9 % with it.
+
+**The 13 prize scrolls (29 December).** Eleven of [these scrolls](PRIZE_SCROLLS.md) are counted with the spacing field, and in their scans it says more than 1.05 for one sheet, or just about that: 1.04 to 1.21. This is measured where two of our own pieces of sheet touch, with their centres 86 to 144 µm apart, so that there is no room for a third sheet between them (`src/eval/touching.py`). With the default TurnLinks took what is above 1.05 for hidden sheets, and put in windings that are not there. So these eleven configurations have their own `RHO` now, 1.05 times what is measured in the 9 mm in the middle of the scroll. TurnLinks alone in these 9 mm, with 1.05 and with this value:
+
+|  | the field counts for one sheet | `RHO` | closed windings | area of a patch on one winding, % | touching patches one winding apart, % | places 10 to 15 mm apart on one patch with the same number, % | our own pieces that touch, with the same number, % |
+|---|---|---|---|---|---|---|---|
+| PHerc.&nbsp;125 | 1.184 | 1.24 | 100 → 86 | 91.9 → 93.2 | 85.2 → 93.9 | 88.1 → 91.1 | 4.1 → 8.9 |
+| PHerc.&nbsp;191 | 1.038 | 1.09 | 107 → 102 | 83.4 → 83.8 | 89.8 → 91.2 | 41.6 → 43.6 | 17.2 → 20.3 |
+| PHerc.&nbsp;211 | 1.077 | 1.13 | 82 → 75 | 92.2 → 92.0 | 92.4 → 94.5 | 84.3 → 83.8 | 6.5 → 10.6 |
+| PHerc.&nbsp;257 | 1.123 | 1.18 | 107 → 86 | 77.5 → 81.1 | 87.4 → 92.8 | 16.8 → 18.7 | 10.0 → 18.9 |
+| PHerc.&nbsp;268 | 1.166 | 1.22 | 244 → 188 | 81.5 → 83.9 | 65.1 → 87.7 | 37.2 → 40.8 | 6.0 → 13.7 |
+| PHerc.&nbsp;358 | 1.087 | 1.14 | 123 → 109 | 80.9 → 83.4 | 84.3 → 89.3 | 52.2 → 58.4 | 9.5 → 15.0 |
+| PHerc.&nbsp;800 | 1.206 | 1.27 | 134 → 124 | 91.4 → 92.6 | 88.3 → 91.9 | 82.4 → 83.9 | 2.7 → 6.0 |
+| PHerc.&nbsp;813 | 1.119 | 1.17 | 88 → 79 | 87.2 → 87.9 | 80.7 → 89.1 | 73.2 → 55.8 | 17.2 → 25.7 |
+| PHerc.&nbsp;1203 | 1.086 | 1.14 | 105 → 93 | 88.1 → 89.7 | 87.0 → 91.7 | 65.6 → 71.2 | 6.3 → 9.9 |
+| PHerc.&nbsp;1218 | 1.189 | 1.25 | 80 → 73 | 90.8 → 91.6 | 85.4 → 91.5 | 80.7 → 73.3 | 3.7 → 7.0 |
+| PHerc.&nbsp;1545 | 1.140 | 1.20 | 74 → 64 | 89.5 → 91.1 | 83.6 → 93.7 | 75.0 → 89.8 | 5.8 → 9.9 |
+| median |  |  |  | 88.1 → 89.7 | 85.4 → 91.7 | 73.2 → 71.2 | 6.3 → 10.6 |
+
+(The patches are `_s2` of sheetvote. They were asked by the forerunner of `src/eval/by_patches.py`, which looked only at the vertices of the surfaces.)
+
+It is not all gain. Our own pieces lie in the pressed parts too, where sheetvote has hardly any patches. More of those that touch have the same number now, most of all in PHerc. 257, 813 and 268. And over 10 to 15 mm eight scrolls got better and three worse, PHerc. 813 and 1218 by much.
+
+The patches had a part in the choice. We first saw with them that TurnLinks put touching sheets too far apart, and we tried the new value on PHerc. 125, 211 and 1203 before we took it. The other eight we had not tried with it. PHerc. 1447 has no such field, and PHerc. 826 is counted by the mass of the papyrus, so these two stayed as they were. A run folder from before keeps its old value; take a new one.
 
 ## The mass of a sheet
 

@@ -129,10 +129,13 @@ S.takes = async ({ fresh, gone, stamp }) => {  // first out, then in: a fibre th
   const done = q => { if (q && q.first !== undefined) r.first = q.first; return q && !q.gone ? 1 : 0; };
   for (const key of gone) { const k = FILE.had.get(key); FILE.had.delete(key); if (k >= 0 && kept[k]) r.went += done(await S.undo(k)); }
   for (const [key, what] of fresh) {
-    const at = what.m ? await S.slip(what.m) : what.q.ends[0][1], q = await putIn(what), ok = done(q); r.odd = oddOne(what) || r.odd; FILE.had.set(key, ok ? q.mark : -1); if (ok) awayToo(q.mark); r.came += ok;
+    await breathe(); let at = what.m ? await S.slip(what.m) : what.q.ends[0][1]; const q = await putIn(what), ok = done(q), far = p => Math.hypot(...p.map((v, i) => v - at[i]));
+    if (ok && q.way) at = what.m.points.filter((_, j) => q.way[j] >= 0).reduce((a, b) => far(b) < far(a) ? b : a, [Infinity, 0, 0]);  // the nearest point of the fibre that lies on a sheet
+    if (ok && what.m && q.changed >= (r.last ? r.last.changed : 0)) r.last = { name: what.m.name, at, changed: q.changed };
+    r.odd = oddOne(what) || r.odd; FILE.had.set(key, ok ? q.mark : -1); if (ok) awayToo(q.mark); r.came += ok;
     if (ok && q.changed > most) { most = q.changed; r.at = at; r.much = most > MUCH * A.pieces ? [what.m ? what.m.name : what.q.ends.map(e => e[0]).join(" and "), most] : null; }
   }
-  keep(); r.changed = apartFrom(before, first, r.first); r.seconds = (performance.now() - t0) / 1000; return r;
+  keep(); r.most = most; r.changed = apartFrom(before, first, r.first); r.seconds = (performance.now() - t0) / 1000; return r;
 };
 S.slip = async m => {  // where the numbers part with what a mark says, else its middle: the place to look at
   await loaded; const parts = partsOf(m.points, m.traced ? follow(m.points) : m.points.map(p => under(...p)), m.numbers);

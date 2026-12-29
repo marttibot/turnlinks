@@ -13,6 +13,7 @@ is schema 22 of the team's vc_object_store (docs/store-format.md there), and the
 server is asked by version 1 of its protocol (docs/hosted.md there).
 """
 
+import array
 import atexit
 import http.client
 import json
@@ -28,7 +29,10 @@ import urllib.parse
 import uuid
 from contextlib import closing
 
-import numpy as np
+try:
+    import numpy as np
+except ImportError:  # tl_vc3d.py gets along without it
+    np = None
 
 SCHEMA = 22
 BRANCH, APPROVED, REJECTED = 5, 1, 2  # kind of an edge between two fibres; what somebody has said about it
@@ -36,6 +40,14 @@ LINE = "line_points", "control_points"  # arrays of a fibre: its whole line, and
 PAGE, MANY = 2000, 500  # fibres or links in one answer of a server; fibres whose points are asked for at once
 EVERY = 2  # seconds: a server is not asked more often whether something is new
 servers = {}  # address -> Served
+
+
+def table(data=b"", kind="<f8", shape=(0, 3)):
+    """Rows of numbers from the bytes of a store: an array, or lists where there is no NumPy"""
+    if np:
+        return np.frombuffer(data, kind).reshape(shape)
+    flat = array.array({"8": "d", "4": "f"}[kind[-1]], data)
+    return [flat[i : i + shape[1]].tolist() for i in range(0, len(flat), shape[1])]
 
 
 def served(file):
@@ -188,7 +200,7 @@ class Served:
                     if a["name"] in LINE:
                         at = q["arrays"].get(a["name"])
                         data = text[end + at["offset"] :][: at["length"]] if at else self.ask(f"/v1/geometry/{q['uuid']}/arrays/{a['name']}", raw=True)
-                        got[a["name"]] = np.frombuffer(data, a["dtype"]).reshape(a["shape"])
+                        got[a["name"]] = table(data, a["dtype"], a["shape"])
                 if LINE[0] in got:
                     out[q["uuid"]] = got[LINE[0]], got.get(LINE[1])
             left = left[len(answered) or 1 :]
@@ -218,7 +230,7 @@ class Served:
                 points = self.points(sorted({g for g in shape.values() if g}))
                 for q in new[i : i + MANY]:
                     if q["uuid"] in shape:  # not if somebody has just changed it once more: it comes with the next look
-                        keep[q["uuid"]] = q["version"], q, points.get(shape[q["uuid"]], (np.zeros((0, 3)), None))
+                        keep[q["uuid"]] = q["version"], q, points.get(shape[q["uuid"]], (table(), None))
         self.at = at  # only now: if the server has gone in between, all of it is asked for again
         rows = [(k, q["name"], (q.get("fiber") or {}).get("family"), (q.get("fiber") or {}).get("manual_family"), q["meta"], *shape) for k, (_, q, shape) in sorted(self.known.items())]
         return rows, [(q["a"], q["b"], q["approval_state"] == "approved", q["meta"], q["a_anchor"].get("position"), q["b_anchor"].get("position")) for _, q in sorted(self.links.items())]
@@ -242,18 +254,18 @@ def connect(file):
     return c
 
 
-def array(c, about, name, places):
+def one_array(c, about, name, places):
     """One array of a geometry: its bytes are kept in pieces, each under its hash, in one of these tables"""
     a, parts = about["arrays"][name], []
     for h in a["chunks"]:
-        for table in places:
-            found = c.execute(f"SELECT data FROM {table} WHERE hash=?", (bytes.fromhex(h),)).fetchone()
+        for place in places:
+            found = c.execute(f"SELECT data FROM {place} WHERE hash=?", (bytes.fromhex(h),)).fetchone()
             if found:
                 parts.append(found[0])
                 break
         else:
             raise ValueError(f"a piece of a fibre is not in the store: {h}")
-    return np.frombuffer(b"".join(parts), a["dtype"]).reshape(a["shape"])
+    return table(b"".join(parts), a["dtype"], a["shape"])
 
 
 def records(file):
@@ -267,7 +279,7 @@ def records(file):
             "SELECT o.uuid, o.name, o.geometry_manifest, o.meta, f.family, f.manual_family FROM objects o LEFT JOIN fibers f ON f.object_id=o.id "
             "WHERE o.kind='fiber' AND o.state=0 AND o.approval_state<>'rejected' ORDER BY o.id").fetchall():
             about = json.loads(about or "{}")
-            line, set_ = (array(c, about, k, places) if k in about.get("arrays", {}) else other for k, other in zip(LINE, (np.zeros((0, 3)), None)))
+            line, set_ = (one_array(c, about, k, places) if k in about.get("arrays", {}) else other for k, other in zip(LINE, (table(), None)))
             rows.append((name(key), called, family, manual, meta, line, set_))
         ends = [(name(a), name(b), said == APPROVED, meta, place[:3], place[3:]) for a, b, said, meta, *place in c.execute(
             "SELECT a_uuid, b_uuid, approval_state, meta, a_anchor_x, a_anchor_y, a_anchor_z, b_anchor_x, b_anchor_y, b_anchor_z FROM edges "
@@ -282,10 +294,10 @@ def fibres(file):
         meta, name = read(meta), name or key
         hv = dict((meta.get("source") or {}).get("hv_classification") or {}, **({"manual_tag" if manual else "automatic_tag": family} if family else {}))
         out[key] = dict(
-            type="vc3d_fiber", version=4, uuid=key, filename=name if name.endswith(".json") else name + ".json", line_points=line.astype(float),
+            type="vc3d_fiber", version=4, uuid=key, filename=name if name.endswith(".json") else name + ".json", line_points=line.astype(float) if np else line,
             coordinates=meta.get("coordinates") or {}, hv_classification=hv, branches=[], adjacent_branches=[])
         if set_ is not None:  # the points that somebody has set; the rest of the line is what VC3D has traced between them and beyond
-            out[key]["control_points"] = set_.astype(float)
+            out[key]["control_points"] = set_.astype(float) if np else set_
     for a, b, approved, meta, p, q in ends:
         if a in out and b in out and p and q and None not in (*p, *q):
             about = read(meta)
@@ -298,8 +310,10 @@ def fibres(file):
 
 def plain(fibre, digits=None):
     """A fibre of fibres() as VC3D writes it. digits: so many after the point are enough"""
-    line, set_ = (v if v is None or digits is None else np.round(v, digits) for v in (fibre[LINE[0]], fibre.get(LINE[1])))
-    return dict(fibre, **{LINE[0]: line.tolist()}, **({} if set_ is None else {LINE[1]: [dict(position=p) for p in set_.tolist()]}))
+    line, set_ = (v if v is None or isinstance(v, list) else v.tolist() for v in (fibre[LINE[0]], fibre.get(LINE[1])))
+    if digits is not None:
+        line, set_ = (v and [[round(x, digits) for x in p] for p in v] for v in (line, set_))
+    return dict(fibre, **{LINE[0]: line}, **({} if set_ is None else {LINE[1]: [dict(position=p) for p in set_]}))
 
 
 def main():

@@ -44,6 +44,7 @@ check: all tests/test_tension
 	$(PYTHON) tests/test_collect.py
 	$(PYTHON) tests/test_live.py
 	$(PYTHON) tests/test_store.py
+	$(PYTHON) tests/test_fetch.py
 	$(PYTHON) tests/test_witness.py
 	$(PYTHON) tests/test_join.py
 	$(PYTHON) tests/test_rays.py
@@ -59,6 +60,8 @@ check: all tests/test_tension
 	$(PYTHON) tests/test_serve_marks.py
 	$(PYTHON) tests/test_onto.py
 	$(PYTHON) tests/test_windings.py
+	$(PYTHON) tests/test_by_patches.py
+	$(PYTHON) tests/test_touching.py
 	$(PYTHON) tests/test_run.py
 
 test: check

@@ -1,6 +1,6 @@
 # A live session without a server
 
-`export_live.py` turns a small run into a folder of files that any web server can hand out, for example GitHub Pages. The solver itself runs in the page (`live.wasm`, 60 KB), and nothing is sent by itself. [Scroll 1, 4.1 mm](https://marttibot.github.io/turnlinks/live/) is made like this:
+`export_live.py` turns a small run into a folder of files that any web server can hand out, for example GitHub Pages. The solver itself runs in the page (`live.wasm`, 60 KB), and nothing is sent by itself. A small one, 4.1 mm of Scroll 1, is made like this:
 
 ```
 SC=32 python3 turnlinks.py run configs/PHercParis4.json out/small --z0 4608 --z1 4800 --stages sheets,orient,evidence,label
@@ -22,6 +22,18 @@ If other unrollings have been looked up in the run, `SC=32 python3 turnlinks.py 
 
 Where somebody will look closely, at the suggestions, the questions and the 100 most doubtful places (`--close 100`), the page has the scan in its full resolution as well, 2.6 x 1.6 mm around each, 0.1 MB that come when somebody goes there.
 
+**A prize scroll.** [9 mm of PHerc. 1447](https://marttibot.github.io/turnlinks/pherc1447/) is a page of the same kind. The slab is made like [that of PHerc. 125](../docs/PRIZE_SCROLLS.md#do-it-yourself) (planes 5808 to 6336), but sheetwalk is only looked up and has no say:
+
+```
+python3 turnlinks.py witness out/1447 sheetwalk=PHerc1447/windings --look
+SC=32 python3 src/tl_parts.py out/1447
+SC=32 python3 turnlinks.py live out/1447 --suggest 400
+SC=32 python3 web/export_live.py out/1447 FOLDER --whole --tiles 2,0,-1 --fine 6060 --near 5.6,3.8 \
+  --start 6060,1370.4,2841.3@sheetwalk --take sheetwalk@6060,1370.4,2841.3 --shows "Watch an example" --credit "sheetwalk: musicowololo-source, CC BY-NC 4.0"
+```
+
+It loads 25 MB for 700,000 pieces, and the whole folder has 94 MB. `--near` is the size of the close-ups in mm, larger here because the scan is coarser. `--credit` is a line beside the buttons of the other unrollings, `--shows` the words above the examples. On a page for work an example sets a real mark: it stays, and `Z` takes it back.
+
 If the JSON of a page (`const A = {...}` in `index.html`) has the key `example_fibre`, the address of a fibre that VC3D has exported, relative to the page, then the box for fibres has a button "Take in an example fibre". It takes this file in as if somebody had dropped it. The page of PHerc0332 has one.
 
 The export takes a few minutes, most of it for reading the scan. For 1.4 million pieces of sheet the page loads 45 MB at the beginning, and later only what somebody looks at: a plane of the scan (about 2 MB), or the small pictures of a sheet that is laid flat (2 to 5 MB, `ct/p*.jpg`, a file for every winding and four layers of windows). The browser needs about 1 GB of memory. Two or three million pieces are the limit (2.2 million: 79 MB at the beginning, 2 GB of memory, and up to 3 when a mark moves a large part of the scroll); of a larger scroll take a slab (`python3 src/tl_cut.py`).
@@ -36,8 +48,9 @@ The export takes a few minutes, most of it for reading the scan. For 1.4 million
 | `in_page.js` | loads the problem, and answers what `src/tl_live.py` answers on a computer of your own. The page itself is `src/live.html` in both cases |
 | `surface.js` | the sheet that is laid flat as a surface for VC3D, the same steps as in `src/tl_segment.py` |
 | `for_work.js` | keeps the marks in the browser, saves them as a file, takes files in, follows a file that was dropped on the page (Chrome, Edge) or that lies at an address (`?marks=https://...`, or on your own computer with `python3 src/serve_marks.py FILE`), and opens the form that sends them |
+| `for_vc3d.js` | with `?vc3d` at its address the page solves for VC3D: it asks `src/tl_vc3d.py --page` for work, takes the fibres in that are saved there, and sends the corrected sheet back as a surface. This also works while nobody looks at the page |
 | `test_node.mjs` | a short test of the solver: `node web/test_node.mjs FOLDER` |
-| `test_page.mjs` | a test of the three scripts, without a browser: `node web/test_page.mjs FOLDER Z Y X OUT`, with a place on a sheet. `tests/test_run.py` runs it on an artificial scroll |
+| `test_page.mjs` | a test of these scripts, without a browser: `node web/test_page.mjs FOLDER Z Y X OUT`, with a place on a sheet. `tests/test_run.py` runs it on an artificial scroll |
 
 To make `live.wasm` again, with [Zig](https://ziglang.org) (`pip install ziglang`) as the compiler:
 

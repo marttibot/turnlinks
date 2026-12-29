@@ -46,7 +46,7 @@ To try many changes, give each of them a limit: `t.settle(most)` stops as soon a
 
 ## In the browser
 
-[`web/live_wasm.cpp`](../web/live_wasm.cpp) makes the same header into a WebAssembly module of 60 KB with a dozen functions ([how to build it](../web/README.md)). The [live page](https://marttibot.github.io/turnlinks/live/) runs on it.
+[`web/live_wasm.cpp`](../web/live_wasm.cpp) makes the same header into a WebAssembly module of 60 KB with a dozen functions ([how to build it](../web/README.md)). The pages in the browser run on it, for example [PHerc. 332](https://marttibot.github.io/turnlinks-data/pherc0332/).
 
 ## How a change stays small
 

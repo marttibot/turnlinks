@@ -127,9 +127,10 @@ def in_browser(t, env):
 
     import tifxyz
     import tl_collect
+    import tl_live
 
     env, web = dict(env, SC="32"), os.path.join(HERE, "..", "web")
-    names = [m for part in ("in_page.js", "surface.js", "for_work.js") for m in re.findall(r"^(?:async )?function\*? (\w+)", open(web + "/" + part).read(), re.M)]
+    names = [m for part in ("in_page.js", "surface.js", "for_work.js", "for_vc3d.js") for m in re.findall(r"^(?:async )?function\*? (\w+)", open(web + "/" + part).read(), re.M)]
     assert len(names) > 30 and len(names) == len(set(names)), "these parts are joined to one script: no name twice"
     shutil.copytree(t + "/out", t + "/rounded", symlinks=True, ignore=shutil.ignore_patterns("live", "marks*", "state*", "surfaces", "segment*"))
     n, angle, z = 6, 2.0, 100
@@ -150,6 +151,19 @@ def in_browser(t, env):
     assert quiet is None and half is None and still is None and same, fibre["follow"]
     assert [[q[k] for k in ("place", "came", "went", "kept", "changed")] for q in (less, more)] == [[False, 0, 2, 3, 0], [True, 2, 0, 5, 0]], (less, more)  # a fibre goes with its link
     assert [[q[k] for k in ("place", "came", "went", "kept")] for q in (wrong, right)] == [[True, 1, 0, 2], [False, 0, 1, 1]] and wrong["changed"] == right["changed"] == seen["wrong"]["changed"], (wrong, right)
+    solver = fibre["solver"]  # the page solves for VC3D (web/for_vc3d.js): two fibres and a link, nothing new, one of them changed, one from another scan, all gone. No timer
+    assert solver["fibres"] == [[3, 0, 0, "a.json", 3], [0, 0, 0, None, 3], [1, 1, 0, "b.json", 3], [0, 0, 0, None, 3], [0, 3, 0, None, 0]] and [solver[k] for k in ("timers", "own", "same", "none", "doubts", "back")] == [0, 0, True, None, True, True], solver["fibres"]
+    assert solver["about"]["volume"] == "20250101000000" and solver["about"]["pieces"] > 1000, solver["about"]
+    os.makedirs(t + "/solver")
+    for name, data in solver["sheet"]["files"].items():
+        with open(f"{t}/solver/{name}", "wb") as f:
+            f.write(base64.b64decode(data))
+    grid, _, meta = tifxyz.load(t + "/solver")
+    cuts, dots = np.array(solver["cuts"]), np.array(solver["sheet"]["across"])
+    there = np.array(tl_live.across(grid, cuts, solver["about"]["unit"], solver["about"]["um"], 10))
+    far = np.linalg.norm(dots[:, None] - there[None], axis=-1) * solver["about"]["um"] / 1000
+    assert len(cuts) == 3 and len(dots) == len(there) > 20 and max(far.min(0).max(), far.min(1).max()) < 0.05, (len(cuts), len(dots), len(there))  # mm, as far as two points are apart
+    assert meta["voxel_size_um"] == solver["about"]["um"] and 0 < solver["sheet"]["detected_cm2"] < 1.001 * solver["sheet"]["area_cm2"] < 6 * 2.4 / 100, meta
     at = fibre["address"]  # the same file at an address (?marks=)
     assert at["name"] == "my marks.json" and at["asked"] == ["http://127.0.0.1:8765/my%20marks.json", "no-store"] and at["refused"] == [True, True] and at["git"] == "raw.githubusercontent.com", at
     assert [[q[k] for k in ("set", "not", "same")] for q in at["twice"][:2]] == [[1, 0, 0], [0, 0, 1]] and at["twice"][2] and at["own"] == 0 and at["same"] is None and at["half"] is None and at["again"] is None, at

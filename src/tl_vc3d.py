@@ -2,6 +2,8 @@
 """The corrected sheet in VC3D itself, seconds after a fibre has been saved there.  Part of TurnLinks, MIT licence.
 
 usage: python3 turnlinks.py live RUN --vc3d                      TurnLinks and VC3D on one computer (Linux, Mac)
+       python3 src/tl_vc3d.py --page                             a page in the browser does the solving (PHerc. 332, or --page NAME):
+                                                                 nothing to compile, also for Windows
        python3 src/tl_vc3d.py [--live http://127.0.0.1:8770]     VC3D on Windows and TurnLinks in WSL: this with the Python of
                                                                  Windows, beside `turnlinks.py live RUN --no-browser` in WSL
        python3 src/tl_vc3d.py --check                            does VC3D answer, and what has it open?
@@ -27,7 +29,7 @@ not ours moves to his store, but not while a fibre is open (see Desk). If VC3D i
 go on when it is open again. While a surface is being edited nothing is touched.
 
 If the session does not watch VC3D's store itself (--watch), its fibres are read here (tl_store.py) and handed over. So the two need
-not see the same files. This takes NumPy; nothing else is needed but Python 3.10 or newer.
+not see the same files. Nothing else is needed but Python 3.10 or newer.
 """
 
 import argparse
@@ -35,17 +37,22 @@ import base64
 import contextlib
 import glob
 import hashlib
+import http.server
 import json
 import os
 import pathlib
+import re
 import shutil
 import socket
 import sqlite3
 import sys
 import tempfile
+import threading
 import time
+import urllib.error
 import urllib.request
 import uuid
+import webbrowser
 
 HOME = os.path.join(os.path.expanduser("~"), ".vc3d")
 RECORDS, BEFORE = os.path.join(HOME, "agent_bridge"), os.path.join(HOME, "turnlinks.json")  # every VC3D with a bridge leaves a note in the
@@ -54,7 +61,9 @@ PROTOCOL = 2
 WINDOWS = os.name == "nt"
 TAG = "turnlinks-live"  # of our surfaces
 DOTS, NEXT = ("TurnLinks: the sheet across the fibre", [0.0, 1.0, 0.45]), ("TurnLinks: trace here next", [1.0, 0.35, 0.2])  # our points: name, colour
-FAR = 0.1  # mm: the focus has been moved
+FAR = 0.02  # mm: the focus has been moved, if only to the next sheet
+SITE, AWAY = "https://marttibot.github.io/", 45  # seconds: the page in the browser has gone
+PAGES = {"pherc0332": "turnlinks-data/pherc0332", "scroll1_slab": "turnlinks-data/scroll1_slab", "pherc1447": "turnlinks/pherc1447"}  # that can solve
 DIGITS, MANY = 2, 40  # of the positions that are handed over, in voxels of the scan; fibres at a time
 
 
@@ -177,6 +186,129 @@ class Session:
             return json.loads(f.read())
 
 
+class Page:
+    """A page of TurnLinks in a browser on this computer (web/), which solves instead of a live session: nothing to compile, and no WSL on
+    Windows. It asks us for work and sends its answers (web/for_vc3d.js), so follow() talks to it as to a Session. Its files come from a
+    folder, or we pass them on from the web"""
+
+    def __init__(self, source, port=8772, browser=True):
+        self.source = SITE + PAGES[source] if source in PAGES else source.rstrip("/")
+        self.turn, self.work, self.out, self.answers = threading.Condition(), [], set(), {}
+        self.count = self.asks = 0
+        self.seen, self.which, self.fresh, self.news = 0.0, None, False, dict(turn=0, came=0)
+        for port in range(port, port + 20):
+            try:
+                server = http.server.ThreadingHTTPServer(("127.0.0.1", port), self.answerer())
+                break
+            except OSError:  # taken
+                continue
+        else:
+            raise Trouble("no port is free for the page")
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.address = f"http://127.0.0.1:{port}/?vc3d"
+        print(f"open {self.address} in a browser and leave the page open: it does the solving", flush=True)
+        if browser:
+            webbrowser.open(self.address)
+        self.about = dict(self.ask("about", seconds=900, away=900), watch=None)
+
+    def answerer(page):
+        class Answer(http.server.BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+
+            def log_message(self, *_):
+                pass
+
+            def send(self, data, code=200, **more):
+                data = data if isinstance(data, bytes) else json.dumps(data).encode()
+                self.send_response(code)
+                for k, v in dict({"Content-Type": "application/json", "Cache-Control": "no-store", "Content-Length": len(data)}, **more).items():
+                    self.send_header(k, str(v))
+                self.end_headers()
+                self.wfile.write(data)
+
+            def ours(self):  # no other page may talk to this one
+                return self.headers.get("Host", "").split(":")[0] in ("127.0.0.1", "localhost") and self.headers.get("X-TurnLinks") == "live"
+
+            def do_GET(self):
+                path, _, query = self.path.partition("?")
+                if path == "/vc3d/next":
+                    return self.send(page.next(query)) if self.ours() else self.send({}, 403)
+                name = path.strip("/") or "index.html"
+                if not re.fullmatch(r"[\w-][\w./-]*", name) or ".." in name:
+                    return self.send({}, 404)
+                try:
+                    data, code, more = page.file(name, self.headers.get("If-None-Match"))
+                except OSError:
+                    data, code, more = {}, 404, {}
+                self.send(data, code, **more)
+
+            def do_POST(self):
+                if self.path != "/vc3d/answer" or not self.ours():
+                    return self.send({}, 403)
+                r = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+                with page.turn:
+                    page.seen = time.time()
+                    if r["id"] in page.out and r.get("page", page.which) == page.which:  # and not from a tab of an earlier session
+                        page.out.remove(r["id"])
+                        page.answers[r["id"]] = r
+                        page.turn.notify_all()
+                self.send({})
+
+        return Answer
+
+    def file(self, name, tag=None):
+        """One of the page's files: what it holds, the code of the answer, and what the browser needs for its cache"""
+        kind = {"html": "text/html; charset=utf-8", "wasm": "application/wasm", "json": "application/json", "jpg": "image/jpeg"}.get(name.rsplit(".")[-1], "application/octet-stream")
+        if "://" not in self.source:
+            with open(os.path.join(self.source, name), "rb") as f:
+                return f.read(), 200, {"Content-Type": kind}
+        try:
+            with urllib.request.urlopen(urllib.request.Request(f"{self.source}/{name}", headers={"If-None-Match": tag} if tag else {}), timeout=60) as r:
+                return r.read(), 200, {"Content-Type": kind, "ETag": r.headers.get("ETag") or "", "Cache-Control": "no-cache"}
+        except urllib.error.HTTPError as e:
+            return b"", e.code, {}
+
+    def next(self, which, seconds=25):
+        """Something for the page to do, as soon as there is something. which: says which page asks, it may have been loaded again"""
+        with self.turn:
+            self.asks += 1
+            me, self.seen, end = self.asks, time.time(), time.time() + seconds
+            if which != self.which:  # its marks are gone, and what the old one was working on, too
+                self.which, self.fresh = which, True
+                self.answers.update({k: dict(error="the page has been loaded again") for k in self.out})
+                self.out.clear()
+            self.turn.notify_all()  # an older question ends: its page has gone
+            while not self.work and time.time() < end and me == self.asks:
+                self.turn.wait(1)
+            if not self.work or me != self.asks:
+                return {}
+            one = self.work.pop(0)
+            self.out.add(one["id"])
+            return one
+
+    def ask(self, what, sent=None, seconds=300, away=AWAY):
+        """As a Session is asked. away: a page that is busy with nothing asks at least so often"""
+        if what == "news":
+            return self.news
+        with self.turn:
+            self.count += 1
+            me, begun = self.count, time.time()
+            self.work.append(dict(id=me, what=what, sent=sent or {}))
+            self.turn.notify_all()
+            while me not in self.answers and time.time() < begun + seconds and (me in self.out or time.time() < max(self.seen, begun) + away):
+                self.turn.wait(0.2)  # short, so that Ctrl-C comes through on Windows
+            if me not in self.answers:
+                self.work, self.out = [w for w in self.work if w["id"] != me], self.out - {me}
+                raise Trouble(f"the page does not answer. Is it open? {self.address}")
+            r = self.answers.pop(me)
+        if "error" in r:
+            raise Trouble(f"the page: {r['error']}")
+        r = r["answer"]
+        if what == "fibres" and (r["came"] or r["went"]):
+            self.news = dict(r, turn=self.news["turn"] + 1)
+        return r
+
+
 class Desk:
     """The project that VC3D has open, with a store of our own in it. Places are z y x in voxels of the run.
 
@@ -198,8 +330,8 @@ class Desk:
             return "a project and a volume have to be open"
         if self.project not in (None, project):
             return f"another project is open. This session belongs to {os.path.basename(self.project)}"
-        if self.volume and self.state["volume"]["id"] != self.volume:
-            return f"the volume of this run is {self.volume}; please choose it there"
+        if self.volume and self.state["volume"]["id"] != self.volume:  # VC3D draws no surface in a copy of it (-fast-...), either
+            return f"the volume of this run is {self.volume}, please choose it there. {self.state['volume']['id']} is open"
         if self.store and any(self.state["routes"].get(k) != self.store for k in self.kinds):
             return "another store than ours has been chosen for surfaces or points, so nothing is shown"
         if self.state.get("segmentationEditingEnabled"):
@@ -211,12 +343,13 @@ class Desk:
         return ""
 
     def moved(self):
-        """The focus point, if somebody has moved it since the last look"""
+        """The focus point, if somebody has moved it since it was asked for the last time"""
         p = (self.state.get("focusPoi") or {}).get("position")
-        now = p and [(p[k] + 0.5) * self.um / self.unit - 0.5 for k in "zyx"]
-        far = now and self.focus and sum((a - b) ** 2 for a, b in zip(now, self.focus)) ** 0.5 * self.unit / 1000
-        was, self.focus = self.focus, now
-        return now if now and was and far > FAR else None
+        now, was = p and [(p[k] + 0.5) * self.um / self.unit - 0.5 for k in "zyx"], self.focus
+        if not now or was and sum((a - b) ** 2 for a, b in zip(now, was)) ** 0.5 * self.unit / 1000 < FAR:
+            return None
+        self.focus = now
+        return was and now
 
     def note(self, **new):
         """What a later session has to know if this one is killed: what VC3D showed before (see begin), and our sheets. Without new: as it was
@@ -350,8 +483,6 @@ class Desk:
         """The flat view looks at a place. The slices stay where they are"""
         if flat:
             self.bridge.ask("viewer.center_on_point", viewer="segmentation", point=dict(zip("xyz", self.scan(at))))
-        self.look()  # what we have moved ourselves is not news
-        self.moved()
 
     def scan(self, place):
         """A place z y x in voxels of the run as x y z in voxels of the volume that is open"""
@@ -459,13 +590,15 @@ class Hand:
     def __init__(self, live, store):
         try:
             import tl_store
-        except ImportError as e:
-            raise Trouble(f"to read VC3D's fibres this needs tl_store.py beside it, and NumPy (python -m pip install numpy): {e}") from None
+        except ImportError:
+            raise Trouble("to read VC3D's fibres this needs tl_store.py beside it") from None
         self.tool, self.live, self.store, self.stamp, self.known = tl_store, live, store, None, {}
         tl_store.check(store)
 
     def over(self):
         """What is new or changed since the last time"""
+        if getattr(self.live, "fresh", False):  # the page has been loaded again
+            self.stamp, self.known, self.live.fresh = None, {}, False
         now = self.tool.stamp(self.store)
         if now == self.stamp:
             return
@@ -476,6 +609,8 @@ class Hand:
         signs = {k: hashlib.sha256(json.dumps(f, sort_keys=True).encode()).hexdigest() for k, f in some.items()}
         new = [k for k in some if self.known.get(k) != signs[k]]
         for i in range(0, max(len(new), 1), MANY):
+            if len(new) > MANY:
+                print(f"  {i:,} of {len(new):,} fibres of the project are in", flush=True)
             self.live.ask("fibres", dict(fibres=[some[k] for k in new[i : i + MANY]], there=list(some)))
         self.stamp, self.known = now, signs
 
@@ -483,9 +618,10 @@ class Hand:
 def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, dots=False, next_=0, seconds=0.4):
     """Shows in VC3D the sheet of whatever comes in, and the one at its focus point, until the session ends. dots: the sheet as points
     across a new fibre, too. next_: so many of the most doubtful places as points"""
-    live, bridge = Session(address), Bridge(place)
+    live, bridge = address if isinstance(address, Page) else Session(address), Bridge(place)
     points = bool(dots or next_)
     desk, turn, told, again, left = Desk(bridge, live.about, folder, points=points), live.ask("news")["turn"], None, 0, ""
+    focus = None
     hand = Hand(live, fibres_from(bridge)) if live.about.get("watch") in (None, "vc3d") else None
     say = lambda text: print("  VC3D: " + text, flush=True)
     more = f". It was started last; {bridge.others} more with a bridge are open (--bridge)" if bridge.others else ""
@@ -497,6 +633,11 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
                 if hand:
                     hand.over()
                 news = live.ask("news")
+            except Trouble as e:  # the page in the browser has been closed
+                if str(e) != told:
+                    say(str(e))
+                told = str(e)
+                continue
             except OSError:
                 return  # the session has ended
             if not desk:
@@ -519,12 +660,12 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
                     desk.points(NEXT, [desk.scan(q[:3]) for q in places[:next_]])
                     desk.places = True
                     say(f"{len(places[:next_])} places where a fibre helps most are in the list of points, the first one first: {NEXT[0]}")
-                focus, last, what = desk.moved(), news.get("last") if new and news.get("came") else None, ""
-                if last:
+                focus, last, what = desk.moved() or focus, news.get("last") if new and news.get("came") else None, ""
+                if last:  # and what has been clicked meanwhile the next time
                     at, name = news.get("at") or last["at"], last["name"].removesuffix(".json")
                     what = f" after {name}: {news['changed']:,} pieces of sheet have another number"
                 elif focus:
-                    at, name = focus, "focus"
+                    (at, name), focus = (focus, "focus"), None
                 else:
                     continue
                 t = time.time()
@@ -562,6 +703,7 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--live", default="http://127.0.0.1:8770", help="address of the live session (default: %(default)s)")
+    ap.add_argument("--page", nargs="?", const="pherc0332", metavar="WHERE", help="solve in the browser instead of a live session. WHERE: pherc0332 (the default), scroll1_slab or pherc1447, or the folder or address of another page made with web/export_live.py --whole")
     ap.add_argument("--bridge", help="name or path of VC3D's socket (default: the VC3D that was started last)")
     ap.add_argument("--wide", type=float, default=60, help="mm of the sheet to either side of the place (default: 60)")
     ap.add_argument("--high", type=float, default=12, help="mm above and below it (default: 12)")
@@ -589,7 +731,9 @@ def main():
                 desk.begin()
             print(why or desk.end() or "the project is as it was before. Only our store is still in its list of stores, empty")
             return
-        follow(a.live, a.bridge, a.wide, a.high, not a.lines, a.folder, a.dots, a.next)
+        if a.page:
+            Bridge(a.bridge)  # first of all: is VC3D there?
+        follow(Page(a.page) if a.page else a.live, a.bridge, a.wide, a.high, not a.lines, a.folder, a.dots, a.next)
     except Trouble as e:
         sys.exit(str(e))
     except KeyboardInterrupt:
