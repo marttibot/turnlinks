@@ -156,7 +156,7 @@
   <div id="tip"></div>
   <div id="badge"></div>
   <div id="bar"><span></span><i></i></div>
-  <div id="here" role="status"><span></span><button title="The whole cross-section at this height, as large as it fits">Show this plane</button></div>
+  <div id="here" role="status"><span></span><button hidden></button></div>
   <div id="hint"></div>
   <div id="wait" role="status"><i></i><span></span></div>
   <div id="load" hidden><b>The solved scroll is loading</b><div><i></i></div><span></span></div>
@@ -317,7 +317,7 @@ function tile(l, row, col, plane = z) {
   if (!t) {
     t = new Image(); t.ok = false; t.plane = plane; let tries = 0;
     t.onload = () => { t.ok = true; draw(); };
-    t.onerror = () => { if (A.pictures && ++tries < 4) setTimeout(() => { if (tiles.get(key) === t) t.src = `${t.from}?${tries}`; }, 700 * tries); else { t.gone = true; draw(); } };  // a web server may stumble
+    t.onerror = () => { if (A.pictures && ++tries < 4) setTimeout(() => { if (tiles.get(key) === t) t.src = `${t.from}?${tries}`; }, 700 * tries); else { t.gone = true; t.lost = Boolean(A.pictures); draw(); } };  // a web server may stumble
     Promise.resolve(S.tile(l, plane, row, col)).then(src => { if (src) t.src = t.from = src; else { t.gone = true; draw(); } });
     tiles.set(key, t);
     if (tiles.size > 400) tiles.delete(tiles.keys().next().value);
@@ -409,11 +409,11 @@ function paint() {
   const W = C.clientWidth, H = C.clientHeight, r = window.devicePixelRatio || 1; middle();
   if (C.width !== Math.round(W * r) || C.height !== Math.round(H * r)) { C.width = Math.round(W * r); C.height = Math.round(H * r); }
   G.setTransform(r, 0, 0, r, 0, 0); G.fillStyle = "#0e1012"; G.fillRect(0, 0, W, H);
-  let open = false, some = false; const all = levels(view.s);  // some: there is a picture already, if only the coarse one
+  let open = false, some = false, lost = false; const all = levels(view.s);  // some: there is a picture already, if only the coarse one. lost: one did not come
   for (const l of all) {
     const f = 2 ** l, size = A.tile * f; G.imageSmoothingEnabled = view.s * r * f < 3;
     for (const [row, col] of seen(l, view)) {
-      const t = rested || l === all[0] ? tile(l, row, col) : tiles.get(`${l}/${z}/${row}/${col}`); open ||= !t || !t.ok && !t.gone;
+      const t = rested || l === all[0] ? tile(l, row, col) : tiles.get(`${l}/${z}/${row}/${col}`); open ||= !t || !t.ok && !t.gone; lost ||= Boolean(t && t.lost);
       // voxel i of a coarse level covers the voxels f i .. f i + f - 1; their middle is f (i + 1/2) - 1/2
       if (t && t.ok) { some = true; G.drawImage(t, X(col * size - 0.5), Y(row * size - 0.5), size * view.s, size * view.s); }
     }
@@ -428,7 +428,7 @@ function paint() {
   mark(W, H);
   const mm = [0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20].find(v => v * 1000 / A.unit * view.s > 70) || 20;
   const long = mm * 1000 / A.unit * view.s; $("bar").lastElementChild.style.width = long + "px"; $("bar").firstElementChild.textContent = mm + " mm"; $("hint").style.maxWidth = Math.max(180, W - long - (NARROW.matches ? 58 : 74)) + "px";  // the text ends well before the scale
-  sayHere(open && !some, W, H - $("flat").offsetHeight);
+  sayHere(open && !some, lost && !open && !some, W, H - $("flat").offsetHeight);
   if (flash) draw();
   if (FL) flatPaint();
 }
@@ -440,15 +440,14 @@ function offScroll(W, H) {  // does the window lie beside the papyrus of this pl
   if (!RIM || RIM.of !== P) { const far = new Float64Array(72); for (let i = 0; i < P.n; i++) { const q = way(f[4 * i], f[4 * i + 1]); far[q] = Math.max(far[q], Math.hypot(f[4 * i] - CORE[1], f[4 * i + 1] - CORE[2])); } RIM = { of: P, far }; }
   const x = view.x, y = view.y + (H / 2 - MID) / view.s, q = way(x, y); return Math.hypot(x - CORE[1], y - CORE[2]) > Math.max(RIM.far[q], RIM.far[(q + 1) % 72], RIM.far[(q + 71) % 72]);
 }
-function sayHere(blank, W, H) {  // in the middle, where there is nothing to be seen: the picture is still to come, or there is no papyrus at this place
-  const h = $("here"), none = !blank && offScroll(W, H), text = blank ? "Loading the scan ..." : "No papyrus here."; h.classList.toggle("on", blank || none); if (!blank && !none) return;
-  if (h.firstChild.textContent !== text) h.firstChild.textContent = text; h.lastChild.hidden = !none;
+function sayHere(blank, lost, W, H) {  // in the middle, where there is nothing to be seen: the picture is still to come, it did not come, or there is no papyrus at this place
+  const h = $("here"), none = !blank && !lost && offScroll(W, H), text = blank ? "Loading the scan ..." : lost ? "The scan did not come." : "No papyrus here."; h.classList.toggle("on", blank || lost || none); if (!blank && !lost && !none) return;
+  if (h.firstChild.textContent === text) return; h.firstChild.textContent = text; const b = h.lastChild; b.hidden = blank; b.textContent = lost ? "Try again" : "Show this plane"; b.title = lost ? "" : "The whole cross-section at this height, as large as it fits"; b.onclick = lost ? () => { for (const [key, t] of tiles) if (t.lost) tiles.delete(key); draw(); } : wholePlane;
 }
-function wholePlane() {  // all of the papyrus at this height, above the strip
+function wholePlane() {  // all of the papyrus at this height, above the strip and the words
   if (!P || !P.n) return; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = 0; i < P.n; i++) { const x = P.f[4 * i], y = P.f[4 * i + 1]; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-  const H = C.clientHeight - $("flat").offsetHeight, s = Math.min(3, 0.92 * C.clientWidth / (x1 - x0 + 20), 0.92 * H / (y1 - y0 + 20)); view = { x: (x0 + x1) / 2, y: (y0 + y1) / 2 + (middle() - H / 2) / s, s }; draw();
+  const H = C.clientHeight - $("flat").offsetHeight - (NARROW.matches ? 0 : $("hint").offsetHeight + 12), s = Math.min(3, 0.92 * C.clientWidth / (x1 - x0 + 20), 0.94 * H / (y1 - y0 + 20)); view = { x: (x0 + x1) / 2, y: (y0 + y1) / 2 + (middle() - H / 2) / s, s }; draw();
 }
-$("here").lastChild.onclick = wholePlane;
 // ---- one sheet laid flat
 let FL = null, FO = null, FW = null, OURS = null, flatAsk = false, flatHover = null;  // the strip, the one before it, the one before the last mark, ours while that of another unrolling is shown, choosing one, the column under the mouse
 let BY = null, WHOLE = [], layAt = null;  // whose numbers it shows (null: ours, else one of A.witnesses), how whole the sheet is in each, its place
@@ -738,7 +737,7 @@ async function asItWas(q) {  // an answer to a question is to be set: that one o
   const n = found(a), m = found(b); let further = 0; if (n !== null && m !== null) for (const v of K) if (v !== NONE) further += v >= m ? 1 : v <= n ? -1 : 0;
   const p = further > 0 ? a : b, at = [...p], i = nearest(p[2], p[1], 3); if (i !== null) NODE.set(at, P.node[i]);  // the solver moves the smaller side
   offer.answered = true; offer.text = `<b>Suggestion ${ideas.indexOf(q) + 1} of ${ideas.length}.</b> Below: the ${p === a ? "inner" : "outer"} one of the two sheets, first as it is now, then with the new numbers.`;
-  $("time").textContent = "..."; $("what").textContent = "First the sheet as it is now."; await Promise.race([lay(at), wait(6000)]);
+  $("time").textContent = "..."; $("what").textContent = "First the sheet as it is now."; await Promise.race([lay(at), wait(6000)]); quiet(); say();
   const H = C.clientHeight - $("flat").offsetHeight; if (Math.abs(Y(p[1]) - H / 2) > H / 2 - 40 || Math.abs(X(p[2]) - C.clientWidth / 2) > C.clientWidth / 2 - 40) { view.x = p[2]; view.y = p[1] + (middle() - H / 2) / view.s; draw(); }  // above the strip
   await wait(500);
 }
@@ -758,7 +757,7 @@ async function set(round = false) {  // round: the count holds all the way round
 }
 async function said(r, e, m = true) {  // after an answer to a mark that has been set. m: true for a part that was taken over from another unrolling
   core(r); tell(r, m); if (r.gone) return; await load();
-  if (r.changed && FL && (e || m === true || m.traced) && !NARROW.matches) note = compared = `<b>${e ? `Suggestion ${ideas.indexOf(e) + 1} of ${ideas.length}: taken` : m === true ? "The framed part is taken over" : "The fibre is in"}.</b> Hold ${key("B", "Before the last mark")} to see the sheet below and the numbers above as they were. ${r.torn > 100 && m === true ? `${key("N", "Next doubtful place")} shows where the scan disagrees now. ` : ""}${key("Z", "Undo")} takes it back${e ? `, ${key("P", "Next suggestion")} goes on` : ""}.`;
+  if (r.changed && FL && (e || m === true || m.name) && !NARROW.matches) note = compared = `<b>${e ? `Suggestion ${ideas.indexOf(e) + 1} of ${ideas.length}: taken` : m === true ? "The framed part is taken over" : `The ${m.traced ? "fibre" : "mark"} is in`}.</b> Hold ${key("B", "Before the last mark")} to see the sheet below and the numbers above as they were. ${r.torn > 100 && m === true ? `${key("N", "Next doubtful place")} shows where the scan disagrees now. ` : ""}${key("Z", "Undo")} takes it back${e ? `, ${key("P", "Next suggestion")} goes on` : ""}.`;
   const q = marks[r.mark]; if (q) { done.push({ set: true, mark: { k: r.mark, m: { points: q.points, numbers: q.numbers, name: q.name, all_round: q.all_round, parts: q.parts, traced: q.traced }, e } }); undone = []; if (e) { e.state = "taken"; chips(); } }
   await after(r);
 }
@@ -777,15 +776,15 @@ async function news() {  // something has come from the file of VC3D that is bei
 }
 const idle = () => !points.length && !offer && performance.now() - touched > 4000;
 let SOURCE = null;  // the file that the page follows: one that was dropped, or one at an address (?marks=)
-function follows(trouble = "", first = false) {  // says so, where the invitation to drop one was
+function follows(trouble = "", first = false, waits = "") {  // says so, where the invitation to drop one was. waits: the file is not there yet: "first", or "next" if it was there before
   const p = $("from"), b = document.createElement("b"), at = SOURCE.away ? ` at ${SOURCE.host}` : ""; b.textContent = SOURCE.name;
-  const [one, two] = trouble ? ["", `${at}: ${trouble}`] : first ? ["Asking for ", `${at} ...${SOURCE.here && location.protocol === "https:" ? " If the browser asks, let this page reach your computer." : ""}`] : ["Following ", `${at}: ${SOURCE.away ? "what is new in it" : "save or export into it again, and what is new"} comes in by itself.`];
-  $("drop").classList.add("follows"); $("drop").classList.toggle("trouble", Boolean(trouble)); if (p.textContent !== one + SOURCE.name + two) p.replaceChildren(one, b, two);
+  const [one, two] = waits ? [`Waiting for the ${waits} export of `, `${at}.`] : trouble ? ["", `${at}: ${trouble}`] : first ? ["Asking for ", `${at} ...${SOURCE.here && location.protocol === "https:" ? ` The browser may ask first. Edge and Chrome call this ${ASKS}: allow it.` : ""}`] : ["Following ", `${at}: ${SOURCE.away ? "what is new in it" : "save or export into it again, and what is new"} comes in by itself.`];
+  $("drop").classList.add("follows"); $("drop").classList.toggle("trouble", Boolean(trouble) && !waits); if (p.textContent !== one + SOURCE.name + two) p.replaceChildren(one, b, two);
 }
 let asking = false;
 async function again() {  // the page without a server: has the file that it follows been saved once more?
   if (busy || trying || asking) return; asking = true; let q = null;
-  try { q = await S.saved(); follows(); if (!q || busy) return; } catch (e) { if (e.away) follows(e.message); else { $("time").textContent = "Not read"; $("what").textContent = e.message; } return; } finally { asking = false; }
+  try { q = await S.saved(); follows(); if (!q || busy) return; } catch (e) { if (e.away) follows(e.message, false, e.waits); else { $("time").textContent = "Not read"; $("what").textContent = e.message; } return; } finally { asking = false; }
   busy = true; try {
     if (q.at && idle()) { leave(); guide = null; say(); await Promise.race([visit([Math.round(q.at[0]), q.at[2], q.at[1]]), wait(6000)]); await wait(700); }  // so that one sees what the only new mark changes
     const r = await patient(() => S.takes(q)); await came(r, r.at && !q.at && idle());
@@ -928,7 +927,7 @@ async function offered(i, pass = false) {  // shows the sheet as it is, then as 
 async function question(e, k, pass = false) {  // other unrollings count otherwise all the way round: the two sheets at one of some places, as a mark that is not set
   const w = e.places[k], { points: [a, b], has } = w, many = e.places.length, wide = Math.hypot(a[1] - b[1], a[2] - b[2]), cm = v => (v * A.unit / 1e4).toFixed(1), all = l => l.length > 1 ? l.slice(0, -1).join(", ") + " and " + l.at(-1) : l[0];
   const here = e.names.filter(n => (w.counts || {})[n] === has + e.more), names = here.length ? here : e.names, step = Math.abs(e.more), word = `${["no", "one", "two", "three", "four"][step] || step} ${e.more > 0 ? "more" : "fewer"}`, first = WHO.indexOf(names[0]);
-  drop(); mode = "across"; ring = null; FL = FO = FW = null; SHOW = null; O = null; badge(); document.body.classList.remove("flat"); document.body.classList.add("ask");
+  drop(); mode = "across"; ring = null; FL = FO = FW = OURS = null; SHOW = null; O = null; badge(); document.body.classList.remove("flat"); document.body.classList.add("ask");
   offer = { e, k, text: "" }; go(a[0]); while (!P || !K || !B) await wait(40); if (!offer || offer.e !== e) return;
   const n = found(a) ?? 1, now = (found(b) ?? n + has) - n; if (!e.state && now !== has) { e.state = "settled"; chips(); if (pass) { leave(); return "settled"; } }
   points = [a, b]; numbers = [n, n + has + e.more];
@@ -1041,7 +1040,7 @@ function allKeys(on) { $("keys").hidden = !on; $("all").setAttribute("aria-expan
 $("all").onclick = () => allKeys($("keys").hidden); $("kx").onclick = () => allKeys(false);
 const fits = () => { const w = $("what"), open = $("answer").classList.contains("open"); $("more").hidden = !open && w.scrollHeight <= w.clientHeight + 2; $("more").textContent = open ? "less" : "more"; };  // more than four lines
 $("more").onclick = () => { $("answer").classList.toggle("open"); fits(); }; new MutationObserver(fits).observe($("what"), { childList: true, characterData: true, subtree: true }); new MutationObserver(() => $("answer").classList.remove("open")).observe($("time"), { childList: true, characterData: true, subtree: true });
-$("fx").onclick = () => { FL = FO = FW = null; if (SHOW !== null) look(null); document.body.classList.remove("flat"); draw(); };
+$("fx").onclick = () => { FL = FO = FW = OURS = null; if (SHOW !== null) look(null); document.body.classList.remove("flat"); draw(); };
 if (!S.flat) $("lay").style.display = "none";
 $("ft").onclick = takeOver; $("fn").onclick = no; $("fv").onclick = saveSurface; if (!S.surface) $("fv").style.display = "none"; [...$("tools").children].forEach(b => { b.addEventListener("pointerup", () => b.blur()); });
 $("set").onclick = () => set(); $("round").onclick = () => set(true); $("undo").onclick = () => undo(); $("next").onclick = next; $("copy").onclick = copySpot; if (!A.um) $("spot").style.display = "none"; $("idea").onclick = () => propose();
@@ -1084,7 +1083,7 @@ async function fromAddress(text, stay) {  // ?marks=ADDRESS: the file there come
   try { SOURCE = S.address(text); } catch (e) { SOURCE = { name: text }; return follows(e.message); }
   for (follows("", true); ; await wait(1000)) try {
     const f = await SOURCE.getFile(), now = await f.text(); S.inside(now); return await read([{ name: SOURCE.name, lastModified: f.lastModified, text: async () => now }], SOURCE, stay);
-  } catch (e) { follows(e.away ? e.message : `not to be read yet (${e.message}).`); }
+  } catch (e) { follows(e.away ? e.message : `not to be read yet (${e.message}).`, false, e.waits); }
 }
 async function several(text) {  // all marks of a file, one after the other
   busy = true; try { const r = await S.open(text, counted()); busy = false; works(""); return await taken(r); } finally { busy = false; works(""); }

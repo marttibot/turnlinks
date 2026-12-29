@@ -16,7 +16,7 @@ The page begins at one.
 - **Below** lies the sheet with the white edge, laid flat, 12 cm of it. It is put together from the pieces that have this number. It has holes, so some of its pieces must have another number. The wheel zooms into it, and a click goes to that place in the plane above.
 - **At the bottom** stands how much of this sheet is there: 83 % here, 89 % as sheetwalk has numbered it, 84 % as scrollturns has it.
 
-**N** goes to the next such place, the worst first. To see any other sheet, put the mouse on it and press **U**. The address of the page names the place that is laid flat (`#plane,x,y`), so you can send it to somebody. **Space** hides the colours as long as you hold it. All keys are listed in the page, on the right.
+**N** goes to the next such place, the worst first. To see any other sheet, put the mouse on it and press **U**, or press "lay a sheet flat" and then click on it. The slider "Plane" goes up and down the scroll. If there is no papyrus at the same place of another plane, the page says so, and "Show this plane" shows all of it. The address of the page names the place that is laid flat (`#plane,x,y`), so you can send it to somebody. **Space** hides the colours as long as you hold it. The button "All keys" lists the others.
 
 What is one sheet, and what are two? This decides about every mark, and the scan says it, not the colours:
 
@@ -33,14 +33,14 @@ Press **2**. The strip now shows the same sheet as sheetwalk has it, and the big
 ![The sheet after the frame was taken over](figures/walk_3.jpg)<br>
 *Key T: the frame has been taken over, and all numbers have followed. Yellow points: the mark.*
 
-One or two seconds later 15,804 pieces of sheet have another number, about 17 cm². The page says so, whether your mark is kept, and how many dots have come or gone; new dots have a ring. What has changed lights up for a moment above, and in the strip what has come to this sheet. Hold **B** to see everything as it was before. Our own sheet has closed as well, and not only in the frame. Is it right? The fibres run on. The team has numbered 24,452 points in this scroll. At 150 of them the number has changed; 15 more are right than before, and 19 more are right or one off. **Z** takes back what you did last, and **Shift + Z** does it again.
+One or two seconds later 15,804 pieces of sheet have another number, about 17 cm². The page says so, whether your mark is kept, and how many dots have come or gone; new dots have a ring. What has changed lights up for a moment above, and in the strip what has come to this sheet. Hold **B** to see the plane and the strip as they were before. Our own sheet has closed as well, and not only in the frame. Is it right? The fibres run on. The team has numbered 24,452 points in this scroll. At 150 of them the number has changed; 15 more are right than before, and 19 more are right or one off. **Z** takes back what you did last, and **Shift + Z** does it again.
 
 Not every such take is right, and a whole sheet alone proves little. If more than 100 white dots come, the sheet has been closed here and torn elsewhere, and the take is wrong more often than right; otherwise it was right in four of five cases ([how often](RESULTS.md#taking-a-sheet-over-from-another-unrolling)).
 
 Here is a wrong one. Write `#1716,496,984` at the end of the address, and press **2**, then **T**:
 
 ![A take that is wrong](figures/walk_wrong.jpg)<br>
-*This sheet is more whole now, 91 instead of 85 %. But the search took 15 seconds, because so much else had to move, and 1,000 white dots have come. At this place 140 of 321 points of the team had the right number before, and 59 have it now. **N** goes to the places where the mark has torn other sheets, the worst first.*
+*This sheet is more whole now, 91 instead of 85 %. But the search took ten seconds, because so much else had to move, and 1,000 white dots have come. At this place 140 of 321 points of the team had the right number before, and 59 have it now. **N** goes to the places where the mark has torn other sheets, the worst first.*
 
 ## 3. Or say it yourself
 
@@ -56,13 +56,13 @@ A mark puts a sheet right, and what hangs on it. But a program can also lose a w
 ![The question, and what the answer moves](figures/walk_6.jpg)<br>
 *Left: scrollturns counts 5 windings from the inner to the outer yellow point, TurnLinks 4. Right: after **O**. White is what has moved: everything outside.*
 
-Where the line between the two points is red, scrollturns has a winding more. So look there: is there one sheet, or are there two? **1** shows the plane with our numbers, **3** with those of scrollturns, and **Space** the scan alone, here in its full resolution. **R** shows the same question at three other sides of the core. If the other count is right everywhere, press **O**. It holds all the way round then, over all the height where the two count differently, and everything outside moves along: 350,000 pieces of sheet. This is a longer search, about five seconds in the page. In this case the team's numbered points agree with scrollturns: 96.4 % of them are right or one off now, and 91.9 % were before. In the other seven cases they do not: **X** says no, and **P** goes on if you cannot tell. The sheets outside stay the same, they only have other numbers, so the strip does not tell whether an answer was right: the count at several sides does. **Z** takes it back in 60 milliseconds. ([All eight](RESULTS.md#a-count-that-holds-all-the-way-round).)
+Where the line between the two points is red, scrollturns has a winding more. So look there: is there one sheet, or are there two? **1** shows the plane with our numbers, **3** with those of scrollturns, and **Space** the scan alone, here in its full resolution. **R** shows the same question at three other sides of the core. If the other count is right everywhere, press **O**. It holds all the way round then, over all the height where the two count differently, and everything outside moves along: 350,000 pieces of sheet. This is a longer search, about five seconds in the page. Before it the page lays that one of the two sheets flat whose number will change, here the outer one. It was winding 48 and is 49 then, and **B** shows it as it was. In this case the team's numbered points agree with scrollturns: 96.4 % of them are right or one off now, and 91.9 % were before. In the other seven cases they do not: **X** says no, and **P** goes on if you cannot tell. The sheets outside stay the same, they only have other numbers, so the strip does not tell whether an answer was right: the count at several sides does. **Z** takes it back in a tenth of a second. ([All eight](RESULTS.md#a-count-that-holds-all-the-way-round).)
 
 O also works for a count of your own, instead of Enter.
 
 ## 5. Take the sheet with you
 
-Press **S**. After a second or two the sheet is a surface for VC3D, a tifxyz folder 12 cm wide and 24 mm high: in the browser as a zip file in your downloads, on your own computer in `PHerc0332/live/surfaces/`. This reads the scan along it, which takes a minute or two:
+Press **S**. After a second or two the sheet is a surface for VC3D, a tifxyz folder 12 cm wide and 24 mm high: in the browser as a zip file in your downloads, on your own computer in `PHerc0332/live/surfaces/`. The page says which winding it is, by its own number and by the one in the files. This reads the scan along it, which takes a minute or two:
 
 ```
 python3 src/unroll_volume.py PHerc0332/live/surfaces PHerc0332/volumes/20251211183505-2.399um-0.2m-78keV-masked.zarr/2 fibres --um 9.6 --px 0.03 --depth=-5:35 --mean
@@ -73,7 +73,11 @@ python3 src/unroll_volume.py PHerc0332/live/surfaces PHerc0332/volumes/202512111
 
 ## 6. Hand it on
 
-**In the browser** your marks stay in the page until you come back. "Save marks" makes a file of them, and "Load marks" takes in the files of others. A fibre that you have exported from VC3D can simply be dropped onto the page: it goes there, and shows the sheet before and after. In Chrome and Edge the page then follows this file. So it can stay open beside VC3D: whenever you export into the same file again, what is new comes in by itself. "Send marks" opens a form on GitHub with the marks in it; nothing is sent before you press the button there. **On your own computer** they are in `PHerc0332/live/marks.json`. It is the same kind of file, a few kilobytes, point collections of VC3D. So somebody can set marks in the browser and send them to you:
+**In the browser** your marks stay in the page until you come back. "Save marks" makes a file of them, and "Load marks" takes in the files of others. The box near the top is for a fibre that you have exported from VC3D: choose the file there, or drop it anywhere onto the page. The page goes to the place, and shows the sheet before and after. "Take in an example fibre" shows this without VC3D: an AI traced this one in VC3D, at a place of PHerc0332 where the numbers slip. 1,902 pieces of sheet get another number, and **Z** takes it back.
+
+In Chrome and Edge the page follows a file that was dropped. So it can stay open beside VC3D: whenever you export into the same file again, what is new comes in by itself. It can also follow a file at an address: write `?marks=ADDRESS` at the end of the address of the page. For a file on your own computer `python3 src/serve_marks.py FILE` prints the address to open. Edge and Chrome then ask whether the page may "Access other apps and services on this device": allow it. Only this computer can read the file.
+
+"Send marks" opens a form on GitHub with the marks in it; nothing is sent before you press the button there. **On your own computer** they are in `PHerc0332/live/marks.json`. It is the same kind of file, a few kilobytes, point collections of VC3D. So somebody can set marks in the browser and send them to you:
 
 ```
 python3 turnlinks.py live PHerc0332 --marks their_marks.json

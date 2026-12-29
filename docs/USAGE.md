@@ -159,7 +159,7 @@ For a file on your own computer, `serve_marks.py` hands it to the page (Python o
 python3 src/serve_marks.py my_fibres.json
 ```
 
-It prints the addresses of our pages with the parameter in them, for example `https://marttibot.github.io/turnlinks-data/pherc0332/?marks=http://127.0.0.1:8765/my_fibres.json`. Open one and leave it open beside VC3D: whenever you export into the same file again (*Fibers*, *Export*), the numbers follow. The file need not exist yet, and `--port` takes another port than 8765. The program listens on your computer only. Chrome and Edge ask once whether the page may reach your computer. Allow it, or the page gets nothing.
+It prints the addresses of our pages with the parameter in them, for example `https://marttibot.github.io/turnlinks-data/pherc0332/?marks=http://127.0.0.1:8765/my_fibres.json`. Open one and leave it open beside VC3D: whenever you export into the same file again (*Fibers*, *Export*), the numbers follow. The file need not exist yet, and `--port` takes another port than 8765. The program hands out this one file, and only to programs on your own computer. Chrome and Edge ask once: "marttibot.github.io wants to: Access other apps and services on this device". Allow it, or the page gets nothing.
 
 A file on the web works as well, if its server lets other pages read it (CORS); GitHub does. A plane and a place can stay in the address: with `?marks=...#3516,1103,758` the page stays there instead of going to the first fibre. Marks that come from an address are not kept in the browser. They come in again with the next visit, if they are still in the file.
 

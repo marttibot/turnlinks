@@ -40,6 +40,8 @@ Everything else was written for TurnLinks, by an AI (Claude) under the direction
 [Reader V3](https://huggingface.co/domenicor046/reader-v3) and [Reader V4](https://huggingface.co/domenicor046/reader-v4) by Domenico Russo, [Argus V3](https://huggingface.co/ruiconte/argus-v3) by ruiconte, and
 [ink_9um](https://huggingface.co/scrollprize/ink_9um) by the Vesuvius Challenge team, all under the MIT licence. The team designed the network; `src/reader_net.py` is our own short version of it.
 
+The picture `docs/figures/ink_0332.jpg` was read with [Reader V5](https://huggingface.co/domenicor046/reader-v5) by Domenico Russo (code MIT, weights CC BY-NC 4.0). `read_ink.py` does not run it.
+
 ## Ideas
 
 - One click that numbers the sheets around it and lays the clicked one flat was published before by [layercount](https://github.com/arandomhooman/layercount), for some square centimetres at a time. Our code is independent, and works on the numbers of a whole run.

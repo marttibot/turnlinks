@@ -9,7 +9,8 @@
 | Do the closed windings follow it, too? | Along the fibres that go round five scrolls, 102 m, they lie on another winding than the fibre on 1.6 % of the way, the best other results on 6.2 % | [side by side](#1-side-by-side) |
 | Do marks help where nobody has set one? | At the 22 fibres that the team holds back from its own fits 89 % of the points have the right number instead of 73, from the scan alone, and 96 instead of 92 begun with scrollturns (by itself 93); in the team's fit FR20 87 %. But a fibre without a number mends its own sheet only | [the team's test](#and-the-number-itself), [every second fibre](#do-fibres-help-beside-themselves) |
 | And without any mark? | In Scroll 1 93.4 % of the pairs of people's marks are counted rightly, in the best other unrolling 93.0 % (a mark without a surface counts as wrong; where both marks have one, VOLUTA and sheetwalk are ahead). Along traced fibres TurnLinks by itself switches sheets more often than the best others | [pairs](#all-unrollings-of-scroll-1), [fibres](#fibres-that-people-trace) |
-| What does it give to the spiral fit? | Rays that count as well as those of the team's neural model: 84 and 84 % right between marks two sheets or more apart | [rays](#3-rays-for-the-spiral-fit-next-to-two-neural-winding-models) |
+| What does it give to the spiral fit? | On PHerc. 332, in the team's own fitter with its present recipe: the rays, patches and numbers of scrollturns do not pass the team's test for a new fit, after TurnLinks has corrected them they do. Held-back fibres 17.4 → 13.2 % on a wrong winding, lines 59.9 → 69.9 % within a quarter winding | [the fits](#in-the-teams-own-spiral-fit) |
+| And from the scan alone? | Rays that count as well as those of the team's neural model: 84 and 84 % right between marks two sheets or more apart | [rays](#3-rays-for-the-spiral-fit-next-to-two-neural-winding-models) |
 | Where is it weaker than others? | In where exactly a surface runs, and before the first mark | [the team's benchmark](#the-teams-benchmark-for-every-unrolling), [what goes wrong](#10-what-goes-wrong) |
 
 > **Corrected on 29 December, 04:00 UTC.** The windings of scrollturns run about a twelfth of a winding past the place where the next one begins. Two of our programs counted this part with the wrong number, and so scrollturns looked worse than it is: on the team's benchmark (70.0, 87.0, 76.4 and 19.5 % instead of 74.8, 91.3, 80.9 and 15.6 %), along the fibres in closed windings, and at the marks and patches of Scroll 1. An AI agent found it, which we had asked to measure the same with a program of its own. These tables are made anew.
@@ -839,13 +840,109 @@ With scrollturns, 5 of the 22 held fibres got better by more than 2 % of their p
 
 ### In the team's own spiral fit
 
-Does it help a fit if TurnLinks takes the annotators' fibres in first? [The plan](FIT.md) was published before the first score: which inputs, which settings, what is compared, and what the runs cannot show. The program is the team's own, at the commit of its published fits, the scores come from its frozen scorer. The first two runs are scored, the others follow as they end:
+Does it help a fit if TurnLinks takes the annotators' fibres in first? [The plan](FIT.md) was published before the first score: which inputs, which settings, what is compared, and what the runs cannot show. The program is the team's own, at the commit of its published fits, the scores come from its frozen scorer. Its present recipe comes out of our machines as the team has published it (59.9 and 59.8 % of the lines within a quarter winding, 17.5 and 17.2 % at the held fibres).
 
-| inputs | held fibres: points on a wrong winding | lines within ½ winding | within ¼ | patches: area on one winding |
-|---|---|---|---|---|
-| **NTW** the team's present base | 17.6 and 17.3 % | 87.9 and 88.0 % | 59.8 and 60.0 % | 75.5 and 75.9 % |
+| inputs of the fit | 22 held fibres: points on a wrong winding | lines within ½ winding | within ¼ | patches: area on one winding |
+|---|---:|---:|---:|---:|
+| NTW: the team's inputs alone (its present recipe) | 17.6 and 17.3 % | 87.9 and 88.0 % | 59.8 and 60.0 % | 75.5 and 75.9 % |
+| N: with scrollturns' rays, patches and winding numbers | 16.7 and 16.8 % | 92.7 and 92.7 % | 69.9 and 69.9 % | 76.4 and 76.5 % |
+| **T**: the same three, corrected by TurnLinks first | **13.3 and 13.1 %** | **92.7 and 92.8 %** | **69.8 and 70.0 %** | **77.0 and 77.2 %** |
 
-*Two seeds each. Scored by the team's program, which asks the model of the fit; the tables above ask closed windings, so the two are not to be compared line by line.*
+*Two seeds each, seed 1 first. Still running when this was written: D seed 1, D seed 2, S seed 1, S seed 2, U seed 1, U seed 2. Scored by the team's program, which asks the model of the fit. The tables above ask closed windings, so the two are not to be compared line by line.*
+
+**TurnLinks against the same inputs without it (T against N).** The first measure of the plan, the share of a held-back fibre's points on a wrong winding, in the mean of the 22: T is 3.4 and 3.7 points below N (seed 1 and seed 2). Both seeds say the same, so by the plan the answer is yes, TurnLinks helps. But nearly all of this is one fibre near the core, `kb_20260820T151152927_000020` on windings 6 to 11. In N 79 and 82 % of its points are off, in T 6 and 8 %. Without this fibre the difference is −0.1 and −0.4 points. At the 21 others and on the lines the two are level, on the patches T is 0.6 points ahead.
+
+What happens at this fibre is no accident of the drawing. `scrollturns` counts one winding too many at winding 12 (the map above, "Where do they lose a winding?"), so everything inside of it is a number off. The fits NTW and FR20 have only 14 to 15 % of the fibre wrong. Given the numbers of `scrollturns` as they are, the fit follows them and loses it. Given the corrected ones, it has it nearly whole. So: let somebody's fibres go through the numbers of an automatic unrolling before a fit gets them.
+
+**May they replace the team's fits?** The team decides that with a program, `promote.py`: the lines have to gain a point or more, and it has to be unlikely that the held fibres lose one. In its words:
+
+| | seeds | lines within ¼ winding | held fibres: on a wrong winding | patches | `promote.py` |
+|---|---:|---:|---:|---:|---|
+| N against NTW | 2 | +10.0 (+8.3 to +11.7) | −0.6 (−6.0 to +5.7) | +0.7 (−0.7 to +2.0) | NOT PROMOTED |
+| T against NTW | 2 | +10.0 (+8.4 to +11.7) | −4.2 (−7.5 to −0.9) | +1.4 (−0.1 to +2.8) | **PROMOTE** |
+| T against FR20 | 2 | +9.9 (+8.4 to +11.5) | −4.5 (−7.7 to −1.1) | +1.9 (+0.3 to +3.5) | **PROMOTE** |
+| T against N | 2 | +0.0 (−0.1 to +0.2) | −3.6 (−10.1 to +0.3) | +0.6 (−0.3 to +1.6) | NOT PROMOTED |
+| NTW against FR20 | 2 | −0.1 (−0.3 to +0.1) | −0.3 (−0.9 to +0.4) | +0.6 (+0.0 to +1.2) | NOT PROMOTED |
+
+*Differences in points, with the 90 % intervals of the program. At the held fibres less is better.*
+
+So the inputs of `scrollturns` with its own numbers do not pass against the team's present recipe: at the held fibres up to 5.7 points could be lost. After TurnLinks the same inputs pass, against this recipe and against FR20. Of the 22 held fibres 16 then gain more than two points with either seed and 3 lose, above all `kb_20261014T212252875_000096` (7 to 24 %) and `lt_20261014T055552490_000033` (19 to 33 %), both at the rim; N loses them, too.
+
+**Two kinds of fibres** (looked at afterwards, not in the plan). Twelve of the 22 held fibres run up and down the scroll, ten around it, and the fits treat them differently:
+
+| | held, around the scroll | held, up and down | training, around the scroll | training, up and down |
+|---|---:|---:|---:|---:|
+| fibres | 10 | 12 | 102 | 70 |
+| NTW | 8.9 / 8.6 % (+0.02) | 24.8 / 24.5 % (+0.06) | 5.9 / 5.9 % (+0.04) | 8.6 / 8.7 % (+0.03) |
+| N | 10.0 / 10.5 % (+0.04) | 22.4 / 22.1 % (+0.16) | 3.4 / 3.3 % (+0.04) | 13.0 / 12.8 % (+0.14) |
+| T | 3.1 / 2.7 % (+0.05) | 21.8 / 21.7 % (+0.16) | 2.3 / 2.2 % (+0.05) | 12.2 / 12.6 % (+0.15) |
+
+*Share of the points on a wrong winding, mean of the fibres, seed 1 / seed 2. In brackets how far out from the fit's own sheet the points lie in the median, in windings. A point counts as wrong from half a winding on.*
+
+Around the scroll the corrected inputs leave a third of the errors of the team's recipe. Up and down it they change little at the held fibres and make it worse at the training fibres. N has that as well, so it comes with the rays and patches of `scrollturns`. We read it as a matter of where in the sheet the fit runs. Fibres around the scroll lie on the inner face of the papyrus, those up and down on the outer one, and a point counts by the nearest whole winding. In T the fit's sheet keeps to the inner fibres as before, while the outer ones lie 0.15 windings (about 20 µm) outside of it instead of 0.03, so more of them round to the next one.
+
+**And without a fit?** These tables ask the model of the fit. Asked by its closed windings, as every unrolling [above](#the-teams-benchmark-for-every-unrolling), and spliced onto the patches as the fitter writes them for reading:
+
+| closed windings of | held fibres: points on a wrong winding | lines within ½ winding | within ¼ | patches: area on one winding |
+|---|---:|---:|---:|---:|
+| the team's fitter, its present recipe (NTW), seed 1 | 22.3 % | 85.4 % | 57.9 % | 79.8 % |
+| the same with scrollturns' inputs (N), seed 1 | 24.9 % | 89.3 % | 64.3 % | 80.0 % |
+| the same, corrected by TurnLinks (T), seed 1 | 21.6 % | 89.2 % | 64.3 % | 81.5 % |
+| **`scrollturns` corrected by TurnLinks, no fit** | **11.5 %** | **93.1 %** | **75.5 %** | **82.4 %** |
+
+So on this scroll the correction alone goes further than a new fit with the same inputs, by all four questions, in 25 minutes on two CPU cores instead of two hours on an RTX 5090. (The fitter writes a vertex every 0.19 mm, so asking its surfaces is harder on it than asking its model; but by the model, in the first table, it stays behind on all four as well.) What a fit gives beyond it is one smooth surface without gaps.
+
+**Six fibres that the team may want to look at.** FR20 and NTW, both seeds of both, have six of the training fibres that they were given wholly on a wrong winding, all near the rim. With the inputs of `scrollturns`, corrected or not, the same fitter has five of them right:
+
+| training fibre | winding | a point on it (z, y, x) | z from, to | FR20 | NTW | N | T |
+|---|---:|---|---|---:|---:|---:|---:|
+| dj_20261021T180728527_000039 | 57 | 2498, 1115, 563 | 2496 to 2500 | 100 / 100 | 100 / 100 | 0 / 0 | 0 / 0 |
+| dj_20261022T132938878_000045 | 60 | 2424, 1022, 477 | 2051 to 2837 | 100 / 100 | 100 / 100 | 43 / 43 | 41 / 43 |
+| dj_20261022T133246051_000046 | 61 | 2199, 934, 378 | 2183 to 2216 | 100 / 100 | 100 / 100 | 8 / 8 | 8 / 8 |
+| dj_20261022T152714932_000052 | 61 | 2230, 848, 370 | 1880 to 2577 | 100 / 100 | 100 / 100 | 15 / 12 | 9 / 15 |
+| dj_20261022T181520615_000056 | 61 | 1935, 773, 355 | 1933 to 1939 | 100 / 100 | 100 / 100 | 0 / 0 | 0 / 0 |
+| dj_20261022T181520615_000057 | 61 | 1947, 961, 391 | 1947 to 1951 | 100 / 100 | 100 / 100 | 0 / 0 | 0 / 0 |
+
+*Per cent of the points on a wrong winding, by the team's scorer. z in planes of the 19.2 µm level.*
+
+<details><summary>All 22 held-back fibres in every fit</summary>
+
+| fibre | winding | height, mm | points | FR20 | NTW | N | T |
+|---|---|---|---:|---:|---:|---:|---:|
+| kb_20260820T151152927_000020 | 6 to 11 | 36 to 38 | 157 | 15 / 14 | 15 / 14 | 79 / 82 | 6 / 8 |
+| kb_20261019T182355177_000101 | 20 | 7 to 62 | 133 | 38 / 40 | 41 / 41 | 35 / 36 | 38 / 38 |
+| lt_20261014T091434689_000044 | 20 to 24 | 57 to 60 | 260 | 2 / 2 | 2 / 2 | 2 / 2 | 3 / 2 |
+| lt_20261015T071645041_000052 | 22 | 8 to 67 | 148 | 25 / 26 | 26 / 24 | 18 / 16 | 17 / 19 |
+| lt_20261016T084726310_000070 | 24 to 28 | 53 to 58 | 311 | 8 / 8 | 9 / 8 | 2 / 2 | 3 / 2 |
+| lt_20261016T092817272_000071 | 31 | 7 to 77 | 178 | 11 / 9 | 7 / 4 | 4 / 3 | 4 / 4 |
+| lt_20261014T095124662_000046 | 32 to 33 | 10 to 73 | 159 | 1 / 1 | 0 / 0 | 2 / 3 | 2 / 2 |
+| lt_20261015T092618871_000061 | 33 to 35 | 59 to 60 | 271 | 8 / 7 | 8 / 7 | 2 / 1 | 2 / 1 |
+| lt_20261016T073323561_000068 | 35 to 37 | 68 to 70 | 173 | 9 / 9 | 10 / 10 | 0 / 1 | 1 / 1 |
+| dj_20260901T161301263_000014 | 38 to 42 | 21 to 22 | 371 | 6 / 6 | 6 / 6 | 3 / 4 | 4 / 3 |
+| dj_20261021T161111211_000032 | 41 to 43 | 36 to 38 | 196 | 7 / 7 | 6 / 7 | 1 / 1 | 1 / 1 |
+| lt_20261020T065435715_000093 | 43 | 8 to 76 | 168 | 35 / 34 | 34 / 35 | 26 / 24 | 26 / 24 |
+| lt_20261020T070106089_000094 | 45 | 11 to 46 | 82 | 20 / 20 | 18 / 18 | 23 / 22 | 23 / 22 |
+| lt_20261020T094920047_000103 | 46 | 13 to 55 | 102 | 43 / 43 | 43 / 44 | 17 / 16 | 16 / 16 |
+| lt_20261012T064223338_000005 | 47 | 14 to 74 | 152 | 34 / 32 | 34 / 34 | 28 / 28 | 28 / 28 |
+| lt_20261014T074939731_000037 | 53 to 54 | 68 to 69 | 108 | 6 / 7 | 6 / 7 | 3 / 4 | 4 / 4 |
+| dj_20261021T172922352_000036 | 55 to 57 | 30 to 33 | 354 | 11 / 11 | 11 / 10 | 6 / 5 | 6 / 6 |
+| dj_20261022T112602488_000044 | 55 | 21 to 51 | 71 | 38 / 38 | 35 / 38 | 34 / 30 | 31 / 31 |
+| kb_20261014T211547317_000093 | 59 | 12 | 42 | 14 / 7 | 17 / 14 | 2 / 2 | 2 / 0 |
+| lt_20261013T082112091_000022 | 60 | 71 to 78 | 20 | 40 / 40 | 35 / 35 | 25 / 30 | 20 / 20 |
+| kb_20261014T212252875_000096 | 60 | 12 to 31 | 45 | 7 / 7 | 7 / 7 | 20 / 20 | 24 / 24 |
+| lt_20261014T055552490_000033 | 62 | 71 to 79 | 21 | 19 / 14 | 19 / 14 | 38 / 38 | 33 / 33 |
+
+*Per cent of the points of a fibre on a wrong winding, seed 1 / seed 2.*
+
+</details>
+
+### And for the writing?
+
+![Windings 30 and 29 of PHerc. 332 laid flat, with rows of ink, the ink alone, and a control](figures/ink_0332.jpg)
+
+*Windings 30 and 29 of PHerc. 332, laid flat from the corrected windings of scrollturns: papyrus from the scan (9.6 µm), with the answer of the ink network [Reader V5](https://huggingface.co/domenicor046/reader-v5) by Domenico Russo (code MIT, weights CC BY-NC 4.0) in black. The rows at this place were first shown by the network's author, in its README. Below: the ink alone, and as a control the same place with the layers of the scan in reverse order. A technical test, without any reading.*
+
+So the corrected windings can be read by an ink network as they are. Does the correction help the reading? On this scroll we cannot show it. This is the only place where we found clear rows, and all seven published unrollings that we know agree about the sheet there (but for spots of 0.9 of 29 cm² at most); the large changes of the count lie where we have seen no writing. With two of them the correction even does harm: after it, `sheetwalk` leaves the sheet here on 5.9 of 29 cm² and `VOLUTA` 1.0 on 3.6, and the fifth row is mostly lost (`scrollturns` stays on it, `VOLUTA` 1.1 leaves it on 0.8 cm²). Both lose windings further out. The numbered fibres say that a winding is missing, but not where, and it seems that the solver has put it back here, at the wrong sheet. That fits their patches in the table above, which get worse as well. So where a winding has been put back, somebody should look (`live --places` lists the doubtful places).
 
 ### The lines, and how near the surfaces run
 

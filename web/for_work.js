@@ -100,6 +100,7 @@ S.open = async (text, told) => {  // sets them all, and the links between the fi
   out.moved = apartFrom(before, first, out.first ?? first); return out;
 };
 // ---- a file that the browser may look into again: what is saved in it later comes in by itself, as with turnlinks.py live --watch
+const ASKS = "“Access other apps and services on this device”";  // the words of Chrome and Edge, when they ask whether a page may read from 127.0.0.1
 const MUCH = 0.03; let FILE = null;  // MUCH: as in src/tl_live.py. FILE: { handle, stamp, had, bad }; had: what was in it the last time, and which mark it is
 S.address = text => {  // a file at an address (?marks=) instead of one that was dropped: a handle of the same kind. Whether it has been changed is seen by its text
   let u; try { u = new URL(text, location.href); } catch { throw new Error("this is no address."); }
@@ -107,8 +108,8 @@ S.address = text => {  // a file at an address (?marks=) instead of one that was
   if (u.protocol !== "https:" && !(here && u.protocol === "http:")) throw new Error("only https addresses can be read, and http ones on this computer (127.0.0.1, localhost).");
   let last = null, turn_ = 0; const fail = text => Object.assign(new Error(text), { away: true }), state = async () => { for (const name of ["loopback-network", "local-network-access"]) try { return (await navigator.permissions.query({ name })).state; } catch { /* a browser that does not know it */ } };
   return { kind: "file", away: true, here, host: u.host, name: decodeURIComponent(u.pathname.split("/").pop()) || u.pathname, getFile: async () => {
-    let r; try { r = await fetch(u.href, { cache: "no-store" }); } catch { const may = here && await state(); throw fail(!here ? "no answer, or its server does not let other pages read it (CORS). The page keeps asking." : may === "denied" ? "this browser does not let the page reach your computer. The icon beside the address of this page changes that." : `no answer. Is src/serve_marks.py running${may === "prompt" && location.protocol === "https:" ? ", and has the browser let this page reach your computer" : ""}? The page keeps asking.`); }
-    if (!r.ok) throw fail(`the server says ${r.status}. The page keeps asking.`); const now = await r.text(); if (now !== last) { last = now; turn_++; } return { lastModified: turn_, text: async () => last };
+    let r; try { r = await fetch(u.href, { cache: "no-store" }); } catch { const may = here && await state(); throw fail(!here ? "no answer, or its server does not let other pages read it (CORS). The page keeps asking." : may === "denied" ? `the browser has blocked ${ASKS} for this page. The icon beside the address of the page changes that.` : `no answer. Is src/serve_marks.py running${["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) ? "?" : `, and has the browser blocked ${ASKS} for this page? The icon beside the address of the page shows it.`} The page keeps asking.`); }
+    if (!r.ok) throw Object.assign(fail(`the server says ${r.status}. The page keeps asking.`), here && r.status === 404 && !/only one file/.test(await r.text().catch(() => "")) ? { waits: last === null ? "first" : "next" } : {}); const now = await r.text(); if (now !== last) { last = now; turn_++; } return { lastModified: turn_, text: async () => last };  // waits: VC3D has not written it yet
   } };
 };
 const awayToo = k => { if (FILE.handle.away && k >= 0 && kept[k]) kept[k].away = true; };  // such a mark is not kept in the browser: it comes in again with the next visit, if it is still in the file

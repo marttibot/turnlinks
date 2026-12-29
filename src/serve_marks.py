@@ -6,7 +6,7 @@ usage: python3 src/serve_marks.py FILE [--port 8765] [--page ADDRESS]
 
 FILE is what VC3D writes with Fibers, Export, a single traced fibre, or a file of point collections. It need not exist yet. The
 program prints the address of our page with ?marks=... in it. Open it in the browser on this computer; it stays open beside VC3D,
-and exporting into the same file again is enough. Nobody else can read the file: the program listens on this computer only
+and exporting into the same file again is enough. Only programs on this computer can read it: the program listens nowhere else
 (127.0.0.1), and tells the browser that just our pages and pages on this computer may ask for it. Ctrl + C ends it.
 """
 

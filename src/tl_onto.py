@@ -367,10 +367,12 @@ def filled(grid, detected, number, pieces, other, map_, threads):
     some = np.flatnonzero(np.isnan(height) & np.isfinite(aim) & ~(there & detected[k]))
     flat = other.flat(tree)
     to = other.at(flat, z[k[0][some]], aim[some], threads)
-    again = np.flatnonzero(np.isnan(to).any(-1) & ~there[some] & np.isfinite(aim2[some]))  # two surfaces have this number, and the first one has a hole here
+    near_enough = lambda to, some: np.isfinite(to).all(-1) & (np.linalg.norm(np.nan_to_num(to) - p[some], axis=1) < away[some])
+    good = near_enough(to, some)
+    again = np.flatnonzero(~good & ~there[some] & np.isfinite(aim2[some]))  # two surfaces have this number, and the first one has a hole here or is too far away
     if len(again):
         to[again] = other.at(flat, z[k[0][some[again]]], aim2[some[again]], threads)
-    good = np.isfinite(to).all(-1) & (np.linalg.norm(np.nan_to_num(to) - p[some], axis=1) < away[some])
+        good[again] = near_enough(to[again], some[again])
     out = grid.copy()
     out[k[0][some[good]], k[1][some[good]]] = to[good]
     return out
@@ -406,6 +408,8 @@ def side_of(fine, other, some=None):
     n = np.cross(fine[r, c + 1] - fine[r, c - 1], fine[r + 1, c] - fine[r - 1, c])
     size = np.linalg.norm(n, axis=1, keepdims=True)
     good = size[:, 0] > 1e-9
+    if not good.any():
+        return None
     r, c, n = r[good], c[good], n[good] / size[good]
     p = fine[r, c].astype(float)
     return cKDTree(p, balanced_tree=False, compact_nodes=False), p, other.outward(p, n)

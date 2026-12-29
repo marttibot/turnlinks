@@ -8,6 +8,8 @@ SC=32 python3 web/export_live.py out/small FOLDER --fine 4692 4716 --um 9.6 --ex
 python3 -m http.server --directory FOLDER 8000          # then open http://127.0.0.1:8000
 ```
 
+It has to come from a web server, if only from this one. Opened as a file the page does not start, because a browser does not let it read the files beside it.
+
 **A whole scroll, for work.** With `--whole` the page is not a demonstration but a tool: every sheet can be laid flat, "Save for VC3D" makes a tifxyz surface of it, and marks are kept, saved and taken in. [PHerc0332](https://marttibot.github.io/turnlinks-data/pherc0332/) and [18 mm of Scroll 1](https://marttibot.github.io/turnlinks-data/scroll1_slab/) are made like this, the first one from the [solved scroll](../docs/DATA.md#solved-scrolls):
 
 ```
@@ -19,6 +21,8 @@ SC=32 python3 web/export_live.py scroll FOLDER --whole --tiles 2,0,-1 --start 35
 If other unrollings have been looked up in the run, `SC=32 python3 turnlinks.py live scroll --suggest 400` before the export finds the rings where one of them counts another number of windings all the way round, and places where one of them has more of a sheet. The page then goes through them with P. With `--send https://github.com/OWNER/REPOSITORY/issues/new` it gets a button "Send marks", which opens this form with the marks in it (or puts them into the clipboard if they are many). `python3 turnlinks.py collect OWNER/REPOSITORY marks.json` gathers what people have sent.
 
 Where somebody will look closely, at the suggestions, the questions and the 100 most doubtful places (`--close 100`), the page has the scan in its full resolution as well, 2.6 x 1.6 mm around each, 0.1 MB that come when somebody goes there.
+
+If the JSON of a page (`const A = {...}` in `index.html`) has the key `example_fibre`, the address of a fibre that VC3D has exported, relative to the page, then the box for fibres has a button "Take in an example fibre". It takes this file in as if somebody had dropped it. The page of PHerc0332 has one.
 
 The export takes a few minutes, most of it for reading the scan. For 1.4 million pieces of sheet the page loads 45 MB at the beginning, and later only what somebody looks at: a plane of the scan (about 2 MB), or the small pictures of a sheet that is laid flat (2 to 5 MB, `ct/p*.jpg`, a file for every winding and four layers of windows). The browser needs about 1 GB of memory. Two or three million pieces are the limit (2.2 million: 79 MB at the beginning, 2 GB of memory, and up to 3 when a mark moves a large part of the scroll); of a larger scroll take a slab (`python3 src/tl_cut.py`).
 
@@ -32,7 +36,8 @@ The export takes a few minutes, most of it for reading the scan. For 1.4 million
 | `in_page.js` | loads the problem, and answers what `src/tl_live.py` answers on a computer of your own. The page itself is `src/live.html` in both cases |
 | `surface.js` | the sheet that is laid flat as a surface for VC3D, the same steps as in `src/tl_segment.py` |
 | `for_work.js` | keeps the marks in the browser, saves them as a file, takes files in, follows a file that was dropped on the page (Chrome, Edge) or that lies at an address (`?marks=https://...`, or on your own computer with `python3 src/serve_marks.py FILE`), and opens the form that sends them |
-| `test_node.mjs` | a short test: `node web/test_node.mjs FOLDER` |
+| `test_node.mjs` | a short test of the solver: `node web/test_node.mjs FOLDER` |
+| `test_page.mjs` | a test of the three scripts, without a browser: `node web/test_page.mjs FOLDER Z Y X OUT`, with a place on a sheet. `tests/test_run.py` runs it on an artificial scroll |
 
 To make `live.wasm` again, with [Zig](https://ziglang.org) (`pip install ziglang`) as the compiler:
 
