@@ -1,10 +1,10 @@
 # TurnLinks inside VC3D
 
-You trace fibres in VC3D as always. Whenever VC3D has saved one, the winding numbers of the whole scroll are solved again, and about two seconds later VC3D itself shows the sheet to which the fibre belongs, as the numbers are now. No export, no change to VC3D: TurnLinks uses the interface that VC3D has for other programs, its [agent bridge](https://github.com/ScrollPrize/villa/blob/main/volume-cartographer/apps/VC3D/agent_bridge/SPEC.md).
+You trace fibres in VC3D as usual. Whenever VC3D saves one, the winding numbers of the whole scroll are solved again, and about two seconds later VC3D itself shows the sheet that the fibre belongs to under the current numbers. No export, no change to VC3D: TurnLinks uses the interface that VC3D offers to other programs, its [agent bridge](https://github.com/ScrollPrize/villa/blob/main/volume-cartographer/apps/VC3D/agent_bridge/SPEC.md).
 
-![Before and after one fibre: the line of a winding in a slice first hops to the next sheet and then stays on its own, and the flat papyrus, first full of swirls, is whole](figures/before_after.jpg)
+![Before and after one fibre: the line of a winding in a slice first hops to the next sheet and then stays on its own, and the flat papyrus, at first full of swirls, is intact](figures/before_after.jpg)
 
-*Two views of VC3D, before and after one fibre (green: where the sheet crosses it), out of the [film](../README.md) of PHerc. 332. In the rings: winding 56 hopped to the next sheet, now it stays on its own.*
+*Two views of VC3D, before and after one fibre (green: where the sheet crosses it), from the [film](../README.md) of PHerc. 332. In the rings: winding 56 hopped to the next sheet; now it stays on its own.*
 
 ![VC3D's main window with a sheet that TurnLinks has put there: laid flat on the left, and as a line in two slices on the right](figures/vc3d_main_tab.jpg)
 
@@ -12,9 +12,9 @@ You trace fibres in VC3D as always. Whenever VC3D has saved one, the winding num
 
 ## Start
 
-You need VC3D of December 2026 (one whose fibre store has schema 22). Open a project first, for example *File, Open Data catalog, PHerc0332*, and choose the volume of the solved scroll, here 20251211183505 (2.4 µm; not its copy with "fast" in the name).
+You need a VC3D from December 2026 (one whose fibre store has schema 22). Open a project first, for example *File, Open Data catalog, PHerc0332*, and choose the volume on which the scroll was solved, here 20251211183505 (2.4 µm; not its copy with "fast" in the name).
 
-**The quick way, on Windows, Mac or Linux: a page in your browser does the solving.** Nothing to install or to compile but Python 3.10 or newer. Take two files of this repository:
+**The quick way, on Windows, Mac or Linux: a page in your browser does the solving.** There is nothing to install or compile except Python 3.10 or newer. Download two files from this repository:
 
 ```
 curl.exe -O https://raw.githubusercontent.com/marttibot/turnlinks/main/src/tl_vc3d.py -O https://raw.githubusercontent.com/marttibot/turnlinks/main/src/tl_store.py
@@ -22,7 +22,7 @@ curl.exe -O https://raw.githubusercontent.com/marttibot/turnlinks/main/src/tl_vc
 python tl_vc3d.py --page
 ```
 
-(On a Mac or Linux `curl`, `python3`, and `open -a VC3D --args --agent-bridge` or `./VC3D-...-linux-x86_64.AppImage VC3D --agent-bridge`.) A page opens with the solved scroll and the solver in it. Leave it open in the background, and trace in VC3D. TurnLinks takes the page for the volume that is open there:
+(On a Mac or Linux `curl`, `python3`, and `open -a VC3D --args --agent-bridge` or `./VC3D-...-linux-x86_64.AppImage VC3D --agent-bridge`.) A page opens with the solved scroll and the solver in it. Leave it open in the background, and trace in VC3D. TurnLinks chooses the page that fits the volume open there:
 
 | in VC3D | volume | what the page knows | to load |
 |---|---|---|---:|
@@ -66,7 +66,7 @@ For the prize scrolls they stand [on their own page](PRIZE_SCROLLS.md#trace-in-o
 
 </details>
 
-**For your own scroll: the program does the solving,** in a third of the time, on Linux, on a Mac or in WSL ([installation](../README.md#try-it)). PHerc. 332, PHerc. 1451 and Scroll 1 [are there to download](DATA.md#solved-scrolls), any other scroll begins with [a slab](USAGE.md#a-new-scroll).
+**For your own scroll: the program does the solving,** in a third of the time, on Linux, on a Mac or in WSL ([installation](../README.md#try-it)). PHerc. 332, PHerc. 1451 and Scroll 1 [are ready to download](DATA.md#solved-scrolls); any other scroll starts with [a slab](USAGE.md#a-new-scroll).
 
 ```
 python3 turnlinks.py live PHerc0332 --vc3d                  # VC3D on the same computer
@@ -74,50 +74,50 @@ python3 turnlinks.py live PHerc0332 --no-browser            # or: TurnLinks in W
 python src\tl_vc3d.py                                       # and this on Windows
 ```
 
-**Two more things to show**, with each of these ways: `--dots` draws the sheet in the fibre tab, too, and `--next 50` puts the 50 most doubtful places into the list of points. Both show our points instead of your own while TurnLinks runs.
+**Two more options**, whichever way you run it: `--dots` also draws the sheet in the fibre tab, and `--next 50` puts the 50 most doubtful places into the list of points. Both show our points instead of your own while TurnLinks runs.
 
-`python tl_vc3d.py --check` says whether VC3D answers and what it has open. (Tried on Linux, and by an AI agent (Astra) on Windows 11, with the page as well as with the program in WSL; not on a Mac.) VC3D listens to other programs only if it was started with `--agent-bridge`. To have it always on Windows, right-click its shortcut, *Properties*, and write ` --agent-bridge` at the end of *Target*, after the last quotation mark.
+`python tl_vc3d.py --check` tells you whether VC3D answers and what it has open. (Tried on Linux, and by an AI agent (Astra) on Windows 11, with the page as well as with the program in WSL; not on a Mac.) VC3D listens to other programs only if it was started with `--agent-bridge`. To make this permanent on Windows, right-click its shortcut, choose *Properties*, and add ` --agent-bridge` at the end of *Target*, after the last quotation mark.
 
 ## While you trace
 
 | you | VC3D shows |
 |---|---|
 | save a fibre, or change one, or link two | the sheet through the place where most has changed: 12 cm of it laid flat in the main window, and its line in the slices |
-| look at your new fibre in the fibre tab (`--dots`) | the same sheet as green points across the fibre, at each of the last twelve points that you have set |
+| look at your new fibre in the fibre tab (`--dots`) | the same sheet as green points across the fibre, at each of the last twelve points that you placed |
 | press Ctrl and click on a sheet in a slice | this sheet, with its winding number in the list of surfaces. Where no sheet was detected, or only a scrap, the terminal says so, and also where most of this number lies on another sheet: "Most pieces of sheet with this number lie 0.9 mm beside this place: a fold, or a wrong number" |
 | open the list of points (`--next 50`) | the 50 places where the numbers are most in doubt, the worst first. A double click goes there. A fibre across such a place helps most |
 
-![VC3D's fibre tab: a cut across the fibre at a point that was set, yellow, and the sheet on which TurnLinks has it, green](figures/vc3d_fibre_tab.jpg)
+![VC3D's fibre tab: a cut across the fibre at one of its points, yellow, and the sheet that TurnLinks puts it on, green](figures/vc3d_fibre_tab.jpg)
 
-*The fibre tab, a cut across a fibre (yellow: a point that was set; traced by an AI agent). Green: the sheet to which it belongs by the numbers, two seconds after it was saved. If the green points leave the papyrus on which you see your fibre, the numbers are still wrong there: go on tracing, or link the fibre to one that has its number.*
+*The fibre tab, a cut across a fibre (yellow: a point of the fibre; traced by an AI agent). Green: the sheet it belongs to by the numbers, two seconds after it was saved. If the green points leave the papyrus on which you see your fibre, the numbers are still wrong there: keep tracing, or link the fibre to one that has a winding number.*
 
-**In a prize scroll** there are no fibre predictions to follow. Choose *Lasagna* in the box at the upper left of the fibre tab, for every new fibre (VC3D begins each with *Fiber model*), and wait until it says "optimized".
+**In a prize scroll** there are no fibre predictions to follow. For every new fibre, choose *Lasagna* in the box at the upper left of the fibre tab (VC3D starts each one with *Fiber model*), and wait until it says "optimized".
 
-The terminal says what each fibre has done and how long it took, for example `winding 61, 30 cm2 of it after astra-ai_...000009: 1,903 pieces of sheet have another number (surface 1.4 s, VC3D 0.8 s)`.
+The terminal says what each fibre changed and how long it took, for example `winding 61, 30 cm2 of it after astra-ai_...000009: 1,903 pieces of sheet have another number (surface 1.4 s, VC3D 0.8 s)`.
 
 <details>
-<summary>To repeat the film of the front page</summary>
+<summary>To repeat the film on the front page</summary>
 
-In PHerc. 332: put `7301, 4721, 20349` into the field *Focus*, right-click on the sheet there in the XY slice, *New line annotation*, and set two more points on the same fibre, near `5477, 4989, 20223` and `9208, 5102, 20600`. (Most places change nothing: 84 % of the annotators' fibres agreed with the numbers already.)
+In PHerc. 332: type `7301, 4721, 20349` into the field *Focus*, right-click on the sheet there in the XY slice, choose *New line annotation*, and add two more points on the same fibre, near `5477, 4989, 20223` and `9208, 5102, 20600`. (At most places a fibre changes nothing: 84 % of the annotators' fibres agreed with the numbers already.)
 
-**To see it as in the film:** *Composite View* in the bar at the bottom of the window, *Enable Composite View* (key C), 5 layers in front and 5 behind; VC3D forgets this when it is closed. For lines that are easy to see: *Viewer Controls, View, Intersection thickness* 2, and *File, Settings, Segment Viewer, Intersection opacity* 100 %.
+**To make it look like the film:** *Composite View* in the bar at the bottom of the window, *Enable Composite View* (key C), 5 layers in front and 5 behind; VC3D forgets this when it is closed. For lines that are easier to see: *Viewer Controls, View, Intersection thickness* 2, and *File, Settings, Segment Viewer, Intersection opacity* 100 %.
 
 </details>
 
-**A store that several people share** (*Stores, Attach Hosted Store*) needs nothing more. TurnLinks asks the server itself, with your ssh key as VC3D does. The fibres of all annotators count, and VC3D shows the sheets of your own only: what others save is one line in the terminal. (Your own are those that begin with the user name in VC3D's settings.)
+**A store that several people share** (*Stores, Attach Hosted Store*) needs nothing extra. TurnLinks asks the server itself, with your ssh key, as VC3D does. The fibres of all annotators count, but VC3D shows only the sheets of your own: what others save is one line in the terminal. (Your own are those whose names begin with the user name in VC3D's settings.)
 
 ## What it touches
 
-- **TurnLinks writes nothing of its own into your stores**, not even a point, because VC3D 583a11a cannot save an open fibre any more once something else has been written to its store ([more](VILLA.md)). Your fibres are only read.
-- **A store of its own.** Our sheets and points go into `turnlinks.vcobj` beside the project, one sheet at a time. While TurnLinks runs, VC3D lists the surfaces of this store instead of yours, and with `--dots` or `--next` its points instead of yours, too. If you work with points of your own meanwhile, leave these two out.
-- **What you make meanwhile**, a surface that you grow or points that you set, goes into the store that is listed, so into ours. At the end it moves to your own store, and so does a sheet of ours that you have changed: from then on it is yours. While a fibre is open nothing is moved; TurnLinks says so, and `python tl_vc3d.py --undo` moves it later.
-- **The end.** Ctrl-C, and your own lists, the surface that was open and the highlighted ones are back. Our store stays in the project, empty, for the next time. (It is not detached: VC3D 583a11a [ends](VILLA.md#vc3d-ends-when-a-store-is-detached-whose-surface-has-just-been-drawn) when a store goes whose surfaces it has just drawn.) VC3D keeps what was deleted, about half a megabyte a sheet; the file can be deleted whenever both programs are closed.
-- **If VC3D is closed first**, TurnLinks puts the project file right, so that the project opens with your own lists, and goes on when VC3D is open again.
+- **TurnLinks writes nothing of its own into your stores**, not even a point, because VC3D 583a11a can no longer save an open fibre once something else has been written to its store ([more](VILLA.md)). Your fibres are only read.
+- **A store of its own.** Our sheets and points go into `turnlinks.vcobj` next to the project, one sheet at a time. While TurnLinks runs, VC3D lists the surfaces of this store instead of yours, and with `--dots` or `--next` also its points instead of yours. If you are working with points of your own, leave these two options out.
+- **What you make in the meantime**, a surface that you grow or points that you place, goes into the store that is listed, which is ours. At the end it moves to your own store, and so does a sheet of ours that you have changed: from then on it is yours. While a fibre is open nothing is moved; TurnLinks says so, and `python tl_vc3d.py --undo` moves it later.
+- **At the end**, press Ctrl-C, and your own lists, the surface that was open and the highlighted ones are back. Our store stays in the project, empty, for the next time. (It is not detached: VC3D 583a11a [crashes](VILLA.md#vc3d-ends-when-a-store-is-detached-whose-surface-has-just-been-drawn) when a store is detached whose surfaces it has just drawn.) VC3D keeps what was deleted, about half a megabyte a sheet; the file of our store can be deleted whenever both programs are closed.
+- **If VC3D is closed first**, TurnLinks repairs the project file, so that the project opens with your own lists, and carries on when VC3D is open again.
 - **If TurnLinks is killed**, VC3D still lists our store, and your surfaces seem to be gone. They are not. `python tl_vc3d.py --undo` puts everything back, and so does the next session, or *Stores* in VC3D's menu.
 - While you edit a surface, have another project or volume open, or have chosen another store yourself, nothing is touched.
 
-All of this was tried on VC3D 583a11a on Linux: with a fibre open, with a surface made meanwhile, with VC3D closed first, with a killed session, with another project opened in between. On Windows 11 an AI agent (Astra) has tried the end and VC3D closed first: the list of surfaces, the highlighted ones and the project file were as before. A shared store was served by the team's own program (`vc_object_server`), all on one computer; not yet the team's server. PHerc. 1451 and Scroll 1 were tried, too: the program is ready after 17 and 70 seconds, and then a sheet takes the same two seconds.
+All of this was tested with VC3D 583a11a on Linux: with a fibre open, with a surface made in the meantime, with VC3D closed first, with a killed session, and with another project opened in between. On Windows 11 an AI agent (Astra) tested the normal end and closing VC3D first: the list of surfaces, the highlighted ones and the project file were as before. Shared stores were tested with the team's own server program (`vc_object_server`), all on one computer, not yet on the team's server. PHerc. 1451 and Scroll 1 were also tested: the program is ready after 17 and 70 seconds, and then a sheet takes the same two seconds.
 
 ## What it does not do
 
-It does not write winding numbers to your fibres. It shows one part of a sheet, not the whole winding; closed windings of the whole scroll come from [`onto`](USAGE.md#their-surfaces-your-numbers-onto) or at the end of a session of the program with "Finish" on its page (the address stands in the terminal). In crushed papyrus the sheet that it shows can still be the wrong one. No person has worked with it yet, only AI agents.
+It does not write winding numbers to your fibres. It shows one part of a sheet, not the whole winding; closed windings of the whole scroll come from [`onto`](USAGE.md#their-surfaces-your-numbers-onto) or, at the end of a session of the program, from "Finish" on its page (the terminal shows the address). In crushed papyrus the sheet that it shows can still be the wrong one. No person has worked with it yet, only AI agents.

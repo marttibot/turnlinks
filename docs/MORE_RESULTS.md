@@ -4,7 +4,7 @@ The sections 5 to 9 of the [results](RESULTS.md). The words, and what was used f
 
 ## 5. PHerc0139 beside other unrollings
 
-PHerc0139 (2.4 µm scan of January 2026, 17.7 cm high) was numbered with the settings of Scroll 1. New are only the scan, the published umbilicus, and the two constants of the count by mass. `src/tl_weigh.py` measures them in the scan itself (air 39, one sheet 276). With this mass a slab of 5.5 mm had too many windings, by the wraps below and by the fibres. So a sheet was set to 309, 12 % more ([how it was chosen](CHOICES.md#the-mass-of-a-sheet)).
+PHerc0139 (2.4 µm scan of January 2026, 17.7 cm high) was numbered with the settings of Scroll 1. Only the scan, the published umbilicus, and the two constants of the count by mass are new. `src/tl_weigh.py` measures them in the scan itself (air 39, one sheet 276). With this mass a slab of 5.5 mm had too many windings, by the wraps below and by the fibres. So a sheet was set to 309, 12 % more ([how it was chosen](CHOICES.md#the-mass-of-a-sheet)).
 Its surface prediction is an older one than m7 (`surface-recto-2um`, February 2026). 10.5 million pieces of sheet, 130 closed windings, 13,628 cm², of these 75 % on a detected sheet. A caveat: some step costs of the method were measured on published windings of this scroll, the wraps w023 to w059 below, and the mass of a sheet was chosen on a tenth of their height.
 
 Two others have unrolled the whole scroll without annotation: [AndreasHad](https://github.com/AndreasHad04/pherc139-unrolled) (version 1.1 of 25 December 2026: 118 windings, from the 9.4 µm scan with the team's neural winding model) and [sheetwalk](https://github.com/musicowololo-source/sheetwalk) (release 1.1.0: 129 windings, from the surface prediction). We moved AndreasHad's windings into the 2.4 µm scan with the published transform and measured all three in the same 12 planes, evenly spread over the height, with `src/eval/next_to.py`:
@@ -107,11 +107,11 @@ A sheet of papyrus has two layers. On its inner side the fibres run along the wi
 
 *Strength of the swing of the fibre direction (0: no swing at all), between -1 (all along the height) and +1 (all along the winding), with standard errors. A place where no two windings can be laid counts as 0 in the first row.*
 
-The first row asks for everything at once: that a winding lies on the right side of its sheet, that no sheet is left out, and that none is counted twice. The windings of a spiral fit are smooth by design and often run beside the sheet, so they are at a disadvantage here. The other two rows do not ask where in the sheet a winding lies. So the second row is the fairest one: 0.042, 0.026 and 0.033. Between neighbouring marks of people, which lie where sheets are easy to tell apart, it is 0.078. Where a sheet is left out, the direction swings twice instead of once (third row). Pairs of marks of people show how much: between marks one sheet apart the second swing is 0.19 of the first (435 pairs), between marks two sheets apart 1.87 (400 pairs).
+The first row asks for everything at once: that a winding lies on the right side of its sheet, that no sheet is left out, and that none is counted twice. The windings of a spiral fit are smooth by design and often run off the sheet, so they are at a disadvantage here. The other two rows do not ask where in the sheet a winding lies. So the second row is the fairest one: 0.042, 0.026 and 0.033. Between neighbouring marks of people, which lie where sheets are easy to tell apart, it is 0.078. Where a sheet is left out, the direction swings twice instead of once (third row). Pairs of marks of people show how much: between marks one sheet apart the second swing is 0.19 of the first (435 pairs), between marks two sheets apart 1.87 (400 pairs).
 
 No part of TurnLinks uses this property of the papyrus. But the surface prediction may have learned it, and all three results follow the same prediction.
 
-**How many sheets does a winding hold?** The table above asks every unrolling at places of its own. A second test gives all three the same columns of the scan, 1.2 mm deep, at random places of the newest fit's own windings: 617 places on its windings 97 to 135, the outer part of the roll, and 782 on its windings 10 to 96. It asks how often the direction of the fibres swings from one winding to the next ([rhythm.py](EVALUATION.md)): once if every winding holds one sheet, more often if sheets are left out.
+**How many sheets does a winding hold?** The table above evaluates every unrolling at places of its own. A second test gives all three the same columns of the scan, 1.2 mm deep, at random places of the newest fit's own windings: 617 places on its windings 97 to 135, the outer part of the roll, and 782 on its windings 10 to 96. It asks how often the direction of the fibres swings from one winding to the next ([rhythm.py](EVALUATION.md)): once if every winding holds one sheet, more often if sheets are left out.
 
 ![How often the direction of the fibres swings from one winding to the next](figures/scroll1_rhythm.png)
 
@@ -236,7 +236,7 @@ We show only places that the team has shown before. What else can be read on our
 | PHerc1447 | 146 mm | 108 | 6.2 m | 10,319 cm² | 79 % | 98.1 % (4,557 patches) |
 
 All windings are closed. "On a detected sheet" is the part of their area where the surface prediction shows a sheet at this place; elsewhere the surface follows its neighbours. The files mark both (`support.tif`).
-The number of windings counts every surface, also small rests at the rim: 6 of Scroll 1, 8 of PHerc0139 and 13 of PHerc0332 are smaller than 5 cm².
+The number of windings counts every surface, including small remnants at the rim: 6 of Scroll 1, 8 of PHerc0139 and 13 of PHerc0332 are smaller than 5 cm².
 
 
 **Does a patch of sheet get one number?** The ATLAS patches (Samir Lerognon) are small pieces of single sheets, traced by another method from the same surface prediction. If the winding numbers are right, a patch lies on one winding. The published results of other methods, by the same test:
@@ -271,9 +271,9 @@ Where it fails: PHerc1447 is crushed beyond plane 10,000. In an earlier run two 
 | PHerc1451 | 92 | 4,713 cm² | 79 % | VOLUTA | 759, 31 m | 428 | **1** | all |
 | PHercMANB | 85 | 6,058 cm² | 71 % | none | 421, 18 m | 144 | **1** | all |
 
-These are the files `PHerc..._best`. Every scroll was numbered without annotation first, and then solved with the fibres and the links between them. In three of them another published unrolling had a say, too. The files are described [here](DATA.md). The changes that are left say how well the numbers follow the fibres that they were given, not how right they are elsewhere: [fibres do not help beside themselves](RESULTS.md#do-fibres-help-beside-themselves). Every surface counts as a winding here, also small rests at the rim and in the core: in PHercMANB 61 windings of the sheet and 24 of such rests.
+These are the files `PHerc..._best`. Every scroll was numbered without annotation first, and then solved with the fibres and the links between them. In three of them another published unrolling had a say, too. The files are described [here](DATA.md). The switches that are left say how well the numbers follow the fibres that they were given, not how right they are elsewhere: [fibres do not help away from their own line](RESULTS.md#do-fibres-help-beside-themselves). Every surface counts as a winding here, including small remnants at the rim and in the core: PHercMANB has 61 windings of the sheet and 24 such remnants.
 
-What has broken out of a roll is missing once in every winding. So the same gap comes again in the sheet, one circumference further in and a little smaller each time. That is what one should see, but it is no sharp test: where the number slips to the next sheet, the outline of a gap changes only a little. For the numbers themselves see the table, and the tests with marks that were [not given](RESULTS.md#with-the-marks-of-people).
+What has broken out of a roll is missing once in every winding. So the same gap recurs in the sheet, one circumference further in and a little smaller each time. That is what you should see, but it is not a strict test: where the number slips to the next sheet, the outline of a gap changes only a little. For the numbers themselves see the table, and the tests with marks that were [not given](RESULTS.md#with-the-marks-of-people).
 
 ### PHerc. MANB as one sheet
 
@@ -285,7 +285,7 @@ What has broken out of a roll is missing once in every winding. So the same gap 
 
 ## 9. Which way does it turn?
 
-Following the sheet outward, one goes round the core either clockwise or counter-clockwise (x to the right, y down). A surface with the wrong sense has to leave its sheet twice in every revolution, and nothing in a local view shows it.
+Following the sheet outward, you go round the core either clockwise or counter-clockwise (x to the right, y down). A surface with the wrong sense has to leave its sheet twice in every revolution, and no local view shows it.
 
 **PHerc1447 turns counter-clockwise, we think.** The evidence, the strongest first:
 
