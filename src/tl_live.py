@@ -177,7 +177,7 @@ class Numbered:
         middle = [(int(c[1:]) + self.layers / 2) * LAYER for c in self.chunks]
         return self.chunks[int(np.argmin([abs(m - z) for m in middle]))]
 
-    def beside(self, point, lift=0.0):
+    def beside(self, point, lift=0.0, high=HEIGHT):
         """The pieces of sheet at a point: the chunk, the pieces, and how far the point lies from the middle of each, in voxels; a
         little is added for what lies beside it. lift: so far outside of its sheet the point is expected"""
         c = self.near(point[0])
@@ -189,12 +189,12 @@ class Numbered:
         way = point - q["place"][k]
         h = (way * q["normal"][k]).sum(1)
         beside, h = np.sqrt(np.maximum((way * way).sum(1) - h * h, 0)), np.abs(h - lift)
-        good = h < HEIGHT
+        good = h < high
         return c, k[good], (h + 0.05 * beside)[good]
 
-    def under(self, point, lift=0.0):
+    def under(self, point, lift=0.0, high=HEIGHT):
         """The piece of sheet under a point: (chunk, piece) or None"""
-        c, k, cost = self.beside(point, lift)
+        c, k, cost = self.beside(point, lift, high)
         return (c, int(k[cost.argmin()])) if len(k) else None
 
     def along_line(self, points):
@@ -931,7 +931,8 @@ class Sheets:
             size = float(wide), min(float(high), (about["z1"] - about["z0"] + LAYER) * self.live.unit / 2000)  # of a low run
             if self.strips is None or (self.strips.wide, self.strips.high) != size:
                 self.strips = tl_strip.Strips(self.live, *size)
-            place, files = self.live.under(np.array(point, float)), {}
+            point = np.array(point, float)
+            place, files = self.live.under(point) or self.live.under(point, high=2 * HEIGHT), {}  # somebody may click on the edge of a sheet
             with tempfile.TemporaryDirectory() as folder:
                 r = tl_segment.make(self.strips, *place, float(point[0]), folder + "/sheet") if place else None
                 for name in sorted(os.listdir(r.pop("folder"))) if r else []:

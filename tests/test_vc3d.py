@@ -510,6 +510,22 @@ def main():
         came = until(lambda: len(had) == 6)
         check(f"the page is told when fibres go, too: {[h[1] for h in had[5:]]}", came and had[5][1] == [])
         gone.add("second")
+        always, tl_vc3d.AWAY = tl_vc3d.AWAY, 0.5
+
+        def closed():
+            try:
+                return page.ask("news") and False
+            except tl_vc3d.Gone:
+                return True
+
+        check("it is noticed when the page is closed", until(closed))
+        vc3d.focus = dict(zip("xyz", scan(way[len(way) // 2])))  # a click meanwhile
+        time.sleep(1.5)
+        before = ours()[0]["name"]
+        tl_vc3d.AWAY = always
+        threading.Thread(target=tab, args=(tabs[0], "third"), daemon=True).start()
+        check(f"and the click counts when it is open again: {before}", until(lambda: shown("focus")) and "focus" not in before)
+        gone.add("third")
 
         class Site(http.server.BaseHTTPRequestHandler):  # a site that can go on in the middle of a file, and that breaks off at /half.bin
             def log_message(self, *_):

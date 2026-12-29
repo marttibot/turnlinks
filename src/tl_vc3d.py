@@ -68,6 +68,7 @@ AWAY = 45  # seconds: the page in the browser has gone
 PAGES = {  # that can solve: the volume that has to be open in VC3D, and where the page is
     "pherc0332": ("20251211183505", SITE + "turnlinks-data/pherc0332"),
     "scroll1_slab": ("20260411134726", SITE + "turnlinks-data/scroll1_slab"),
+    "pherc0211": ("20250821151803", SLABS + "pherc0211"),
     "pherc1447": ("20250521151220", SITE + "turnlinks/pherc1447"),
     "pherc1545": ("20250821151648", SLABS + "pherc1545"),
 }
@@ -76,6 +77,10 @@ DIGITS, MANY = 2, 40  # of the positions that are handed over, in voxels of the 
 
 class Trouble(Exception):
     """VC3D answers with an error, or not at all"""
+
+
+class Gone(Trouble):
+    """The page in the browser does not ask for work any more"""
 
 
 class Closed(OSError):
@@ -318,7 +323,10 @@ class Page:
 
     def ask(self, what, sent=None, seconds=300, away=AWAY):
         """As a Session is asked. away: a page that is busy with nothing asks at least so often"""
+        gone = Gone(f"the page is closed, or asleep. This goes on as soon as it is open again: {self.address}")
         if what == "news":
+            if not self.out and time.time() > self.seen + AWAY:  # a page asks for work every 25 seconds
+                raise gone
             return self.news
         with self.turn:
             self.count += 1
@@ -329,7 +337,7 @@ class Page:
                 self.turn.wait(0.2)  # short, so that Ctrl-C comes through on Windows
             if me not in self.answers:
                 self.work, self.out = [w for w in self.work if w["id"] != me], self.out - {me}
-                raise Trouble(f"the page does not answer. Is it open? {self.address}")
+                raise gone
             r = self.answers.pop(me)
         if "error" in r:
             raise Trouble(f"the page: {r['error']}")
@@ -686,7 +694,7 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
     live, bridge = address if isinstance(address, Page) else Session(address), Bridge(place)
     points = bool(dots or next_)
     desk, turn, told, again, left = Desk(bridge, live.about, folder, points=points), live.ask("news")["turn"], None, 0, ""
-    focus = None
+    focus = away = None
     store, me = fibres_from(bridge)
     hand = Hand(live, store, me) if live.about.get("watch") in (None, "vc3d") else None
     say = lambda text: print("  VC3D: " + text, flush=True)
@@ -699,13 +707,15 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
                 if hand:
                     hand.over()
                 news = live.ask("news")
-            except Trouble as e:  # the page in the browser has been closed
+            except Trouble as e:
                 if str(e) != told:
                     say(str(e))
-                told = str(e)
+                told, away = str(e), away or isinstance(e, Gone)
                 continue
             except OSError:
                 return  # the session has ended
+            if away:
+                away = say("the page is there again")
             if not desk:
                 if time.time() > again:
                     again = time.time() + 2
@@ -740,6 +750,9 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
                 t = time.time()
                 try:
                     sheet = live.ask("sheet", dict(point=at, wide=wide, high=high, cuts=last.get("cuts", ()) if dots and last else ()))
+                except Gone:
+                    focus = focus or (None if last else at)  # the click counts as soon as the page is there again
+                    raise
                 except OSError as e:
                     say(f"the session has not made the sheet: {e}")
                     continue

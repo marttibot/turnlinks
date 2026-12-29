@@ -49,9 +49,10 @@ def progress():
 
 
 def brief(report):
-    """The counts of a report, without its lists"""
+    """The counts of a report, and its first problems in words"""
     counts = {k: v for k, v in report.items() if not isinstance(v, (list, dict))}
-    return counts | {"problems": len(report.get("problems") or [])}
+    problems = [str(p)[:200] for p in report.get("problems") or []]
+    return counts | {"problems": [len(problems), *problems[:3]]}
 
 
 def main():

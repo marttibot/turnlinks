@@ -38,7 +38,7 @@ S.vc3d = {  // what it is asked, in the words of a live session (src/tl_live.py)
     if (r.last) r.last.cuts = setPoints(names.get(r.last.name)).slice(-CUTS); return { ...r, last: r.last || null };
   },
   async sheet({ point, wide = 60, high = 12, cuts = [] }) {  // the sheet through a place (z y x) as a surface. wide, high: mm to either side
-    await loaded; await smallPictures(); const i = under(...point), r = i < 0 ? null : surfaceFiles(i, point[0], "", wide, Math.min(high, A.high || high)); if (!r) return null;
+    await loaded; await smallPictures(); let i = under(...point); if (i < 0) i = under(...point, 0, 2 * HEIGHT); const r = i < 0 ? null : surfaceFiles(i, point[0], "", wide, Math.min(high, A.high || high)); if (!r) return null;
     return { files: Object.fromEntries(r.files.map(([name, b]) => [name.split("/").pop(), base64(b)])), winding: r.winding, winding_shown: r.winding_shown, area_cm2: r.area_cm2, detected_cm2: r.detected_cm2, across: across(r, cuts) };
   }
 };

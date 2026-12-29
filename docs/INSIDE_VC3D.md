@@ -24,8 +24,9 @@ python tl_vc3d.py --page
 |---|---|---|---:|
 | PHerc0332 | 20251211183505 | the whole scroll | 45 MB |
 | PHercParis4 (Scroll 1) | 20260411134726 | 18 mm, planes 33,792 to 41,664 | 66 MB |
+| PHerc0211, a [prize scroll](PRIZE_SCROLLS.md) | 20250821151803 | 9 mm, planes 9,408 to 10,368 | 18 MB |
 | PHerc1447, a [prize scroll](PRIZE_SCROLLS.md) | 20250521151220 | 9 mm, planes 11,616 to 12,672 | 23 MB |
-| PHerc1545, a prize scroll | 20250821151648 | 9 mm, planes 10,176 to 11,136 | 14 MB |
+| PHerc1545, a [prize scroll](PRIZE_SCROLLS.md) | 20250821151648 | 9 mm, planes 10,176 to 11,136 | 14 MB |
 
 **For your own scroll: the program does the solving,** in a third of the time, on Linux, on a Mac or in WSL ([installation](../README.md#try-it)). PHerc. 332, PHerc. 1451 and Scroll 1 [are there to download](DATA.md#solved-scrolls), any other scroll begins with [a slab](USAGE.md#a-new-scroll).
 
@@ -37,7 +38,7 @@ python src\tl_vc3d.py                                       # and this on Window
 
 **Two more things to show**, with each of these ways: `--dots` draws the sheet in the fibre tab, too, and `--next 50` puts the 50 most doubtful places into the list of points. Both show our points instead of your own while TurnLinks runs.
 
-`python tl_vc3d.py --check` says whether VC3D answers and what it has open. (Tried on Linux, and by an AI agent (Astra) on Windows 11, there with the program in WSL: a fibre, Ctrl + click, a link, Ctrl-C, and VC3D closed first. The page on Windows is not tried yet.) VC3D listens to other programs only if it was started with `--agent-bridge`. To have it always on Windows, right-click its shortcut, *Properties*, and write ` --agent-bridge` at the end of *Target*, after the last quotation mark.
+`python tl_vc3d.py --check` says whether VC3D answers and what it has open. (Tried on Linux, and by an AI agent (Astra) on Windows 11, with the page as well as with the program in WSL.) VC3D listens to other programs only if it was started with `--agent-bridge`. To have it always on Windows, right-click its shortcut, *Properties*, and write ` --agent-bridge` at the end of *Target*, after the last quotation mark.
 
 ## While you trace
 
@@ -62,7 +63,7 @@ The terminal says what each fibre has done and how long it took, for example `wi
 
 ## What it touches
 
-- **Your stores are only read.** Not even a point is written there, because VC3D 583a11a cannot save an open fibre any more once something else has been written to its store ("commit sequence changed since the guarded query").
+- **TurnLinks writes nothing of its own into your stores**, not even a point, because VC3D 583a11a cannot save an open fibre any more once something else has been written to its store ("commit sequence changed since the guarded query"). Your fibres are only read.
 - **A store of its own.** Our sheets and points go into `turnlinks.vcobj` beside the project, one sheet at a time. While TurnLinks runs, VC3D lists the surfaces of this store instead of yours, and with `--dots` or `--next` its points instead of yours, too. If you work with points of your own meanwhile, leave these two out.
 - **What you make meanwhile**, a surface that you grow or points that you set, goes into the store that is listed, so into ours. At the end it moves to your own store, and so does a sheet of ours that you have changed: from then on it is yours. While a fibre is open nothing is moved; TurnLinks says so, and `python tl_vc3d.py --undo` moves it later.
 - **The end.** Ctrl-C, and your own lists, the surface that was open and the highlighted ones are back. Our store stays in the project, empty, for the next time. (It is not detached: VC3D 583a11a crashes when a store goes whose surfaces it has just drawn.) VC3D keeps what was deleted, about half a megabyte a sheet; the file can be deleted whenever both programs are closed.
