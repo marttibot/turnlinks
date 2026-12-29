@@ -68,13 +68,20 @@ For another arm put its name in place of T, and take what this table says:
 for s in 1 2; do cp $FIT/stores/T.vcobj $FIT/stores/T_s$s.vcobj; bash fit/go.sh T $s $((s - 1)) $FIT/stores/T_s$s.vcobj made/after/winding_inference; done
 ```
 
-This starts seed 1 on the first card and seed 2 on the second, each in a tmux window and with a copy of the store (23 GB). The 25,000 steps take 6,300 s on an RTX 5090. Then the model is loaded once more with the patches that the team holds back, and scored. That takes 20 minutes and about 25 GB on the card, so no second fit has room beside it there. (With one card start the second seed when the first has its score.) At the end `$FIT/logs/T_s1.log` has a line like this one, of the team's own FR20:
+This starts seed 1 on the first card and seed 2 on the second, each in a tmux window and with a copy of the store (23 GB). The 25,000 steps take 6,300 s on an RTX 5090. Then the model is loaded once more with the patches that the team holds back, and scored. That takes 20 minutes and about 25 GB on the card, so no second fit has room beside it there. (With one card start the second seed when the first has its score.)
+
+At the end `$FIT/logs/T_s1.log` has a line like this one of the team's FR20: `TSCORE Vb_FR20_s1_25k f025 0.5999 f05 0.8803 held_patches 0.7494 (597 eval patches, missing 0) held_off 0.1801 train_off 0.0718`. `f025` and `f05`: points of the 51 lines within a quarter and within half a winding. `held_patches`: area of the held-back patches that lies on one winding. `held_off`: points on a wrong winding, the mean of the 22 held-back fibres (lower is better). Every line, patch and fibre is in `scores_trim.json`, in the folder `$FIT/runs/T_s1/D/out/*_Hx_Vb_T_s1_25k`. If a fit stops, delete its folder in `$FIT/runs` and start it again.
+
+## 5. The verdict
+
+`fit/scores/` holds what the team's scorer says of our fits: `T_s1.json` is the `scores_trim.json` of arm T, seed 1, with every line, patch and fibre. NTW is the team's present recipe. The team gives its scores in a table, but has published no score files of it. Ours come from a repetition that ends as the table says (59.8 and 60.0 % of the lines within a quarter winding; the team has 59.9 and 59.8). So anybody can now test a fit against the present recipe:
 
 ```
-TSCORE Vb_FR20_s1_25k f025 0.5999 f05 0.8803 held_patches 0.7494 (597 eval patches, missing 0) held_off 0.1801 train_off 0.0718; model b916c3f5c4a6 at 25000
+python3 fit/promote.py T --against NTW                         # one of ours, both seeds
+python3 fit/promote.py my_s1.json my_s2.json --against NTW     # one of yours
 ```
 
-`f025` and `f05`: points of the 51 lines within a quarter and within half a winding. `held_patches`: area of the held-back patches that lies on one winding. `held_off`: points on a wrong winding, the mean of the 22 held-back fibres (lower is better). Every line, patch and fibre is in `scores_trim.json`, in the folder `$FIT/runs/T_s1/D/out/*_Hx_Vb_T_s1_25k`. If a fit stops, delete its folder in `$FIT/runs` and start it again.
+This asks the team's own `eval/promote.py`, the program by which it decides whether a new fit may take the place of an old one. It is fetched from the team's data set, with the 190 MB that it reads; [promote.py](promote.py) says what is changed in it (folders). For this you need none of the steps above but `pip install -r requirements.txt`, and no graphics card. It takes a minute the first time. The last line is the verdict: `PROMOTE` for T against NTW, `INCONCLUSIVE` for D, `NOT PROMOTED` for N.
 
 ## A folder of the team's workstation
 
@@ -82,7 +89,7 @@ TSCORE Vb_FR20_s1_25k f025 0.5999 f05 0.8803 held_patches 0.7494 (597 eval patch
 
 ## What we have tried, and what not
 
-- The programs of our runs of 29 December 2026 were less tidy than these. With these ones we have set up the fitter anew, scored FR20 again without a difference, and made the inputs and the store of arm T once more: all 59,812 files and all 203,075 patches and point collections in the store are the same (the links between them are being compared while this is written). We have started a fit with them, but not run one to the end.
+- The programs of our runs of 29 December 2026 were less tidy than these. With these ones we have set up the fitter anew, scored FR20 again without a difference, and made the inputs and the store of arm T once more: all 59,812 files, all 203,075 patches and point collections in the store and all 173,030 links are the same. We have started a fit with them, but not run one to the end.
 - Arm U was made from windings of noon that day, which are not published. The newest ones come close: put `main` in place of the long number in the address above. Then 11 of 9,801 numbers differ from those of U.
 - Both of our machines were rented containers in which we were root. `sudo` as an ordinary user is not tried.
 - Not tried: another scroll, other cards than the RTX 5090 and the RTX PRO 6000 Max-Q, other systems, one fit on several cards.
