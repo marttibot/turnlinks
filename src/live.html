@@ -413,7 +413,7 @@ function paint() {
   G.setTransform(r, 0, 0, r, 0, 0); G.fillStyle = "#0e1012"; G.fillRect(0, 0, W, H);
   let open = false, some = false, lost = false; const all = levels(view.s);  // some: there is a picture already, if only the coarse one. lost: one did not come
   for (const l of all) {
-    const f = 2 ** l, size = A.tile * f; G.imageSmoothingEnabled = view.s * r * f < 3;
+    const f = 2 ** l, size = A.tile * f; G.imageSmoothingEnabled = view.s * r * f < 7;
     for (const [row, col] of seen(l, view)) {
       const t = rested || l === all[0] ? tile(l, row, col) : tiles.get(`${l}/${z}/${row}/${col}`); open ||= !t || !t.ok && !t.gone; lost ||= Boolean(t && t.lost);
       // voxel i of a coarse level covers the voxels f i .. f i + f - 1; their middle is f (i + 1/2) - 1/2
@@ -424,7 +424,7 @@ function paint() {
   if (view.s > 2.5) for (const c of A.close || []) if (c.z === z) {  // the scan in its own resolution, around places that need a close look
     const x = X(c.x * c.step - 0.5), y = Y(c.y * c.step - 0.5), w = c.wide * c.step * view.s, h = c.high * c.step * view.s; if (x > W || y > H || x + w < 0 || y + h < 0) continue;
     if (!c.im) { if (!rested) continue; c.im = new Image(); c.im.onload = () => { c.ok = true; draw(); }; c.im.src = `ct/${c.name}.jpg`; }
-    if (c.ok) { G.imageSmoothingEnabled = view.s * r * c.step < 3; G.drawImage(c.im, x, y, w, h); }
+    if (c.ok) { G.imageSmoothingEnabled = view.s * r * c.step < 7; G.drawImage(c.im, x, y, w, h); }
   }
   if (P && K && !hidden && $("sheets").checked) sheets(W, H);
   mark(W, H);
@@ -517,21 +517,21 @@ async function foresee() {  // what T would do: the part is taken over, looked a
   if (BY === null || !S.effect || !FL || busy) return null;
   await still(); const h = FL, by = BY, x = FL.x, done_ = {}; if (busy || h !== FL) return null;
   h.effect = undefined; works("Trying it out ..."); await painted(); if (busy) return null; if (h !== FL || by !== BY) { works(""); return null; }
-  trying = S.effect(x).catch(() => null); const r = await trying; trying = null; if (!busy) works(""); if (h !== FL || by !== BY || x !== FL.x) return null;
+  trying = S.effect(x).catch(() => null); const r = await trying; trying = null; if (!busy) works(""); if (h !== FL || by !== BY || x !== FL.x || busy && r && r.gone) return null;  // busy: it was stopped for something else, and says nothing
   if (r && r.numbers && P && K && r.numbers.length === P.n && Math.abs(z - FL.z) < 1) r.red = (twins(r.numbers).length - twins(K).length) / 2;
   h.effect = r; naming(); return r;
 }
 const hurts = r => r && !r.gone && (r.torn > 100 || r.whole !== undefined && WHOLE.length && (r.whole ?? 0) < (WHOLE[0] ?? 0) + 0.02);  // it tears a sheet elsewhere, or ours is not more whole then
 function effect(r) {  // in words
   const T = TOUCH || NARROW.matches ? "Taking it over" : "T";
-  if (r === undefined) return S.effect ? ` Trying out what ${T === "T" ? "T would do" : "taking it over would do"} ...` : ""; if (r === null) return " There is too little of it in the frame.";
+  if (r === undefined) return S.effect && !busy ? ` Trying out what ${T === "T" ? "T would do" : "taking it over would do"} ...` : ""; if (r === null) return " There is too little of it in the frame.";
   if (r.gone) return ` ${T} would move much: the search takes more than eight seconds.`; if (!r.changed) return ` ${T} would change nothing.`;
   const t = Math.abs(r.torn), pc = v => Math.round(100 * (v ?? 0)), dots = (n, less) => `${N(n)} ${less ? "fewer" : "more"}`;
   return ` ${T} would move ${N(r.moved ?? r.changed)} pieces of sheet, and TurnLinks would have ${pc(r.whole)} % of this sheet instead of ${pc(WHOLE[0])} %. White dots: ${dots(t, r.torn < 0)}${r.torn > 100 ? ", so a sheet is torn elsewhere" : ""}.${r.red ? ` Red dots in this plane: ${dots(Math.abs(r.red), r.red < 0)}.` : ""}`;
 }
-async function takeOver() {  // a part of the sheet as another unrolling has it becomes a mark
+async function takeOver(idea) {  // a part of the sheet as another unrolling has it becomes a mark. idea: the suggestion that this answers, if it is not the open one
   if (BY === null || busy || !FL) return;
-  busy = true; await still(); const e = offer && offer.e; offer = null; const r = await patient(() => S.take(FL.x)); busy = false; BY = null; look(null); who();
+  busy = true; await still(); const e = offer ? offer.e : idea && idea.place ? idea : null; offer = null; if (FL.effect === undefined) naming(); const r = await patient(() => S.take(FL.x)); busy = false; BY = null; look(null); who();
   if (r) { await said(r, e); if (r.gone && e) e.state = null; } else if (e) chips(); say(); if (!r || !r.changed) flatWait();
 }
 async function saveSurface() {  // the sheet that is laid flat becomes a surface for VC3D
@@ -800,7 +800,7 @@ async function came(r, there) {  // there: the page goes to where most has chang
 }
 async function change(d, on) {  // sets a mark (again) or takes it away
   if (note === compared) note = null; await still(); const q = d.mark, r = await patient(() => on ? S.mark(q.m) : S.undo(q.k)); core(r); if (!r || r.gone) { if (r) tell(r, on ? q.m : null); return false; }
-  q.k = on ? r.mark : null; last = null; tell(r, on ? q.m : null, on ? "Set again. " : "Mark taken away. "); if (q.e) { q.e.state = on ? "taken" : null; chips(); } await load(); await after(r, on); return true;
+  q.k = on ? r.mark : null; last = null; tell(r, on ? q.m : null, on ? "Set again. " : "Mark taken away. "); if (q.e) q.e.state = on ? "taken" : null; if (!on) for (const e of ideas) if (e.state === "settled" || e.state === "hurts") e.state = null; chips(); await load(); await after(r, on); return true;
 }
 async function undo(k) {  // k: this mark of the list goes. Else what was done last is taken back
   if (busy) return;
@@ -947,7 +947,7 @@ function no() { if (!offer || busy) return; if (offer.e.state !== "taken") offer
 async function show(e) {  // sets a mark by itself, point after point
   if (e.take !== undefined) {  // or takes a sheet over from another unrolling
     leave(); drop(); guide = null; ring = null; const q = e.points[0]; view = { x: q[2], y: q[1], s: Math.max(view.s, 2) }; note = "First the sheet as our numbers have it."; say(); go(q[0]); while (!P || !K || !B) await wait(50);
-    await lay(q); await wait(2200); note = null; await lay(q, e.take); await wait(2600); return takeOver();
+    await lay(q); await wait(2200); note = null; await lay(q, e.take); await wait(2600); return takeOver(ideas.find(i => i.by === e.take && i.place && !i.state && Math.hypot(...i.place.map((v, j) => v - q[j])) < 1));
   }
   drop(); ring = null; mode = e.numbers ? "across" : "same"; const p = e.points, m = [0, 1, 2].map(i => p.reduce((s, q) => s + q[i], 0) / p.length), flat = S.flat && e.at !== undefined;
   if (flat) { if (FL) FL = FO = null; document.body.classList.add("flat"); }  // first the sheet as it is
@@ -1118,7 +1118,7 @@ if (A.examples && A.examples.length) {
   $("scroll").textContent = A.scroll; $("about").innerHTML = A.about || ""; const link = $("about").querySelector("a"), about = $("about"), whole = Boolean(S.save && A.about); if (link) document.querySelector("h1").append(link); about.hidden = !A.about || whole;
   const ready = () => {
     document.body.classList.remove("loading"); $("load").hidden = true; $("run").firstChild.style.width = ""; $("time").textContent = "Ready"; say();
-    $("what").innerHTML = whole ? `<span></span> <b>${N(A.pieces)} pieces of sheet</b>: where the colours are wrong, set a mark, and all numbers follow.` : `<b>${N(A.pieces)} pieces of sheet</b> are numbered${A.taken ? `, and ${N(A.taken)} marks count already` : ""}. Where the colours are wrong, set a mark: all numbers follow at once.`; if (whole) $("what").firstChild.textContent = about.textContent.trim();
+    $("what").innerHTML = whole ? `<span></span> ${about.textContent.length > 70 ? "Where colours are wrong, <b>set a mark</b>: all numbers follow." : `<b>${N(A.pieces)} pieces of sheet</b>: where the colours are wrong, set a mark, and all numbers follow.`}` : `<b>${N(A.pieces)} pieces of sheet</b> are numbered${A.taken ? `, and ${N(A.taken)} marks count already` : ""}. Where the colours are wrong, set a mark: all numbers follow at once.`; if (whole) $("what").firstChild.textContent = about.textContent.trim();
   };
   $("ideas").hidden = !(A.ideas || []).length; if (S.loaded) { loading(0, Object.values(A.bytes).reduce((a, b) => a + b, 0)); S.loaded.then(ready, () => {}); } else ready();
   if (A.watch) { $("what").append(` What you save in ${A.watch} comes in by itself.`); setInterval(news, 1000); }

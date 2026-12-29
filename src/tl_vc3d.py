@@ -5,6 +5,7 @@ usage: python3 turnlinks.py live RUN --vc3d                      TurnLinks and V
        python3 src/tl_vc3d.py [--live http://127.0.0.1:8770]     VC3D on Windows and TurnLinks in WSL: this with the Python of
                                                                  Windows, beside `turnlinks.py live RUN --no-browser` in WSL
        python3 src/tl_vc3d.py --check                            does VC3D answer, and what has it open?
+       python3 src/tl_vc3d.py --undo                             takes out of the open project what a killed session has left there
 
 VC3D takes commands from other programs of the same user on the same computer if it was started with --agent-bridge (its "agent
 bridge": volume-cartographer/apps/VC3D/agent_bridge/SPEC.md in the team's villa; nothing in VC3D has to be changed). This
@@ -19,9 +20,10 @@ The tab in which fibres are traced draws no surfaces. With --dots the sheet is d
 points that were set last. --next 50 puts the 50 most doubtful places of the scroll into VC3D's list of points: there a fibre helps
 most. VC3D keeps both where the project keeps its points; they are taken out again at the end.
 
-The surfaces go into a store of their own, turnlinks.vcobj beside the project, one at a time. The stores of the annotators are only
-read. While the program runs, the list of surfaces shows this store; at the end (Ctrl-C) the one that was there before is back. While
-a surface is being edited in VC3D nothing is touched.
+The surfaces go into a store of their own, turnlinks.vcobj beside the project, one at a time. While the program runs, the list of
+surfaces shows this store, and what an annotator grows goes there, too; a sheet of ours that somebody changes is his from then on. At
+the end (Ctrl-C) the list that was there before is back, and what is not ours moves to the project's own store. If VC3D is closed first,
+its project file is put right, and we go on when it is open again. While a surface is being edited nothing is touched.
 
 If the session does not watch VC3D's store itself (--watch), its fibres are read here (tl_store.py) and handed over. So the two need
 not see the same files. This takes NumPy; nothing else is needed but Python 3.10 or newer.
@@ -29,10 +31,13 @@ not see the same files. This takes NumPy; nothing else is needed but Python 3.10
 
 import argparse
 import base64
+import contextlib
 import glob
 import hashlib
 import json
 import os
+import pathlib
+import shutil
 import socket
 import sqlite3
 import sys
@@ -43,10 +48,10 @@ import uuid
 
 HOME = os.path.join(os.path.expanduser("~"), ".vc3d")
 RECORDS, BEFORE = os.path.join(HOME, "agent_bridge"), os.path.join(HOME, "turnlinks.json")  # every VC3D with a bridge leaves a note in the
-# first; the second keeps where the surfaces of a project came from before, if a session could not put it back
+# first; the second keeps what a session has changed in a project, so that the next one can put it back if that one is killed
 PROTOCOL = 2
 WINDOWS = os.name == "nt"
-TAG = "turnlinks"  # of our surfaces
+TAG = "turnlinks-live"  # of our surfaces
 DOTS, NEXT = ("TurnLinks: the sheet across the fibre", [0.0, 1.0, 0.45]), ("TurnLinks: trace here next", [1.0, 0.35, 0.2])  # our points: name, colour
 FAR = 0.1  # mm: the focus has been moved
 DIGITS, MANY = 2, 40  # of the positions that are handed over, in voxels of the scan; fibres at a time
@@ -56,13 +61,18 @@ class Trouble(Exception):
     """VC3D answers with an error, or not at all"""
 
 
+class Closed(OSError):
+    """VC3D has been closed, or has crashed"""
+
+
 class Bridge:
     """A VC3D that is running: one question a line, one answer a line (JSON-RPC 2.0), over a socket or, on Windows, a named pipe"""
 
     def __init__(self, place=None):
         """place: name or path of the socket. Without it the VC3D that was started last"""
         self.line, self.rest, self.count, tried = None, b"", 0, []
-        for one in [place] if place else self.running():
+        there = [place] if place else self.running()
+        for one in there:
             try:
                 self.line = self.open(one)
                 self.about = self.ask("ping")
@@ -74,6 +84,15 @@ class Bridge:
             raise Trouble("no VC3D answers" + (f" ({'; '.join(tried)})" if tried else "") + ". It has to be started with --agent-bridge")
         if self.about.get("protocolVersion", PROTOCOL) != PROTOCOL:
             raise Trouble(f"this VC3D speaks version {self.about['protocolVersion']} of its bridge, and this program version {PROTOCOL}")
+        self.others = sum(self.lives(q) for q in there if q != one)
+
+    @classmethod
+    def lives(cls, place):
+        try:
+            cls.open(place).close()
+            return True
+        except OSError:
+            return False
 
     @staticmethod
     def running():
@@ -101,16 +120,22 @@ class Bridge:
         """One command and its answer"""
         self.count += 1
         data = json.dumps(dict(jsonrpc="2.0", id=self.count, method=method, params=what)).encode() + b"\n"
-        while data and WINDOWS:
-            data = data[self.line.write(data) :]
-        if data:
-            self.line.sendall(data)
         while True:
-            while b"\n" not in self.rest:
-                new = self.line.read(65536) if WINDOWS else self.line.recv(65536)
-                if not new:
-                    raise OSError("VC3D has been closed")
-                self.rest += new
+            try:
+                while data and WINDOWS:
+                    data = data[self.line.write(data) :]
+                if data:
+                    self.line.sendall(data)
+                    data = b""
+                while b"\n" not in self.rest:
+                    new = self.line.read(65536) if WINDOWS else self.line.recv(65536)
+                    if not new:
+                        raise Closed("it has been closed")
+                    self.rest += new
+            except TimeoutError:
+                raise Trouble(f"{method}: no answer in five minutes") from None
+            except OSError as e:
+                raise Closed(f"it has been closed ({e})") from None
             text, self.rest = self.rest.split(b"\n", 1)
             answer = json.loads(text) if text.strip() else {}
             if answer.get("id") != self.count:  # a message to everybody, for example how far an import is
@@ -154,21 +179,35 @@ class Session:
 class Desk:
     """The project that VC3D has open, with a store for our sheets in it. Places are z y x in voxels of the run"""
 
-    def __init__(self, bridge, about, folder=None):
-        """about: what the live session says about itself. folder: for the store; without it the one of the project"""
-        self.bridge, self.volume, self.unit, self.folder = bridge, about.get("volume"), about["unit"], folder
-        self.store = self.before = self.open_before = self.sheet = self.same = self.focus = None
+    def __init__(self, bridge, about, folder=None, project=None):
+        """about: what the live session says about itself. folder: for the store; without it the one of the project. project: only this one"""
+        self.bridge, self.volume, self.unit, self.folder, self.project = bridge, about.get("volume"), about["unit"], folder, project
+        self.path = self.store = self.was = self.same = self.focus = self.places = self.begun = None
+        self.mine, self.sign = {}, time.strftime("%d %b %H:%M:%S")  # our points: the name of their collection -> its store
+        self.made = []  # our sheets
 
     def look(self):
-        """What VC3D has open now. Answers whether our sheets can be shown there"""
+        """What VC3D has open now. Answers why our sheets cannot be shown there, or nothing"""
         self.state = self.bridge.ask("state.get")
-        self.um = (self.state.get("volume") or {}).get("voxelSize")
-        if not self.state.get("project") or not self.um:
+        self.um, project = (self.state.get("volume") or {}).get("voxelSize"), (self.state.get("project") or {}).get("path")
+        if not project or not self.um:
             return "a project and a volume have to be open"
+        if self.project not in (None, project):
+            return f"another project is open. This session belongs to {os.path.basename(self.project)}"
         if self.volume and self.state["volume"]["id"] != self.volume:
             return f"the volume of this run is {self.volume}; please choose it there"
+        if self.store and self.state["routes"].get("surface") != self.store:
+            return "the list of surfaces shows another store now, so our sheets are not shown"
         if self.state.get("segmentationEditingEnabled"):
             return "a surface is being edited, so nothing is touched now"
+        if not self.begun:
+            self.begun, self.project = True, project
+            left = self.note()  # by a session that was killed
+            for name, store in left.get("points", {}).items():
+                if store == self.points_store():
+                    self.gone(name)
+            if left.get("was"):
+                self.begin()
         return ""
 
     def moved(self):
@@ -179,27 +218,64 @@ class Desk:
         was, self.focus = self.focus, now
         return now if now and was and far > FAR else None
 
-    def begin(self):
-        """Our store is in the project, and its surfaces are shown"""
-        state, self.before = self.state, self.state["routes"].get("surface")
-        project = state["project"]["path"]
-        folder = self.folder or os.path.dirname(project)
-        path = os.path.join(folder if os.access(folder, os.W_OK) else tempfile.gettempdir(), "turnlinks.vcobj")
-        whole = lambda p: os.path.normcase(os.path.realpath(p))
-        there = [s["id"] for s in state["stores"] if s.get("path") and whole(s["path"]) == whole(path)]
-        self.store = there[0] if there else self.bridge.ask("stores.attach" if os.path.exists(path) else "stores.create", path=path)["storeId"]
+    def note(self, **new):
+        """What a later session has to know if this one is killed: what VC3D showed before (see begin), and our points. Without new: as it
+        was left"""
         kept = {}
         if os.path.exists(BEFORE):
             with open(BEFORE, encoding="utf-8") as f:
                 kept = json.load(f)
-        if self.before == self.store:  # the last session was not ended
-            self.before = kept.get(project)
-        self.open_before = (state.get("activeSurface") or {}).get("id")
-        self.keep(dict(kept, **{project: self.before}))
-        self.bridge.ask("stores.route", kind="surface", storeId=self.store)
-        for old in self.listed():  # of an earlier session. What others have put there stays
-            if TAG in old["tags"]:
-                self.bridge.ask("segments.delete", segmentId=old["id"], confirm=True)
+        if new:
+            kept[self.project] = dict(kept.get(self.project, {}), **new)
+            self.keep(kept)
+        return kept.get(self.project, {})
+
+    def forget(self):
+        """This session is ended in order"""
+        if self.note():
+            with open(BEFORE, encoding="utf-8") as f:
+                kept = json.load(f)
+            del kept[self.project]
+            self.keep(kept)
+
+    @staticmethod
+    def keep(what):
+        os.makedirs(HOME, exist_ok=True)
+        with open(BEFORE, "w", encoding="utf-8") as f:
+            json.dump(what, f)
+
+    def begin(self):
+        """Our store is in the project, and its surfaces are listed"""
+        state, folder = self.state, self.folder or os.path.dirname(self.project)
+        self.path = os.path.join(folder if os.access(folder, os.W_OK) else tempfile.gettempdir(), "turnlinks.vcobj")
+        whole = lambda p: os.path.normcase(os.path.realpath(p))
+        known = {s["id"]: s.get("available", True) for s in state["stores"] if s.get("path") and whole(s["path"]) == whole(self.path)}
+        there = [one for one, is_there in known.items() if is_there]
+        for one in known.keys() - there:  # somebody has deleted the file
+            self.bridge.ask("stores.detach", storeId=one)
+        store = there[0] if there else self.bridge.ask("stores.attach" if os.path.exists(self.path) else "stores.create", path=self.path)["storeId"]
+        lit = self.bridge.ask("viewer.get_render_settings").get("highlightedSurfaceIds")
+        self.was = dict(store=state["routes"].get("surface"), surface=(state.get("activeSurface") or {}).get("id"), lit=lit or [])
+        if self.was["store"] in known:  # the last session was killed: what was there before it, or the store of the fibres
+            self.was = dict(dict(store=state["routes"].get("fiber"), surface=None, lit=[]), **self.note().get("was", {}))
+        self.made = self.note().get("made", [])
+        self.note(was=self.was)
+        self.bridge.ask("stores.route", kind="surface", storeId=store)
+        self.store = store
+        self.listed()
+        for old in self.sheets()[0]:
+            self.bridge.ask("segments.delete", segmentId=old, confirm=True)
+
+    def sheets(self):
+        """The sheets in our store that are ours, and the others: uuid -> tags. As this is the store for new surfaces meanwhile, whatever the
+        annotator grows comes here, too. A sheet of ours that somebody has changed is no longer ours"""
+        there = {}
+        with contextlib.closing(sqlite3.connect(pathlib.Path(os.path.abspath(self.path)).as_uri() + "?mode=ro", uri=True, timeout=20)) as d:
+            ask = "SELECT o.uuid, o.version, t.tag FROM objects o LEFT JOIN object_tags t ON t.object_id = o.id WHERE o.state = 0 AND o.kind = 'surface'"
+            for one, version, tag in d.execute(ask):
+                there.setdefault((str(uuid.UUID(bytes=bytes(one))), version), []).append(tag)
+        ours = [one for one, version in there if one in self.made and version == 1]
+        return ours, {one: [t for t in tags if t and t != TAG] for (one, _), tags in there.items() if one not in ours}
 
     def listed(self, one=None, seconds=20):
         """The surfaces that VC3D lists, as soon as it has read them all, and this one is among them"""
@@ -212,37 +288,33 @@ class Desk:
                 raise Trouble("the new surface does not come into the list of surfaces")
             time.sleep(0.03)
 
-    @staticmethod
-    def keep(what):
-        os.makedirs(HOME, exist_ok=True)
-        with open(BEFORE, "w", encoding="utf-8") as f:
-            json.dump(what, f)
-
     def show(self, name, files, at, flat=True):
         """Takes a surface in, shows it, and takes the one before it out. at: a place on it. flat: open it in the flat view, too"""
         if not self.store:
             self.begin()
         meta = json.loads(base64.b64decode(files["meta.json"]))
-        same, self.same = self.sheet and self.same == meta["uuid"], meta["uuid"]  # tl_segment.py gives the same surface the same one
-        if same:
+        if self.same == meta["uuid"]:  # tl_segment.py gives the same surface the same one
             return self.centre(at, flat)
-        meta.update(name=name, uuid=str(uuid.uuid4()))  # a store does not take a surface again that it has had
+        same, new = meta["uuid"], str(uuid.uuid4())
+        meta.update(name=name, uuid=new)  # a store does not take a surface again that it has had
+        self.made.append(new)
+        self.note(made=self.made)
         files = dict(files, **{"meta.json": base64.b64encode(json.dumps(meta).encode()).decode()})
         with tempfile.TemporaryDirectory() as folder:
             for file, data in files.items():
                 with open(os.path.join(folder, file), "wb") as f:
                     f.write(base64.b64decode(data))
             r = self.bridge.wait(self.bridge.ask("objects.import", kind="surface", path=folder, store=self.store, tags=[TAG])["jobId"])
-        if not r["uuids"]:
+        if r["uuids"] != [new]:
             raise Trouble("; ".join(r["problems"]) or "the surface was not taken")
-        new = r["uuids"][0]
         self.listed(new)
-        self.bridge.ask("viewer.set_render_settings", highlightedSurfaceIds=[new])
+        self.bridge.ask("viewer.set_render_settings", highlightedSurfaceIds=[*self.was["lit"], new])
         if flat:
             self.bridge.ask("segments.activate", segmentId=new)
-        if self.sheet:
-            self.bridge.ask("segments.delete", segmentId=self.sheet, confirm=True)
-        self.sheet = new
+        for old in self.sheets()[0]:
+            if old != new:
+                self.bridge.ask("segments.delete", segmentId=old, confirm=True)
+        self.same = same
         self.centre(at, flat)
 
     def centre(self, at, flat):
@@ -252,39 +324,101 @@ class Desk:
         self.look()  # what we have moved ourselves is not news
         self.moved()
 
-    def points(self, kind, points):
-        """Shows points x y z in voxels of the scan, in place of the ones before. Not in a store that others share"""
-        store = next((s for s in self.state["stores"] if s["id"] == self.state["routes"].get("point_collection")), {})
-        if store.get("hosted") or not store.get("writable"):
-            raise Trouble("the points are not shown: the store in which this project keeps points is shared or cannot be written")
-        self.clear(kind)
-        if points:
-            self.bridge.ask("points.commit", collection=kind[0], points=[dict(zip("xyz", p)) for p in points])
-            self.bridge.ask("points.set_collection_color", collection=kind[0], color=kind[1])
-
     def scan(self, place):
         """A place z y x in voxels of the run as x y z in voxels of the volume that is open"""
         return [round((v + 0.5) * self.unit / self.um - 0.5, 2) for v in reversed(place)]
 
-    def clear(self, kind):
+    def points_store(self):
+        """The store in which the project keeps its points, if we may write there: not one that others share"""
+        store = next((s for s in self.state["stores"] if s["id"] == self.state["routes"].get("point_collection")), {})
+        return store["id"] if store.get("writable") and not store.get("hosted") else None
+
+    def points(self, kind, points):
+        """Shows points x y z in voxels of the scan, in place of those of the same kind before. The collection has a name that only this
+        session uses"""
+        store, name = self.points_store(), f"{kind[0]} ({self.sign})"
+        if not store:
+            raise Trouble("our points are not shown: the store in which this project keeps points is shared, or cannot be written")
+        if self.mine.get(name) == store:
+            self.gone(name)
+        if points:
+            self.mine[name] = store
+            self.note(points=self.mine)
+            self.bridge.ask("points.commit", collection=name, points=[dict(zip("xyz", p)) for p in points])
+            self.bridge.ask("points.set_collection_color", collection=name, color=kind[1])
+
+    def gone(self, name):
+        """Takes a collection of ours out"""
         try:
-            self.bridge.ask("points.clear_collection", collection=kind[0])
-        except Trouble:  # there are none
+            self.bridge.ask("points.clear_collection", collection=name)
+        except Trouble:  # somebody has done it already
             pass
 
-    def end(self, kinds=()):
-        """The surfaces that were shown before are back, and our points are gone"""
-        for kind in kinds:
-            self.clear(kind)
+    def move(self, one, tags):
+        """A surface that is not ours goes to the store in which it would be without us"""
+        with tempfile.TemporaryDirectory() as folder:
+            place = os.path.join(folder, "surface")
+            self.bridge.wait(self.bridge.ask("objects.export", uuid=one, store=self.store, path=place)["jobId"])
+            r = self.bridge.wait(self.bridge.ask("objects.import", kind="surface", path=place, store=self.was["store"], tags=tags)["jobId"])
+        if one not in r["uuids"] + r["existing"]:
+            raise Trouble("; ".join(r["problems"]) or "the store did not take it")
+
+    def end(self):
+        """VC3D shows again what it showed before, and our sheets and points are gone. Our store stays in the project, empty: VC3D (583a11a)
+        crashes if a store is detached whose surfaces it has shown. Answers what is left to do, in words"""
+        if not self.project:
+            return ""
+        self.look()
+        name, later = os.path.basename(self.project), "The next session with this project does it, or tl_vc3d.py --undo"
+        if (self.state.get("project") or {}).get("path") != self.project:
+            return f"{name} is not open now, so our sheets are still in it. {later}"
+        if self.store and self.state.get("segmentationEditingEnabled"):
+            return f"a surface is being edited, so your list of surfaces is not put back. {later}"
+        for points, store in self.mine.items():
+            if store == self.points_store():
+                self.gone(points)
+        said = ""
         if self.store:
-            self.bridge.ask("stores.route", kind="surface", storeId=self.before)
-            if self.open_before and self.before:
-                self.listed(self.open_before)
-                self.bridge.ask("segments.activate", segmentId=self.open_before)
-            with open(BEFORE, encoding="utf-8") as f:
-                kept = json.load(f)
-            kept.pop(self.state["project"]["path"], None)
-            self.keep(kept)
+            now, (ours, others) = (self.state.get("activeSurface") or {}).get("id"), self.sheets()
+            if others and self.was["store"]:
+                for one, tags in others.items():
+                    self.move(one, tags)
+                said = f"surfaces that were made or changed meanwhile, now in the project's own store: {len(others)}"
+            if self.state["routes"].get("surface") == self.store:
+                for one in [*ours, *(others if self.was["store"] else ())]:
+                    self.bridge.ask("segments.delete", segmentId=one, confirm=True)
+                self.bridge.ask("viewer.set_render_settings", highlightedSurfaceIds=self.was["lit"])
+                self.bridge.ask("stores.route", kind="surface", storeId=self.was["store"])
+                now = now if now in others else self.was["surface"]
+                if now and self.was["store"]:
+                    with contextlib.suppress(Trouble):  # somebody has deleted it meanwhile
+                        self.listed(now, 5)
+                        self.bridge.ask("segments.activate", segmentId=now)
+        self.forget()
+        return said
+
+    def undo(self):
+        """VC3D has been closed before us, and its project file says that our store is the one for surfaces: it gets back the one that it had.
+        Answers what is left to do, in words"""
+        rest = "Our points are still in its project. The next session takes them out, or tl_vc3d.py --undo" if self.mine else ""
+        if not self.store:
+            return rest
+        time.sleep(2)  # VC3D may still be writing
+        try:
+            with open(self.project, encoding="utf-8") as f:
+                project = json.load(f)
+            if (project.get("selections") or {}).get("surface") == self.store:
+                project["selections"]["surface"] = self.was["store"]
+                if not self.was["store"]:
+                    del project["selections"]["surface"]
+                new = self.project + ".new"
+                with open(new, "w", encoding="utf-8") as f:
+                    json.dump(project, f, indent=2, ensure_ascii=False)
+                shutil.copymode(self.project, new)
+                os.replace(new, self.project)
+        except (OSError, ValueError) as e:
+            return f"the project still shows the surfaces of our store ({e}). The next session puts it right, or tl_vc3d.py --undo"
+        return rest
 
 
 def fibres_from(bridge):
@@ -324,14 +458,14 @@ class Hand:
 
 
 def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, dots=False, next_=0, seconds=0.4):
-    """Shows in VC3D the sheet of whatever comes in, and the one at its focus point, until the session ends or VC3D is closed. dots: the
-    sheet as points across a new fibre, too. next_: so many of the most doubtful places as points"""
+    """Shows in VC3D the sheet of whatever comes in, and the one at its focus point, until the session ends. dots: the sheet as points
+    across a new fibre, too. next_: so many of the most doubtful places as points"""
     live, bridge = Session(address), Bridge(place)
-    desk, turn, told = Desk(bridge, live.about, folder), live.ask("news")["turn"], None
+    desk, turn, told, again, left = Desk(bridge, live.about, folder), live.ask("news")["turn"], None, 0, ""
     hand = Hand(live, fibres_from(bridge)) if live.about.get("watch") in (None, "vc3d") else None
     say = lambda text: print("  VC3D: " + text, flush=True)
-    many = next_
-    say(f"version {bridge.about['version']} answers. Save a fibre or a link there, or press Ctrl and click on a sheet in a slice")
+    more = f". It was started last; {bridge.others} more with a bridge are open (--bridge)" if bridge.others else ""
+    say(f"version {bridge.about['version']} answers{more}. Save a fibre or a link there, or press Ctrl and click on a sheet in a slice")
     try:
         while True:
             time.sleep(seconds)
@@ -341,55 +475,62 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
                 news = live.ask("news")
             except OSError:
                 return  # the session has ended
-            trouble = desk.look()
-            if trouble and trouble != told:
-                say(trouble)
-            told, new = trouble, news["turn"] != turn and not news.get("left")
-            if trouble or news.get("left"):
+            if not desk:
+                if time.time() > again:
+                    again = time.time() + 2
+                    with contextlib.suppress(Trouble, OSError):
+                        desk, told = Desk(Bridge(), live.about, folder, project), None
+                        say("it is open again")
                 continue
-            if next_:
-                places = live.ask("doubts")  # they are found in the first seconds
+            try:
+                trouble = desk.look()
+                if trouble and trouble != told:
+                    say(trouble)
+                told, new = trouble, news["turn"] != turn
+                if trouble or news.get("left"):
+                    continue
+                turn = news["turn"]
+                places = live.ask("doubts") if next_ and not desk.places else None  # they are found in the first seconds
                 if places is not None:
-                    try:
-                        desk.points(NEXT, [desk.scan(q[:3]) for q in places[:next_]])
-                        say(f"{len(places[:next_])} places where a fibre helps most are in the list of points, the first one first: {NEXT[0]}")
-                    except Trouble as e:
-                        say(str(e))
-                    next_ = 0
-            focus, last, what = desk.moved(), news.get("last") if new and news.get("came") else None, ""
-            turn = news["turn"]
-            if last:
-                at, name = news.get("at") or last["at"], last["name"].removesuffix(".json")
-                what = f" after {name}: {news['changed']:,} pieces of sheet have another number"
-            elif focus:
-                at, name = focus, "focus"
-            else:
-                continue
-            t = time.time()
-            try:
-                sheet = live.ask("sheet", dict(point=at, wide=wide, high=high, cuts=last.get("cuts", ()) if dots and last else ()))
-            except OSError as e:
-                say(f"the session has not made the sheet: {e}")
-                continue
-            made = time.time() - t
-            if not sheet:
-                say("no sheet, or too little of one, at this place")
-                continue
-            try:
+                    desk.places = True
+                    desk.points(NEXT, [desk.scan(q[:3]) for q in places[:next_]])
+                    say(f"{len(places[:next_])} places where a fibre helps most are in the list of points, the first one first: {NEXT[0]}")
+                focus, last, what = desk.moved(), news.get("last") if new and news.get("came") else None, ""
+                if last:
+                    at, name = news.get("at") or last["at"], last["name"].removesuffix(".json")
+                    what = f" after {name}: {news['changed']:,} pieces of sheet have another number"
+                elif focus:
+                    at, name = focus, "focus"
+                else:
+                    continue
+                t = time.time()
+                try:
+                    sheet = live.ask("sheet", dict(point=at, wide=wide, high=high, cuts=last.get("cuts", ()) if dots and last else ()))
+                except OSError as e:
+                    say(f"the session has not made the sheet: {e}")
+                    continue
+                made = time.time() - t
+                if not sheet:
+                    say("no sheet, or too little of one, at this place")
+                    continue
                 desk.show(f"winding {sheet['winding_shown']} {name}", sheet.pop("files"), at, flat)
+                say(f"winding {sheet['winding_shown']}, {sheet['area_cm2']:.0f} cm2 of it{what} (surface {made:.1f} s, VC3D {time.time() - t - made:.1f} s)")
                 if dots and last:
                     desk.points(DOTS, sheet["across"])
+            except Closed as e:
+                say(f"{e}. When it is open again, this goes on")
+                left, project, desk = desk.undo(), desk.project, None
             except Trouble as e:
                 say(str(e))
-                continue
-            say(f"winding {sheet['winding_shown']}, {sheet['area_cm2']:.0f} cm2 of it{what} (surface {made:.1f} s, VC3D {time.time() - t - made:.1f} s)")
-    except OSError as e:
-        say(str(e))
     finally:
         try:
-            desk.end((DOTS, NEXT) if dots or many else ())
-        except (Trouble, OSError):
-            pass
+            left = desk.end() if desk else left
+        except Closed:
+            left = desk.undo()
+        except (Trouble, OSError, sqlite3.Error) as e:
+            left = f"not everything could be put back: {e}"
+        if left:
+            say(left)
 
 
 def main():
@@ -403,6 +544,7 @@ def main():
     ap.add_argument("--next", type=int, default=0, metavar="N", help="put the N most doubtful places into VC3D's list of points: there a fibre helps most")
     ap.add_argument("--folder", help="for the store turnlinks.vcobj (default: beside the project)")
     ap.add_argument("--check", action="store_true", help="say whether VC3D answers, and what it has open")
+    ap.add_argument("--undo", action="store_true", help="take out of the open project what a session that was killed has left there")
     a = ap.parse_args()
     try:
         if a.check:
@@ -413,6 +555,10 @@ def main():
             print("volume: ", (state.get("volume") or {}).get("id"))
             if state.get("project"):
                 print("fibres: ", fibres_from(bridge))
+            return
+        if a.undo:
+            desk = Desk(Bridge(a.bridge), dict(unit=1.0), a.folder)
+            print(desk.look() or desk.end() or "the project is as it was before. Only our store is still in its list of stores, empty")
             return
         follow(a.live, a.bridge, a.wide, a.high, not a.lines, a.folder, a.dots, a.next)
     except Trouble as e:
