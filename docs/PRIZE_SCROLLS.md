@@ -9,7 +9,7 @@ The [2027 Grand Prize](https://scrollprize.org/prizes) is for unrolling one of t
 
 ## Four whole scrolls
 
-![Whole prize scrolls, each cut across at half its height, and all its windings laid flat, from the rim to the core](figures/whole_scrolls.jpg)
+![Whole prize scrolls, each cut across at half its height, and all its windings laid flat, from the rim to the core](figures/prize_whole_all.jpg)
 
 *Left: a cut across the middle with all windings. Right: all of them laid flat, in rows from the rim to the core. This is the scan itself, in false colour. Dark brown: no sheet was detected there, and the surface is interpolated between its neighbours. The black wedges every four windings are seams of the drawing. No ink is shown. Scans and surface predictions: Vesuvius Challenge, CC BY-NC 4.0. [Each of them, larger](https://github.com/marttibot/turnlinks-data/tree/main/prize).*
 
