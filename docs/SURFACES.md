@@ -112,6 +112,17 @@ The field hangs on the whole scroll. After a mark one wants to see and use one s
 2. At every vertex the pieces around say how far off they lie, each by its own plane. The height counts on which most of them agree. Where two sheets have the same number by mistake, the surface so stays on one of them.
 3. Every vertex moves onto the surface points of this sheet, with the same code as for the closed windings.
 
+**The surface goes through the place that you asked for.** Where one number lies on two sheets, because of a fold or a wrong number, most of its pieces used to decide alone, and the surface could run past the click. Now the pieces of the clicked sheet around the click (25 voxels of the run, 0.5 mm) count more than the others, and so do the pieces under a fibre near its points. 2,783 clicks on 14 pages, half of them spread over the slab and half at doubtful places:
+
+| | before | now |
+|---|---|---|
+| the surface runs more than 0.1 mm beside the click | 23.6 % | 7.4 % |
+| more than 0.5 mm | 6.4 % | 0.3 % |
+| median | 38 µm | 21 µm |
+| steep steps in it, a sign of a surface that crosses layers | 24.0 % | 24.8 % |
+
+This does not mend the numbers. Where they are wrong, a small patch around the click can stand across the layers, and the terminal of [the bridge to VC3D](INSIDE_VC3D.md) says how far beside it the rest of this number runs. Nobody has checked these places by eye; the measure is the distance to the clicked piece of sheet.
+
 A run that was handed on without its points (`pack --no-points`) leaves the last step out: then the surface is 16 µm away from the closed windings in the median instead of 6, and 99 % of it within 100 µm (25 sheets of PHerc0332). On detected sheets the result is as good as the closed windings ([test](RESULTS.md#one-sheet-at-once-or-all-closed-windings)). In large holes, in folds and in crushed parts they are better.
 
 ## Patches for the spiral fit

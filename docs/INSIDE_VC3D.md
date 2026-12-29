@@ -84,7 +84,7 @@ python src\tl_vc3d.py                                       # and this on Window
 |---|---|
 | save a fibre, or change one, or link two | the sheet through the place where most has changed: 12 cm of it laid flat in the main window, and its line in the slices |
 | look at your new fibre in the fibre tab (`--dots`) | the same sheet as green points across the fibre, at each of the last twelve points that you have set |
-| press Ctrl and click on a sheet in a slice | this sheet, with its winding number in the list of surfaces. Where no sheet was detected, or only a scrap, the terminal says so |
+| press Ctrl and click on a sheet in a slice | this sheet, with its winding number in the list of surfaces. Where no sheet was detected, or only a scrap, the terminal says so, and also where most of this number lies on another sheet: "Most pieces of sheet with this number lie 0.9 mm beside this place: a fold, or a wrong number" |
 | open the list of points (`--next 50`) | the 50 places where the numbers are most in doubt, the worst first. A double click goes there. A fibre across such a place helps most |
 
 ![VC3D's fibre tab: a cut across the fibre at a point that was set, yellow, and the sheet on which TurnLinks has it, green](figures/vc3d_fibre_tab.jpg)

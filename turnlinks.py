@@ -90,7 +90,7 @@ import vesdata
 
 NEEDS = dict(sheets=[], orient=["sheets"], evidence=["sheets", "orient"], label=["sheets", "orient"])
 NEEDS.update(surfaces=["label"], eval=["label"])
-LATER = ("chirality", "page", "ink")  # of a configuration: may change at any time, the sheets and the evidence do not need them
+LATER = ("chirality", "page", "ink", "papyrus_planes")  # of a configuration: may change at any time, the sheets and the evidence do not need them
 COUNT = ("air_level", "sheet_mass", "sheet_by_place", "count_beyond", "spacing_unit", "settings")  # may change until the evidence begins
 AGAIN = ("label", "surfaces", "eval")  # stages that --redo repeats
 TALL = 1500  # planes: above this, only every third point of the sheets is kept for the surfaces (THIN)
@@ -178,7 +178,8 @@ def prepare(a):
     for but in (LATER, LATER if counted else LATER + COUNT):  # as it is written down, and what the sheets depend on
         fixed = json.dumps({k: v for k, v in cfg.items() if k not in but}, sort_keys=True)
         digests.append(hashlib.sha256(fixed.encode()).hexdigest()[:12])
-    request = state.setdefault("request", dict(scroll=cfg["scroll"], config=digests[0], sheets=digests[1], z0=a.z0, z1=a.z1))
+    band = cfg.get("papyrus_planes", (None, None)) if a.z0 is None and a.z1 is None else (a.z0, a.z1)  # some predictions go on into the support of the scan
+    request = state.setdefault("request", dict(scroll=cfg["scroll"], config=digests[0], sheets=digests[1], z0=band[0], z1=band[1]))
     if not counted and request.get("sheets") == digests[1]:
         request["config"] = digests[0]
     sheets = {"sheets": request["sheets"]} if "sheets" in request else {}
@@ -396,7 +397,7 @@ def main():
     ap.add_argument("what", choices=["run", "page", "sense", "live", "marks", "witness", "onto", "constraints", "rays", "fit-inputs", "segment", "pack", "unpack", "collect"])
     ap.add_argument("config")
     ap.add_argument("out")
-    ap.add_argument("--z0", type=int, help="first plane, voxels of the surface level (default: the whole scroll)")
+    ap.add_argument("--z0", type=int, help="first plane, voxels of the surface level (default: the whole scroll, or what the configuration names as papyrus_planes)")
     ap.add_argument("--z1", type=int, help="end plane")
     ap.add_argument("--threads", type=int, default=len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count())
     ap.add_argument("--mem", type=float, help="GB for label (default: 3/4 of the free memory)")

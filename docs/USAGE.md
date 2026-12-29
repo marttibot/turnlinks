@@ -17,7 +17,7 @@ python3 turnlinks.py run CONFIG.json OUT [--z0 A] [--z1 B] [--threads N] [--mem 
 | `surfaces` | every winding as one closed surface (tifxyz) | `OUT/surfaces/` |
 | `eval` | the numbers against public reference patches | `OUT/eval_patches.json` |
 
-- Without `--z0` and `--z1` the whole scroll is done. Positions are voxels of the surface level (level 1 of the prediction).
+- Without `--z0` and `--z1` the whole scroll is done: all planes of the prediction, or those that the configuration names as `papyrus_planes` ([why](#a-new-scroll)). Positions are voxels of the surface level (level 1 of the prediction).
 - The same command goes on after an interruption (Ctrl-C is fine). Finished stages, chunks and parts are kept.
 - `label` solves the whole scroll in one piece if it fits into `--mem` (default: three quarters of the free memory). This is the exact minimum. PHerc0332 with 1.4 million sheetlets takes 0.5 GB and 3 minutes on one core.
   Only with too little memory the scroll is cut into parts, which are then joined. That is less exact ([docs/METHOD.md](METHOD.md)). The output and `solve.json` say which way was taken.
@@ -277,6 +277,8 @@ python3 turnlinks.py run my.json OUT
 ```
 
 Is there a public spacing field for the scan? Then make a slab first and ask what the field counts where two sheets touch, because this differs from scan to scan: `python3 src/eval/touching.py OUT` prints the line `"settings": {"RHO": ...}` that belongs into `my.json` ([why](PRIZE_SCROLLS.md#the-setting-that-was-wrong)).
+
+**Where does the papyrus begin and end?** Some predictions go on into the support in which the scroll stood during the scan, and find sheets there. TurnLinks numbers them, too. The numbers in the papyrus stay as they are, but such sheets spoil the smooth field from which the closed windings are made, over the whole height. So look at the first and the last planes, and name those with papyrus in `my.json`, for example `"papyrus_planes": [576, 11712]`, in voxels of the level that is used. The configurations of PHerc. 800, 826, 1218 and 1447 have it. A run that is finished already can be cut: `python3 src/tl_cut.py OUT NEW --z0 576 --z1 11712`.
 
 The configuration also says whether the sheet runs clockwise or counter-clockwise on its way outward. You can leave this out: `run` then finds it from the data before it numbers the sheets.
 You can also find or check it by itself:

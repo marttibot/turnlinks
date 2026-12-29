@@ -40,19 +40,21 @@ NEAR, WIDTH = 24.0, 9.0  # voxels: pieces up to this far away have a say, with t
 START, FIT = 8.0, 1.5  # voxels: how far the sheet may lie from the rough one, and its pieces from each other
 BRIDGE = 2.0  # mm from the sheet, further into a hole there is no surface
 REACH = 3.0  # voxels: surface points up to this far away pull a vertex
+ROUGHLY, CLOSELY, AROUND = 1000, 20, 25.0  # so much more say have the pieces on the sheet around a place through which the surface has to go, within about AROUND voxels: for the rough sheet, and for the last voxels
+NEARBY = 6.0  # mm to either side are enough to see where the surface would run without them
 FINER = (3, 2, 12), (1, 1, 8), (0, 1, 6), (0, 0, 4)  # layers of windows, parts of 10 voxels, voxels: how closely the rough sheet follows its pieces
 SAY = {0: 1.0, -1: 0.1, 1: 0.1, -2: 0.03, 2: 0.03}  # how much the pieces of a sheet and of those beside it say about where it lies
 KINDS = {1: "field_only", 2: "detected"}
 
 
 @numba.njit(fastmath=True, nogil=True, cache=True)
-def heights(row, col, place, normal, order, first, cells, base, side, z, step, start):
+def heights(row, col, place, normal, more, order, first, cells, base, side, z, step, start):
     """How far the pieces around lie from every vertex, along `side`: where most of them agree, and how much there is to it.
-    row, col: of the pieces, in voxels from the first vertex. order, first: pieces by cells of NEAR voxels. start: how far off a
-    piece may lie, in voxels"""
+    row, col: of the pieces, in voxels from the first vertex. more: more_say() for them. order, first: pieces by cells of NEAR
+    voxels. start: how far off a piece may lie, in voxels. Answers the way to go, how much there is, and how much more say it has"""
     rows, columns = base.shape[:2]
-    out, much = np.zeros((rows, columns), np.float32), np.zeros((rows, columns), np.float32)
-    h, w = np.empty(4096), np.empty(4096)
+    out, much, say = np.zeros((rows, columns), np.float32), np.zeros((rows, columns), np.float32), np.ones((rows, columns), np.float32)
+    h, w, m = np.empty(4096), np.empty(4096), np.empty(4096)
     for r in range(rows):
         for c in range(columns):
             n, v, u = 0, r * step, c * step
@@ -66,16 +68,16 @@ def heights(row, col, place, normal, order, first, cells, base, side, z, step, s
                         if far > NEAR**2 or up < 0.3 or n == len(h):
                             continue
                         off = (place[k, 0] - z[r]) * normal[k, 0] + (place[k, 1] - base[r, c, 0]) * normal[k, 1] + (place[k, 2] - base[r, c, 1]) * normal[k, 2]
-                        h[n], w[n], n = off / up, np.exp(-far / (2 * WIDTH**2)), n + 1
+                        h[n], w[n], m[n], n = off / up, np.exp(-far / (2 * WIDTH**2)), more[k], n + 1
             best = 0.0  # where do most of them lie together? Nearer to the rough sheet counts more
-            for m in range(n):
-                total = some = 0.0
+            for i in range(n):
+                total = some = whole = 0.0
                 for k in range(n):
-                    q = w[k] * np.exp(-(((h[k] - h[m]) / FIT) ** 2))
-                    total, some = total + q * h[k], some + q
-                if some * np.exp(-((h[m] / start) ** 2)) > best:
-                    best, out[r, c], much[r, c] = some * np.exp(-((h[m] / start) ** 2)), total / some, some
-    return out, much
+                    q = w[k] * np.exp(-(((h[k] - h[i]) / FIT) ** 2))
+                    total, some, whole = total + q * m[k] * h[k], some + q * m[k], whole + q
+                if some * np.exp(-((h[i] / start) ** 2)) > best:
+                    best, out[r, c], much[r, c], say[r, c] = some * np.exp(-((h[i] / start) ** 2)), total / some, whole, some / whole
+    return out, much, say
 
 
 def smooth(v, times=2):
@@ -85,10 +87,24 @@ def smooth(v, times=2):
     return v
 
 
-def lay_base(live, table, q):
+def more_say(table, through, hold):
+    """How much say every piece has in where the sheet lies: more for those on the sheet around the pieces through which the surface
+    has to go. As in web/surface.js"""
+    out = np.ones(len(table["place"]))
+    for k in through:
+        off = table["place"] - table["place"][k]
+        some = np.flatnonzero((np.abs(off) <= 3 * AROUND).all(1))
+        up = np.abs(off[some] @ table["normal"][k])
+        far = np.sqrt(np.maximum((off[some] ** 2).sum(1) - up**2, 0))
+        out[some] = np.maximum(out[some], np.where(up < 3 + far / 8, 1 + hold * np.exp(-((far / AROUND) ** 2)), 1))
+    return out
+
+
+def lay_base(live, table, q, more):
     """A rough sheet that also goes over holes: for every layer of windows and every part of a turn its distance from the core.
     The pieces of the sheet itself decide where there are any, else those of the sheets on either side: this sheet lies between
-    them. Answers what `Strips.way` answers: layers, parts of a turn, the way along the sheet, positions (y, x)"""
+    them. Where a number lies on two sheets, it goes with the one that somebody has clicked. more: more_say(). Answers what
+    `Strips.way` answers: layers, parts of a turn, the way along the sheet, positions (y, x)"""
     off, here, wide = q["off"], q["here"], q["wide"]
     mine = np.flatnonzero(here & (np.abs(off) < wide))
     layers = np.arange(table["layer"][mine].min(), table["layer"][mine].max() + 1)
@@ -99,7 +115,7 @@ def lay_base(live, table, q):
     for t, weight in SAY.items():
         some = np.flatnonzero(here & (np.abs(off - t) < wide) & (table["layer"] >= layers[0]) & (table["layer"] <= layers[-1]))
         key = (table["layer"][some] - layers[0]) * count + np.clip(np.digitize(off[some] - t, bins) - 1, 0, count - 1)
-        parts.append((key, np.full(len(some), t), np.full(len(some), weight), from_core[some]))
+        parts.append((key, np.full(len(some), t), weight * (np.ones(len(some)) if t else more[some]), from_core[some]))
     key, t, weight, far = (np.concatenate(v) for v in zip(*parts))
     r = gap = None
     for _ in range(3):  # after the first time without those that lie on another sheet
@@ -203,10 +219,11 @@ def onto_points(p, side, points):
     return weight
 
 
-def lay(strips, chunk, piece, z):
+def lay(strips, chunk, piece, z, through=()):
     """The surface of the sheet through one piece, as wide and as high as the strips are: positions (z y x) by rows of one height and
     columns along the sheet, outward; what every vertex rests on; and the turn of every column and of the piece. None if there is
-    too little of the sheet"""
+    too little of the sheet. through: more pieces (chunk, piece) through which it has to go; None: it goes where most of them lie,
+    even if that is not through this piece"""
     live = strips.live
     with strips.lock:
         table = strips.gather(float(z))
@@ -217,7 +234,12 @@ def lay(strips, chunk, piece, z):
     half, planes = (v * 1000 / live.unit for v in (strips.wide, strips.high))
     height = np.arange(np.ceil(max(z - planes, live.about["z0"]) / STEP), np.floor(min(z + planes, live.about["z1"] - 1) / STEP) + 1) * STEP
     s = np.arange(-np.floor(half / STEP), np.floor(half / STEP) + 1) * STEP
-    way = lay_base(live, table, q)
+    nodes = {int(live.ids(c)[k]) for c, k in through or ()}
+    go = [] if through is None else np.unique([at, *np.flatnonzero(np.isin(table["node"], list(nodes)))])
+    way = lay_base(live, table, q, more_say(table, go, ROUGHLY))
+    most = lay_base(live, table, dict(q, wide=q["wide"] * min(1, NEARBY / strips.wide)), np.ones(len(q["off"])))  # the rough sheet without the clicked piece
+    middle = np.searchsorted(most[1], 0)
+    apart = np.linalg.norm(most[3][table["layer"][at] - most[0][0], max(middle - 20, 0) : middle + 20] - table["place"][at, 1:], axis=1).min()
     base, there = rough(way, height, s)
     mine = np.flatnonzero(q["here"] & (np.abs(q["off"]) < q["wide"]))
     ways = strips.along(*way[:3], table["layer"][mine], q["off"][mine])
@@ -226,14 +248,22 @@ def lay(strips, chunk, piece, z):
     along /= np.maximum(np.linalg.norm(along, axis=-1, keepdims=True), 1e-6)
     side = live.sense * np.stack([-along[..., 1], along[..., 0]], -1)  # outward across the sheet
     row, col = (table["place"][mine, 0] - height[0]).astype(np.float64), ways - s[0]
-    sheet = row, col, *(table[k][mine].astype(np.float64) for k in ("place", "normal")), *by_cells(row, col, (len(height) * STEP, len(s) * STEP))
-    off, much = heights(*sheet, base, side, height, STEP, START)
-    base = base + steady(off, np.minimum(much / 0.5, 1) * there)[..., None] * side  # where two sheets have this number, on one of them
-    off, much = heights(*sheet, base, side, height, STEP, START / 2)
+    for k in np.flatnonzero(np.isin(mine, go)):  # where the rough sheet has to turn aside for the sheet that was clicked, it stands across it: there that sheet says which way is outward
+        way_, far, r, c = table["normal"][mine[k], 1:], int(np.ceil(2 * AROUND / STEP)), int(np.floor(row[k] / STEP + 0.5)), int(np.floor(col[k] / STEP + 0.5))
+        if np.linalg.norm(way_) < 40 / 127 or not (0 <= r < len(height) + far and 0 <= c < len(s) + far):
+            continue
+        some = slice(max(r - far, 0), r + far + 1), slice(max(c - far, 0), c + far + 1)
+        e = np.exp(-((np.arange(len(height))[some[0], None] * STEP - row[k]) ** 2 + (np.arange(len(s))[None, some[1]] * STEP - col[k]) ** 2) / AROUND**2)[..., None]
+        new = (1 - e) * side[some] + e * way_ / np.linalg.norm(way_)
+        side[some] = new / np.maximum(np.linalg.norm(new, axis=-1, keepdims=True), 1e-6)
+    sheet = row, col, *(table[k][mine].astype(np.float64) for k in ("place", "normal")), more_say(table, go, CLOSELY)[mine], *by_cells(row, col, (len(height) * STEP, len(s) * STEP))
+    off, much, say = heights(*sheet, base, side, height, STEP, START)
+    base = base + steady(off, np.minimum(much / 0.5, 1) * say * there)[..., None] * side  # where two sheets have this number, on one of them
+    off, much, say = heights(*sheet, base, side, height, STEP, START / 2)
     found = np.minimum(much / 0.5, 1) * there
     if (found > 0.5).sum() < 20:
         return None
-    flat = base + tl_surfaces.spread_shift(off, found)[..., None] * side
+    flat = base + tl_surfaces.spread_shift(off, found, say)[..., None] * side
     p = np.concatenate([np.broadcast_to(height[:, None, None], (*flat.shape[:2], 1)), flat], -1).astype(np.float32)
     points = points_of(live, table, mine, height[0] - STEP, height[-1] + STEP)
     if points is not None and len(points[0]):
@@ -241,13 +271,13 @@ def lay(strips, chunk, piece, z):
     near = ndi.distance_transform_edt(found <= 0.5) * STEP * live.unit / 1000 < BRIDGE
     support = np.where(there & near, np.where(found > 0.5, 2, 1), 0).astype(np.uint8)
     turn = q["turns"] + np.interp(s, way[2][len(way[2]) // 2], way[1])
-    return dict(place=p, support=support, turn=turn, here=float(q["turns"]), pieces=len(mine))
+    return dict(place=p, support=support, turn=turn, here=float(q["turns"]), pieces=len(mine), apart=float(apart))
 
 
-def make(strips, chunk, piece, z, folder):
+def make(strips, chunk, piece, z, folder, through=()):
     """Writes the surface of the sheet through one piece; {winding} in the name of the folder is filled in. Answers what is in it, or
     None if there is too little of the sheet"""
-    t0, live, found = time.time(), strips.live, lay(strips, chunk, piece, z)
+    t0, live, found = time.time(), strips.live, lay(strips, chunk, piece, z, through)
     if found is None:
         return None
     p, support, turn = (found[k] for k in ("place", "support", "turn"))
@@ -270,7 +300,7 @@ def make(strips, chunk, piece, z, folder):
     gz, gy, gx = np.moveaxis(roll.full(p.astype(np.float64)), -1, 0)
     meta = tifxyz.save(folder, gx, gy, gz, support, KINDS, roll.ratio * STEP, roll.um, more)
     size = dict(area_cm2=round(meta["area_cm2"], 2), detected_cm2=round(meta["area_cm2_by_support"]["detected"], 2))
-    return dict(about, folder=folder, pieces=found["pieces"], rows=p.shape[0], columns=p.shape[1], **size, seconds=round(time.time() - t0, 2))
+    return dict(about, folder=folder, pieces=found["pieces"], apart=round(found["apart"] * live.unit / 1000, 3), rows=p.shape[0], columns=p.shape[1], **size, seconds=round(time.time() - t0, 2))
 
 
 def main():

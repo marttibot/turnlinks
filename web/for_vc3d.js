@@ -1,6 +1,6 @@
 // ---- the page as the solver for VC3D. src/tl_vc3d.py --page serves this page on 127.0.0.1 and opens it with ?vc3d: then the page asks that program for work again and again, and
 // answers; the program brings the answers into VC3D. Whoever traces there does not look at the page, and a browser slows the timers of such a page: so nothing here waits for one
-const TRACED = new Map(), FROM = { handle: { name: "VC3D", away: true }, stamp: 0, had: new Map(), bad: 0 }, CUTS = 12, ACROSS = 0.8, DOT = 0.05;  // TRACED: the fibres of VC3D by their uuid, each with its mark. The others as in src/tl_live.py
+const TRACED = new Map(), FROM = { handle: { name: "VC3D", away: true }, stamp: 0, had: new Map(), bad: 0 }, CUTS = 12, ACROSS = 0.8, DOT = 0.05, ROUGH = 0.3;  // TRACED: the fibres of VC3D by their uuid, each with its mark. The others as in src/tl_live.py
 function setPoints(c) {  // of every point that somebody has set z y x and the way of the fibre there, in voxels of the run: set_points() in src/tl_marks.py
   const line = setByPeople(c), f = voxelsOf(c), far = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2; if (line.length < 2) return [];
   return (c.control_points || []).map(q => {
@@ -24,6 +24,16 @@ function across(r, cuts) {  // where a surface runs in the planes across a fibre
   }
   return out;
 }
+function aside(r, place) {  // how far a surface runs from a place z y x in voxels of the run, in mm: aside() in src/tl_live.py. r: what surfaceFiles() gives
+  const [x, y, z] = [0, 1, 2].map(i => new Float32Array(r.files[i][1].buffer, 8, r.rows * r.columns)), m = place.map(v => (v + 0.5) * A.unit / A.um - 0.5), far = v => Math.hypot(v[0] - m[0], v[1] - m[1], v[2] - m[2]); let least = Infinity, near = 0;
+  z.forEach((v, k) => { const d = v > 0 ? far([v, y[k], x[k]]) : Infinity; if (d < least) { least = d; near = k; } });
+  const i0 = Math.floor(near / r.columns), j0 = near % r.columns;
+  for (const [i, j] of [[i0 - 1, j0 - 1], [i0 - 1, j0], [i0, j0 - 1], [i0, j0]]) {  // and inside the four cells around that vertex
+    const k = i * r.columns + j, c = [k, k + 1, k + r.columns, k + r.columns + 1]; if (i < 0 || j < 0 || i + 1 >= r.rows || j + 1 >= r.columns || c.some(q => !(z[q] > 0))) continue;
+    for (let s = 0; s <= 1; s += 1 / 8) for (let t = 0; t <= 1; t += 1 / 8) { const w = [(1 - s) * (1 - t), (1 - s) * t, s * (1 - t), s * t]; least = Math.min(least, far([z, y, x].map(v => c.reduce((a, q, e) => a + w[e] * v[q], 0)))); }
+  }
+  return least * A.um / 1000;
+}
 const base64 = b => { let s = ""; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s); };
 S.vc3d = {  // what it is asked, in the words of a live session (src/tl_live.py)
   about: async () => ({ scroll: A.scroll, unit: A.unit, um: A.um, pieces: A.pieces, z0: A.layer0 * LAYER, z1: (A.layer0 + A.layers) * LAYER - 1, volume: (frameOf(1).coordinates || {}).volume_uuid ?? null }),
@@ -37,9 +47,10 @@ S.vc3d = {  // what it is asked, in the words of a live session (src/tl_live.py)
     FILE = FROM; FLAT.later = true; try { r = await S.takes({ fresh, gone, stamp: 0 }); } finally { FILE = file; FLAT.later = false; }  // no strip is made for every single one of them
     if (r.last) r.last.cuts = setPoints(names.get(r.last.name)).slice(-CUTS); return { ...r, last: r.last || null };
   },
-  async sheet({ point, wide = 60, high = 12, cuts = [] }) {  // the sheet through a place (z y x) as a surface. wide, high: mm to either side
-    await loaded; await smallPictures(); let i = under(...point); if (i < 0) i = under(...point, 0, 2 * HEIGHT); const r = i < 0 ? null : surfaceFiles(i, point[0], "", wide, Math.min(high, A.high || high)); if (!r) return null;
-    return { files: Object.fromEntries(r.files.map(([name, b]) => [name.split("/").pop(), base64(b)])), winding: r.winding, winding_shown: r.winding_shown, area_cm2: r.area_cm2, detected_cm2: r.detected_cm2, across: across(r, cuts) };
+  async sheet({ point, wide = 60, high = 12, cuts = [], fibre = null }) {  // the sheet through a place (z y x) as a surface. wide, high: mm to either side. fibre: the name of one that lies on it
+    await loaded; await smallPictures(); let i = under(...point); if (i < 0) i = under(...point, 0, 2 * HEIGHT); const m = fibre && kept.findLast(q => q && q.name === fibre), r = i < 0 ? null : surfaceFiles(i, point[0], "", wide, Math.min(high, A.high || high), m ? follow(m.points).filter(q => q >= 0) : []); if (!r) return null;
+    const most = r.apart > ROUGH && surfaceFiles(i, point[0], "", Math.min(wide, NEARBY), Math.min(high, A.high || high), null);  // where a number lies on two sheets: the surface without this place, with most of the pieces
+    return { files: Object.fromEntries(r.files.map(([name, b]) => [name.split("/").pop(), base64(b)])), winding: r.winding, winding_shown: r.winding_shown, area_cm2: r.area_cm2, detected_cm2: r.detected_cm2, across: across(r, cuts), aside: aside(r, point), apart: most ? aside(most, point) : 0 };
   }
 };
 if (new URLSearchParams(location.search || "").has("vc3d")) (async () => {

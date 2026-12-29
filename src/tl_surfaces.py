@@ -480,13 +480,13 @@ def boxes(p, box):
     return np.argsort(i, kind="stable"), np.r_[0, np.cumsum(np.bincount(i, minlength=int(n.prod())))].astype(np.int64), n, low
 
 
-def spread_shift(shift, weight):
-    """The shift onto the sheet: smooth over found places, fading out over about 2 mm of a hole"""
+def spread_shift(shift, weight, say=None):
+    """The shift onto the sheet: smooth over found places, fading out over about 2 mm of a hole. say: how much more some places count"""
     out, left = np.zeros_like(shift), np.ones_like(shift)
     for width in (0.7, 1.5, 3.0, 6.0):
-        a, b = (ndi.gaussian_filter(v, width, mode="nearest") for v in (shift * weight, weight))
+        a, b = (ndi.gaussian_filter(v, width, mode="nearest") for v in (shift * weight if say is None else shift * weight * say, weight))
         share = np.minimum(b / 0.3, 1) * left
-        out += share * a / np.maximum(b, 1e-6)
+        out += share * a / np.maximum(b if say is None else ndi.gaussian_filter(weight * say, width, mode="nearest"), 1e-6)
         left -= share
     return out
 

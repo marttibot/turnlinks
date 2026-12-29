@@ -5,8 +5,10 @@ VC3D is a stand-in here: it answers the calls that we make as apps/VC3D/agent_br
 is as strict: a surface is listed only a moment after its import, no identity comes twice into a store, only the things of the
 store that is chosen for them are listed, and nobody may write to the store of a fibre that is open."""
 
+import contextlib
 import http.client
 import http.server
+import io
 import json
 import os
 import socket
@@ -338,6 +340,16 @@ def main():
         place = way[len(way) // 5]
         vc3d.focus = dict(zip("xyz", scan(place)))
         check("the focus point is moved: the sheet there comes, and the one before it goes", until(lambda: shown("focus") and ours()[0]["id"] != first))
+        real, words = (tl_live.aside, tl_segment.make), io.StringIO()
+        tl_live.aside, tl_segment.make = lambda *_: 1.7, lambda *a: dict(real[1](*a), apart=0.9)  # the surface runs beside the place
+        with contextlib.redirect_stdout(words):
+            vc3d.focus = dict(zip("xyz", scan(way[len(way) // 4])))
+            aside = until(lambda: shown("focus, 1.7 mm beside") and "runs 1.7 mm beside this place" in words.getvalue())
+            tl_live.aside = lambda grid, at, unit, um: 0 if um > 1 else 0.9 / live.unit  # it goes through it, but would not do so by itself
+            vc3d.focus = dict(zip("xyz", scan(place)))
+            apart = until(lambda: shown("focus") and not shown("beside") and "with this number lie 0.9 mm beside this place" in words.getvalue())
+        tl_live.aside, tl_segment.make = real
+        check("where the surface runs beside the place, or most of its winding does, one is told: " + "; ".join(q.strip() for q in words.getvalue().splitlines() if "beside" in q), aside and apart)
         number = lambda: ours()[-1]["name"] if ours() else ""
         inner = at_all[np.argmin(np.abs(np.hypot(at_all[:, 1], at_all[:, 2]) - 130) + np.abs(at_all[:, 0] - 168) + 100 * np.abs(np.arctan2(at_all[:, 1], at_all[:, 2]) + 1.6))]
         was = number()

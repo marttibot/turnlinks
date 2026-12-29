@@ -32,3 +32,19 @@ The settings for rays and patches are those of scrollturns' fit D, those for num
 **What TurnLinks changes here.** Of the 9,759 numbers 315 become others. Of 3.4 million steps from one crossing to the next on the rays 0.6 % become others. 2,488 of the 12,456 patches lie on two windings by its count and are cut in two. How right are the two sets of surfaces at the 20,930 numbered points of the training fibres, which TurnLinks was given? scrollturns has the team's number at 17,895 of them (85.5 %), the corrected one at 19,120 (91.4 %). Where both have a surface within 58 µm of the point (16,592 points) it is 89.4 and 93.6 %. With the version of U 387 of 9,833 numbers become others, 0.5 % of the steps on the rays, and 2,482 patches are cut in two. Its surfaces have the team's number at 94.2 % of the training points that lie on one of them (14,540 of the 20,930).
 
 **What has been seen before.** The 22 fibres, 51 lines and 597 patches that the team holds back went into none of these inputs. Earlier work did use this benchmark: TurnLinks' settings for this scroll were chosen with the lines and the numbered training fibres in view, and we know how the corrected surfaces do on all four questions (docs/RESULTS.md, section 3).
+
+## A whole prize scroll: the plan
+
+*Written on 29 December 2026, 21:15 UTC, before the first step.*
+
+**Question.** Nobody has fitted a whole prize scroll with our automatic inputs yet. Does the team's fitter get through, and is the result better or worse than what it was given?
+
+**Scroll.** PHerc. 1203, the smallest of our three whole ones (18,001 planes): its model fits on a card of 32 GB.
+
+**Inputs.** What `turnlinks.py fit-inputs` writes from our run with sheetwalk as a witness (821,679 rays, 2,898 patches, outer shell, 2,860 pieces of relative windings), and the team's surface normals. No mark of a person, no fibre.
+
+**Settings** ([both stages](../fit/settings), PHerc1203). The team's recipe FR20, 10,000 and 15,000 steps, seed 1. Different: a lattice of 24 voxels instead of 20, the size of this scroll, weight 36 for the rays as in arm D, shell and overlaps of patches on. If 500 steps show that it cannot end by 03:45 UTC: 6,000 and 9,000.
+
+**How it is asked.** Its closed windings (spliced onto the patches, as the fitter writes them for reading) beside TurnLinks alone, TurnLinks with sheetwalk, and sheetwalk, by `src/eval/by_patches.py` with sheetvote's patches, where all four have a winding: area on one winding, touching patches one apart, same number at 10 to 15 mm. Also the number of windings, the share of the area that has one, and the distance to the nearest detected sheet.
+
+**What counts.** Better: area and touching patches both above TurnLinks with sheetwalk. Worse: both below. Otherwise mixed. We report it whatever comes out. Before, we ran up to 260 steps with a third of the scroll, to test the machine, and scored nothing.

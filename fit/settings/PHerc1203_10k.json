@@ -1,0 +1,21 @@
+{
+ "fit_volume_level": 0,
+ "z_begin": 976,
+ "z_end": 18977,
+ "output_first_winding": 1,
+ "optimizer_num_training_steps": 10000,
+ "optimizer_flow_grad_smoothing": true,
+ "model_flow_field_type": "bspline_cylindrical",
+ "model_flow_voxel_resolution": 24,
+ "model_flow_bounds_radius": 3500,
+ "model_flow_field_low_res_lr_scale": 3.0,
+ "model_gap_expander_num_windings": 108,
+ "model_gap_expander_capacity_windings": 108,
+ "model_initial_dr_per_winding": 20.0,
+ "loss_start_patch_dt": 2000,
+ "loss_weight_dense_spacing": 36.0,
+ "loss_weight_dense_spacing_density": 0.0,
+ "pcl_rel_winding_adjacent_patches_only": false,
+ "pcl_stratified_pcl_sampling": false,
+ "sample_count_relative_winding_pcls": 100
+}

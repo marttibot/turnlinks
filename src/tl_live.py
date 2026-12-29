@@ -79,6 +79,7 @@ WIDE = 8  # windings on either side of a count that holds all the way round: the
 MUCH = 0.03  # of all pieces of sheet: a fibre that moves more than this is named, so that somebody looks at it
 RUNG, APART = 4, 64  # layers: such a count, said at two heights, is asked in every fourth layer between them, if they are at most 29 mm apart
 ACROSS, DOT, CUTS = 0.8, 0.05, 12  # mm: so far to either side the sheet is drawn across a fibre, so far apart are its points; at so many of the points that were set last
+ROUGH = 0.3  # mm: the rough sheet runs so far from the piece that was clicked. Then it is worth a look where the others lie
 NONE = -(2**15)  # no number
 TILE = 512
 
@@ -918,10 +919,11 @@ class Sheets:
     def __init__(self, live):
         self.live, self.strips, self.lock = live, None, threading.Lock()
 
-    def make(self, point, wide=60.0, high=12.0, cuts=()):
+    def make(self, point, wide=60.0, high=12.0, cuts=(), fibre=None):
         """wide, high: mm on either side of the place. Answers what tl_segment.py says about it and its files, {name: base64}; or
         None if there is no sheet. cuts: points of a fibre and its way there (set_points); then the answer says, too, where the sheet
-        runs across the fibre at each of them, x y z in voxels of the full scan"""
+        runs across the fibre at each of them, x y z in voxels of the full scan. fibre: the name of a mark that lies on the sheet. The
+        surface goes through its points, too"""
         import tifxyz
         import tl_segment
         import tl_strip
@@ -930,16 +932,34 @@ class Sheets:
         with self.lock:
             size = float(wide), min(float(high), (about["z1"] - about["z0"] + LAYER) * self.live.unit / 2000)  # of a low run
             if self.strips is None or (self.strips.wide, self.strips.high) != size:
-                self.strips = tl_strip.Strips(self.live, *size)
+                self.strips, self.nearby = tl_strip.Strips(self.live, *size), tl_strip.Strips(self.live, min(size[0], tl_segment.NEARBY), size[1])
             point = np.array(point, float)
             place, files = self.live.under(point) or self.live.under(point, high=2 * HEIGHT), {}  # somebody may click on the edge of a sheet
+            mark = next((m for m in reversed(self.live.marks) if m and fibre and m["name"] == fibre), None)
+            through = [q for q in self.live.follow(np.array(mark["points"], float)) if q] if mark else ()
             with tempfile.TemporaryDirectory() as folder:
-                r = tl_segment.make(self.strips, *place, float(point[0]), folder + "/sheet") if place else None
+                r = tl_segment.make(self.strips, *place, float(point[0]), folder + "/sheet", through) if place else None
                 for name in sorted(os.listdir(r.pop("folder"))) if r else []:
                     with open(f"{folder}/sheet/{name}", "rb") as f:
                         files[name] = base64.b64encode(f.read()).decode()
-                cut = across(tifxyz.load(folder + "/sheet")[0], np.array(cuts), self.live.unit, vesdata.voxel_um(about), tl_segment.STEP) if r and len(cuts) else []
-        return r and dict(r, files=files, across=cut)
+                if r:
+                    grid, um = tifxyz.load(folder + "/sheet")[0], vesdata.voxel_um(about)
+                    most = tl_segment.lay(self.nearby, *place, float(point[0]), None) if r["apart"] > ROUGH else None  # where a number lies on two sheets: the surface without this place, with most of the pieces
+                    r["apart"] = aside(np.where(most["support"][..., None] > 0, most["place"].astype(float), np.nan), point, 1, 1) * self.live.unit if most else 0
+                    r.update(files=files, aside=aside(grid, point, self.live.unit, um), across=across(grid, np.array(cuts), self.live.unit, um, tl_segment.STEP))
+        return r
+
+
+def aside(grid, place, unit, um):
+    """How far a surface runs from a place z y x in voxels of unit, in mm. grid: as for across()"""
+    d = grid - ((place + 0.5) * unit / um - 0.5)
+    far, t = np.linalg.norm(d, axis=-1), np.arange(9) / 8
+    i, j = np.unravel_index(np.nanargmin(far), far.shape)
+    least, w = far[i, j], np.stack([1 - t, t])
+    for c in (d[a : a + 2, b : b + 2] for a in (max(i - 1, 0), i) for b in (max(j - 1, 0), j)):  # and inside the four cells around that vertex
+        if c.shape[:2] == (2, 2):
+            least = np.fmin(least, np.linalg.norm(np.einsum("as,bt,abk->stk", w, w, c), axis=-1).min())  # NaN: a cell with a corner that is not there
+    return float(least * um / 1000)
 
 
 def across(grid, cuts, unit, um, step):
@@ -1099,7 +1119,7 @@ def page(live, scan, port, um=None, browser=True, ready=None):
             elif what == "fibres":
                 return self.send(handed.take(sent["fibres"], sent["there"]))
             elif what == "sheet":
-                return self.send(sheets.make(sent["point"], sent.get("wide", 60), sent.get("high", 12), sent.get("cuts", ())))
+                return self.send(sheets.make(sent["point"], sent.get("wide", 60), sent.get("high", 12), sent.get("cuts", ()), sent.get("fibre")))
             elif what == "save":
                 r = dict(saved=live.save(live.folder + "/marks.json", um), file=live.folder + "/marks.json")
             elif what == "finish":

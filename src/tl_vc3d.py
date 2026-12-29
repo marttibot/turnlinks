@@ -63,6 +63,7 @@ WINDOWS = os.name == "nt"
 TAG = "turnlinks-live"  # of our surfaces
 DOTS, NEXT = ("TurnLinks: the sheet across the fibre", [0.0, 1.0, 0.45]), ("TurnLinks: trace here next", [1.0, 0.35, 0.2])  # our points: name, colour
 FAR = 0.02  # mm: the focus has been moved, if only to the next sheet
+ASIDE = 0.1  # mm, about the way from one sheet to the next: a surface that runs further from the place that was clicked is not on that sheet there
 SITE, SLABS = "https://marttibot.github.io/", "https://raw.githubusercontent.com/marttibot/turnlinks-data/main/slabs/"
 AWAY = 45  # seconds: the page in the browser has gone
 PAGES = {  # that can solve: the volume that has to be open in VC3D, and where the page is
@@ -511,15 +512,16 @@ class Desk:
                 raise Trouble("the new surface does not come into the list of surfaces")
             time.sleep(0.03)
 
-    def show(self, name, files, at, flat=True):
-        """Takes a surface in, shows it, and takes the one before it out. at: a place on it. flat: open it in the flat view, too"""
+    def show(self, name, files, at, flat=True, note=""):
+        """Takes a surface in, shows it, and takes the one before it out. at: a place on it. flat: open it in the flat view, too. note: goes
+        behind its name"""
         if not self.store:
             self.begin()
         meta = json.loads(base64.b64decode(files["meta.json"]))
-        if self.same == meta["uuid"]:  # tl_segment.py gives the same surface the same one
+        if self.same == (meta["uuid"], note):  # tl_segment.py gives the same surface the same one
             return self.centre(at, flat)
-        same, new = meta["uuid"], str(uuid.uuid4())
-        meta.update(name=name, uuid=new)  # a store does not take a surface again that it has had
+        same, new = (meta["uuid"], note), str(uuid.uuid4())
+        meta.update(name=name + note, uuid=new)  # a store does not take a surface again that it has had
         self.made.append(new)
         self.note(made=self.made)
         files = dict(files, **{"meta.json": base64.b64encode(json.dumps(meta).encode()).decode()})
@@ -763,7 +765,7 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
                     continue
                 t = time.time()
                 try:
-                    sheet = live.ask("sheet", dict(point=at, wide=wide, high=high, cuts=last.get("cuts", ()) if dots and last else ()))
+                    sheet = live.ask("sheet", dict(point=at, wide=wide, high=high, cuts=last.get("cuts", ()) if dots and last else (), fibre=last["name"] if last else None))
                 except Gone:
                     focus = focus or (None if last else at)  # the click counts as soon as the page is there again
                     raise
@@ -775,8 +777,14 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
                     outside = "z0" in live.about and not live.about["z0"] <= at[0] <= live.about["z1"]
                     say("this place is above or below what has been solved" if outside else "no sheet, or too little of one, at this place")
                     continue
-                desk.show(f"winding {sheet['winding_shown']} {name}", sheet.pop("files"), at, flat)
-                say(f"winding {sheet['winding_shown']}, {sheet['area_cm2']:.0f} cm2 of it{what} (surface {made:.1f} s, VC3D {time.time() - t - made:.1f} s)")
+                far = sheet.get("aside") or 0  # where a number lies on two sheets, the surface can follow only one. A page from before 30 December 2026 does not say how far
+                apart, more = sheet.get("apart") or 0, ""  # so far away it would run without this place, with most of the pieces
+                if far > ASIDE:
+                    more = f". It runs {far:.1f} mm beside this place: the numbers do not fit together here, because of a fold or a wrong one"
+                elif apart > ASIDE:
+                    more = f". Most pieces of sheet with this number lie {apart:.1f} mm beside this place: a fold, or a wrong number"
+                desk.show(f"winding {sheet['winding_shown']} {name}", sheet.pop("files"), at, flat, f", {far:.1f} mm beside" * (far > ASIDE))
+                say(f"winding {sheet['winding_shown']}, {sheet['area_cm2']:.0f} cm2 of it{what} (surface {made:.1f} s, VC3D {time.time() - t - made:.1f} s){more}")
                 if dots and last:
                     desk.points(DOTS, sheet["across"])
             except Closed as e:

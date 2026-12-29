@@ -173,6 +173,10 @@ def in_browser(t, env):
     there = np.array(tl_live.across(grid, cuts, solver["about"]["unit"], solver["about"]["um"], 10))
     far = np.linalg.norm(dots[:, None] - there[None], axis=-1) * solver["about"]["um"] / 1000
     assert len(cuts) == 3 and len(dots) == len(there) > 20 and max(far.min(0).max(), far.min(1).max()) < 0.05, (len(cuts), len(dots), len(there))  # mm, as far as two points are apart
+    size, middle = [solver["about"][k] for k in ("unit", "um")], grid[len(grid) // 2 : len(grid) // 2 + 2, grid.shape[1] // 2 : grid.shape[1] // 2 + 2]  # how far the surface runs from the place that was clicked
+    way = np.cross(middle[0, 1] - middle[0, 0], middle[1, 0] - middle[0, 0])
+    away = [tl_live.aside(grid, (middle.mean((0, 1)) + mm * 1000 / size[1] * way / np.linalg.norm(way) + 0.5) * size[1] / size[0] - 0.5, *size) for mm in (0, 0.3)]
+    assert abs(solver["sheet"]["aside"] - tl_live.aside(grid, np.array(solver["at"]), *size)) < 0.001 and solver["sheet"]["aside"] < 0.06 and np.allclose(away, (0, 0.3), atol=0.02), (solver["sheet"]["aside"], away)
     assert meta["voxel_size_um"] == solver["about"]["um"] and 0 < solver["sheet"]["detected_cm2"] < 1.001 * solver["sheet"]["area_cm2"] < 6 * 2.4 / 100, meta
     at = fibre["address"]  # the same file at an address (?marks=)
     assert at["name"] == "my marks.json" and at["asked"] == ["http://127.0.0.1:8765/my%20marks.json", "no-store"] and at["refused"] == [True, True] and at["git"] == "raw.githubusercontent.com", at
@@ -193,6 +197,7 @@ def in_browser(t, env):
     issues = [dict(number=k, title=form["title"][0], body=text) for k, text in enumerate((form["body"][0], sent["pasted"]))]
     marks = [list(c["points"].values()) for c in tl_collect.collect(issues, form["title"][0].split()[2])[0]["collections"].values()]
     assert [len(p) for p in marks] == [8, 8, 300] and np.allclose(marks[0][0]["p"], [(v + 0.5) * 1 - 0.5 for v in marks[1][0]["p"]], atol=0.06), [len(p) for p in marks]
+    two_sheets(t + "/rounded", seen["doubled"])
     s = seen["surface"]
     y, x, support = (np.array(s[k], float).reshape(s["rows"], s["columns"]) for k in ("y", "x", "support"))
     turn, off = turn_of(y, x)
@@ -204,6 +209,35 @@ def in_browser(t, env):
     p, support, meta = tifxyz.load(f"{t}/seen/{seen['folder']}")
     turn, off = turn_of(p[..., 1], p[..., 2])
     assert np.nanmax(np.abs(off + 1.5)) < 1.5 and (np.diff(turn, axis=1)[:, 2:-2] < 0).mean() > 0.95 and meta["voxel_size_um"] == 19.2 and meta["winding_shown"] == meta["winding"] - seen["first"] + 1, (np.nanmax(np.abs(off + 1.5)), (np.diff(turn, axis=1)[:, 2:-2] < 0).mean(), meta)
+
+
+def two_sheets(run, seen):
+    """Around one place the next sheet has the number of this one, too. In the page and here the surface goes through the sheet that
+    somebody has clicked, and through the points of a fibre there"""
+    import tl_live
+    import tl_segment
+    import tl_strip
+
+    live = tl_live.Numbered(run)
+    find = lambda p: live.under(np.array(p, float))
+    nodes = {int(live.ids(c)[k]) for c, k in map(find, seen["on"])}
+    assert len(nodes) == len(seen["on"]) > 20, (len(nodes), len(seen["on"]))
+    live.number[list(nodes)] -= 1
+    off = lambda grid, places: max(1000 * tl_live.aside(grid, np.array(p, float), 1, 1) for p in places)  # voxels
+    strips, missed = tl_strip.Strips(live, wide=3, high=1.2), []
+    for s in seen["laid"]:
+        height, y, x, support = np.array(s["height"], float), *(np.array(s[k], float).reshape(s["rows"], s["columns"]) for k in ("y", "x", "support"))
+        page = np.where(support[..., None] > 0, np.stack([np.broadcast_to(height[:, None], y.shape), y, x], -1), np.nan)
+        out = tl_segment.lay(strips, *find(s["at"]), s["at"][0], [find(p) for p in s["through"]])
+        here = np.where(out["support"][..., None] > 0, out["place"].astype(float), np.nan)
+        both = np.linalg.norm(page - here, axis=-1)
+        places = [s["at"], *s["through"]]
+        assert off(page, places) < 1.5 and off(here, places) < 1.5 and np.nanmedian(both) < 1 and np.nanpercentile(both, 95) < 3 and np.isfinite(both).mean() > 0.9, (off(page, places), off(here, places), np.nanpercentile(both, (50, 95)), np.isfinite(both).mean())
+        hold, tl_segment.ROUGHLY, tl_segment.CLOSELY = (tl_segment.ROUGHLY, tl_segment.CLOSELY), 0, 0
+        without = tl_segment.lay(strips, *find(s["at"]), s["at"][0])
+        tl_segment.ROUGHLY, tl_segment.CLOSELY = hold
+        missed.append(off(np.where(without["support"][..., None] > 0, without["place"].astype(float), np.nan), places))
+    assert min(missed) < 1.5 and max(missed) > 5, missed  # without that rule it is the same sheet for both
 
 
 def packed(t, env, chunks):
