@@ -71,6 +71,7 @@ PAGES = {  # that can solve: the volume that has to be open in VC3D, and where t
     "pherc0125": ("20250821151825", SLABS + "pherc0125"),
     "pherc0211": ("20250821151803", SLABS + "pherc0211"),
     "pherc1203": ("20250820131727", SLABS + "pherc1203"),
+    "pherc1218": ("20250521120456", SLABS + "pherc1218"),
     "pherc1447": ("20250521151220", SITE + "turnlinks/pherc1447"),
     "pherc1545": ("20250821151648", SLABS + "pherc1545"),
 }
