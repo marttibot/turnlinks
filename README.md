@@ -8,7 +8,7 @@
 
 **Do it yourself:** start VC3D with `--agent-bridge`, take [two Python files](docs/INSIDE_VC3D.md#start), and run `python tl_vc3d.py --page`. A page in your browser does the solving for the scroll that is open, so there is nothing to install but Python. Ready are PHerc. 332, 18 mm each of Scroll 1, PHerc. 139, 1451 and MANB, and 9 mm of each of the 13 scrolls of the 2027 Grand Prize. **Or without VC3D:** [the whole of PHerc. 332 in the browser](https://marttibot.github.io/turnlinks-data/pherc0332/) (45 MB: press **Take in an example fibre**, click on sheets, or drop a fibre that VC3D has exported), or [18 mm of Scroll 1](https://marttibot.github.io/turnlinks-data/scroll1_slab/) (66 MB: press **7**, then **T**, and a torn sheet closes).
 
-**To download:** the closed windings of [three whole scrolls of the 2027 Grand Prize](docs/DATA.md#whole-prize-scrolls), unrolled without a hand, and of [six scrolls](docs/DATA.md) in which people have traced fibres.
+**To download:** the closed windings of [three whole scrolls of the 2027 Grand Prize](docs/DATA.md#whole-prize-scrolls), unrolled without a hand, and of [five scrolls](docs/DATA.md) in which people have traced fibres.
 
 Automatic unrollers now cover whole scrolls, but even the best still slip onto the neighbouring layer of papyrus, a **sheet switch**, every 10 to 50 cm. In Scroll 1 that is about once in every wrap, and from there on the text comes from another place. Repairing it has meant a new fit on a GPU.
 
@@ -88,7 +88,7 @@ So the correction alone, 25 minutes on two CPU cores, goes further here than a n
 
 ## Try it
 
-**In the browser:** [PHerc. 332](https://marttibot.github.io/turnlinks-data/pherc0332/), [18 mm of Scroll 1](https://marttibot.github.io/turnlinks-data/scroll1_slab/) and [9 mm of PHerc. 1447](https://marttibot.github.io/turnlinks/pherc1447/) (2 GB of free memory). The pages save marks and `tifxyz` sheets ([help, with pictures](docs/WALKTHROUGH.md)). [Five whole scrolls](https://marttibot.github.io/turnlinks-data/) to look at, laid flat or unrolling in 3D.
+**In the browser:** [PHerc. 332](https://marttibot.github.io/turnlinks-data/pherc0332/), [18 mm of Scroll 1](https://marttibot.github.io/turnlinks-data/scroll1_slab/) and [9 mm of PHerc. 1447](https://marttibot.github.io/turnlinks/pherc1447/) (2 GB of free memory). The pages save marks and `tifxyz` sheets ([help, with pictures](docs/WALKTHROUGH.md)). [Five whole scrolls](https://marttibot.github.io/turnlinks-data/) to look at, laid flat or unrolling in 3D, and [the prize scrolls](https://github.com/marttibot/turnlinks-data/tree/main/prize) as pictures.
 
 **On your computer** it solves three times as fast, and any scroll (Linux, or Windows with WSL; Python 3.10 or newer, g++ with OpenMP; on a Mac first `brew install libomp`):
 
