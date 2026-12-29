@@ -60,7 +60,7 @@ Where a number is wrong, a mark corrects it. There are two ways: one mark after 
 python3 turnlinks.py live OUT
 ```
 
-This loads the solved run (PHerc0332: 6 s, Scroll 1: 70 s, or about three minutes with what six other unrollings say; 0.35 GB per million pieces of sheet) and opens a page in the browser. It shows one plane of the scan, with every piece of sheet in the colour of its winding. Windings are counted from 1 at the core here.
+This loads the solved run (PHerc0332: 6 s; the whole of PHerc. 211, a prize scroll with 11 million pieces of sheet: one minute; Scroll 1: 70 s, or about three minutes with what six other unrollings say; 0.35 GB per million pieces) and opens a page in the browser. It shows one plane of the scan, with every piece of sheet in the colour of its winding. Windings are counted from 1 at the core here.
 
 1. Press **N** for the next doubtful place. These are places where one sheet has two numbers, the heaviest first. The page says which two. White dots show them on the plane. Red dots show the opposite: two sheets that lie on each other and have one number. Or look around: drag, wheel, Shift + wheel for the next planes. If your last mark has torn a sheet at some other place (many new white dots), N goes there first, to the worst of these places: either the mark was wrong, and Z takes it back, or there is a second mistake there, and you go on with it.
 2. **Count sheets** (E): click on one sheet after the other, from the core outward. Each click counts one more; `+` and `−` change the count, for example where a sheet has come loose. Yellow is the number by your count, red the one that the sheet has now. Or **follow a sheet** (Q): click on several places of the same sheet.
