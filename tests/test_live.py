@@ -367,6 +367,9 @@ def main():
         subprocess.run(command, env=env, check=True, capture_output=True)
         alone = cost(folder + "/alone/run")
         check(f"cost {settled} mark by mark, {alone} in a solve from the beginning with the same marks", settled == alone)
+        env.pop("MARKS")
+        said = subprocess.run(command, env=dict(env, START=folder + "/state", UH="30"), check=True, capture_output=True, text=True).stderr  # UH: weight of the hints
+        check("a solve goes on from its state with the sides of its own numbers, and does not find them again", "as in the labels" in said and "does not fit" not in said and "outward side: " in said and "steps; angle" not in said)
 
         live = tl_live.Live(folder)  # the next session
         tl_live.take(live, folder + "/live/marks.json", live.unit)

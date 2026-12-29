@@ -326,6 +326,7 @@ bool TensionT<Weight>::solve(const std::vector<uint32_t>& code, int base, bool t
   go_on(checkpoint, {}, false);
   if (!resumed) go_on(start, added, true);
   if (!resumed && !added.empty()) go_on(start, {}, true);  // a state that knows them already
+  if (!resumed && !start.empty()) fprintf(stderr, "%s does not fit these relations: solving from the beginning\n", start.c_str());
 
   // ---- first forces: a stretched relation pulls with its full slope; relations between two blocks are switched off
   for (int64_t i = 0; i < m; i++) {

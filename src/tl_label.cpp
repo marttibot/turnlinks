@@ -372,7 +372,21 @@ int main(int argc, char** argv) {
   // away from the core agrees. The relations carry them along the sheets: conjugate gradients on
   //    minimum of  sum w (o_a - s o_b)^2 + UH sum (o - hint)^2,     s = do the two normals agree (+1 / -1)
   // A fold line that the angle field puts a little off is corrected this way.
+  // A solve that goes on from START has the answer in the labels of the run, and it must be this one: the sums below depend a
+  // little on the number of threads and on the processor, and one sheetlet that is turned the other way changes the relations,
+  // so that the state does not fit any more.
   vector<int8_t> orientation(count);
+  vector<int> guess(count);  // the numbers, for the first guess
+  bool known = getenv("START") != nullptr;
+  for (int c = 0; c < chunks && known; c++) {
+    auto l = read_all<Label>(string(argv[3 + c]) + ".lab");
+    known = l.size() == id_of[c].size();
+    for (size_t i = 0; i < l.size() && known; i++) {
+      guess[id_of[c][i]] = l[i][0];
+      orientation[id_of[c][i]] = l[i][1];
+    }
+  }
+  known = known && std::count(orientation.begin(), orientation.end(), 0) == 0;
   vector<f32> along(count), across(count);  // position relative to the numbering cut
   const int threads = omp_get_max_threads();
   {
@@ -404,87 +418,91 @@ int main(int argc, char** argv) {
         disagree += std::fabs(s.outward) > 0.2f && s.outward * away <= 0;
       }
     }
-    vector<f32> o(hint), r(count), z(count), p(count), q(count), diagonal(count);
-    vector<vector<f32>> parts(threads, vector<f32>(count));
-    // out = matrix x v, or the diagonal of the matrix
-    auto multiply = [&](const vector<f32>& v, vector<f32>& out, bool only_diagonal) {
+    if (known) {
+      say("outward side: as in the labels of this run");
+    } else {
+      vector<f32> o(hint), r(count), z(count), p(count), q(count), diagonal(count);
+      vector<vector<f32>> parts(threads, vector<f32>(count));
+      // out = matrix x v, or the diagonal of the matrix
+      auto multiply = [&](const vector<f32>& v, vector<f32>& out, bool only_diagonal) {
 #pragma omp parallel num_threads(threads)
-      {
-        auto& mine = parts[omp_get_thread_num()];
-        std::fill(mine.begin(), mine.end(), 0.f);
-        for (auto& relations : same) {
+        {
+          auto& mine = parts[omp_get_thread_num()];
+          std::fill(mine.begin(), mine.end(), 0.f);
+          for (auto& relations : same) {
 #pragma omp for schedule(static) nowait
-          for (size_t i = 0; i < relations.size(); i++) {
-            const SameSheet& e = relations[i];
-            const f32 w = std::min(1.f, e.weight / SC);
-            if (only_diagonal) {
-              mine[e.a] += w;
-              mine[e.b] += w;
-            } else {
-              const f32 t = w * (v[e.a] - e.d * v[e.b]);
-              mine[e.a] += t;
-              mine[e.b] -= e.d * t;
-            }
-          }
-        }
-#pragma omp for schedule(static)
-        for (int k = 0; k < windows; k++)
-          for (int j = first[k]; j + 1 < first[k + 1]; j++) {
-            const int a = order[j], b = order[j + 1];
-            const f32 s = S[a].nz * S[b].nz + S[a].ny * S[b].ny + S[a].nx * S[b].nx < 0 ? -1 : 1;
-            if (only_diagonal) {
-              mine[a] += STACK;
-              mine[b] += STACK;
-            } else {
-              const f32 t = STACK * (v[a] - s * v[b]);
-              mine[a] += t;
-              mine[b] -= s * t;
+            for (size_t i = 0; i < relations.size(); i++) {
+              const SameSheet& e = relations[i];
+              const f32 w = std::min(1.f, e.weight / SC);
+              if (only_diagonal) {
+                mine[e.a] += w;
+                mine[e.b] += w;
+              } else {
+                const f32 t = w * (v[e.a] - e.d * v[e.b]);
+                mine[e.a] += t;
+                mine[e.b] -= e.d * t;
+              }
             }
           }
 #pragma omp for schedule(static)
-        for (int i = 0; i < count; i++) {
-          f32 t = only_diagonal ? UH : UH * v[i];
-          for (int c = 0; c < threads; c++) t += parts[c][i];
-          out[i] = t;
+          for (int k = 0; k < windows; k++)
+            for (int j = first[k]; j + 1 < first[k + 1]; j++) {
+              const int a = order[j], b = order[j + 1];
+              const f32 s = S[a].nz * S[b].nz + S[a].ny * S[b].ny + S[a].nx * S[b].nx < 0 ? -1 : 1;
+              if (only_diagonal) {
+                mine[a] += STACK;
+                mine[b] += STACK;
+              } else {
+                const f32 t = STACK * (v[a] - s * v[b]);
+                mine[a] += t;
+                mine[b] -= s * t;
+              }
+            }
+#pragma omp for schedule(static)
+          for (int i = 0; i < count; i++) {
+            f32 t = only_diagonal ? UH : UH * v[i];
+            for (int c = 0; c < threads; c++) t += parts[c][i];
+            out[i] = t;
+          }
         }
-      }
-    };
-    multiply(o, diagonal, true);
-    multiply(o, q, false);
-    double rz = 0, rz_start;
-    for (int i = 0; i < count; i++) {
-      r[i] = UH * hint[i] - q[i];
-      p[i] = z[i] = r[i] / diagonal[i];
-      rz += (double)r[i] * z[i];
-    }
-    rz_start = rz;
-    int iterations = 0;
-    for (; iterations < 600 && rz > 1e-7 * rz_start; iterations++) {
-      multiply(p, q, false);
-      double pq = 0, rz_new = 0;
-#pragma omp parallel for reduction(+ : pq) schedule(static)
-      for (int i = 0; i < count; i++) pq += (double)p[i] * q[i];
-      const f32 alpha = rz / pq;
-#pragma omp parallel for reduction(+ : rz_new) schedule(static)
+      };
+      multiply(o, diagonal, true);
+      multiply(o, q, false);
+      double rz = 0, rz_start;
       for (int i = 0; i < count; i++) {
-        o[i] += alpha * p[i];
-        r[i] -= alpha * q[i];
-        z[i] = r[i] / diagonal[i];
-        rz_new += (double)r[i] * z[i];
+        r[i] = UH * hint[i] - q[i];
+        p[i] = z[i] = r[i] / diagonal[i];
+        rz += (double)r[i] * z[i];
       }
-      const f32 beta = rz_new / rz;
-      rz = rz_new;
+      rz_start = rz;
+      int iterations = 0;
+      for (; iterations < 600 && rz > 1e-7 * rz_start; iterations++) {
+        multiply(p, q, false);
+        double pq = 0, rz_new = 0;
+#pragma omp parallel for reduction(+ : pq) schedule(static)
+        for (int i = 0; i < count; i++) pq += (double)p[i] * q[i];
+        const f32 alpha = rz / pq;
+#pragma omp parallel for reduction(+ : rz_new) schedule(static)
+        for (int i = 0; i < count; i++) {
+          o[i] += alpha * p[i];
+          r[i] -= alpha * q[i];
+          z[i] = r[i] / diagonal[i];
+          rz_new += (double)r[i] * z[i];
+        }
+        const f32 beta = rz_new / rz;
+        rz = rz_new;
 #pragma omp parallel for schedule(static)
-      for (int i = 0; i < count; i++) p[i] = z[i] + beta * p[i];
+        for (int i = 0; i < count; i++) p[i] = z[i] + beta * p[i];
+      }
+      i64 turned = 0;
+      for (int i = 0; i < count; i++) {
+        orientation[i] = o[i] >= 0 ? 1 : -1;
+        turned += std::fabs(S[i].outward) > 0.2f && S[i].outward * orientation[i] < 0;
+      }
+      say("outward side: %d steps; angle field and direction from the core disagree on %.2f%%, %.2f%% turned against the "
+          "angle field",
+          iterations, 100.0 * disagree / count, 100.0 * turned / count);
     }
-    i64 turned = 0;
-    for (int i = 0; i < count; i++) {
-      orientation[i] = o[i] >= 0 ? 1 : -1;
-      turned += std::fabs(S[i].outward) > 0.2f && S[i].outward * orientation[i] < 0;
-    }
-    say("outward side: %d steps; angle field and direction from the core disagree on %.2f%%, %.2f%% turned against the "
-        "angle field",
-        iterations, 100.0 * disagree / count, 100.0 * turned / count);
   }
 
   auto crossing = [&](int a, int b) { return core.crossing(along[a], across[a], along[b], across[b]); };
@@ -587,9 +605,10 @@ int main(int argc, char** argv) {
   // ==== 5. First guess. It only saves time: the solver reaches a global minimum from any start. The sheetlets of a
   // window are numbered one by one, and one offset per window is fitted to all same-sheet relations: least squares with
   // weights that are set anew from the residuals, sharper from round to round.
-  vector<int> guess(count);
-  bool have_guess = false;
-  if (const char* file = getenv("CHECKPOINT"); file && std::ifstream(file).good()) {
+  bool have_guess = known;
+  if (known) {
+    say("first guess: the numbers of this run");
+  } else if (const char* file = getenv("CHECKPOINT"); file && std::ifstream(file).good()) {
     have_guess = true;
     say("first guess left out, the checkpoint has labels");
   } else if (const char* folder = getenv("INIT")) {
