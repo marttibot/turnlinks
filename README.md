@@ -2,7 +2,7 @@
 
 **Trace a fibre, and the unrolled scroll is mended along it, within seconds.**
 
-Several programs unroll whole scrolls now. Along the fibres that people trace even the best of them switch to another sheet every 10 to 50 cm. TurnLinks is the step after them. It gives every piece of sheet in a scroll its winding number, and can begin with an unrolling that somebody else has published. Then somebody traces a fibre in VC3D, or clicks on a sheet in the browser, and the whole scroll is solved again with this mark in it: exactly, on one CPU core or in a tab of the browser. Half of the fibres take less than 0.4 seconds, the slowest took 107. The sheet that one looks at is mended at once. Closed windings of the whole scroll for VC3D (tifxyz) then take 17 minutes for PHerc0332, two hours for Scroll 1.
+Several programs unroll whole scrolls now. Along the fibres that people trace even the best of them switch to another sheet every 10 to 50 cm. TurnLinks is the step after them. It gives every piece of sheet in a scroll its winding number, and can begin with an unrolling that somebody else has published. Then somebody traces a fibre in VC3D, or clicks on a sheet in the browser, and the whole scroll is solved again with this mark in it: exactly, on one CPU core or in a tab of the browser. Half of the fibres take less than 0.4 seconds, the slowest took 107. The sheet that one looks at is mended at once. Closed windings of the whole scroll for VC3D (tifxyz) then take 17 minutes for PHerc0332 on two cores, two hours for Scroll 1.
 
 ![One sheet of Scroll 1, laid flat before and after one mark](docs/figures/live_before_after.jpg)<br>
 *A sheet of Scroll 1 before and after one mark, 1 cm long (yellow): a patch that people have verified. What closes the holes had been detected before, but carried the numbers of other windings. Is the change right? 452 other verified patches lie where numbers changed, and 92.2 instead of 88.3 % of their area is now on one winding. At the right a smaller hole has opened. This is one of the heaviest marks; [most change little](docs/RESULTS.md#with-the-marks-of-people).*
@@ -50,6 +50,7 @@ And asked at every half millimetre, whether a piece of sheet was detected there 
 |---|---|---|---|
 | PHerc0332, from the scan alone: the team's training fibres | the 22 fibres that the team holds back: points with the right number, at the detected pieces of sheet | 73&nbsp;% | **89&nbsp;%** (FR20: 87&nbsp;%) |
 | Scroll 1: every second hand-counted line and verified patch | the other large patches: area on one winding | 80.3&nbsp;% | **87.7&nbsp;%** |
+| the same, begun with the four other unrollings of Scroll 1 | the same | 86.8&nbsp;% | **88.5&nbsp;%** |
 | every second traced fibre of PHercMANB, and of PHerc0332 | the other fibres: sheet switches along them | 144, 113 | 147, 106 |
 
 So a fibre mends its own sheet, and one a centimetre away stays as it was. A count carries further: where a winding is missing all the way round, one mark puts it back over centimetres of the height ([both, and where marks do harm](docs/RESULTS.md#do-fibres-help-beside-themselves)).
@@ -62,7 +63,7 @@ So a fibre mends its own sheet, and one a centimetre away stays as it was. A cou
 - **Beside VC3D**, on your computer: `live --watch` follows the object store in which VC3D keeps what people trace, on your disk or on the team's server. It only reads it.
 
 [![Five whole scrolls open](docs/figures/five_open.webp)](https://marttibot.github.io/turnlinks-data/)<br>
-*The five scrolls, each winding with the shape that it has in the scan. Writing on Scroll 1: the team's public 3D ink prediction.*
+*The five scrolls, each winding with the shape that it has in the scan; filmed before the fibres went in. Writing on Scroll 1: the team's public 3D ink prediction.*
 
 [![Fibres are saved in the store of VC3D, and the numbers of the whole scroll follow](docs/figures/fibres.webp)](docs/USAGE.md#one-after-the-other-live)<br>
 *PHerc0332, 31 seconds. Two fibres of the team's annotators are saved again, in a copy of their store. The first one closes the holes of its sheet, the second one moves the outer windings over half of the way round. Nobody touches the page meanwhile.*
@@ -70,7 +71,7 @@ So a fibre mends its own sheet, and one a centimetre away stays as it was. A cou
 ## What does not work yet
 
 - **No person but us has worked with it, and we have run neither VC3D nor the spiral fit** with our files. What the two ask for we took from their source and their documentation; a store on a server is tried with a stand-in.
-- **Surfaces of our own** rest on an older surface prediction, and in pressed papyrus they run up to half a sheet beside the right place: with the same numbers 25.5 instead of 11.7 % in the last column of the first table. So where another unrolling runs better inside its sheets, take its surfaces ([`onto`](docs/SURFACES.md#on-the-surfaces-of-another-unrolling-tl_ontopy)).
+- **Surfaces of our own** rest on an older surface prediction, and in pressed papyrus they run up to half a sheet beside the right place: with the same numbers 25.5 instead of 11.7 % in the first column of the first table. So where another unrolling runs better inside its sheets, take its surfaces ([`onto`](docs/SURFACES.md#on-the-surfaces-of-another-unrolling-tl_ontopy)).
 - **Links between fibres** go in as marks, too, but in the end 16 % of them do not fit the numbers, no fewer than before (14 %). The annotators are right there: mostly two sheets are pressed together, and only one was detected.
 - **Crushed sheets.** In the crushed part of Scroll 1, 46 % of its area, only 67 % of the pairs of people's marks are counted rightly (in the other unrollings 37 to 63 %).
 - **Closed windings also go on where no sheet was detected**, on 30 % of the area of Scroll 1. `support.tif` marks these places.

@@ -87,7 +87,7 @@ python3 turnlinks.py live PHerc0332 --try sent.json
 python3 turnlinks.py live PHerc0332 --marks sent.json
 ```
 
-You can all work at the same time and put your marks together. **Finish** writes the numbers and makes all closed windings again (PHerc0332: about ten minutes on two cores). Ctrl-C ends without this, and the marks stay.
+You can all work at the same time and put your marks together. **Finish** writes the numbers and makes all closed windings again (PHerc0332: 17 minutes on two cores). Ctrl-C ends without this, and the marks stay.
 
 ## 7. With the writing on it: a part of Scroll 1
 
