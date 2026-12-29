@@ -117,6 +117,8 @@
   #who button { font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; padding: 2px 6px; }
   #who kbd { margin-left: 3px; padding: 0 3px; }
   #who button.on { background: #e8eaec; color: #14181b; border-color: #e8eaec; }
+  #who small { margin-left: auto; align-self: center; font-size: 12px; color: var(--soft); }
+  #who small a { color: inherit; }
   #who button.main { background: var(--mark); color: #1a1400; border-color: var(--mark); margin-left: 8px; }
   .flat #flat, .ask #flat { display: block; }
   .ask #flat canvas, .ask #flat #fs, .ask #tools { display: none; }
@@ -263,7 +265,7 @@
 "use strict";
 const A = /*ABOUT*/null, $ = id => document.getElementById(id), C = $("c"), G = C.getContext("2d");
 // neighbouring windings must look different: eight colours in turn, no two alike side by side
-const COLOURS = ["#4f9bff", "#ff9142", "#3fcf98", "#ff6b8a", "#f2ca36", "#b48bff", "#36d1e6", "#a9d957"], CM2 = 0.0011;
+const COLOURS = ["#4f9bff", "#ff9142", "#3fcf98", "#ff6b8a", "#f2ca36", "#b48bff", "#36d1e6", "#a9d957"], CM2 = 0.0011 * (A.unit / 19.2) ** 2;  // cm2: about so much of a sheet is one piece
 const N = n => Math.round(n).toLocaleString("en-US");
 const TOUCH = matchMedia("(pointer: coarse)").matches, NARROW = matchMedia("(max-width: 760px)"), STEP = A.planes ? A.planes[1] - A.planes[0] : 4;
 let view = { x: A.size[2] / 2, y: A.size[1] / 2, s: 0.2 }, z = Math.round((A.z0 + A.z1) / 2), P = null, K = null;  // pieces and numbers of the plane
@@ -499,16 +501,16 @@ function who() {  // the same sheet in every unrolling, or, with a question, the
   const w = $("who"), asking = offer && offer.e.places && !offer.answered; w.textContent = "";
   $("fv").hidden = BY !== null; $("ft").hidden = BY === null; $("fn").hidden = BY === null || !offer || asking;
   requestAnimationFrame(() => document.documentElement.style.setProperty("--flat", $("flat").offsetHeight + "px"));
-  if (!WHO.length || !layAt && !asking) return;
+  if (!WHO.length || !layAt && !asking) return; const credit = () => { if (!A.credit) return; const s = document.createElement("small"); s.innerHTML = A.credit; w.append(s); };
   const add = (text, title, press, kind) => { const b = document.createElement("button"); b.innerHTML = text; b.title = title; b.onclick = press; if (kind) b.classList.add(kind); w.append(b); return b; };
   const told = document.createElement("p"); told.textContent = asking ? "Who counts how many windings from the one sheet to the other:" : "How much of this sheet each unrolling has, 3 cm to either side of the middle:"; w.append(told);
   if (asking) {
     const q = offer.e.places[offer.k];
     if (!offer.e.state) { add(`${["", "One", "Two", "Three"][Math.abs(offer.e.more)] || Math.abs(offer.e.more)} ${offer.e.more > 0 ? "more" : "fewer"}<kbd>O</kbd>`, "The other count is right, and it holds all the way round. Everything outside moves along", () => set(true), "main"); add("No<kbd>X</kbd>", "Our count is right. On to the next suggestion", no); }
     if (offer.e.places.length > 1) add("Another side<kbd>R</kbd>", "The same question on another side of the core", () => question(offer.e, (offer.k + 1) % offer.e.places.length));
-    ["TurnLinks", ...WHO].forEach((name, i) => { const v = i ? (q.counts || {})[name] : q.has; add(`${brief(name)}${v === undefined ? "" : ` ${v}`}<kbd>${i + 1}</kbd>`, v === undefined ? `${name} does not have both sheets here. Shows its numbers` : `${name} counts ${v} from the one to the other. Shows its numbers`, () => look(i ? i - 1 : null, q.points[0]).then(who), (SHOW === null ? 0 : SHOW + 1) === i ? "on" : ""); }); return;
+    ["TurnLinks", ...WHO].forEach((name, i) => { const v = i ? (q.counts || {})[name] : q.has; add(`${brief(name)}${v === undefined ? "" : ` ${v}`}<kbd>${i + 1}</kbd>`, v === undefined ? `${name} does not have both sheets here. Shows its numbers` : `${name} counts ${v} from the one to the other. Shows its numbers`, () => look(i ? i - 1 : null, q.points[0]).then(who), (SHOW === null ? 0 : SHOW + 1) === i ? "on" : ""); }); return credit();
   }
-  ["TurnLinks", ...WHO].forEach((name, i) => { const v = WHOLE[i], b = add(`${brief(name)}${v === undefined || v === null ? "" : ` ${Math.round(100 * v)} %`}<kbd>${i + 1}</kbd>`, v === null ? `${name} has no surface here` : `Shows the same sheet as ${name} has it. The number: on so much of the middle 6 cm of this strip there is a detected sheet that has this winding ${i ? `in ${name}` : "number"}`, () => lay(layAt, i ? i - 1 : null), (BY === null ? 0 : BY + 1) === i ? "on" : ""); b.disabled = v === null; });
+  ["TurnLinks", ...WHO].forEach((name, i) => { const v = WHOLE[i], b = add(`${brief(name)}${v === undefined || v === null ? "" : ` ${Math.round(100 * v)} %`}<kbd>${i + 1}</kbd>`, v === null ? `${name} has no surface here` : `Shows the same sheet as ${name} has it. The number: on so much of the middle 6 cm of this strip there is a detected sheet that has this winding ${i ? `in ${name}` : "number"}`, () => lay(layAt, i ? i - 1 : null), (BY === null ? 0 : BY + 1) === i ? "on" : ""); b.disabled = v === null; }); credit();
 }
 const still = async () => { if (trying) { if (S.quit) S.quit(); await trying; } };  // whoever wants something does not wait for a trial
 async function foresee() {  // what T would do: the part is taken over, looked at and given back at once
@@ -838,6 +840,8 @@ async function load() {
     a.onclick = () => { view.x = p.reduce((s, q) => s + q[2], 0) / p.length; view.y = p.reduce((s, q) => s + q[1], 0) / p.length; view.s = Math.max(view.s, 1.5); go(p[0][0]); };
     b.textContent = "Remove"; b.onclick = () => undo(i); li.append(a, b); l.prepend(li);
   });
+  if (S.save) (A.examples || []).forEach(e => { if (e.button && e.take !== undefined) e.button.hidden = marks.some(m => m && m.name === `as ${WHO[e.take]} has it` && m.points.some(p => Math.hypot(...p.map((v, i) => v - e.points[0][i])) < 60)); });  // what is taken over already needs no button
+  $("shows").hidden = Boolean(S.save) && (A.examples || []).every(e => e.button && e.button.hidden);
   const n = marks.filter(Boolean).length; $("example").hidden = !A.example_fibre || marks.some(m => m && m.name === EXAMPLE); $("example").classList.toggle("small", n > 0);
   $("mh").textContent = (n ? `Marks: ${n}` : A.taken ? "No new marks yet" : "No marks yet") + (!S.save ? "" : !n ? ". They stay in this browser" : SOURCE && SOURCE.away ? "" : ", kept in this browser"); $("undo").disabled = !done.length; $("was").disabled = !n;
 }
@@ -942,8 +946,8 @@ async function question(e, k, pass = false) {  // other unrollings count otherwi
 function no() { if (!offer || busy) return; if (offer.e.state !== "taken") offer.e.state = "no"; chips(); ideas.some(e => !e.state) ? propose() : (leave(), drop()); }  // this suggestion is wrong
 async function show(e) {  // sets a mark by itself, point after point
   if (e.take !== undefined) {  // or takes a sheet over from another unrolling
-    drop(); ring = null; const q = e.points[0]; view = { x: q[2], y: q[1], s: 2 }; go(q[0]); while (!P || !K || !B) await wait(50);
-    await lay(q); await wait(2200); await lay(q, e.take); await wait(2600); return takeOver();
+    leave(); drop(); guide = null; ring = null; const q = e.points[0]; view = { x: q[2], y: q[1], s: Math.max(view.s, 2) }; note = "First the sheet as our numbers have it."; say(); go(q[0]); while (!P || !K || !B) await wait(50);
+    await lay(q); await wait(2200); note = null; await lay(q, e.take); await wait(2600); return takeOver();
   }
   drop(); ring = null; mode = e.numbers ? "across" : "same"; const p = e.points, m = [0, 1, 2].map(i => p.reduce((s, q) => s + q[i], 0) / p.length), flat = S.flat && e.at !== undefined;
   if (flat) { if (FL) FL = FO = null; document.body.classList.add("flat"); }  // first the sheet as it is
@@ -1102,9 +1106,9 @@ async function alone(m, stay, about) {  // the only mark of a file, as a fibre f
 async function taken(r, back = false) { core(r); $("time").textContent = `${r.set || "No new"} mark${r.set === 1 ? "" : "s"}`; $("what").textContent = `${r.set ? `${back ? `This browser has kept ${r.set === 1 ? "it" : "them"} from your last visit.` : "Taken in."} ${r.moved ? `${N(r.moved)} pieces of sheet have another number than ${back ? "without" : "before"}.` : "No number had to change."}` : r.not || r.same ? "" : "There are none in this file."}${r.same ? ` ${r.same} ${r.same === 1 ? "was" : "were"} here already.` : ""}${r.not ? ` ${r.not}${r.set ? " more" : ""} lie on no sheet here.` : ""}${r.odd ? ` Look at ${r.odds > 1 ? `${r.odds} links again, for instance` : "this link again:"} ${r.odd.join(": ")}.` : ""}`; if (!r.set) return; done = []; undone = []; await load(); colours(true); if (FL) flatWait(true); }
 new ResizeObserver(draw).observe($("stage"));
 if (A.examples && A.examples.length) {
-  $("shows").style.display = "";
+  $("shows").style.display = ""; if (A.shows) $("shows").firstElementChild.textContent = A.shows; let runs = false;
   for (const e of A.examples) {
-    const b = document.createElement("button"), take = e.take !== undefined; b.onclick = () => show(e); if (take) b.style.width = "100%";
+    const b = e.button = document.createElement("button"), take = e.take !== undefined; b.onclick = async () => { if (runs || busy) return; runs = true; try { await show(e); } finally { runs = false; } }; if (take) b.style.width = "100%";
     b.textContent = take ? `a sheet taken over from ${WHO[e.take]}` : e.numbers ? `${e.points.length} sheets` : `${e.points.length} places`; b.title = take ? "" : e.numbers ? `${e.points.length} sheets, counted one after the other` : `${e.points.length} places on one sheet`; $(take ? "takes" : "examples").append(b);
   }
 }

@@ -112,6 +112,21 @@ python3 turnlinks.py live OUT --watch project.vcobj
 
 TurnLinks only reads it, also while VC3D or its server has it open. What you trace or link counts as soon as VC3D has saved it: new marks come in, a changed one is put right, and one that you delete goes out. The page shows it within seconds and, as long as nobody is busy in it, goes to where the new fibre has changed most. If one fibre moves more than 3 % of the scroll, the page names it, so that somebody looks whether it is right. It also names a link between two fibres that cannot be right, because they do not come close to each other there, or because one runs on the wrong side of the other. [What that means, and all such links that we have found](LINKS.md); `live OUT --links STORE links.json` lists those of a whole store, as points for VC3D. So it can stay open beside VC3D.
 
+**In VC3D itself, without a page.** VC3D takes commands from other programs of the same user on the same computer if it is started with `--agent-bridge` ([the team's description](https://github.com/ScrollPrize/villa/blob/main/volume-cartographer/apps/VC3D/agent_bridge/SPEC.md)). Then TurnLinks finds the open project by itself:
+
+```
+VC3D --agent-bridge                              # the AppImage of Linux: ./VC3D-...AppImage VC3D --agent-bridge
+python3 turnlinks.py live OUT --vc3d             # on the same computer; Linux or Mac
+```
+
+- When VC3D has saved a fibre or a link, the sheet through the place where most has changed appears in VC3D: laid flat with the papyrus on it in the main window, and as a line in its slices. On PHerc. 332 that takes about two seconds, 1.4 for the surface and 0.8 for VC3D.
+- **Ctrl + click** on a sheet in a slice (VC3D's own way to move the focus) shows this sheet, 12 cm of it, with its winding number in the list of surfaces.
+- Nothing in VC3D has to be changed, and nothing is written into your stores. The surfaces go into a store of their own beside the project, `turnlinks.vcobj`, and each one goes when the next one comes. As long as the program runs, VC3D's list of surfaces shows this store instead of yours; Ctrl-C ends it, and your own list and surface are back. While you edit a surface nothing is touched.
+- The volume that is open in VC3D has to be the one of the run (for PHerc. 332 20251211183505); the program says so if it is another.
+- The tab in which fibres are traced does not draw surfaces, so look at the main window.
+
+On Windows VC3D runs there and TurnLinks in WSL. Then `python3 turnlinks.py live OUT --no-browser` runs in WSL, and on Windows, with a Python of version 3.10 or newer that has NumPy, `python tl_vc3d.py` (with `tl_store.py` beside it, both from `src/`). It reads VC3D's fibres there and hands them over. `python tl_vc3d.py --check` says whether VC3D answers. (Tried on Linux with VC3D 583a11a of 29 December 2026; the Windows side is written after the source of VC3D and not tried yet.)
+
 If several people share a store on a server, as the annotators of the Vesuvius Challenge do, give the address that you paste in VC3D under *Attach Hosted Store*, every scroll has its own port:
 
 ```
@@ -266,6 +281,8 @@ python3 turnlinks.py run my.json OUT --stages sheets,orient
 python3 src/tl_weigh.py OUT        # says air_level and sheet_mass: write both into my.json
 python3 turnlinks.py run my.json OUT
 ```
+
+Is there a public spacing field for the scan? Then make a slab first and ask what the field counts where two sheets touch, because this differs from scan to scan: `python3 src/eval/touching.py OUT` prints the line `"settings": {"RHO": ...}` that belongs into `my.json` (why).
 
 The configuration also says whether the sheet runs clockwise or counter-clockwise on its way outward. You can leave this out: `run` then finds it from the data before it numbers the sheets.
 You can also find or check it by itself:

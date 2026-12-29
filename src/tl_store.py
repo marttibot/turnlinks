@@ -17,6 +17,7 @@ import atexit
 import http.client
 import json
 import os
+import pathlib
 import re
 import socket
 import sqlite3
@@ -225,7 +226,7 @@ class Served:
 
 def connect(file):
     """The store in a file, read only"""
-    address = "file:" + urllib.parse.quote(os.path.abspath(file))
+    address = pathlib.Path(os.path.abspath(file)).as_uri()
     for way in ("?mode=ro", "?mode=ro&immutable=1"):  # the second where nothing may be written beside the file, for a copy
         try:
             c = sqlite3.connect(address + way, uri=True, timeout=10)
@@ -295,6 +296,12 @@ def fibres(file):
     return list(out.values())
 
 
+def plain(fibre, digits=None):
+    """A fibre of fibres() as VC3D writes it. digits: so many after the point are enough"""
+    line, set_ = (v if v is None or digits is None else np.round(v, digits) for v in (fibre[LINE[0]], fibre.get(LINE[1])))
+    return dict(fibre, **{LINE[0]: line.tolist()}, **({} if set_ is None else {LINE[1]: [dict(position=p) for p in set_.tolist()]}))
+
+
 def main():
     if len(sys.argv) not in (2, 3):
         sys.exit(__doc__)
@@ -306,7 +313,7 @@ def main():
     print(f"{len(some)} fibres, traced in {', '.join(scans)}; {many['branches']} links on one winding, {many['adjacent_branches']} to the next one, and {auto} that VC3D has set and nobody has looked at")
     if len(sys.argv) == 3:
         with open(sys.argv[2], "w") as f:
-            json.dump(dict(type="vc3d_fiber_collection", version=1, point_collections=[dict(q, line_points=q[LINE[0]].tolist(), **({LINE[1]: [dict(position=p) for p in q[LINE[1]].tolist()]} if LINE[1] in q else {})) for q in some]), f)
+            json.dump(dict(type="vc3d_fiber_collection", version=1, point_collections=[plain(q) for q in some]), f)
 
 
 if __name__ == "__main__":

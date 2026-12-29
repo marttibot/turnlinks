@@ -3,7 +3,7 @@
 
 usage: SC=32 python3 web/export_live.py RUN OUT [--tiles 2,0,-1] [--fine PLANE ...] [--example MARKS.json:NAME[@POINT] ...]
            [--take NAME@Z,Y,X ...] [--um 9.6] [--flat 4] [--about TEXT]
-       SC=32 python3 web/export_live.py RUN OUT --whole [--tiles 2,0] [--start Z,Y,X[@NAME]] [--about TEXT]
+       SC=32 python3 web/export_live.py RUN OUT --whole [--tiles 2,0] [--start Z,Y,X[@NAME]] [--about TEXT] [--credit TEXT]
 
 RUN is a run (up to a few million pieces of sheet) whose label stage was done with SC=32: whole weights of 1/32, which makes
 the files small. OUT gets index.html, live.wasm, graph.bin, pieces.bin and pictures of the scan, one plane for every 24. Put
@@ -176,6 +176,9 @@ def main():
     ap.add_argument("--whole", action="store_true", help="a page for work: every sheet can be laid flat, marks and surfaces are saved")
     ap.add_argument("--start", help="Z,Y,X: with --whole, a place to begin with. Z,Y,X@NAME: the other unrolling that the page points to there (default: the first one)")
     ap.add_argument("--close", type=int, default=100, help="with --whole: so many of the most doubtful places get a picture in the full resolution of the scan, as the suggestions do")
+    ap.add_argument("--near", default="2.6,1.6", help="so many mm wide and high are these pictures. For a coarse scan take more: 5.6,3.8 fills the window")
+    ap.add_argument("--credit", default="", help="a line beside the buttons of the other unrollings: who has made them, and their licence, HTML")
+    ap.add_argument("--shows", default="", help="the words above the buttons of --example and --take")
     ap.add_argument("--send", help="with --whole: the page gets a button that opens this form with the marks in it, for example https://github.com/OWNER/REPOSITORY/issues/new")
     ap.add_argument("--flat", type=int, default=4, help="so many sheets on either side of the examples can be laid flat; -1 = none")
     a = ap.parse_args()
@@ -242,6 +245,7 @@ def main():
     about = dict(scroll=live.about["scroll"], unit=live.unit, z0=planes[0], z1=planes[-1], size=list(size), core=live.core.tolist())
     about.update(pieces=n, relations=m, layers=int(layer.max() - first + 1), layer0=int(first), tile=TILE, planes=planes)
     about.update(tiles=sorted(levels, reverse=True), fine=fine, sense=live.sense, cut=live.cut, sc=int(os.environ.get("SC", 512)), bytes=bytes_, examples=examples)
+    about.update({k: v for k, v in (("credit", a.credit), ("shows", a.shows)) if v})
     about.update(pictures=pictures, about=a.about, high=round((planes[-1] - planes[0] + tl_live.LAYER) * live.unit / 2000, 2))
     if a.whole or examples and a.flat >= 0:
         about["small"], *_, strips = all_pictures(live, label, layer, a.out) if a.whole else small_pictures(live, examples, a.flat, a.out)
@@ -256,7 +260,7 @@ def main():
     if a.whole:  # what will be looked at: both sheets of every question, the suggestions, the most doubtful places
         places = [np.mean(w["points"], 0).tolist() for q in about.get("ideas", []) if "places" in q for w in q["places"]]
         places += [q["place"] for q in about.get("ideas", []) if "place" in q] + [p[:3] for p in live.doubts(a.close)]
-        about["close"] = close_ups(scan, planes, places, a.out)
+        about["close"] = close_ups(scan, planes, places, a.out, *(float(v) for v in a.near.split(",")))
     script = ""
     for part in ("in_page.js", "surface.js", "for_work.js") if a.whole else ("in_page.js",):
         with open(f"{HERE}/{part}", encoding="utf-8") as f:

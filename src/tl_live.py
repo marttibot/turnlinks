@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Set a mark, and all winding numbers follow at once.  Part of TurnLinks, MIT licence.
 
-usage: tl_live.py RUN [--marks MARKS.json ...] [--watch STORE|FILE.json|FOLDER] [--um 9.6] [--port 8770] [--no-browser] [--fresh]
+usage: tl_live.py RUN [--marks MARKS.json ...] [--watch STORE|FILE.json|FOLDER] [--vc3d] [--um 9.6] [--port 8770] [--no-browser] [--fresh]
        tl_live.py RUN --marks MARKS.json ... --write [--um 9.6]
        tl_live.py RUN --try MARKS.json [--um 9.6]
        tl_live.py RUN --suggest 400
@@ -19,6 +19,8 @@ this takes milliseconds to a second, also on a whole scroll.
   while one traces, from the object store in which VC3D keeps them (tl_store.py): a file (*.vcobj), or the address of one that a
   server keeps for several people (ssh://NAME@HOST:PORT, as it is pasted in VC3D). It is only read. --watch FILE does the same
   with the file that "Export Fibers" writes, whenever it is written again, --watch FOLDER with a folder of single fibres.
+- --vc3d needs no page and no name of a store: it asks a VC3D that was started with --agent-bridge on this computer for its fibres,
+  and shows the sheet that a new fibre has changed in VC3D itself (tl_vc3d.py).
 - "Finish" writes the numbers of the run and RUN/marks_points.npy for the surfaces. --write does this at once, without a
   page. Ctrl-C ends without writing (exit code 3). The marks stay in RUN/live/marks.json, and the next session begins with
   them. --fresh begins without them.
@@ -37,14 +39,17 @@ this takes milliseconds to a second, also on a whole scroll.
 """
 
 import argparse
+import base64
 import glob
 import http.server
 import json
 import os
 import queue
+import re
 import sqlite3
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import webbrowser
@@ -60,6 +65,7 @@ sys.path[:0] = [HERE]
 import tl_links
 import tl_parts
 import tl_store
+import tl_vc3d
 import tl_witness
 import vesdata
 from tl_marks import BESIDE, HEIGHT, LINK, OURS, RECORD, SURE, called, collections, fibres, follow_line, heaviest_link, keep_unmarked, links, nearest, one_sheet, points_file, sign, way_of
@@ -268,7 +274,7 @@ class Live(Numbered):
             env["MARKS"] = self.run + "/marks.bin"
         command = [HERE + "/tl_label", self.run + "/solve.cfg", self.folder + "/solve.json"]
         command += [f"{self.run}/{c}" for c in self.chunks]
-        self.solver = subprocess.Popen(command, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+        self.solver = subprocess.Popen(command, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, start_new_session=True)  # Ctrl-C is for us alone
         line = self.solver.stdout.readline()
         if not line:
             sys.exit("the solver ended")
@@ -905,9 +911,60 @@ class Flat:
         return text + s["path"].astype(np.float32).tobytes() + s["pictures"].tobytes() + s["there"].astype(np.uint8).tobytes() + s["lit"].astype(np.uint8).tobytes()
 
 
-def page(live, scan, port, um=None, browser=True):
-    """Serves the page until "Finish" or Ctrl-C. Only this computer can reach it."""
-    done, answers, found, flat = queue.Queue(), [], {}, Flat(live)
+class Sheets:
+    """The sheet through a place as a surface for VC3D, for a program beside this one (tl_vc3d.py)"""
+
+    def __init__(self, live):
+        self.live, self.strips, self.lock = live, None, threading.Lock()
+
+    def make(self, point, wide=60.0, high=12.0):
+        """wide, high: mm on either side of the place. Answers what tl_segment.py says about it and its files, {name: base64}; or
+        None if there is no sheet"""
+        import tl_segment
+        import tl_strip
+
+        about = self.live.about
+        with self.lock:
+            size = float(wide), min(float(high), (about["z1"] - about["z0"] + LAYER) * self.live.unit / 2000)  # of a low run
+            if self.strips is None or (self.strips.wide, self.strips.high) != size:
+                self.strips = tl_strip.Strips(self.live, *size)
+            place, files = self.live.under(np.array(point, float)), {}
+            with tempfile.TemporaryDirectory() as folder:
+                r = tl_segment.make(self.strips, *place, float(point[0]), folder + "/sheet") if place else None
+                for name in sorted(os.listdir(r.pop("folder"))) if r else []:
+                    with open(f"{folder}/sheet/{name}", "rb") as f:
+                        files[name] = base64.b64encode(f.read()).decode()
+        return r and dict(r, files=files)
+
+
+class Handed:
+    """Fibres that a program beside VC3D hands over (tl_vc3d.py), where we cannot read its store ourselves: VC3D runs on Windows,
+    and we in WSL. They go into a folder, RUN/live/vc3d, and that one is watched"""
+
+    def __init__(self, live, um):
+        self.live, self.um, self.folder, self.lock, self.begun = live, um, live.folder + "/vc3d", threading.Lock(), False
+
+    def take(self, fibres, there):
+        """fibres: new and changed ones. there: the ids of all that there are"""
+        name = lambda q: re.sub(r"[^\w-]", "_", str(q)) + ".json"
+        with self.lock:
+            os.makedirs(self.folder, exist_ok=True)
+            for f in fibres:
+                with open(self.folder + "/part", "w") as out:
+                    json.dump(f, out)
+                os.replace(self.folder + "/part", f"{self.folder}/{name(f['uuid'])}")
+            for file in set(os.listdir(self.folder)) - {name(q) for q in there}:
+                os.remove(f"{self.folder}/{file}")
+            if not self.begun:
+                self.begun, self.live.news["file"] = True, "vc3d"
+                threading.Thread(target=watch, args=(self.live, self.folder, self.um), daemon=True).start()
+        return dict(taken=len(fibres))
+
+
+def page(live, scan, port, um=None, browser=True, ready=None):
+    """Serves the page until "Finish" or Ctrl-C. Only this computer can reach it. ready: called with its address; it answers a
+    thread that ends after the page does"""
+    done, answers, found, flat, sheets, handed = queue.Queue(), [], {}, Flat(live), Sheets(live), Handed(live, um or live.unit)
     live.flat = flat
     ideas, file = [], live.folder + "/suggestions.json"
     if os.path.exists(file):
@@ -927,6 +984,7 @@ def page(live, scan, port, um=None, browser=True):
             about["taken"] = len(json.load(f))
     about["witnesses"], about["cut"], about["sense"] = live.names, live.cut, live.sense
     about["um"] = um if um and um != live.unit else vesdata.voxel_um(live.about)  # of the volume that is open in VC3D
+    about["volume"] = vesdata.frame(live.about["ct"]).get("coordinates", {}).get("volume_uuid")
 
     class Answer(http.server.BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
@@ -972,6 +1030,8 @@ def page(live, scan, port, um=None, browser=True):
                 return self.send(live.tears())
             if what == "suggestions":
                 return self.send(ideas)
+            if what == "about":
+                return self.send(dict(about, first=live.innermost, watch=live.news.get("file")))
             if what == "news":  # from a file that is being watched
                 return self.send(live.news)
             if what == "marks":
@@ -1005,6 +1065,10 @@ def page(live, scan, port, um=None, browser=True):
                 return self.send(r and dict(r, gone=r["stopped"]))
             elif what == "surface":
                 return self.send(flat.surface())
+            elif what == "fibres":
+                return self.send(handed.take(sent["fibres"], sent["there"]))
+            elif what == "sheet":
+                return self.send(sheets.make(sent["point"], sent.get("wide", 60), sent.get("high", 12)))
             elif what == "save":
                 r = dict(saved=live.save(live.folder + "/marks.json", um), file=live.folder + "/marks.json")
             elif what == "finish":
@@ -1031,6 +1095,7 @@ def page(live, scan, port, um=None, browser=True):
     print(f"open {url} in a browser. Ctrl-C ends without writing", flush=True)
     if browser:
         webbrowser.open(url)
+    also = ready and ready(url)
     try:
         done.get()
         time.sleep(0.3)  # for the last answer
@@ -1039,6 +1104,9 @@ def page(live, scan, port, um=None, browser=True):
         return False
     finally:
         server.shutdown()
+        server.server_close()
+        if also:
+            also.join(10)
 
 
 def watch(live, place, um):
@@ -1048,6 +1116,7 @@ def watch(live, place, um):
     known, stamps, there, lines, scan, trouble = {}, {}, {}, {}, vesdata.voxel_um(live.about), None
     odd = []  # links that somebody should look at again: the two fibres, and why
     source, before, most = tl_store.where(place), {}, [0, None, ""]  # most: of the marks that came last the heaviest, how many pieces it has changed, where, and its name
+    last = [None]  # the newest mark: its name, a place on it and how many pieces it has changed
     if os.path.exists(live.run + "/marks_taken.json"):
         with open(live.run + "/marks_taken.json") as f:
             before = {key: v for key, v in json.load(f).items() if v[0] == source or v[0].startswith(source + os.sep)}
@@ -1055,6 +1124,8 @@ def watch(live, place, um):
     def heavy(r, at, name):
         if r and r["changed"] > most[0]:
             most[:] = r["changed"], [float(v) for v in at], name
+        if r:
+            last[0] = dict(name=name, at=[float(v) for v in at], changed=r["changed"])
         return r
 
     def line(f):
@@ -1063,8 +1134,9 @@ def watch(live, place, um):
             p = live.onto(*way_of(f, scan, live.unit))
             old = sign(f) in before or not len(p)
             at, r = None if old else live.slip(p), None if old else live.mark(p, name=called(f), source=source, traced=True)
-            heavy(r, at, called(f))
             way = r["way"] if r else [-1 if q is None else int(live.chunk(q[0])["node"][q[1]]) for q in live.follow(p)]
+            if r:  # the place to look at, or the nearest one of the fibre that lies on a sheet
+                heavy(r, p[min((j for j, node in enumerate(way) if node >= 0), key=lambda j: np.linalg.norm(p[j] - at))], called(f))
         lines[called(f)] = p, way, r and r["hold"]
         return called(f), len(p), r
 
@@ -1096,7 +1168,7 @@ def watch(live, place, um):
                     trouble = str(e)
                     print(f"  {file}: {e}; it is tried again and again", flush=True)
         if new:
-            most[:] = 0, None, ""
+            most[:], last[0] = (0, None, ""), None
             odd.clear()
             some, came, went, was, first, t0 = {called(f): f for q, _ in there.values() for f in q}, 0, 0, np.array(live.number), live.innermost, time.time()
             now = {sign(f): (line, f) for f in some.values()}
@@ -1113,7 +1185,7 @@ def watch(live, place, um):
                 moved = int(np.count_nonzero(was + (live.innermost - first) != live.number))
                 if moved and live.flat:
                     live.flat.after()
-                live.news = dict(turn=live.news["turn"] + 1, file=os.path.basename(source), came=came, went=went, left=left, changed=moved, seconds=time.time() - t0, first=live.innermost, torn=0, at=most[1], much=[most[2], most[0]] if most[0] > MUCH * len(live.number) else None, odd=odd[-1] if odd else None)
+                live.news = dict(turn=live.news["turn"] + 1, file=os.path.basename(source), came=came, went=went, left=left, changed=moved, seconds=time.time() - t0, first=live.innermost, torn=0, at=most[1], much=[most[2], most[0]] if most[0] > MUCH * len(live.number) else None, odd=odd[-1] if odd else None, last=last[0])
 
             fresh, shown = [key for key in now if key not in known and key not in before], time.time()
             known.update({key: None for key in now if key in before})
@@ -1181,11 +1253,26 @@ def take(live, file, um, talk=False, but=None):
         print(f"{len(times)} marks of {file}: {1000 * np.median(times):.0f} ms in the median, {1000 * max(times):.0f} ms at most, {sum(times):.1f} s for all", flush=True)
 
 
+def beside(url, place):
+    """Shows in VC3D what comes in, in a thread beside the page"""
+
+    def run():
+        try:
+            tl_vc3d.follow(url, place)
+        except (tl_vc3d.Trouble, OSError) as e:
+            print(f"  VC3D: {e}", flush=True)
+
+    thread = threading.Thread(target=run, daemon=True)
+    thread.start()
+    return thread
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("run")
     ap.add_argument("--marks", nargs="*", default=[], help="point collections or fibres of VC3D to begin with")
     ap.add_argument("--watch", help="the object store of VC3D, or point collections or fibres that are being edited, or a folder of such files")
+    ap.add_argument("--vc3d", nargs="?", const="", metavar="SOCKET", help="show in a running VC3D what its new fibres change, without a page. VC3D has to be started with --agent-bridge")
     ap.add_argument("--um", type=float, help="voxel size of the positions in these files and in the saved one (default: that of the run)")
     ap.add_argument("--port", type=int, default=8770, help="0 = any free one")
     ap.add_argument("--no-browser", action="store_true")
@@ -1198,6 +1285,11 @@ def main():
     ap.add_argument("--most", type=int, default=200, help="so many places")
     ap.add_argument("--threads", type=int, default=1, help="of the solver, while it loads")
     a = ap.parse_args()
+    if a.vc3d is not None and not a.watch:
+        try:
+            a.watch = tl_vc3d.fibres_from(tl_vc3d.Bridge(a.vc3d or None))
+        except tl_vc3d.Trouble as e:
+            sys.exit(str(e))
     if a.watch and tl_store.is_one(a.watch):
         tl_store.check(a.watch)
     last = os.path.abspath(a.run) + "/live/marks.json"
@@ -1239,7 +1331,9 @@ def main():
     if a.watch:
         live.news["file"] = os.path.basename(tl_store.where(a.watch))
         threading.Thread(target=watch, args=(live, a.watch, um), daemon=True).start()
-    if not a.write and not page(live, Scan(live.about, live.folder), a.port, um, not a.no_browser):
+    show = None if a.vc3d is None else lambda url: beside(url, a.vc3d or None)
+    if not a.write and not page(live, Scan(live.about, live.folder), a.port, um, not a.no_browser and not show, show):
+        live.quit()  # if a mark is being searched for
         live.close()
         print(f"ended without writing; the marks are in {last}", flush=True)
         return 3
