@@ -53,4 +53,4 @@ vc3d.ask("stores.detach", storeId=second)
 
 Until this is mended TurnLinks leaves its own store attached at the end of a session, empty.
 
-<<villa_guard>>
+<!-- more to come -->
