@@ -224,7 +224,9 @@ We show only places that the team has shown before. What else can be read on our
 ## 8. More scrolls
 
 ![Cross-sections of eight scrolls](figures/all_scrolls.jpg)<br>
-*One plane each of eight scrolls, numbered without annotation. Every line is a piece of detected sheet, half a millimetre long, and its colour is its winding, from the core (violet) to the rim (red). A sheet that is followed correctly keeps its colour all the way round. PHerc0813 and PHerc0826 have pressed parts: the wide patches of one colour there are wrong. PHerc0257, 0813, 0826 and 1218 are counted with a public spacing field, the output of a neural network; the others are not.*
+*One plane each of eight scrolls, numbered without annotation. Every line is a piece of detected sheet, half a millimetre long, and its colour is its winding, from the core (violet) to the rim (red). A sheet that is followed correctly keeps its colour all the way round. PHerc0813 and PHerc0826 have pressed parts: the wide patches of one colour there are wrong. PHerc0257, 0813 and 1218 are counted with a public spacing field, the output of a neural network; the others are not.*
+
+**All 13 scrolls of the 2027 Grand Prize**, 9 mm of each, tested with the same patches and next to the windings of sheetwalk: [PRIZE_SCROLLS.md](PRIZE_SCROLLS.md). The runs in this section are older. PHerc0257, 0813 and 1218 were numbered here with `RHO` = 1.05; since 29 December their configurations have a higher value ([why](PRIZE_SCROLLS.md#the-setting-that-was-wrong)).
 
 | Scroll | height | closed windings | length of the sheet | surface | on a detected sheet | reference patches (ATLAS): area on one winding |
 |---|---|---|---|---|---|---|

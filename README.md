@@ -52,6 +52,20 @@ Most of the gain is the work of `scrollturns`. Its winding numbers as released c
 - **It gives surfaces back.** One sheet as `tifxyz` in a second or a few; closed windings of the whole scroll in 17 minutes for PHerc. 332 (two cores), two hours for Scroll 1, on the surfaces of your favourite unroller where that runs better in the sheet ([`onto`](docs/SURFACES.md#on-the-surfaces-of-another-unrolling-tl_ontopy)).
 - **And the writing?** [One mark in Scroll 1](docs/RESULTS.md#with-the-marks-of-people) closes a sheet, and lines of ink run on where there was a hole. An ink network [reads rows on the corrected windings](docs/RESULTS.md#and-for-the-writing) of PHerc. 332; there it also shows where a correction of ours went wrong.
 
+## The 13 scrolls of the 2027 Grand Prize
+
+![The middle slice of all 13 scrolls, every piece of sheet in the colour of its winding](docs/figures/prize_scrolls.jpg)
+
+**All 13 run as they are, without a hand.** 9 mm from the middle of each took 5 to 17 minutes on 16 threads (PHerc. 268: 62) and at most 8 GB of memory. Such a slab opens in `live` within 13 seconds, and half of the marks that we tried were answered in 26 ms, the slowest in 40 s.
+
+| area of a patch of sheet that lies on one winding | median of the 13 | lowest and highest |
+|---|---:|---:|
+| the published windings of [`sheetwalk`](https://github.com/musicowololo-source/sheetwalk) | 85.3 % | 70.5, 94.6 |
+| TurnLinks alone | 89.7 % | 81.1, 96.7 |
+| TurnLinks with `sheetwalk` as a witness | **91.0 %** | 81.1, 96.5 |
+
+*By the patches of [sheetvote](https://github.com/samvsnvsn/sheetvote), which neither of the two has made. A program made them, and nobody has checked them. [All 13, what is hard in each, and what goes wrong](docs/PRIZE_SCROLLS.md).*
+
 ## On the team's benchmark of PHerc. 332
 
 The same three questions, asked of the closed windings themselves instead of a fit ([the benchmark](https://dl.ash2txt.org/datasets/spiral_datasets/PHerc0332/20251211183505/README.md)). TurnLinks got the 244 training fibres of the team's fits, 172 of them numbered.

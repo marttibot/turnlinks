@@ -100,9 +100,9 @@ Until 29 December 11 of these 13 configurations had a fault. They count the shee
 
 With the old value 88.1 instead of 89.7 % of the area of a patch lay on one winding, and 85.4 instead of 91.7 % of the touching patches were one winding apart (TurnLinks alone, medians of these 11).
 
-**It is not all gain.** Our own pieces lie in the pressed parts too, where sheetvote has hardly any patches. Of those that touch 10.6 % have the same number now, and 6.3 % had it before. It is worst in PHerc. 257 (10 → 19 %), PHerc. 813 (17 → 26 %) and PHerc. 268 (6 → 14 %). And two places 10 to 15 mm apart on one patch have the same number more often in 8 of these scrolls, and less often in 3 (PHerc. 211: 84.3 → 83.8 %, 813: 73.2 → 55.8 %, 1218: 80.7 → 73.3 %).
+**It is not all gain.** Our own pieces lie in the pressed parts too, where sheetvote has hardly any patches. Of those that touch 10.6 % have the same number now, and 6.3 % had it before. It is worst in PHerc. 257 (10 → 19 %), PHerc. 813 (17 → 26 %) and PHerc. 268 (6 → 14 %). And with TurnLinks alone two places 10 to 15 mm apart on one patch have the same number more often in 8 of these scrolls, and less often in 3 (PHerc. 211: 84.3 → 83.8 %, 813: 73.2 → 55.8 %, 1218: 80.7 → 73.3 %).
 
-The patches had a part in the choice. We first saw with them that TurnLinks put touching sheets too far apart, and we tried the new value on PHerc. 125, 211 and 1203 before we took it. The other eight were not looked at before. PHerc. 1447 has no such field, and PHerc. 826 is counted by the mass of the papyrus, so these two stayed as they were. The value was measured in the slab of this page only. A run folder from before keeps its old value; take a new one.
+The patches had a part in the choice. We first saw with them that TurnLinks put touching sheets too far apart, and we tried the new value on PHerc. 125, 211 and 1203 before we took it. The other eight we had not tried with it. PHerc. 1447 has no such field, and PHerc. 826 is counted by the mass of the papyrus, so these two stayed as they were. The value was measured in the slab of this page only. A run folder from before keeps its old value; take a new one.
 
 ## How it was asked
 
@@ -154,7 +154,7 @@ The slabs themselves (`--z0` and `--z1` are half of the planes):
 
 "On a detected sheet" is the share of the closed windings that lies on a detected sheet. The rest goes on between its neighbours, and `support.tif` marks it. "The field counts" is what the spacing field says where two sheets touch; `RHO` is 1.05 times this.
 
-The umbilici of all 13 were placed by eye by an AI model, in 64 to 151 cross-sections of each scroll, and checked on overlays by the same model. The same model looked which way each sheet turns. In 12 scrolls it could follow the innermost sheet for more than a whole winding, in PHerc. 268 it could not. The team's catalogue agrees with all of this; for PHerc. 125 and 1203 it leaves the question open.
+The umbilici of all 13 were placed by eye by an AI model, in 64 to 151 cross-sections of each scroll, and checked on overlays by the same model. The same model looked which way each sheet turns. In 12 scrolls it could follow the innermost sheet for more than a whole winding, in PHerc. 268 it could not. The team's catalogue gives the same sense for 11 of them, PHerc. 268 among these. For PHerc. 125 and 1203 it leaves the question open.
 
 ## Credits
 

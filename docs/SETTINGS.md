@@ -33,7 +33,7 @@ How all this was chosen: [CHOICES.md](CHOICES.md).
 | `SHARE` | 2 | weight of the measured odds against one number for two neighbours in a window (one sheet seen twice). 1 = as measured. The number of windings depends on `SHARE` and `SKIP`, see [CHOICES.md](CHOICES.md) |
 | `SKIP` | 1 | weight of the measured odds against a skipped number between two neighbours (a hidden sheet). 1 = as measured |
 | `TILT` | 5 | weight of the tilt of these odds by the local sheet count: more hidden sheets where it finds more sheets than there are pieces, more split ones where it finds fewer. 0 = no tilt. A step without a count is not tilted. See [METHOD.md](METHOD.md) |
-| `RHO` | 1.05 | the most that the sheet count gives for one sheet in good places. Above it sheets are taken for hidden |
+| `RHO` | 1.05 | the most that the sheet count gives for one sheet in good places. Above it sheets are taken for hidden. For a new scroll that is counted with the spacing field take 1.05 times what `python3 src/eval/touching.py OUT` prints ([why](PRIZE_SCROLLS.md#the-setting-that-was-wrong)) |
 | `RHO_LOW` | 0.97 | the least that it gives for one sheet in good places. Below it sheets are taken for split. If the value of a scan is known, set both to it |
 | `DOWN` | 4 | largest cost of one number for two neighbours, and cost of every step further down. For comparison: a link along a sheet with full agreement and no fibre evidence costs 1 per number |
 | `FOLD` | 0.5 | cost per number between two neighbours that face each other at a crease |

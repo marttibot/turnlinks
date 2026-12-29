@@ -68,8 +68,9 @@ This is for one card, number 0: the second seed waits in its tmux window until t
 `fit/scores/` holds what the team's scorer says of our fits: `T_s1.json` is the `scores_trim.json` of arm T, seed 1. NTW is the team's present recipe. The team gives its scores in a table, but has published no score files of it. Ours come from a repetition that ends as the table says (59.8 and 60.0 % of the lines within a quarter winding; the team has 59.9 and 59.8). So anybody can now test a fit against the present recipe:
 
 ```
-python3 fit/promote.py T --against NTW                         # one of ours, both seeds
-python3 fit/promote.py my_s1.json my_s2.json --against NTW     # one of yours
+python3 fit/promote.py T --against NTW                                                 # arm T, both seeds, as we have scored it
+python3 fit/promote.py $FIT/runs/T_s?/D/out/*_Hx_Vb_*/scores_trim.json --against NTW   # the two fits of part 4
+python3 fit/promote.py my_s1.json my_s2.json --against NTW                             # any others
 ```
 
 This asks the team's own `eval/promote.py`, the program by which it decides whether a new fit may take the place of an old one. It is fetched from the team's data set, with the 190 MB that it reads; [promote.py](promote.py) says what is changed in it (folders). It needs `pip install -r requirements.txt` and no graphics card, and takes a minute the first time. First comes the first measure of [docs/FIT.md](../docs/FIT.md), with its range if any one fibre is left out. The last line is the verdict: `PROMOTE` for T against NTW, `INCONCLUSIVE` for D, `NOT PROMOTED` for N.

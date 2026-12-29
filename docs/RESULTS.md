@@ -24,7 +24,7 @@ roll, the core its inner end. The **cut** is the half-plane from the core where 
 - The way in which a fibre is tied as a mark was chosen with the same fibres that are counted in the next section, on PHerc0332 and PHercMANB. So were the weight 4 of the witness in four scrolls (with those of PHerc1451) and the strip that a fibre gets in the closed windings ([the versions](CHOICES.md)).
 - The step costs and the weight of the fibres were measured on published windings of PHerc0139. `SHARE` and `SKIP` were chosen on slabs of Scroll 1, PHerc0139, PHerc0332 and PHerc1218, the first values of `TILT` and `RHO` also on four blocks of Scroll 1 against the July segments.
 - The settings of PHerc0332 were chosen with the marks of PHerc0332. Its results show what the method can reach there, not how it does on a scroll that it has not seen.
-- PHerc0257, 0813, 0826 and 1218 are counted with a public spacing field, the output of a neural network of the community. Scroll 1, PHerc0139, PHerc0332, PHerc1451 and PHercMANB are counted by the mass of the papyrus. For the scan of PHerc1447 there is no such field: it is numbered without a count.
+- PHerc0257, 0813 and 1218 are counted with a public spacing field, the output of a neural network of the community. Scroll 1, PHerc0139, PHerc0332, PHerc0826, PHerc1451 and PHercMANB are counted by the mass of the papyrus. For the scan of PHerc1447 there is no such field: it is numbered without a count.
 
 ## Fibres that people trace
 
