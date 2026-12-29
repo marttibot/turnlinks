@@ -11,6 +11,7 @@ const element = () => ({ append() {}, remove() {}, click() {}, textContent: "", 
 globalThis.document = { createElement: element, body: element() };
 globalThis.localStorage = { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; } };
 globalThis.window = { open: address => { globalThis.opened = address; } }; Object.defineProperty(globalThis, "navigator", { value: { clipboard: { writeText: async text => { globalThis.clipboardText = text; } } }, configurable: true });
+globalThis.location = { href: "https://example.org/page/?marks=x", protocol: "https:" }; globalThis.loading = () => {}; globalThis.painted = async () => {};  // what the page itself brings along
 A.send = "https://example.org/issues/new"; globalThis.$ = element; globalThis.N = String; globalThis.S = {};
 globalThis.fetch = async name => new Response(fs.readFileSync(`${folder}/${name}`), { headers: { "Content-Type": name.endsWith("wasm") ? "application/wasm" : "application/octet-stream" } });
 const test = async place => {
@@ -46,6 +47,12 @@ const test = async place => {
   await S.open(disk.text); S.follow(handle, disk.text, disk.stamp); fibre.follow = [await S.saved(), await saves(file_([all.a, all.b])), await saves(file_([all.a]).slice(0, 99)), await saves(file_(Object.values(all))), await S.saved()]; while (await S.undo());
   await S.mark(good); const alone_ = JSON.stringify(collected()); await S.mark({ points: [[Q.z[seed], Q.y[seed], Q.x[seed]], beside], numbers: [1, 3], name: "a sheet too many" }); const both_ = JSON.stringify(collected()); await S.undo();
   S.follow(handle, alone_, disk.stamp); fibre.follow.push(await saves(both_), await saves(alone_), numberOf().every((v, i) => v === before[i])); while (await S.undo());
+  // the same file at an address (?marks=): it is asked for again and again, and only its text says whether it is another one. Its marks are not kept in the browser; one that is there already does not come in twice
+  const at = { text: alone_, status: 200 }, files_ = globalThis.fetch, own = () => Object.keys(JSON.parse(localStorage.getItem(KEEP)).collections).length; globalThis.fetch = async (name, how) => /^http/.test(name) ? (at.asked = [name, how.cache], at.status ? new Response(at.text, { status: at.status }) : Promise.reject(new TypeError("Failed to fetch"))) : files_(name);
+  const source = S.address("http://127.0.0.1:8765/my%20marks.json"), begun = await source.getFile(), asks = async text => { at.text = text; const q = await S.saved(); return q && { ...await S.takes(q), kept: kept.filter(Boolean).length, own: own() }; }, fails = async () => { try { await S.saved(); return null; } catch (e) { return [e.away, e.message]; } };
+  const twice = [await S.open(await begun.text()), await S.open(await begun.text()), S.has(kept.findLast(Boolean))]; S.follow(source, await begun.text(), begun.lastModified);
+  fibre.address = { name: source.name, asked: at.asked, twice, own: own(), same: await S.saved(), more: await asks(both_), half: await asks(both_.slice(0, 50)), less: await asks(alone_) }; at.status = 404; fibre.address.lost = await fails(); at.status = 0; fibre.address.silent = await fails(); at.status = 200; fibre.address.again = await S.saved();
+  fibre.address.refused = ["http://example.org/x.json", "file:///x.json"].map(u => { try { S.address(u); return false; } catch { return true; } }); fibre.address.git = S.address("https://github.com/o/r/blob/main/f/x.json").host; globalThis.fetch = files_; while (await S.undo());
   const surface = makeSurface(seed, place[0], 3, 1.2), files = surfaceFiles(seed, place[0]);
   return { here, round, fibre, sent: { short, address, long, pasted }, proven: X_.optimal(), mark, wrong, undone, same, again, kept: Object.keys(JSON.parse(file).collections).length, seed: [Q.z[seed], Q.y[seed], Q.x[seed]],
     surface: { ...surface, y: [...surface.y], x: [...surface.x], support: [...surface.support] }, zip: Buffer.from(await zip(files.files).arrayBuffer()).toString("base64"), folder: files.folder };

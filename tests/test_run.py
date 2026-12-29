@@ -150,6 +150,11 @@ def in_browser(t, env):
     assert quiet is None and half is None and still is None and same, fibre["follow"]
     assert [[q[k] for k in ("place", "came", "went", "kept", "changed")] for q in (less, more)] == [[False, 0, 2, 3, 0], [True, 2, 0, 5, 0]], (less, more)  # a fibre goes with its link
     assert [[q[k] for k in ("place", "came", "went", "kept")] for q in (wrong, right)] == [[True, 1, 0, 2], [False, 0, 1, 1]] and wrong["changed"] == right["changed"] == seen["wrong"]["changed"], (wrong, right)
+    at = fibre["address"]  # the same file at an address (?marks=)
+    assert at["name"] == "my marks.json" and at["asked"] == ["http://127.0.0.1:8765/my%20marks.json", "no-store"] and at["refused"] == [True, True] and at["git"] == "raw.githubusercontent.com", at
+    assert [[q[k] for k in ("set", "not", "same")] for q in at["twice"][:2]] == [[1, 0, 0], [0, 0, 1]] and at["twice"][2] and at["own"] == 0 and at["same"] is None and at["half"] is None and at["again"] is None, at
+    assert [[q[k] for k in ("came", "went", "kept", "own")] for q in (at["more"], at["less"])] == [[1, 0, 2, 0], [0, 1, 1, 0]] and at["more"]["changed"] == at["less"]["changed"] == seen["wrong"]["changed"], at
+    assert at["lost"][0] and "404" in at["lost"][1] and at["silent"][0], at
     assert seen["mark"]["changed"] == 0 and seen["wrong"]["changed"] > 0 and seen["undone"]["changed"] == seen["wrong"]["changed"], (seen["mark"], seen["wrong"], seen["undone"])
     assert (seen["wrong"]["places"] > 0) == (seen["wrong"]["torn_links"] > 0) and seen["wrong"]["near"], seen["wrong"]  # where it has torn sheets
     here, along = seen["here"], seen["round"]  # a count that is wrong here only, and one that is wrong all the way round

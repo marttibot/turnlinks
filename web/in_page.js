@@ -15,7 +15,7 @@ const shares = {};
 function coming(name, share) {
   shares[name] = Math.min(1, share); let sum = 0, all = 0;
   for (const k in A.bytes) { sum += A.bytes[k] * (shares[k] || 0); all += A.bytes[k]; }
-  $("time").textContent = Math.round(100 * sum / all) + " %"; $("what").textContent = `The solved problem is coming, ${(all / 1e6).toFixed(0)} MB.`;
+  loading(sum, all);
 }
 const join = (bytes, n, k) => {  // numbers whose first bytes lie together, then their second ones ...
   const out = new Uint8Array(n * k); for (let j = 0; j < k; j++) for (let i = 0, o = j * n; i < n; i++) out[i * k + j] = bytes[o + i]; return out.buffer;
@@ -25,7 +25,7 @@ const loaded = (async () => {
   const empty = () => 0, wasi = new Proxy({}, { get: () => empty });
   const program = WebAssembly.instantiateStreaming ? WebAssembly.instantiateStreaming(fetch("live.wasm"), { wasi_snapshot_preview1: wasi }) : fetch("live.wasm").then(r => r.arrayBuffer()).then(b => WebAssembly.instantiate(b, { wasi_snapshot_preview1: wasi }));
   const [w, g, p, s] = await Promise.all([program, unpack("graph.bin"), unpack("pieces.bin"), (A.witnesses || []).length ? unpack("said.bin") : null]);
-  X_ = w.instance.exports; if (X_._initialize) X_._initialize();
+  await painted(); X_ = w.instance.exports; if (X_._initialize) X_._initialize();
   // ---- pieces: x, y in 1/8 voxel, z in the layer in 1/8, normal in 1/127 (outward), layer
   const n = A.pieces, b = new Uint8Array(p); let o = 0; const take = (k, T) => { const v = new T(join(b.subarray(o, o + n * k), n, k)); o += n * k; return v; };
   const x = take(2, Uint16Array), y = take(2, Uint16Array), dz = take(1, Uint8Array), nz = take(1, Int8Array), ny = take(1, Int8Array), nx = take(1, Int8Array), layer = take(1, Uint8Array);
@@ -45,9 +45,8 @@ const loaded = (async () => {
   Q.first = label;  // the numbers that the pictures are sorted by
   if (!X_.begin(n, m, L, a, bb, f, l, h, rr)) throw new Error("the problem is not solved");
   for (const v of [L, a, bb, f, l, h, rr]) X_.give_back(v);
-  $("time").textContent = "Ready"; $("what").innerHTML = `<b>${N(n)} pieces of sheet</b> are numbered, all in this page. Where the colours are wrong, set a mark: all numbers follow at once.`;
 })();
-loaded.catch(e => { $("time").textContent = "It did not start"; $("what").textContent = String(e.message || e); });
+loaded.catch(e => { $("load").hidden = true; $("time").textContent = "It did not start"; $("what").textContent = `${e.message || e}. Load the page again to try it once more.`; });
 
 const numberOf = () => new Int32Array(X_.memory.buffer, X_.labels(), A.pieces);
 let seen_ = null, lately = { nodes: new Int32Array(0), before: new Int32Array(0) };  // all numbers after the last answer; what it has changed, and what that was before
@@ -280,6 +279,7 @@ function toOne(groups, tie) {  // the pieces of a fibre, each tied to one of the
   return hub;
 }
 S = {
+  loaded,
   flat: A.small ? async (p, by = null) => {
     await loaded; const i = under(...p); if (i < 0) return "No sheet there."; await smallPictures();
     if (!A.small.whole && small.of[i] < 0) return `This page has pictures of the windings ${A.small.from} to ${A.small.to} only, around the examples.`;

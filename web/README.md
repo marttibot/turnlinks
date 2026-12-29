@@ -31,7 +31,7 @@ The export takes a few minutes, most of it for reading the scan. For 1.4 million
 | `live.wasm` | made from it, without threads or other libraries |
 | `in_page.js` | loads the problem, and answers what `src/tl_live.py` answers on a computer of your own. The page itself is `src/live.html` in both cases |
 | `surface.js` | the sheet that is laid flat as a surface for VC3D, the same steps as in `src/tl_segment.py` |
-| `for_work.js` | keeps the marks in the browser, saves them as a file, takes files in, follows a file that was dropped on the page (Chrome, Edge), and opens the form that sends them |
+| `for_work.js` | keeps the marks in the browser, saves them as a file, takes files in, follows a file that was dropped on the page (Chrome, Edge) or that lies at an address (`?marks=https://...`, or on your own computer with `python3 src/serve_marks.py FILE`), and opens the form that sends them |
 | `test_node.mjs` | a short test: `node web/test_node.mjs FOLDER` |
 
 To make `live.wasm` again, with [Zig](https://ziglang.org) (`pip install ziglang`) as the compiler:

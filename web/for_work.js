@@ -6,13 +6,13 @@ function identity(text) {  // a UUID made of a text, so that the same marks have
   let h = [0x811c9dc5, 0x9e3779b9, 0x85ebca6b, 0xc2b2ae35]; for (let i = 0; i < text.length; i++) h = h.map((v, k) => Math.imul(v ^ (text.charCodeAt(i) + k * 131), 0x01000193 + 2 * k) >>> 0);
   const x = h.map(v => (v ^ v >>> 15) >>> 0).map(v => v.toString(16).padStart(8, "0")).join(""); return `${x.slice(0, 8)}-${x.slice(8, 12)}-8${x.slice(13, 16)}-a${x.slice(17, 20)}-${x.slice(20)}`;
 }
-function collected() {  // all marks as point collections of VC3D, in voxels of the full scan, as src/tl_live.py saves them
+function collected(own = false) {  // all marks as point collections of VC3D, in voxels of the full scan, as src/tl_live.py saves them. own: without those of a file that comes in by itself with every visit
   const f = A.unit / A.um, out = {};
-  kept.forEach((m, i) => { let first = 0; if (m) (m.parts || [m.points.length]).forEach((many, j) => { const from = first; first += many; out[Object.keys(out).length + 1] = { name: (m.name || `live${i + 1}`) + (m.parts ? `, ${j + 1}` : ""), metadata: { winding_is_absolute: false, source: "", ...(m.all_round ? { all_round: true } : {}), ...(m.traced ? { traced: true } : {}), ...(m.parts ? { part_of: m.name || `live${i + 1}` } : {}) }, color: [1, 0.8, 0.2], points: Object.fromEntries(m.points.slice(from, first).map((p, k) => [k + 1, { p: [p[2], p[1], p[0]].map(v => (v + 0.5) * f - 0.5), wind_a: m.numbers ? m.numbers[from + k] : null, creation_time: 0 }])) }; }); });
+  kept.forEach((m, i) => { let first = 0; if (m && !(own && m.away)) (m.parts || [m.points.length]).forEach((many, j) => { const from = first; first += many; out[Object.keys(out).length + 1] = { name: (m.name || `live${i + 1}`) + (m.parts ? `, ${j + 1}` : ""), metadata: { winding_is_absolute: false, source: "", ...(m.all_round ? { all_round: true } : {}), ...(m.traced ? { traced: true } : {}), ...(m.parts ? { part_of: m.name || `live${i + 1}` } : {}) }, color: [1, 0.8, 0.2], points: Object.fromEntries(m.points.slice(from, first).map((p, k) => [k + 1, { p: [p[2], p[1], p[0]].map(v => (v + 0.5) * f - 0.5), wind_a: m.numbers ? m.numbers[from + k] : null, creation_time: 0 }])) }; }); });
   let next = 1; for (const c of Object.values(out)) { c.points = Object.fromEntries(Object.values(c.points).map(p => [next++, p])); c.uuid = identity(JSON.stringify([c.name, Object.values(c.points).map(p => [p.p, p.wind_a])])); }  // the object store of VC3D asks for this: no point id twice, and an identity
   return { vc_pointcollections_json_version: "1", voxel_size_um: A.um, ...frameOf(1), collections: out };
 }
-const keep = () => { try { localStorage.setItem(KEEP, JSON.stringify(collected())); } catch { /* a browser that keeps nothing */ } };
+const keep = () => { try { localStorage.setItem(KEEP, JSON.stringify(collected(true))); } catch { /* a browser that keeps nothing */ } };
 S.mark = async m => { const r = await set_(m); if (r) keep(); if (r && r.way && m.name) LINES.set(m.name, { points: m.points, way: r.way, hold: r.hold }); return r; };
 S.undo = async k => { const r = await undo_(k); if (r) keep(); return r; };
 S.save = () => { give(`${A.scroll}_marks.json`, new Blob([JSON.stringify(collected())], { type: "application/json" })); return kept.filter(Boolean).length; };
@@ -93,15 +93,27 @@ function contents(text) {  // the marks of a file, and then the links between it
 const oddOne = ({ q, there }) => { const text = q && oddLink(q, there); return text ? [q.ends.map(e => e[0]).join(" and "), text] : null; };
 const putIn = ({ m, q }) => q ? q.ends.every(e => LINES.has(e[0])) ? S.mark(meeting(q, LINES) || { points: [] }) : undefined : S.mark(m);  // undefined: a link to a fibre that is not in
 const apartFrom = (before, first, last) => { const now = numberOf(); let n = 0; for (let i = 0; i < now.length; i++) if (now[i] - last !== before[i] - first) n++; return n; };
-S.open = async text => {  // sets them all, and the links between the fibres. Answers how many are set, how many lie on no sheet, and how many pieces have another number
-  await loaded; const out = { set: 0, not: 0, moved: 0 }, before = Int32Array.from(numberOf()), first = A.first;
-  for (const what of contents(text).values()) { const r = await putIn(what); if (r === undefined) continue; const odd = oddOne(what); if (odd) { out.odd = out.odd || odd; out.odds = (out.odds || 0) + 1; } if (r && r.first !== undefined) out.first = r.first; r && !r.gone ? out.set++ : out.not++; }
+S.has = m => kept.some(k => k && signOf(k) === signOf(m));  // is this mark set already?
+S.open = async (text, told) => {  // sets them all, and the links between the fibres. Answers how many are set, how many lie on no sheet, and how many pieces have another number. told(k, n): is asked before every one
+  await loaded; const out = { set: 0, not: 0, same: 0, moved: 0 }, before = Int32Array.from(numberOf()), first = A.first, list = [...contents(text).values()], here = new Set(kept.filter(Boolean).flatMap(k => [signOf(k), k.name])); let n = 0;
+  for (const what of list) { if (told) await told(++n, list.length); if (here.has(what.m ? signOf(what.m) : what.q.ends.map(e => e[0]).join(" and "))) { out.same++; continue; } const r = await putIn(what); if (r === undefined) continue; const odd = oddOne(what); if (odd) { out.odd = out.odd || odd; out.odds = (out.odds || 0) + 1; } if (r && r.first !== undefined) out.first = r.first; r && !r.gone ? out.set++ : out.not++; }
   out.moved = apartFrom(before, first, out.first ?? first); return out;
 };
 // ---- a file that the browser may look into again: what is saved in it later comes in by itself, as with turnlinks.py live --watch
 const MUCH = 0.03; let FILE = null;  // MUCH: as in src/tl_live.py. FILE: { handle, stamp, had, bad }; had: what was in it the last time, and which mark it is
+S.address = text => {  // a file at an address (?marks=) instead of one that was dropped: a handle of the same kind. Whether it has been changed is seen by its text
+  let u; try { u = new URL(text, location.href); } catch { throw new Error("this is no address."); }
+  const here = ["localhost", "127.0.0.1", "[::1]"].includes(u.hostname), git = u.hostname === "github.com" && /^\/([^/]+\/[^/]+)\/(?:blob|raw)\/(.+)$/.exec(u.pathname); if (git) u = new URL(`https://raw.githubusercontent.com/${git[1]}/${git[2]}`);
+  if (u.protocol !== "https:" && !(here && u.protocol === "http:")) throw new Error("only https addresses can be read, and http ones on this computer (127.0.0.1, localhost).");
+  let last = null, turn_ = 0; const fail = text => Object.assign(new Error(text), { away: true }), state = async () => { for (const name of ["loopback-network", "local-network-access"]) try { return (await navigator.permissions.query({ name })).state; } catch { /* a browser that does not know it */ } };
+  return { kind: "file", away: true, here, host: u.host, name: decodeURIComponent(u.pathname.split("/").pop()) || u.pathname, getFile: async () => {
+    let r; try { r = await fetch(u.href, { cache: "no-store" }); } catch { throw fail(!here ? "no answer, or its server does not let other pages read it (CORS). The page keeps asking." : await state() === "denied" ? "this browser does not let the page reach your computer. The icon beside the address of this page changes that." : "no answer. Is src/serve_marks.py running? The page keeps asking."); }
+    if (!r.ok) throw fail(`the server says ${r.status}. The page keeps asking.`); const now = await r.text(); if (now !== last) { last = now; turn_++; } return { lastModified: turn_, text: async () => last };
+  } };
+};
+const awayToo = k => { if (FILE.handle.away && k >= 0 && kept[k]) kept[k].away = true; };  // such a mark is not kept in the browser: it comes in again with the next visit, if it is still in the file
 S.follow = (handle, text, stamp) => {  // text: what was in it when it was taken in
-  const had = new Map([...contents(text)].map(([key, { q }]) => [key, kept.findLastIndex(k => k && (q ? k.name === q.ends.map(e => e[0]).join(" and ") : signOf(k) === key))])); FILE = { handle, stamp, had, bad: 0 }; return handle.name;
+  const had = new Map([...contents(text)].map(([key, { q }]) => [key, kept.findLastIndex(k => k && (q ? k.name === q.ends.map(e => e[0]).join(" and ") : signOf(k) === key))])); FILE = { handle, stamp, had, bad: 0 }; had.forEach(awayToo); keep(); return handle.name;
 };
 S.saved = async () => {  // what has come into it and gone out of it since then; at: where to look. null: nothing
   if (!FILE) return null; const f = await FILE.handle.getFile(); if (f.lastModified === FILE.stamp) return null; let now;
@@ -116,16 +128,16 @@ S.takes = async ({ fresh, gone, stamp }) => {  // first out, then in: a fibre th
   const done = q => { if (q && q.first !== undefined) r.first = q.first; return q && !q.gone ? 1 : 0; };
   for (const key of gone) { const k = FILE.had.get(key); FILE.had.delete(key); if (k >= 0 && kept[k]) r.went += done(await S.undo(k)); }
   for (const [key, what] of fresh) {
-    const at = what.m ? await S.slip(what.m) : what.q.ends[0][1], q = await putIn(what), ok = done(q); r.odd = oddOne(what) || r.odd; FILE.had.set(key, ok ? q.mark : -1); r.came += ok;
+    const at = what.m ? await S.slip(what.m) : what.q.ends[0][1], q = await putIn(what), ok = done(q); r.odd = oddOne(what) || r.odd; FILE.had.set(key, ok ? q.mark : -1); if (ok) awayToo(q.mark); r.came += ok;
     if (ok && q.changed > most) { most = q.changed; r.at = at; r.much = most > MUCH * A.pieces ? [what.m ? what.m.name : what.q.ends.map(e => e[0]).join(" and "), most] : null; }
   }
-  r.changed = apartFrom(before, first, r.first); r.seconds = (performance.now() - t0) / 1000; return r;
+  keep(); r.changed = apartFrom(before, first, r.first); r.seconds = (performance.now() - t0) / 1000; return r;
 };
 S.slip = async m => {  // where the numbers part with what a mark says, else its middle: the place to look at
   await loaded; const parts = partsOf(m.points, m.traced ? follow(m.points) : m.points.map(p => under(...p)), m.numbers);
   return m.points[parts.length ? parts[0][1] : m.points.length >> 1];
 };
-S.restore = async () => { await loaded; let old = null; try { old = localStorage.getItem(KEEP); } catch { /* nothing kept */ } return old ? S.open(old) : null; };
+S.restore = async told => { await loaded; let old = null; try { old = localStorage.getItem(KEEP); } catch { /* nothing kept */ } return old ? S.open(old, told) : null; };
 S.surface = async () => {
   if (!FLAT.place) return null; const t0 = performance.now(); await new Promise(r => setTimeout(r, 20)); const r = surfaceFiles(...FLAT.place);
   if (!r) return null; give(r.folder + ".zip", zip(r.files)); return { ...r, folder: r.folder + ".zip, in your downloads", seconds: (performance.now() - t0) / 1000 };
