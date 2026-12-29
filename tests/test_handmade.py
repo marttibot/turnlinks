@@ -23,10 +23,11 @@ def place(turn, z):
     return np.stack([z, 420 + r * np.sin(a), 400 + r * np.cos(a)], -1), n
 
 
-def write(folder, number, begin=0.0, guess=()):
-    """One tifxyz per turn; `begin`: where the turns begin, in turns from +x; `guess`: turns without a detected sheet."""
+def write(folder, number, begin=0.0, guess=(), long=1.0):
+    """One tifxyz per turn; `begin`: where the turns begin, in turns from +x; `guess`: turns without a detected sheet; `long`: how far
+    each of them runs."""
     for w in range(TURNS):
-        t, z = np.meshgrid(w + begin + np.linspace(0, 1, 160), np.arange(-20.0, HEIGHT + 21, 10))
+        t, z = np.meshgrid(w + begin + np.linspace(0, long, 160), np.arange(-20.0, HEIGHT + 21, 10))
         p, _ = place(t, z + 100)
         name = f"{folder}/w{number(w):+04d}"
         while os.path.exists(name):
@@ -88,6 +89,13 @@ def main():
             assert a["with_number"] == a["points"] and a["right"] == 1 and a["long_right"] == a["long_lines"] == 4, a
             assert b["with_number"] > 0.999 and b["small"]["on_one_turn"] > 0.99, b  # a few points at the very seam
             assert c["one"] > 0.999 and c["pairs"] > 1000, c
+        os.makedirs(f"{tmp}/runs on")  # somebody else's: each turn runs on past the place where the next one begins
+        write(f"{tmp}/runs on", lambda w: w + 2, 0.35 - 1, long=1.085)
+        config = dict(core=CORE.tolist(), chirality=1, ct="x-2.400um-y.zarr")
+        a, b, c = score(H.open_result(f"other={tmp}/runs on:0", config)[1], lines, patches)
+        assert a["with_number"] == a["points"] and a["right"] == 1 and b["small"]["on_one_turn"] > 0.99 and c["one"] > 0.999, (a, b, c)
+        a, _, _ = score(H.open_result(f"other={tmp}/runs on:126")[1], lines, patches)
+        assert a["right"] < 1, a  # by the numbers of the folders alone two sheets have one number there
         os.makedirs(f"{tmp}/lost")
         write(f"{tmp}/lost", lambda w: w - (w > 6), guess=(6,))  # the turns 6 and 7 have the same number, 6 is only a guess
         a, b, c = score(Both(f"{tmp}/lost", 0.0), lines, patches)

@@ -57,6 +57,7 @@ check: all tests/test_tension
 	$(PYTHON) tests/test_strip.py
 	$(PYTHON) tests/test_links.py
 	$(PYTHON) tests/test_onto.py
+	$(PYTHON) tests/test_windings.py
 	$(PYTHON) tests/test_run.py
 
 test: check

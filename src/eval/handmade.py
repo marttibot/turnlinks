@@ -12,7 +12,8 @@ The team publishes the inputs of its spiral fit of PHercParis4. They come from p
 
 RESULT is a folder with the numbers of a run (solve.json, .sl, .lab), a folder with one tifxyz per turn, named w+012,
 w-003 ..., or the field.npz of our surfaces, which has a number at every place. CUT is the angle in degrees at which the numbers step to the next turn; it is read from the run or from the
-meta.json of our surfaces, and is 0 for the published unrollings of Scroll 1 (their turns begin at +x of the core).
+meta.json of our surfaces. For surfaces of others give any (0): their turns begin where they begin, and may run on past the place where the
+next one begins; the number of every vertex is then counted from CUT.
 RUN@WITNESS asks for the numbers that another unrolling gives to the pieces of sheet of a run (turnlinks.py witness).
 
 Four questions, none of which needs to know the absolute turn:
@@ -50,6 +51,7 @@ sys.path[:0] = [HERE, os.path.dirname(HERE)]
 import papyrus_per_turn
 import tl_surfaces
 import tl_witness
+import vesdata
 from common import S3, fetch
 
 INPUTS = S3 + "PHercParis4/representations/spiral/20260411134726-spiral-dataset-20261019084150/"
@@ -211,6 +213,7 @@ class Surfaces:
     """One tifxyz per turn, w+012, or patches of the turns, w+012_0001 (tl_patches.py)"""
 
     reach = BESIDE
+    roll = None  # of somebody else's windings: where they begin, tl_witness.Unrolling (counted_from_cut)
 
     def __init__(self, folder, cut=None):
         self.files = {p: int(os.path.basename(p)[1:].split("_")[0]) for p in sorted(glob.glob(folder + "/w[+-]*"))}
@@ -220,6 +223,19 @@ class Surfaces:
         if cut is None:
             with open(next(iter(self.files)) + "/meta.json") as f:
                 self.cut = float(json.load(f).get("numbering", {}).get("cut_deg", 0))
+        self.folder = folder
+
+    def counted_from_cut(self, config):
+        """The windings of others need not begin at the cut, and may run on past the place where the next one begins. So the number of
+        every vertex is counted from the cut"""
+        meta = next(iter(self.files)) + "/meta.json"
+        if os.path.exists(meta):
+            with open(meta) as f:
+                if "numbering" in json.load(f):  # ours: each begins and ends at the cut
+                    return
+        core = np.array([[c[0], c[-2], c[-1]] for c in config["core"]], float)
+        tl_witness.Unrolling.scan, tl_witness.Unrolling.other = vesdata.voxel_um(config), None
+        self.roll = tl_witness.Unrolling(self.folder, None, UM, core, config["chirality"])
 
     def vertices(self, w, folder, low, high):
         """Vertices, normals and turn between two heights, one every 0.2 mm."""
@@ -238,6 +254,9 @@ class Surfaces:
         if os.path.exists(folder + "/add.tif"):  # corrected surfaces: windings to add at every vertex, 127 = no answer
             add = tifffile.imread(folder + "/add.tif").astype(np.int8)
             there &= add != 127
+        elif self.roll:
+            p, ok = self.roll.read(folder)
+            add = np.where(ok, self.roll.counted(w, np.where(ok[..., None], p, 0), ok, self.cut) - w, 0).astype(np.int8)
         kind = np.stack([kind.astype(np.int16), trust, add], -1)
         rows = np.flatnonzero((there & (z > low) & (z < high)).any(1))
         if len(rows) < 2:
@@ -309,7 +328,7 @@ class Everywhere:
         return number, None
 
 
-def open_result(text):
+def open_result(text, config=None):
     """NAME=FOLDER[:CUT] or NAME=RUN@WITNESS"""
     name, folder = text.split("=", 1)
     cut = None
@@ -323,7 +342,10 @@ def open_result(text):
         return name, Run(folder)
     if os.path.isdir(folder + "/windings"):
         folder += "/windings"
-    return name, Surfaces(folder, None if cut is None else float(cut))
+    surfaces = Surfaces(folder, None if cut is None else float(cut))
+    if config:
+        surfaces.counted_from_cut(config)
+    return name, surfaces
 
 
 # ------------------------------------------------------------------ the angle, followed along a patch
@@ -675,7 +697,7 @@ def score(a):
     part, angle = follow(patch, d["row"][order], d["column"][order], turns_round(core, points), 12)
     _, part = np.unique(part, return_inverse=True)
     part, angle = part.astype(np.int32), angle.astype(np.float32)
-    sources, numbers, normals = [open_result(t) for t in a.results], {}, None
+    sources, numbers, normals = [open_result(t, config) for t in a.results], {}, None
     marks = np.concatenate([p for _, p, _ in lines])
     out, first = {}, None
     for name, s in sources:

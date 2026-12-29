@@ -130,6 +130,11 @@ class Unrolling:
         own = self.angle(x) - self.seam
         return self.sign * w + own + np.round(a[None] - own)
 
+    def counted(self, w, x, ok, cut):
+        """The number at every vertex if the count steps at this angle (degrees), wherever the windings begin and end"""
+        cut = self.sense * cut / 360
+        return self.sign * np.round(self.turns(w, x, ok) - np.mod(self.angle(x) - cut, 1) - np.mod(cut - self.seam, 1))
+
     def vertices(self, low, high):
         """Position, normal and turns of all vertices between two heights"""
         parts = []

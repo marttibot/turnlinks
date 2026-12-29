@@ -90,7 +90,7 @@ def main():
         config = json.load(f)
     core, sense = np.array([[c[0], c[-2], c[-1]] for c in config["core"]], float), config["chirality"]
     lines = H.load_lines(a.folder)
-    sources = [H.open_result(t) for t in a.results]
+    sources = [H.open_result(t, config) for t in a.results]
     found = {name: sheet_numbers(lines, core, sense, r) for name, r in sources}
     first, others = sources[0][0], [name for name, _ in sources[1:]]
     numbers = {name: n for name, (n, _) in found.items()}

@@ -14,7 +14,7 @@ TurnLinks contains no scan volumes. It reads public data over HTTPS; each source
 | Hand-made winding lines, verified patches, outer shell and rays of the neural winding model of PHercParis4: the inputs of the team's spiral fit (evaluation) | the bucket above, `PHercParis4/representations/spiral/` | CC BY-NC 4.0 |
 | Rays of the winding surface model on PHerc0332 by [TAUIL](https://github.com/TAUIL-Abd-Elilah/wsm-winding-constraints-0332), with rays of [windcon](https://github.com/praysimanjuntak/windcon) in the same store (evaluation) | GitHub release | MIT |
 | Spiral fits of PHerc1218, [First Light](https://huggingface.co/datasets/Jake-vc/first-light-pherc1218) by Jake-vc, and the HercUnwrap surface of PHerc1447 (evaluation) | Hugging Face, GitHub | see there |
-| Unrollings of whole scrolls: [sheetwalk](https://github.com/musicowololo-source/sheetwalk) by musicowololo-source, VOLUTA for [PHerc0139](https://github.com/AndreasHad04/pherc139-unrolled), [PHerc1451](https://github.com/AndreasHad04/voluta-pherc1451) and [Scroll 1](https://github.com/AndreasHad04/voluta-paris4) by AndreasHad, [turncount](https://github.com/YKZidan/turncount) by Youssef Zidan, [scrollturns](https://github.com/NikhilGogu/scrollturns) by NikhilGogu (evaluation, and witnesses in the runs that are named so; the closed windings of `PHerc0332_best` and `PHerc0332_benchmark` lie on the surfaces of scrollturns) | GitHub | CC BY-NC 4.0 (data) |
+| Unrollings of whole scrolls: [sheetwalk](https://github.com/musicowololo-source/sheetwalk) by musicowololo-source, VOLUTA for [PHerc0139](https://github.com/AndreasHad04/pherc139-unrolled), [PHerc1451](https://github.com/AndreasHad04/voluta-pherc1451) and [Scroll 1](https://github.com/AndreasHad04/voluta-paris4) by AndreasHad, [turncount](https://github.com/YKZidan/turncount) by Youssef Zidan, [max-unroll and nwc-spiral](https://github.com/SuperOptimizer/max-public) by SuperOptimizer (PHerc0332: evaluation, and max-unroll as a witness and for its surfaces in a test), VOLUTA for [PHerc0332](https://github.com/AndreasHad04/voluta-pherc0332) by AndreasHad (evaluation), [scrollturns](https://github.com/NikhilGogu/scrollturns) by NikhilGogu (evaluation, and witnesses in the runs that are named so; the closed windings of `PHerc0332_best` and `PHerc0332_benchmark` lie on the surfaces of scrollturns) | GitHub | CC BY-NC 4.0 (data) |
 | Scores of spiral fits on PHercParis4 by [OneSheet](https://github.com/praysimanjuntak/onesheet) and [windsync](https://github.com/mevlanayalcin/vesuvius-windsync): their published result files (comparison) | GitHub | MIT |
 | Reference patches [ATLAS-15k](https://huggingface.co/datasets/Qualzz20/ATLAS-15k) and [ATLAS-30K](https://huggingface.co/datasets/Qualzz20/ATLAS-30K) (evaluation) | Hugging Face; ATLAS-15k is read from the team's cleaned copy on [dl.ash2txt.org](https://dl.ash2txt.org/datasets/surfaces/ATLAS-15k_surfaces_cleaned/) | MIT |
 
@@ -32,7 +32,7 @@ The pictures in `examples/` and `docs/figures/` and the pages in `docs/scroll1/`
 - [ufsm](https://github.com/SuperOptimizer/ufsm) (MIT) made the sheet spacing fields.
 - Python packages: numpy, scipy, numcodecs, requests, tifffile, imagecodecs, OpenCV, numba, matplotlib, pyarrow.
 
-Everything else was written for TurnLinks, with AI assistance (Claude) under the direction of the authors. There are no GPL parts.
+Everything else was written for TurnLinks, by an AI (Claude) under the direction of the author. There are no GPL parts.
 
 ## Ink readers
 

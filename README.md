@@ -1,48 +1,48 @@
 # TurnLinks
 
-**Every fibre that people trace mends the unrolled scroll, within seconds.**
+**Trace a fibre, and the unrolled scroll is mended along it, within seconds.**
 
 Several programs unroll whole scrolls now, and all of them make mistakes that only people can settle. TurnLinks is the step after them. It gives every piece of sheet in a scroll its winding number, and can begin with an unrolling that somebody else has published. Then somebody traces a fibre in VC3D, or clicks on a sheet in the browser, and the whole scroll is solved again with this mark in it: exactly, on one CPU core or in a tab of the browser. Half of the fibres take less than 0.4 seconds, the slowest took 107. The sheet that one looks at is mended at once. Closed windings of the whole scroll for VC3D (tifxyz) then take 17 minutes for PHerc0332, two hours for Scroll 1.
 
 ![One sheet of Scroll 1, laid flat before and after one mark](docs/figures/live_before_after.jpg)<br>
-*A sheet of Scroll 1 before and after one mark, 1 cm long (yellow): a patch that people have verified. What closes the holes had been detected before, but carried the numbers of other windings. Is the change right? 452 other verified patches lie where numbers changed, and 92.2 instead of 88.3 % of their area is now on one winding. This is one of the heaviest marks; [most change little](docs/RESULTS.md#with-the-marks-of-people).*
+*A sheet of Scroll 1 before and after one mark, 1 cm long (yellow): a patch that people have verified. What closes the holes had been detected before, but carried the numbers of other windings. Is the change right? 452 other verified patches lie where numbers changed, and 92.2 instead of 88.3 % of their area is now on one winding. At the right a smaller hole has opened. This is one of the heaviest marks; [most change little](docs/RESULTS.md#with-the-marks-of-people).*
 
 ## On the team's own benchmark
 
-The team measures its spiral fits of PHerc0332 [on lines, patches and fibres that the fits have not been given](https://dl.ash2txt.org/datasets/spiral_datasets/PHerc0332/20251211183505/README.md). We took two unrollings of this scroll that others made in December without any annotation, [scrollturns](https://github.com/NikhilGogu/scrollturns) and [max-unroll](https://github.com/SuperOptimizer/max-public), and gave TurnLinks 244 of the traced fibres that the team trains its fits with, 172 of them with the number of their winding:
+The team measures its spiral fits of PHerc0332 [on fibres, lines and patches that the fits have not been given](https://dl.ash2txt.org/datasets/spiral_datasets/PHerc0332/20251211183505/README.md). We took two unrollings of this scroll that others made in December without any annotation, [max-unroll](https://github.com/SuperOptimizer/max-public) by SuperOptimizer and [scrollturns](https://github.com/NikhilGogu/scrollturns) by Nikhil Gogu, and gave TurnLinks 244 of the traced fibres that the team trains its fits with, 172 of them with the number of their winding:
 
-| | 51 lines: within a quarter winding | within half a winding | held patches: on one winding | held fibres: on a wrong winding |
+| | 22 held fibres: points on a wrong winding | 51 lines: points within half a winding | ... within a quarter | held patches: area on one winding |
 |---|---|---|---|---|
-| FR20, the team's best published fit, by the team's own account | 60.0&nbsp;% | 88.0&nbsp;% | 75.1&nbsp;% | 17.7&nbsp;% |
-| max-unroll | 68.7&nbsp;% | 84.4&nbsp;% | 78.6&nbsp;% | 50.0&nbsp;% |
-| **max-unroll, corrected in TurnLinks** | **74.7&nbsp;%** | **92.4&nbsp;%** | **80.6&nbsp;%** | **24.4&nbsp;%** |
-| scrollturns | 74.8&nbsp;% | 91.3&nbsp;% | 80.9&nbsp;% | 15.6&nbsp;% |
-| **scrollturns, corrected in TurnLinks** | **75.4&nbsp;%** | **93.1&nbsp;%** | **82.2&nbsp;%** | **11.7&nbsp;%** |
+| max-unroll | 50.0&nbsp;% | 84.4&nbsp;% | 68.7&nbsp;% | 78.6&nbsp;% |
+| **max-unroll, corrected in TurnLinks** | **24.4&nbsp;%** | **92.4&nbsp;%** | **74.7&nbsp;%** | **80.6&nbsp;%** |
+| scrollturns | 15.6&nbsp;% | 91.3&nbsp;% | 74.8&nbsp;% | 80.9&nbsp;% |
+| **scrollturns, corrected in TurnLinks** | **11.7&nbsp;%** | **93.1&nbsp;%** | **75.4&nbsp;%** | **82.2&nbsp;%** |
+| FR20, the team's best published fit, by its own account | 17.7&nbsp;% | 88.0&nbsp;% | 60.0&nbsp;% | 75.1&nbsp;% |
 
-Both get better in all four questions. (They read a network that the team published after these fits. scrollturns is ahead of all eleven fits in the team's list by itself, and further ahead afterwards.)
+What gets better is the count, and holes are closed. max-unroll had lost windings: 15 of the 22 fibres are better afterwards, 4 worse. scrollturns had lost none, and was ahead of all eleven fits in the team's list before, in all four questions; most of what it gains at the fibres comes from one of the 22 (the others: 11.6 % before, 12.0 % after).
 
-*The team's program asks the model of a fit, ours the surfaces of any unrolling; for FR20 it finds 57.9, 87.0, 78.9 and 20.6&nbsp;%. scrollturns also makes a winding volume, on a graphics card; for this volume, which is not among its files, its author reports 83.1 and 94.4 % in the first two questions, more than any surfaces reach. Our last step, which lays the corrected numbers on the surfaces of the other unrolling, was written on 29 December with these measures in view. [All unrollings, how it is asked, and what we had measured wrongly at first](docs/RESULTS.md#the-teams-benchmark-for-every-unrolling).*
+*A place without a surface counts as wrong here; on the lines max-unroll has none at 10 % of the points, scrollturns at 3 %. Where they have one, the corrected windings are not better on the lines but up to 1.4 points worse. Both unrollings read a network that the team published after FR20. The team's program asks the model of a fit, ours the surfaces of any unrolling; for FR20 it finds 20.6, 87.0, 57.9 and 78.9&nbsp;%. The winding volume of scrollturns, which it makes on a graphics card, is better on the lines than any surfaces: 94.4 and 83.1 %, by its author. On the patches VOLUTA, sheetwalk and TurnLinks by itself lead, with 88 to 91 %. [All unrollings, how it is asked, and what we had measured wrongly at first](docs/RESULTS.md#the-teams-benchmark-for-every-unrolling).*
 
 ## With the fibres of the annotators
 
-A fibre stays on one sheet. Where the winding number under it changes all the same, the unrolling has switched sheets. We gave TurnLinks the 3,304 fibres that the team's annotators have traced in five scrolls, 180 m, and the links between them, one after the other, as while somebody traces. **Sheet switches along them: 822 before, 4 after**, in 61 minutes of computing on one CPU core. In metres of fibre for one sheet switch:
+A fibre stays on one sheet. Where the winding number under it changes all the same, the unrolling has switched sheets. We gave TurnLinks the 3,304 fibres that the team's annotators have traced in five scrolls, 180 m, and the links between them, one after the other, as while somebody traces. **Sheet switches along them: 822 before, 4 after**, in 61 minutes of computing on one CPU core. In the closed windings that one can download there are 28. Beside the surfaces of others, in metres of fibre for one sheet switch:
 
-| | no marks of people: best other unrolling | no marks: TurnLinks with it as a witness | with marks: the team's fit | with marks: **TurnLinks** |
-|---|---|---|---|---|
-| PHerc. 332 | 0.50 m (scrollturns) | 0.38 m | 0.99 m (FR20) | **none in 9.1 m** |
-| PHerc. 139 | 0.13 m (VOLUTA) | 0.11 m |  | **none in 36.1 m** |
-| PHerc. 1451 | 0.12 m (VOLUTA) | 0.10 m |  | **none in 19.0 m** |
-| PHerc. MANB | 0.11 m (sheetwalk) | 0.10 m |  | **none in 10.3 m** |
-| Scroll 1 | 0.10 m (scrollturns) | 0.06 m | 0.22 m (September 2026) | **10.3 m** |
+| | the best other unrolling, no marks of people | the team's fit, with marks | **TurnLinks, with the fibres** |
+|---|---|---|---|
+| PHerc. 332 | 0.50 m (scrollturns) | 0.99 m (FR20) | **4.1 m** |
+| PHerc. 139 | 0.13 m (VOLUTA) |  | **3.6 m** |
+| PHerc. 1451 | 0.12 m (VOLUTA) |  | **3.9 m** |
+| PHerc. MANB | 0.11 m (sheetwalk) |  | **5.2 m** |
+| Scroll 1 | 0.10 m (scrollturns) | 0.22 m (September 2026) | **4.6 m** |
 
-*Counted where a numbered piece of sheet lies under the fibre, six tenths of its length. The fibres were given: so the last column says that the numbers follow the annotators, not how right they are elsewhere (next section). By itself TurnLinks switches sheets more often than any of these, every 4 to 8 cm. So it begins with another unrolling, in Scroll 1 with four. FR20 was made with about 280 of the team's traced fibres, and the team's fit of Scroll 1 with the lines and patches of people, which TurnLinks had, too. [Every scroll, every program](docs/RESULTS.md#fibres-that-people-trace).*
+*Counted where a numbered piece of sheet lies under the fibre, six tenths of its length. The fibres were given to TurnLinks: so the last column says that it follows the annotators, not how right it is elsewhere (next section). FR20 was made with about 280 of the team's traced fibres, the team's fit of Scroll 1 with the lines and patches of people. With these alone, without the fibres, TurnLinks is level with it there: 0.23 m. By itself, without marks, TurnLinks switches sheets more often than the other unrollings, every 4 to 8 cm. So it begins with one of them, in Scroll 1 with four. [Every scroll, every program](docs/RESULTS.md#fibres-that-people-trace).*
 
 [![The whole of PHerc. MANB as one sheet, and what each traced fibre changes in it](docs/figures/manb_fibres.webp)](docs/figures/manb_fibres.jpg)<br>
 *PHerc. MANB as one sheet, and its 421 fibres (yellow) in the order in which they were traced. Orange: this papyrus lies one winding further out than before the first fibre. Blue: one further in.*
 
-The closed windings that one can download follow, too. Along all 1,325 fibres round four of these scrolls, 63 m, `PHerc..._best`, which was given them, has them on another winding on 2.0 % of the way, the best other unrollings (VOLUTA, sheetwalk and FR20) on 7.2 % ([side by side, with pictures](docs/RESULTS.md#1-side-by-side)).
+And asked at every half millimetre, whether a piece of sheet was detected there or not: along the 1,892 fibres that go round these scrolls, 102 m, the closed windings have them on another winding on 1.8 % of the way, the best other results (the team's fits, VOLUTA and sheetwalk; of these only FR20 had fibres) on 6.9 % ([side by side, with pictures](docs/RESULTS.md#1-side-by-side)).
 
-**For the annotators:** [31 of the 2,736 links in your stores that may be worth a second look](docs/LINKS.md), with place, picture and reason. And [where to trace next](docs/RESULTS.md#which-fibre-first): 77 % of the fibres traced in PHerc0332 and PHercMANB agreed with the numbers and changed nothing, so `live --places` lists where the numbers are most in doubt ([ready for five scrolls](https://github.com/marttibot/turnlinks-data/tree/main/places)).
+**For the annotators:** [31 of the 2,736 links in your stores that may be worth a second look](docs/LINKS.md), with place and reason, some with a picture. And [where to trace next](docs/RESULTS.md#which-fibre-first): 77 % of the fibres traced in PHerc0332 and PHercMANB agreed with the numbers and changed nothing, so `live --places` lists where the numbers are most in doubt ([ready for five scrolls](https://github.com/marttibot/turnlinks-data/tree/main/places)).
 
 ## Where nobody has set a mark
 
@@ -112,4 +112,4 @@ Scroll 1 is under a [publication notice](https://scrollprize.org/data_browser/PH
 
 [Results](docs/RESULTS.md), [all programs](docs/OTHERS.md), [step by step with pictures](docs/WALKTHROUGH.md), [running it](docs/USAGE.md), [method](docs/METHOD.md), [how the settings were chosen](docs/CHOICES.md), [credits](CREDITS.md). Programs and files call a winding a `turn`.
 
-The code and the documents were written with AI assistance (Claude) under the direction of the authors. The code is under the [MIT licence](LICENSE). The data it reads have their own licences, and the umbilici of PHerc0139, PHerc0332, PHerc1451, PHercMANB and PHercParis4 come from data under CC BY-NC 4.0.
+The code and the documents were written by an AI, Claude, under the direction of the author. The code is under the [MIT licence](LICENSE). The data it reads have their own licences, and the umbilici of PHerc0139, PHerc0332, PHerc1451, PHercMANB and PHercParis4 come from data under CC BY-NC 4.0.

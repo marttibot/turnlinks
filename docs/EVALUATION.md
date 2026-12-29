@@ -31,7 +31,7 @@ Every labelled point carries an integer: the winding of the papyrus it lies on, 
 | **Holes on purpose**, `holes.py` | Detected sheets are taken out of round holes, and the surfaces are laid through the rest. On which winding do the sheets that were taken out lie then? | Real holes are where the papyrus is worst, so there the surfaces do worse than here. |
 | **Touching sheets**, `count_check.py` | The centres of two sheets that touch are 90 to 145 µm apart, too near for a third one between them. Do their numbers differ by one? | Sheets that the surface prediction has fused into one. |
 
-Followed around the scroll, a sheet changes its number by one at a fixed line, the numbering cut. All tests undo this step first. A reference is compared only where a labelled point lies within half a sheet spacing of it.
+Followed around the scroll, a sheet changes its number by one at a fixed line, the numbering cut. All tests undo this step first. The windings of other programs need not begin at this line, and may run on past the place where the next one begins, so the number at every vertex is counted from the line (`tests/test_windings.py`; until 29 December we had missed that scrollturns' windings do). A reference is compared only where a labelled point lies within half a sheet spacing of it.
 
 The results of all tests are in [RESULTS.md](RESULTS.md). A result from one part of the height says nothing about the rest: numbers can be right inside a slab and still shift by a winding from one height to another.
 
