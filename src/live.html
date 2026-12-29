@@ -76,6 +76,7 @@
   .dot.red { background: #ff3b3b; }
   #mine { flex: 1 1 auto; min-height: 92px; display: flex; flex-direction: column; }  /* the list takes the height that is left */
   #mine:has(#marks:empty) { min-height: 0; }
+  #finish { flex: none; }
   #marks { list-style: none; margin: 4px 0 0; padding: 0; flex: 1 1 0; min-height: 0; overflow-y: auto; }
   #marks li { display: flex; align-items: center; gap: 8px; padding: 2px 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
   #marks li button { flex: none; padding: 1px 8px; font-size: 12px; }
@@ -705,7 +706,7 @@ function nearest(x, y, far) {  // the piece of sheet under a place of the plane
 const FAR = 80;  // planes, 1.5 mm: up to there a place lies about where it lay in its own plane
 const found = p => { if (!P || !K || Math.abs(p[0] - z) >= FAR) return null; let i = NODE.has(p) ? P.node.indexOf(NODE.get(p)) : -1; if (i < 0) i = nearest(p[2], p[1], 3); return i === null ? null : K[i]; };
 function click(x, y) {
-  const asking = offer && offer.e.places; if (!flatAsk) offer = null;
+  const asking = offer && offer.e.places; quiet(); if (!flatAsk) offer = null;
   if (flatAsk) { const i = nearest(x, y, Math.max(2.5, Math.min(5, 9 / view.s))); if (i === null) tellFirst("There is no sheet at this place. Click on one of the coloured lines."); else layThis(i); return; }
   if (asking) { points = []; numbers = []; document.body.classList.remove("ask"); }  // somebody counts for himself
   const i = nearest(x, y, Math.max(2.5, Math.min(5, 9 / view.s)));  // the next sheet can be 6 voxels away
@@ -714,7 +715,8 @@ function click(x, y) {
   numbers.push(numbers.length ? numbers[numbers.length - 1] + 1 : i === null ? 1 : K[i]);
   say();
 }
-function drop() { points = []; numbers = []; offer = null; say(); }
+const quiet = () => { if (told && told.first) told = null; };  // somebody goes on: what was said in between does not hide what a click does now
+function drop() { quiet(); points = []; numbers = []; offer = null; say(); }
 async function patient(start) {  // start: what the solver has to do. Most answers come at once; for the others the seconds are counted
   works("Solving ..."); $("time").textContent = "Solving ..."; $("what").textContent = `The new minimum for all ${N(A.pieces)} pieces of sheet.`; await painted();
   let long = false; const t0 = performance.now(), t = setInterval(() => {
@@ -756,7 +758,7 @@ async function set(round = false) {  // round: the count holds all the way round
 }
 async function said(r, e, m = true) {  // after an answer to a mark that has been set. m: true for a part that was taken over from another unrolling
   core(r); tell(r, m); if (r.gone) return; await load();
-  if (r.changed && FL && (e || m === true || m.traced)) note = compared = `<b>${e ? `Suggestion ${ideas.indexOf(e) + 1} of ${ideas.length}: taken` : m === true ? "The framed part is taken over" : "The fibre is in"}.</b> Hold ${key("B", "Before the last mark")} to see the sheet below and the numbers above as they were. ${key("Z", "Undo")} takes it back${e ? `, ${key("P", "Next suggestion")} goes on` : ""}.`;
+  if (r.changed && FL && (e || m === true || m.traced) && !NARROW.matches) note = compared = `<b>${e ? `Suggestion ${ideas.indexOf(e) + 1} of ${ideas.length}: taken` : m === true ? "The framed part is taken over" : "The fibre is in"}.</b> Hold ${key("B", "Before the last mark")} to see the sheet below and the numbers above as they were. ${r.torn > 100 && m === true ? `${key("N", "Next doubtful place")} shows where the scan disagrees now. ` : ""}${key("Z", "Undo")} takes it back${e ? `, ${key("P", "Next suggestion")} goes on` : ""}.`;
   const q = marks[r.mark]; if (q) { done.push({ set: true, mark: { k: r.mark, m: { points: q.points, numbers: q.numbers, name: q.name, all_round: q.all_round, parts: q.parts, traced: q.traced }, e } }); undone = []; if (e) { e.state = "taken"; chips(); } }
   await after(r);
 }
@@ -1104,7 +1106,7 @@ if (A.examples && A.examples.length) {
   $("shows").style.display = "";
   for (const e of A.examples) {
     const b = document.createElement("button"), take = e.take !== undefined; b.onclick = () => show(e); if (take) b.style.width = "100%";
-    b.textContent = take ? `Watch how a sheet is taken over from ${WHO[e.take]}` : e.numbers ? `${e.points.length} sheets counted` : `one sheet, ${e.points.length} places`; $(take ? "takes" : "examples").append(b);
+    b.textContent = take ? `a sheet taken over from ${WHO[e.take]}` : e.numbers ? `${e.points.length} sheets` : `${e.points.length} places`; b.title = take ? "" : e.numbers ? `${e.points.length} sheets, counted one after the other` : `${e.points.length} places on one sheet`; $(take ? "takes" : "examples").append(b);
   }
 }
 

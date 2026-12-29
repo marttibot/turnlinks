@@ -46,7 +46,7 @@ const loaded = (async () => {
   if (!X_.begin(n, m, L, a, bb, f, l, h, rr)) throw new Error("the problem is not solved");
   for (const v of [L, a, bb, f, l, h, rr]) X_.give_back(v);
 })();
-loaded.catch(e => { $("load").hidden = true; $("time").textContent = "It did not start"; $("what").textContent = location.protocol === "file:" ? "A page that is opened as a file may not read the files beside it. Start a web server in its folder, python3 -m http.server 8000, and open http://127.0.0.1:8000" : `${e.message || e}. Load the page again to try it once more.`; });
+loaded.catch(e => { $("load").hidden = $("example").hidden = true; A.example_fibre = null; $("time").textContent = "It did not start"; $("what").textContent = location.protocol === "file:" ? "A page that is opened as a file may not read the files beside it. Start a web server in its folder, python3 -m http.server 8000, and open http://127.0.0.1:8000" : `${e.message || e}. Load the page again to try it once more.`; });
 
 const numberOf = () => new Int32Array(X_.memory.buffer, X_.labels(), A.pieces);
 let seen_ = null, lately = { nodes: new Int32Array(0), before: new Int32Array(0) };  // all numbers after the last answer; what it has changed, and what that was before

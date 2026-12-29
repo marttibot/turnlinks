@@ -3,9 +3,12 @@
 // out to OUT.json and OUT.zip.  Part of TurnLinks, MIT licence.
 import fs from "fs";
 import path from "path";
+import vm from "vm";
 import { fileURLToPath } from "url";
 
 const [folder, z, y, x, out] = process.argv.slice(2), here = path.dirname(fileURLToPath(import.meta.url));
+const whole = fs.readFileSync(folder + "/index.html", "utf8").match(/<script>\n([\s\S]*)<\/script>/)[1]; new vm.Script(whole);  // the parts and the page are one script: this fails if a name is declared twice ...
+const named_ = [...whole.matchAll(/^(?:async )?function\*? (\w+)/gm)].map(m => m[1]), twice_ = named_.filter((n, i) => named_.indexOf(n) !== i); if (twice_.length) throw new Error(`in the page twice: ${twice_}`);  // ... but not for functions, where the last one would silently count
 globalThis.A = JSON.parse(fs.readFileSync(folder + "/index.html", "utf8").match(/const A = (\{.*?\}), \$ = id/s)[1]);
 const element = () => ({ append() {}, remove() {}, click() {}, textContent: "", innerHTML: "" }), store = {}, saved = {};
 globalThis.document = { createElement: element, body: element() };
