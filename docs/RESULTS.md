@@ -849,6 +849,26 @@ With scrollturns, 5 of the 22 held fibres got better by more than 2 % of their p
 
 *To check it:* the windings of the last row are `PHerc0332_benchmark_windings.zip` among [the data](DATA.md); `python3 src/eval/benchmark_0332.py corrected=PHerc0332_benchmark/windings` asks them, and fetches the lines, patches and numbered fibres from the team's server. *To make them again,* from the files that one can download, in about 25 minutes on two CPU cores: `python3 src/eval/remake_0332.py PHerc0332 scrollturns=FOLDER_OF_ITS_WINDINGS OUT`, with the solved scroll [`PHerc0332`](DATA.md#solved-scrolls). It fetches the team's training fibres, and with `--part K` it holds back a fifth of them. The other rows are made in the same way, with `max-unroll=FOLDER` and [its windings](https://dl.ash2txt.org/community-uploads/forrest/volcomp/PHerc0332/segments/max-unroll-20261224/segments/) from the team's server, `VOLUTA=FOLDER` with [those of its author](https://github.com/AndreasHad04/voluta-pherc0332) (version 1.1), and so on. (Until 29 December we had taken only every second vertex of max-unroll and nwc-spiral. In full both are better: 86.2 instead of 84.4 % and 83.3 instead of 77.4 % of the points of the lines within half a winding.)
 
+### max-unroll of 29 December: 57 windings or 65?
+
+On 29 December [max-unroll](https://github.com/SuperOptimizer/max-public) came out anew. Its author has read the scan at its own size this time, counts 57 windings instead of 65, and writes that it is not settled which count is right. The numbers that the team's annotators have given to 194 fibres (24,452 points, windings 1 to 66) give an answer: 65 is much nearer.
+
+![How many windings the two versions lose on the way from the core to the rim](figures/count_max.png)
+
+*Top: the winding that a version counts, less the one that people gave, along these fibres; dashed: after TurnLinks with the training fibres in it. Below: the whole scroll laid flat, core left, rim right. Colour: by how much the number of the unrolling lies apart from the corrected one.*
+
+Both agree with the annotators from winding 1 to 9. The new version then loses a winding at 23 to 25, 37, 41, 46, 55 to 56, 60 and 63, seven to eight in all, and nearly at the same winding at all heights. That is how it should look where packets are pressed together, as the author suspects. The version of 24 December counts one too many from winding 12 to 42, and loses one at 57 and one at the rim. (At winding 12 four programs, TurnLinks among them, count one more than people do; VOLUTA and the new max-unroll do not.)
+
+| | 24 December | after TurnLinks | 29 December | after TurnLinks |
+|---|---:|---:|---:|---:|
+| **five rounds:** held-back points on a wrong winding | 64.9 % | **21.5 %** | 78.9 % | **35.1 %** |
+| held-back fibres that lie mostly on a wrong winding, of 172 | 109 | **18** | 131 | **43** |
+| **benchmark:** held fibres, points on a wrong winding | 49.8 % | **21.0 %** | 80.1 % | **45.5 %** |
+| lines within half a winding | 86.2 % | **93.3 %** | **91.4 %** | 90.8 % |
+| patches, area on one winding | 78.3 % | **82.1 %** | **86.2 %** | 78.7 % |
+
+So in one thing the new version is ahead of every other unrolling in these tables: it keeps to one sheet, 86.2 % of the area of a patch. And with the fibres in it, TurnLinks puts most of the count right again: 88 of the 131 fibres come back to their winding, none is lost, and at the rim seven of the eight lost windings are there again. But it pays for this with the patches, all the way from winding 12 to 45. The recipe is the same as for the others. Our first guess at the reason was wrong (that it may say at most twelve times that a winding is missing; with thirty the result is the same).
+
 ### In the team's own spiral fit
 
 Does it help a fit if TurnLinks takes the annotators' fibres in first? [The plan](FIT.md) was published before the first score: which inputs, which settings, what is compared, and what the runs cannot show. The program is the team's own, at the commit of its published fits, the scores come from its frozen scorer. Its present recipe comes out of our machines as the team has published it (59.9 and 59.8 % of the lines within a quarter winding, 17.5 and 17.2 % at the held fibres).

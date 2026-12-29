@@ -1,8 +1,42 @@
 # The 13 prize scrolls
 
-The [2027 Grand Prize](https://scrollprize.org/prizes) is for unrolling one of these 13 scrolls and making it readable. TurnLinks has [a configuration](../configs) for each of them, and all 13 run with it without a hand. We took 9 mm out of the middle of every scroll. From the public files to closed windings it took 5 to 17 minutes with 16 threads, and 7 to 25 with the published windings of [sheetwalk](https://github.com/musicowololo-source/sheetwalk) as a witness (PHerc. 268: 62 and 96). It needs at most 7.9 GB of memory. We tested the result with the patches of [sheetvote](https://github.com/samvsnvsn/sheetvote), which neither TurnLinks nor sheetwalk has made. 91.0 % of the area of a patch lies on one winding (median of the 13; 81.1 to 96.5 %). With TurnLinks alone it is 89.7 %, with sheetwalk itself 85.3 %. Over longer ways the last two change places: two places 10 to 15 mm apart on one patch have the same number in 71 % of the cases with TurnLinks alone, in 74 % with sheetwalk, and in 81 % with both together. A solved slab is loaded in 1 to 13 seconds. A new mark is answered in 26 ms at a random patch, and in 92 ms where the numbers are torn (medians; the slowest took 39.6 s).
+The [2027 Grand Prize](https://scrollprize.org/prizes) is for unrolling one of these 13 scrolls and making it readable. TurnLinks has [a configuration](../configs) for each of them, and all 13 run with it without a hand.
 
-**Nobody has checked these numbers**, neither our windings nor the patches. And all of them rest on one surface prediction.
+- **Three are unrolled whole:** PHerc. 211, 1203 and 1545. Their closed windings are [there to download](DATA.md#whole-prize-scrolls).
+- **9 mm from the middle of 11 of them are solved and online** (PHerc. 125, 211, 257, 268, 358, 813, 826, 1203, 1218, 1447 and 1545): a fibre that you save in VC3D is worked in at once. [Trace in one of them](#trace-in-one-of-them-nothing-to-install).
+
+**Nobody has checked these numbers**, neither our windings nor the patches by which we ask them. And all of them rest on one surface prediction.
+
+## Three whole scrolls
+
+![Whole prize scrolls, each cut across at half of its height, and all its windings laid flat, from the rim to the core](figures/whole_scrolls.jpg)
+
+*Left a cut across the middle with all windings, right all of them laid flat, in rows from the rim to the core. It is the scan itself, in an invented colour. Dark brown: no sheet was detected there, and the surface only goes on between its neighbours. The black wedges every four windings are seams of the drawing. No ink is shown. Scans and surface predictions: Vesuvius Challenge, CC BY-NC 4.0. [Each of them, larger](https://github.com/marttibot/turnlinks-data/tree/main/prize).*
+
+From the public files to closed windings this took 2.2 to 2.6 hours for each scroll, with 24 threads of a rented computer on which others worked as well, and 1.2 to 2.0 hours more with the published windings of [sheetwalk](https://github.com/musicowololo-source/sheetwalk) as a witness. It needs at most 4.0 GB of memory and no GPU. Together these are 32 million pieces of detected sheet, every scroll solved in one piece as a proven minimum, and 288 closed windings with 4.5 m², in the median 68 % of it on a detected sheet. (Proven is the minimum of the cost, not that the numbers are right.)
+
+| | closed windings, with sheetwalk (its own) | cm² | hours, and more with sheetwalk | **area of a patch on one winding**, %: sheetwalk | TurnLinks alone | with sheetwalk | **touching patches one apart**, %: sheetwalk | alone | with | **the same number at 10 to 15 mm**, %: sheetwalk | alone | with |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| PHerc.&nbsp;211 | 92 (94) | 16,593 | 2.6 + 2.0 | 88.6 | 91.3 | **91.4** | **95.3** | **95.3** | 95.2 | 81.8 | **85.8** | 85.3 |
+| PHerc.&nbsp;1203 | 95 (103) | 14,546 | 2.2 + 1.2 | 86.9 | 89.6 | **90.0** | **93.3** | 92.8 | 92.0 | 79.8 | 79.8 | **83.4** |
+| PHerc.&nbsp;1545 | 101 (92) | 13,514 | 2.3 + 1.3 | 85.9 | 88.2 | **88.7** | **94.9** | 94.1 | 94.2 | 70.3 | 66.0 | **70.8** |
+| *median* | | | | 86.9 | 89.6 | 90.0 | 94.9 | 94.1 | 94.2 | 79.8 | 79.8 | 83.4 |
+
+*Bold: the best of the three. Asked with 35,812 patches of [sheetvote](https://github.com/samvsnvsn/sheetvote) (7,093 cm²), which neither TurnLinks nor sheetwalk has made, at the places where all three have a winding (88 to 92 % of the area). What the three questions mean stands [below](#how-good-are-the-numbers).*
+
+With sheetwalk as a witness the area on one winding is larger than on sheetwalk's own in 3 of 3 scrolls and in 53 of 57 bands of 9 mm; with TurnLinks alone in 3 of 3 scrolls and 52 bands. Between touching patches it is the other way round: there sheetwalk itself is ahead of both together in all three scrolls, by 0.1 to 1.3 points. Over 10 to 15 mm both together are ahead of sheetwalk in 3 of 3, TurnLinks alone in 1 of 3. By the patches of [ATLAS-15k](https://huggingface.co/datasets/Qualzz20/ATLAS-15k), by which sheetwalk measures itself (two scrolls with 5 cm² of them or more, 229 cm²), the area on one winding is 91.8 % with both, 92.1 % with TurnLinks alone and 88.8 % on sheetwalk's own (medians).
+
+**Tracing in a whole one.** After a run of your own `turnlinks.py live` opens the whole of PHerc. 211, 11 million pieces of sheet, in about a minute, with 6 GB of memory. We gave it patches of sheetvote as if somebody had traced to and fro over them. 40 patches drawn at random were answered in 0.3 seconds (median; the slowest 17), the 40 most torn ones in 2.1 seconds (the slowest 124, for 1.5 million pieces of sheet that got another number). Afterwards 96 % of the area of these 40 lies on one winding (before: 63), and of all other patches 92.7 % (before: 92.6). For 9 mm of every scroll there is nothing to run first: [trace in one of them](#trace-in-one-of-them-nothing-to-install).
+
+**What a reader of these windings should know:**
+
+- **PHerc. 211.** Above about plane 13,000 of the scan the roll is crumpled and its core folded over (at plane 16,100 one sees two centres side by side): there our count and that of `sheetwalk` part by five to seven windings near the core, so look at the place before you trust a number. Below that they agree from the core to about the 40th winding, and further out `sheetwalk` counts one to four more, and nobody knows which is right (closed windings: `sheetwalk` 94, we 92); the twelve outermost windings are only islands.
+- **PHerc. 1203.** A large piece has broken out of the roll, so the same gap comes back in every winding from the rim nearly to the core; about the ten outermost windings are ribbons and scraps, and above plane 17,000 of the scan only an open arc is left, without the core. From the core to about the 45th winding our count and that of `sheetwalk` agree; from there on `sheetwalk` counts one more, and in the outer quarter two (it has 103 closed windings, we have 95), and nobody knows which is right.
+- **PHerc. 1545.** Up to about plane 6,000 of the scan the roll is round, above that it is pressed flat, with tears at the two sharp edges that come back in every winding of the outer half; the ten outermost windings are there only in the round end, and the twenty innermost ones reach only through a part of the height. Along the height our count and that of `sheetwalk` drift apart: in the round end `sheetwalk` is two to five windings ahead of us, in the pressed part mostly one or none, so one of the two slips there by several sheets, and nobody knows which (closed windings: `sheetwalk` 92, we 101).
+
+## 9 mm of all 13
+
+We took 9 mm out of the middle of every scroll. From the public files to closed windings it took 5 to 17 minutes with 16 threads, and 7 to 25 with the published windings of [sheetwalk](https://github.com/musicowololo-source/sheetwalk) as a witness (PHerc. 268: 62 and 96). It needs at most 7.9 GB of memory. We tested the result with the patches of [sheetvote](https://github.com/samvsnvsn/sheetvote), which neither TurnLinks nor sheetwalk has made. 91.0 % of the area of a patch lies on one winding (median of the 13; 81.1 to 96.5 %). With TurnLinks alone it is 89.7 %, with sheetwalk itself 85.3 %. Over longer ways the last two change places: two places 10 to 15 mm apart on one patch have the same number in 71 % of the cases with TurnLinks alone, in 74 % with sheetwalk, and in 81 % with both together. A solved slab is loaded in 1 to 13 seconds. A new mark is answered in 26 ms at a random patch, and in 92 ms where the numbers are torn (medians; the slowest took 39.6 s).
 
 ![The middle slice of all 13 slabs, every piece of sheet in the colour of its winding](figures/prize_scrolls.jpg)
 
@@ -32,7 +66,7 @@ The [2027 Grand Prize](https://scrollprize.org/prizes) is for unrolling one of t
 
 By these patches the area on one winding is larger with TurnLinks alone than with sheetwalk in 12 of 13 scrolls, and with both together in 12 (not in PHerc. 268, the hardest one). Two of these differences may be chance: that of TurnLinks alone in PHerc. 813, and that of both together in PHerc. 268. Taking in sheetwalk changes the area by +0.3 points in the median: it is better in nine, level in one and worse in three. Between touching patches sheetwalk is ahead of TurnLinks alone in four scrolls (125, 268, 800 and 1218) and level in one (1447), and of both together in four (268, 813, 1218 and 1447) and level in one (800).
 
-More does not follow. sheetwalk has numbered whole scrolls, and these are 9 mm of each; with the present setting we have not run a whole one yet. Along the fibres that people have traced in other scrolls TurnLinks by itself slips to the next sheet more often than sheetwalk ([the test](RESULTS.md#fibres-that-people-trace)), and for these 13 no such fibres are published. And no patch can say how many windings there are from the core to the rim: in PHerc. 125 we count 86 and sheetwalk 94, in PHerc. 358 116 and 131, in PHerc. 268 182 and 156, and nobody knows which is right.
+More does not follow. Along the fibres that people have traced in other scrolls TurnLinks by itself slips to the next sheet more often than sheetwalk ([the test](RESULTS.md#fibres-that-people-trace)), and for these 13 no such fibres are published. And no patch can say how many windings there are from the core to the rim: in PHerc. 125 we count 86 and sheetwalk 94, in PHerc. 358 116 and 131, in PHerc. 268 182 and 156, and nobody knows which is right.
 
 ## Trace in one of them, nothing to install
 
