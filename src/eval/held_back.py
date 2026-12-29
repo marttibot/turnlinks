@@ -56,10 +56,10 @@ def seen_by(live, given):
     return points
 
 
-def rings(live, points):
+def rings(live, points, most=4):
     """Counts from the core to the rim at all heights, and says it wherever a winding is missing or too many all the way round"""
     said = []
-    while len(said) < 4:
+    while len(said) < most:
         there = []
         for h in HEIGHTS:
             if (np.abs(points.at[:, 0] - h) <= counts.NEAR).sum() < 60:

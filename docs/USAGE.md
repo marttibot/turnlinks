@@ -231,7 +231,7 @@ python3 turnlinks.py marks OUT project.vcobj                     # or live: fibr
 python3 turnlinks.py onto OUT scrollturns
 ```
 
-`OUT/surfaces_onto_scrollturns/windings/` then holds a tifxyz folder per winding, twice as fine as `OUT/surfaces`. In PHerc0332 this takes three and a half minutes on two cores, and [on the team's own benchmark](RESULTS.md#the-teams-benchmark-for-every-unrolling) the result is ahead of scrollturns, of our own surfaces, and of the team's best published fit. [How it works](SURFACES.md#on-the-surfaces-of-another-unrolling-tl_ontopy).
+`OUT/surfaces_onto_scrollturns/windings/` then holds a tifxyz folder per winding, twice as fine as `OUT/surfaces`. In PHerc0332 this takes three and a half minutes on two cores, and [on the team's own benchmark](RESULTS.md#the-teams-benchmark-for-every-unrolling) the result is ahead of scrollturns, of our own surfaces, and of the team's best published fit. [How it works, and when it does not help](SURFACES.md#on-the-surfaces-of-another-unrolling-tl_ontopy).
 
 ## A new scroll
 

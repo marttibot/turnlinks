@@ -92,7 +92,7 @@ Our closed windings rest on the public surface prediction, and in pressed papyru
 
 PHerc0332 takes three and a half minutes on two cores. `support.tif` then says 4 where a vertex lies on a surface of the other unrolling and no sheet with this number was detected. What it brings: [the team's benchmark](RESULTS.md#the-teams-benchmark-for-every-unrolling). `tests/test_onto.py` tries it on an artificial scroll whose other unrolling has lost a winding in one sector.
 
-It takes the other surfaces as they are: where they leave their sheet, so do the new ones. And please name the unrolling that you use, and mind its licence.
+It takes the other surfaces as they are: where they leave their sheet, so do the new ones. So it helps only where they run better than ours. With the surfaces of VOLUTA in PHerc1451 5.3 instead of 2.2 % of the way along the traced fibres lay on another winding: `PHerc1451_best` and `PHerc0139_best` therefore keep our own. To see which are better, ask both along your fibres: `python3 src/eval/along.py OUT project.vcobj ours=OUT/surfaces/windings other=OUT/surfaces_onto_NAME/windings`. And please name the unrolling that you use, and mind its licence.
 
 ## One sheet at once (`tl_segment.py`)
 
