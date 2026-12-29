@@ -13,11 +13,9 @@ every mark that changes something (--again 10: after every tenth of them, for a 
 """
 
 import argparse
-import csv
 import json
 import os
 import sys
-import time
 
 import numpy as np
 

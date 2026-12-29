@@ -2,6 +2,10 @@
 
 You trace fibres in VC3D as always. Whenever VC3D has saved one, the winding numbers of the whole scroll are solved again, and about two seconds later VC3D itself shows the sheet to which the fibre belongs, as the numbers are now. No export, no change to VC3D: TurnLinks uses the interface that VC3D has for other programs, its [agent bridge](https://github.com/ScrollPrize/villa/blob/main/volume-cartographer/apps/VC3D/agent_bridge/SPEC.md).
 
+![Before and after one fibre: the line of a winding in a slice first hops to the next sheet and then stays on its own, and the flat papyrus, first full of swirls, is whole](figures/before_after.jpg)
+
+*Two views of VC3D, before and after one fibre (green: where the sheet crosses it), out of the [film](../README.md) of PHerc. 332. In the rings: winding 56 hopped to the next sheet, now it stays on its own.*
+
 ![VC3D's main window with a sheet that TurnLinks has put there: laid flat on the left, and as a line in two slices on the right](figures/vc3d_main_tab.jpg)
 
 *VC3D 583a11a, PHerc. 332. Winding 39, two seconds after Ctrl + click on it (the light blue ring): orange and yellow on the right is its line in the two slices. It is 12 cm of the sheet, so the line passes each slice three times. Flat view: the mean of 21 layers, a setting of VC3D.*
@@ -25,6 +29,7 @@ python tl_vc3d.py --page
 | PHerc0332 | 20251211183505 | the whole scroll | 45 MB |
 | PHercParis4 (Scroll 1) | 20260411134726 | 18 mm, planes 33,792 to 41,664 | 66 MB |
 | PHerc0211, a [prize scroll](PRIZE_SCROLLS.md) | 20250821151803 | 9 mm, planes 9,408 to 10,368 | 18 MB |
+| PHerc1203, a [prize scroll](PRIZE_SCROLLS.md) | 20250820131727 | 9 mm, planes 9,216 to 10,176 | 19 MB |
 | PHerc1447, a [prize scroll](PRIZE_SCROLLS.md) | 20250521151220 | 9 mm, planes 11,616 to 12,672 | 23 MB |
 | PHerc1545, a [prize scroll](PRIZE_SCROLLS.md) | 20250821151648 | 9 mm, planes 10,176 to 11,136 | 14 MB |
 
@@ -38,7 +43,7 @@ python src\tl_vc3d.py                                       # and this on Window
 
 **Two more things to show**, with each of these ways: `--dots` draws the sheet in the fibre tab, too, and `--next 50` puts the 50 most doubtful places into the list of points. Both show our points instead of your own while TurnLinks runs.
 
-`python tl_vc3d.py --check` says whether VC3D answers and what it has open. (Tried on Linux, and by an AI agent (Astra) on Windows 11, with the page as well as with the program in WSL.) VC3D listens to other programs only if it was started with `--agent-bridge`. To have it always on Windows, right-click its shortcut, *Properties*, and write ` --agent-bridge` at the end of *Target*, after the last quotation mark.
+`python tl_vc3d.py --check` says whether VC3D answers and what it has open. (Tried on Linux, and by an AI agent (Astra) on Windows 11, with the page as well as with the program in WSL; not on a Mac.) VC3D listens to other programs only if it was started with `--agent-bridge`. To have it always on Windows, right-click its shortcut, *Properties*, and write ` --agent-bridge` at the end of *Target*, after the last quotation mark.
 
 ## While you trace
 

@@ -69,6 +69,7 @@ PAGES = {  # that can solve: the volume that has to be open in VC3D, and where t
     "pherc0332": ("20251211183505", SITE + "turnlinks-data/pherc0332"),
     "scroll1_slab": ("20260411134726", SITE + "turnlinks-data/scroll1_slab"),
     "pherc0211": ("20250821151803", SLABS + "pherc0211"),
+    "pherc1203": ("20250820131727", SLABS + "pherc1203"),
     "pherc1447": ("20250521151220", SITE + "turnlinks/pherc1447"),
     "pherc1545": ("20250821151648", SLABS + "pherc1545"),
 }
@@ -694,7 +695,7 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
     live, bridge = address if isinstance(address, Page) else Session(address), Bridge(place)
     points = bool(dots or next_)
     desk, turn, told, again, left = Desk(bridge, live.about, folder, points=points), live.ask("news")["turn"], None, 0, ""
-    focus = away = None
+    focus = away = project = None
     store, me = fibres_from(bridge)
     hand = Hand(live, store, me) if live.about.get("watch") in (None, "vc3d") else None
     say = lambda text: print("  VC3D: " + text, flush=True)

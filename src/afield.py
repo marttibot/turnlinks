@@ -9,7 +9,9 @@ matrix is an M-matrix: A has no interior extrema and rises steadily along every 
 Convention: A = 0 on the +rot90(cut) side of the cut (for a +x cut: larger y) and grows with atan2(y, x) to 1.
 """
 
-import numpy as np, scipy.sparse as sp, scipy.sparse.linalg as spl
+import numpy as np
+import scipy.sparse as sp
+import scipy.sparse.linalg as spl
 from scipy import ndimage as ndi
 
 
