@@ -8,7 +8,7 @@ You trace fibres in VC3D as usual. Whenever VC3D saves one, the winding numbers 
 
 ![VC3D's main window with a sheet that TurnLinks has put there: laid flat on the left, and as a line in two slices on the right](figures/vc3d_main_tab.jpg)
 
-*VC3D 583a11a, PHerc. 332. Winding 39, two seconds after Ctrl + click on it (the light blue ring): orange and yellow on the right is its line in the two slices. It is 12 cm of the sheet, so the line passes each slice three times. Flat view: the mean of 21 layers, a setting of VC3D.*
+*VC3D 583a11a, PHerc. 332. Winding 39, two seconds after Ctrl + click on it (the light blue ring): the orange and yellow on the right are its line in the two slices. This is 12 cm of the sheet, so the line crosses each slice three times. Flat view: the mean of 21 layers, a setting of VC3D.*
 
 ## Start
 
@@ -27,11 +27,11 @@ python tl_vc3d.py --page
 | in VC3D | volume | what the page knows | to load |
 |---|---|---|---:|
 | PHerc0332 | 20251211183505 | the whole scroll, numbered from the scan alone, as in the film | 45 MB |
-| with `--page pherc0332_best` | the same | the whole scroll as we have it at best, with the fibres of the team in it: along 306 of them no sheet switch is left (from the scan alone: 113). A new fibre changes less here, about 90 pieces of sheet in the median | 46 MB |
+| with `--page pherc0332_best` | the same | our best version of the whole scroll, with the fibres of the team in it: along 306 of them no sheet switch is left (from the scan alone: 113). A new fibre changes less here, a median of about 90 pieces of sheet | 46 MB |
 | PHercParis4 (Scroll 1) | 20260411134726 | 18 mm, planes 33,792 to 41,664 | 66 MB |
-| PHerc0139 | 20260102150214 | 18 mm, planes 35,136 to 43,000, as we have it at best: along 351 fibres of the team 7 are left (from the scan alone: 137) | 50 MB |
-| PHerc1451 | 20260319101107 | 18 mm, planes 45,312 to 53,176, as we have it at best, with the fibres of the team in it: along 238 of them 5 sheet switches are left (from the scan alone: 59) | 19 MB |
-| PHercMANB | 20260323091048 | 18 mm, planes 33,024 to 40,888, as we have it at best: along 127 fibres of the team 2 are left (from the scan alone: 28) | 15 MB |
+| PHerc0139 | 20260102150214 | 18 mm, planes 35,136 to 43,000, our best version: along 351 of the team's fibres 7 sheet switches are left (from the scan alone: 137) | 50 MB |
+| PHerc1451 | 20260319101107 | 18 mm, planes 45,312 to 53,176, our best version, with the team's fibres in it: along 238 of them 5 sheet switches are left (from the scan alone: 59) | 19 MB |
+| PHercMANB | 20260323091048 | 18 mm, planes 33,024 to 40,888, our best version: along 127 of the team's fibres 2 sheet switches are left (from the scan alone: 28) | 15 MB |
 | the [scrolls of the 2027 Grand Prize](PRIZE_SCROLLS.md), all 13 | the first that VC3D opens | 9 mm from the middle of each | 14 to 71 MB |
 
 <details>
@@ -56,13 +56,13 @@ python tl_vc3d.py --page
 </details>
 
 <details>
-<summary>Places to begin with in PHerc. 139, 1451 and MANB, as an AI agent saw them in VC3D (x, y, z)</summary>
+<summary>Places to start with in PHerc. 139, 1451 and MANB, as an AI agent saw them in VC3D (x, y, z)</summary>
 
 - **PHerc. 139:** good near (20575, 12473, 36490), winding 94, papyrus with fibres of both directions. Near (13139, 22541, 42734), winding 105, the surface cuts across the layers.
 - **PHerc. 1451:** papyrus with its fibres near (6954, 12728, 50121), winding 63. Near (13326, 7302, 50044), winding 35, the surface lies about 0.05 mm beside the sheet, in the gap. Near (11324, 13090, 47896), winding 65, it goes from layer to layer.
 - **PHerc. MANB:** good near (11964, 11412, 40422), winding 29, a wide, even sheet with fine fibres. Near (22792, 18098, 34488), winding 54, it cuts across the layers.
 
-For the prize scrolls they stand [on their own page](PRIZE_SCROLLS.md#trace-in-one-of-them-nothing-to-install).
+For the prize scrolls they are [on their own page](PRIZE_SCROLLS.md#trace-in-one-of-them-nothing-to-install).
 
 </details>
 
@@ -111,7 +111,7 @@ In PHerc. 332: type `7301, 4721, 20349` into the field *Focus*, right-click on t
 - **TurnLinks writes nothing of its own into your stores**, not even a point, because VC3D 583a11a can no longer save an open fibre once something else has been written to its store ([more](VILLA.md)). Your fibres are only read.
 - **A store of its own.** Our sheets and points go into `turnlinks.vcobj` next to the project, one sheet at a time. While TurnLinks runs, VC3D lists the surfaces of this store instead of yours, and with `--dots` or `--next` also its points instead of yours. If you are working with points of your own, leave these two options out.
 - **What you make in the meantime**, a surface that you grow or points that you place, goes into the store that is listed, which is ours. At the end it moves to your own store, and so does a sheet of ours that you have changed: from then on it is yours. While a fibre is open nothing is moved; TurnLinks says so, and `python tl_vc3d.py --undo` moves it later.
-- **At the end**, press Ctrl-C, and your own lists, the surface that was open and the highlighted ones are back. Our store stays in the project, empty, for the next time. (It is not detached: VC3D 583a11a [crashes](VILLA.md#vc3d-ends-when-a-store-is-detached-whose-surface-has-just-been-drawn) when a store is detached whose surfaces it has just drawn.) VC3D keeps what was deleted, about half a megabyte a sheet; the file of our store can be deleted whenever both programs are closed.
+- **At the end**, press Ctrl-C, and your own lists, the surface that was open and the highlighted ones are back. Our store stays in the project, empty, for the next time. (It is not detached: VC3D 583a11a [crashes](VILLA.md#vc3d-crashes-when-a-store-is-detached-whose-surface-has-just-been-drawn) when a store is detached whose surfaces it has just drawn.) VC3D keeps what was deleted, about half a megabyte a sheet; the file of our store can be deleted whenever both programs are closed.
 - **If VC3D is closed first**, TurnLinks repairs the project file, so that the project opens with your own lists, and carries on when VC3D is open again.
 - **If TurnLinks is killed**, VC3D still lists our store, and your surfaces seem to be gone. They are not. `python tl_vc3d.py --undo` puts everything back, and so does the next session, or *Stores* in VC3D's menu.
 - While you edit a surface, have another project or volume open, or have chosen another store yourself, nothing is touched.

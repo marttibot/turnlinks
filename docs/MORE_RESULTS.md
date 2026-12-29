@@ -1,8 +1,8 @@
 # More results
 
-The sections 5 to 9 of the [results](RESULTS.md). The words, and what was used for choosing, are explained there.
+The sections 5 to 9 of the [results](RESULTS.md). The terms, and what the settings were chosen with, are explained there.
 
-## 5. PHerc0139 beside other unrollings
+## 5. PHerc0139 next to other unrollings
 
 PHerc0139 (2.4 µm scan of January 2026, 17.7 cm high) was numbered with the settings of Scroll 1. Only the scan, the published umbilicus, and the two constants of the count by mass are new. `src/tl_weigh.py` measures them in the scan itself (air 39, one sheet 276). With this mass a slab of 5.5 mm had too many windings, by the wraps below and by the fibres. So a sheet was set to 309, 12 % more ([how it was chosen](CHOICES.md#the-mass-of-a-sheet)).
 Its surface prediction is an older one than m7 (`surface-recto-2um`, February 2026). 10.5 million pieces of sheet, 130 closed windings, 13,628 cm², of these 75 % on a detected sheet. A caveat: some step costs of the method were measured on published windings of this scroll, the wraps w023 to w059 below, and the mass of a sheet was chosen on a tenth of their height.
@@ -18,7 +18,7 @@ Two others have unrolled the whole scroll without annotation: [AndreasHad](https
 | length of all windings in one plane (mean) | 7.28 m | 6.57 m | 7.28 m | 4.38 m |
 | windings in one plane (mean) | 116 | 114 | 116 | 116 |
 
-*Papyrus is every voxel above the Otsu level of the plane. A closed winding goes on where no sheet was detected, so less of it lies on papyrus. "Detected" counts only the parts of our windings that rest on a detected sheet. A place chosen at random inside the roll lies on papyrus or one voxel beside it in 77 % of the cases (one plane), and the first row mostly tells how close the windings lie together.*
+*Papyrus is every voxel above the Otsu level of the plane. A closed winding continues where no sheet was detected, so less of it lies on papyrus. "Detected" counts only the parts of our windings that rest on a detected sheet. A place chosen at random inside the roll lies on papyrus or one voxel beside it in 77 % of the cases (one plane), and the first row mostly tells how close the windings lie together.*
 
 **Three programs, nearly the same count.** From the core to the rim TurnLinks and sheetwalk both count 3 windings more than AndreasHad, out of about 115. AndreasHad's README (27 December 2026) leaves open whether its own count is a few windings too high: on 113 lines traced by hand that run round the scroll, 182 rounds in all, its number grows by 0.10 ± 0.07 too much a round. Along one winding of AndreasHad the difference to our number stays what it is on 72 % of the points; between AndreasHad and sheetwalk it does so on 80 %.
 
@@ -172,7 +172,7 @@ Beyond winding 97 (in the team's numbers) TurnLinks counts up to 12 windings mor
 
 *The fibres.* From one winding of the newest fit to the next, at 291 places where TurnLinks counts one more, the double swing of their direction is 0.032. Where both count the same it is 0.012, and between marks of people that are two sheets apart 0.070. That is as if a third of our additional windings were there, or more: the sheets lie closer together at the rim than where people have marked them, and the closer they lie, the weaker the swing shows. The second test, with long columns of the scan, finds more of them: 0.95 ± 0.06 of our additional windings against the newest fit, and 0.65 ± 0.07 against July ([above](#the-fibres-a-test-without-marks)).
 
-*Counting by eye.* We let two AI models (Claude, the same kind that helped to write this program) count the sheets at 100 other places, each for itself, in pictures of the scan without any lines, and did not tell them what others count there. 25 of the places lie between sheets that people have numbered in the outer half of the roll. Of these they had 21 and 23 right, and all 6 mistakes were one sheet too many. The other 75 lie at the rim, from one winding of the newest fit to the next:
+*Counting by eye.* We let two AI models (Claude, the same kind that helped to write this program) count the sheets at 100 other places, each on its own, in pictures of the scan without any lines, and did not tell them what others count there. 25 of the places lie between sheets that people have numbered in the outer half of the roll. Of these they had 21 and 23 right, and all 6 mistakes were one sheet too many. The other 75 lie at the rim, from one winding of the newest fit to the next:
 
 | from one winding of the fit to the next TurnLinks counts | places | the two counters see no winding | one | two | three or more |
 |---|---|---|---|---|---|
@@ -181,7 +181,7 @@ Beyond winding 97 (in the team's numbers) TurnLinks counts up to 12 windings mor
 | two windings | 35 | 0 and 0 | 18 and 22 | 14 and 13 | 3 and 0 |
 | three windings | 7 | 0 and 0 | 2 and 3 | 4 and 3 | 1 and 1 |
 
-(Every cell: places of the first and of the second counter.) Where TurnLinks counts one winding more, the counters see the additional sheet at 39 % of the places and none at 57 %. Where the fit has a winding and TurnLinks has none, there mostly is none.
+(Every cell: places of the first and of the second counter.) Where TurnLinks counts one winding more, the counters see the additional sheet at 39 % of the places and none at 57 %. Where the fit has a winding and TurnLinks has none, there is mostly none.
 
 *A small classifier* learned from 2,772 pairs of marks, one or two windings apart, to tell the two by their distance, the papyrus between them and the predicted sheets between them. It is right on 89 to 91 % of pairs that it has not seen. At the places at the rim where TurnLinks counts one winding more than the newest fit it sees two sheets at only 18 to 30 %, and where both count the same at 1 to 3 %.
 
@@ -264,14 +264,14 @@ Where it fails: PHerc1447 is crushed beyond plane 10,000. In an earlier run two 
 [![Cuts through four scrolls with every winding, and the same papyrus as one sheet each](figures/scrolls.jpg)](https://marttibot.github.io/turnlinks-data/)<br>
 *The four scrolls beside Scroll 1 in which the team's annotators trace fibres. Left: a cut through the roll, every winding in its colour, thin where no sheet was detected. Right: the same papyrus as one sheet, from the outermost scraps at the upper left to the core, all at one scale. Dark spots in the sheet: no sheet was detected there. Each of them [as a sheet to scroll along, and as a roll that opens](https://marttibot.github.io/turnlinks-data/).*
 
-| | windings | surface | on a detected sheet | other unrolling heard | fibres traced there | sheet switches along them, TurnLinks by itself | in the corrected result | which was given of these fibres |
+| | windings | surface | on a detected sheet | other unrolling as a witness | fibres traced there | sheet switches along them, TurnLinks by itself | in the corrected result | which was given of these fibres |
 |---|---|---|---|---|---|---|---|---|
 | PHerc0332 | 74 | 1,897 cm² | 72 % | scrollturns | 306, 15 m | 113 | **0** | all, and the winding numbers that the team has given to 194 of them |
 | PHerc0139 | 124 | 13,409 cm² | 81 % | VOLUTA | 908, 53 m | 789 | **4** | all |
 | PHerc1451 | 92 | 4,713 cm² | 79 % | VOLUTA | 759, 31 m | 428 | **1** | all |
 | PHercMANB | 85 | 6,058 cm² | 71 % | none | 421, 18 m | 144 | **1** | all |
 
-These are the files `PHerc..._best`. Every scroll was numbered without annotation first, and then solved with the fibres and the links between them. In three of them another published unrolling had a say, too. The files are described [here](DATA.md). The switches that are left say how well the numbers follow the fibres that they were given, not how right they are elsewhere: [fibres do not help away from their own line](RESULTS.md#do-fibres-help-beside-themselves). Every surface counts as a winding here, including small remnants at the rim and in the core: PHercMANB has 61 windings of the sheet and 24 such remnants.
+These are the files `PHerc..._best`. Every scroll was numbered without annotation first, and then solved with the fibres and the links between them. In three of them another published unrolling had a say, too. The files are described [here](DATA.md). The switches that are left say how well the numbers follow the fibres that they were given, not how right they are elsewhere: [fibres do not help away from their own line](RESULTS.md#do-fibres-help-away-from-their-own-line). Every surface counts as a winding here, including small remnants at the rim and in the core: PHercMANB has 61 windings of the sheet and 24 such remnants.
 
 What has broken out of a roll is missing once in every winding. So the same gap recurs in the sheet, one circumference further in and a little smaller each time. That is what you should see, but it is not a strict test: where the number slips to the next sheet, the outline of a gap changes only a little. For the numbers themselves see the table, and the tests with marks that were [not given](RESULTS.md#with-the-marks-of-people).
 
@@ -303,7 +303,7 @@ and 95 to 100 % of the four other published segments of the same scan that can b
 
 The same question for all 13 Grand Prize scrolls, answered by eye and with pictures: [DIRECTIONS.md](DIRECTIONS.md).
 
-`turnlinks.py sense OUT --curve` makes test 4 for any scroll. It numbers six blocks along the scroll with every sense from -3 to +3 (on Scroll 1 they lie between planes 6,240 and 8,184). Where whole windings hang together well, the right sense is far cheaper, and the curve also says how firmly whole windings close:
+`turnlinks.py sense OUT --curve` makes test 4 for any scroll. It numbers six blocks along the scroll with every sense from -3 to +3 (on Scroll 1 they lie between planes 6,240 and 8,184). Where whole windings are well connected, the right sense is far cheaper, and the curve also says how firmly whole windings close:
 
 | Scroll | sense | blocks for it | cheaper than the other sense by | lowest cost of the sum at |
 |---|---|---|---|---|

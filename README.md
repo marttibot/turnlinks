@@ -101,7 +101,7 @@ python3 turnlinks.py unpack PHerc0332 https://github.com/marttibot/turnlinks-dat
 python3 turnlinks.py live PHerc0332 --vc3d                # VC3D started with --agent-bridge; or --watch project.vcobj, with a page of its own
 ```
 
-This is PHerc. 332 with its solved state (283 MB), ready after 6.0 s. A store on the team's server: `--watch ssh://YOUR_USER@dl.ash2txt.org:PORT`, the address that you paste in VC3D. PHerc1451 and Scroll 1 [are there, too](docs/DATA.md#solved-scrolls). Any other scroll begins with [a slab of it](docs/USAGE.md), some minutes of CPU time.
+This is PHerc. 332 with its solved state (283 MB), ready after 6.0 s. A store on the team's server: `--watch ssh://YOUR_USER@dl.ash2txt.org:PORT`, the address that you paste in VC3D. PHerc1451 and Scroll 1 [are available as well](docs/DATA.md#solved-scrolls). Any other scroll begins with [a slab of it](docs/USAGE.md), a few minutes of CPU time.
 
 ## Limits
 
@@ -109,7 +109,7 @@ This is PHerc. 332 with its solved state (283 MB), ready after 6.0 s. A store on
 - **By itself it is not the best unroller.** Without marks or a witness it switches sheets every 4 to 8 cm, and in pressed papyrus its own surfaces are up to half a sheet off. So start from the best unrolling there is, and use its surfaces (`onto`).
 - **PHerc. 332 was in view while we built this:** its lines and numbered training fibres for the settings, the five rounds above for the last step (`onto`). The unrollings that we start from read a network that learned from cubes of this scan.
 - **Where an unrolling was right already, a correction can harm.** The 153 other fibres of the five rounds stay as they were with `scrollturns` (10.1 → 10.4 %) and get worse with `VOLUTA` (15.7 → 20.7 %), and so do its held patches (82.4 → 76.4 %) and those of the new `max-unroll` (86.2 → 78.7 %). On the benchmark the whole gain with `scrollturns` at the 22 held fibres is the one near the core.
-- **A fibre without a winding number mends its own sheet, not its neighbours** (the switches along others: PHerc. 332 113 → 106, MANB 144 → 147). A fibre with a number, or a count that holds all the way round, carries [across the sheets](docs/RESULTS.md#a-count-that-holds-all-the-way-round).
+- **A fibre without a winding number repairs its own sheet, not its neighbours** (the switches along others: PHerc. 332 113 → 106, MANB 144 → 147). A fibre with a number, or a count that holds all the way round, carries [across the sheets](docs/RESULTS.md#a-count-that-holds-all-the-way-round).
 - **Pressed sheets, crushed zones, gaps.** 16 % of the annotators' links do not fit the numbers in the end; at half of them (in the three scrolls where we looked) two pressed sheets were detected as one. In the crushed part of Scroll 1 67 % of the pairs of human marks are counted correctly (others: 37 to 63 %). `support.tif` marks where a closed winding only bridges a gap.
 
 [More of what goes wrong](docs/RESULTS.md#10-what-goes-wrong), and [how every setting was chosen](docs/CHOICES.md).
@@ -122,7 +122,7 @@ The solver is [one C++ header without dependencies](docs/SOLVER.md), also for Py
 
 **Without any mark** `turnlinks.py fit-inputs` writes constraints for the spiral fit from the scan alone, in the formats of `villa`: the 1.3 million rays of Scroll 1 match the accuracy of the team's neural winding model (84 and 84 % between marks two or more sheets apart), which took 7 GPUs for 11 hours. [More](docs/RESULTS.md#3-rays-for-the-spiral-fit-next-to-two-neural-winding-models).
 
-**Beside the team's own tools.** [vc_wgraph](https://github.com/ScrollPrize/villa/blob/main/vesuvius/docs/wgraph-quickstart.md) gives the traced fibres their windings; here every detected piece of sheet gets one, and the fibres are its marks. The [spiral workspace](https://scrollprize.org/tutorial_spiral) of VC3D takes corrections into a running fit on a GPU; TurnLinks does not fit; it writes the inputs that a fit needs. Along the way we found [three bugs in them](docs/VILLA.md), one of which loses an annotator's points when others save into the same store; a fix of 64 lines is tested there.
+**Alongside the team's own tools.** [vc_wgraph](https://github.com/ScrollPrize/villa/blob/main/vesuvius/docs/wgraph-quickstart.md) gives the traced fibres their windings; here every detected piece of sheet gets one, and the fibres are its marks. The [spiral workspace](https://scrollprize.org/tutorial_spiral) of VC3D takes corrections into a running fit on a GPU; TurnLinks does not fit; it writes the inputs that a fit needs. Along the way we found [three bugs in them](docs/VILLA.md), one of which loses an annotator's points when others save into the same store; a fix of 64 lines is tested there.
 
 ## Data and licence
 

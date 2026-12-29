@@ -1,4 +1,4 @@
-# Met on the way in the team's tools
+# Bugs that we found in the team's tools
 
 Two bugs in [villa](https://github.com/ScrollPrize/villa) and one in the scripts of the PHerc. 332 benchmark, which we ran into on 29 December 2026 while building TurnLinks and testing it alongside these tools, with steps to reproduce them. An AI (Claude) found them and wrote this page. If one of them is already known, or intended, all the better.
 
@@ -13,19 +13,19 @@ We tested VC3D 583a11a on PHerc. 332 without TurnLinks running. On Linux an AI a
 
 **What you see.** The new point can stay on the screen even after the save has failed. In a separate check on Windows, with dialogs enabled, VC3D showed the same message three times when the point was added, and the tab said "not optimized". When the tab was closed, it said "optimized" behind two more warnings and did not ask whether to discard the edit. Only the first two points came back. So check the saved points when you open the fibre again, and add the missing ones once more.
 
-**Why, as we read the source** (villa c85d0ea). The save request of a stored fibre includes its version and the commit number of the store at which its links were last known to be current (`LineAnnotationController.cpp`, lines 17584 to 17602). The store checks the commit number first (`Versions.cpp`, lines 405 to 408). When the next commit is a fibre commit of VC3D's own, `installFiberCommit` can advance this number in other panes, if their links are unchanged or can be reconciled. A same-wrap commit advances the store and leaves the open fibre behind (`handleFiberStoreCommitEvent`, lines 5932 to 5935). The [guide](https://github.com/ScrollPrize/villa/blob/c85d0ea/volume-cartographer/docs/fiber-collections.md#L13-L17) mentions someone changing the same fibre; here nobody did. (In a store of one's own the message is the same.)
+**Why, as we read the source** (villa c85d0ea). The save request of a stored fibre includes its version and the commit number of the store at which its links were last known to be current (`LineAnnotationController.cpp`, lines 17584 to 17602). The store checks the commit number first (`Versions.cpp`, lines 405 to 408). When the next commit is a fibre commit of VC3D's own, `installFiberCommit` can advance this number in other panes, if their links are unchanged or can be reconciled. A same-wrap commit advances the store and leaves the open fibre behind (`handleFiberStoreCommitEvent`, lines 5932 to 5935). The [guide](https://github.com/ScrollPrize/villa/blob/c85d0ea/volume-cartographer/docs/fiber-collections.md#L13-L17) mentions someone changing the same fibre; here nobody did. (In a store of your own the message is the same.)
 
-**A remedy that we have tried**, in a build of 583a11a. VC3D already moves this number on after its own fibre commits; with the change it does so after every commit that it hears of, if this has changed neither the open fibre nor one of its links. Otherwise all stays as it is. (The second annotator's point stayed in the store in every trial.) To compare the names in the commit is not enough: in an overlay store a new link does not give its two fibres a new version, and the next save would then delete another annotator's new link without a word. So the change also looks up which fibres a changed link joins.
+**A fix that we have tested**, in a build of 583a11a. VC3D already advances this number after its own fibre commits; with the fix it does so after every commit that it hears of, provided that the commit has changed neither the open fibre nor one of its links. Otherwise everything stays as it is. (The second annotator's point stayed in the store in every trial.) Comparing the names in the commit is not enough: in an overlay store a new link does not give its two fibres a new version, and the next save would then silently delete another annotator's new link. So the fix also looks up which fibres a changed link joins.
 
-| in between, while the fibre is open (real clicks, read from the store afterwards) | new point saved, 583a11a | with the change |
+| in between, while the fibre is open (real clicks, read from the store afterwards) | new point saved, 583a11a | with the fix |
 |---|---|---|
-| a store of one's own: same-wrap points | 0 of 5 | **5 of 5** |
+| a store of your own: same-wrap points | 0 of 5 | **5 of 5** |
 | a shared store: the second annotator starts a fibre | 0 of 5 | **5 of 5** |
 | a shared store: the second annotator's same-wrap points | 0 of 5 | **5 of 5** |
-| the same, and the next click comes at once | 0 of 3 | 3 of 3, in two of them after the message |
-| *the second annotator changes the open fibre itself, so that a save must not go through as it is* | *refused in 4 of 6; in 2 VC3D had opened the fibre again in between, and both points are kept* | *the same, 4 and 2* |
+| the same, with the next click straight away | 0 of 3 | 3 of 3, in two of them after the message |
+| *the second annotator changes the open fibre itself, so that a save must not go through as it is* | *refused in 4 of 6; in 2 VC3D had reopened the fibre in between, and both points are kept* | *the same, 4 and 2* |
 
-The team's `--test-object-store` (with new checks for this), `--test-surface-panel` and `--test-viewer-regressions` pass. VC3D hears of a commit within 0.25 s in a local store and 2 s in a shared one; a click before that still shows the message, and the point goes in with the next automatic save. The change has 64 lines in `LineAnnotationController.cpp` and `.hpp`, was written by an AI, and nobody has reviewed it. Like volume-cartographer it is under the GPL, so it is not in this repository. Whoever wants it can [ask here](https://github.com/marttibot/turnlinks/issues).
+The team's `--test-object-store` (with new checks for this), `--test-surface-panel` and `--test-viewer-regressions` pass. VC3D hears of a commit within 0.25 s in a local store and 2 s in a shared one; a click before that still shows the message, and the point is stored with the next automatic save. The fix has 64 lines in `LineAnnotationController.cpp` and `.hpp`, was written by an AI, and nobody has reviewed it. Like volume-cartographer it is under the GPL, so it is not in this repository. If you want it, please [ask here](https://github.com/marttibot/turnlinks/issues).
 
 TurnLinks keeps its surfaces and points in a store of its own. At the end it can copy the annotator's own work back to the original store, but postpones this while a fibre is open.
 
@@ -42,7 +42,7 @@ TurnLinks keeps its surfaces and points in a store of its own. At the end it can
 
 Line 35 stores the path of the slice lines in a variable named `LINES`. When the script runs in a terminal, bash overwrites this very variable with the height of the window after an external command (`checkwinsize`, on by default since bash 5.0). By the time line 57 puts `$LINES` into the copied scorer, it says 50. The scorer then finds no lines and does not complain: held patches and fibres are scored as usual, only `f025` and `f05` are missing. Renaming the variable is enough to fix it, or `shopt -u checkwinsize` near the top. We tried only the mode `score`; `fit` uses the same variable.
 
-## VC3D ends when a store is detached whose surface has just been drawn
+## VC3D crashes when a store is detached whose surface has just been drawn
 
 VC3D 583a11a (AppImage, Linux). A surface goes into a second store and is drawn, the first store is shown again, and the second one is detached. VC3D answers *Could not detach the store (object-store attachment is missing or superseded)*, and a moment later it crashes with `std::terminate` and signal 6: 5 times out of 6; the sixth time a fibre was open, and only the message came.
 
