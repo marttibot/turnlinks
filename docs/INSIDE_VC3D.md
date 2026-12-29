@@ -28,10 +28,20 @@ python tl_vc3d.py --page
 |---|---|---|---:|
 | PHerc0332 | 20251211183505 | the whole scroll | 45 MB |
 | PHercParis4 (Scroll 1) | 20260411134726 | 18 mm, planes 33,792 to 41,664 | 66 MB |
-| PHerc0211, a [prize scroll](PRIZE_SCROLLS.md) | 20250821151803 | 9 mm, planes 9,408 to 10,368 | 18 MB |
-| PHerc1203, a [prize scroll](PRIZE_SCROLLS.md) | 20250820131727 | 9 mm, planes 9,216 to 10,176 | 19 MB |
-| PHerc1447, a [prize scroll](PRIZE_SCROLLS.md) | 20250521151220 | 9 mm, planes 11,616 to 12,672 | 23 MB |
-| PHerc1545, a [prize scroll](PRIZE_SCROLLS.md) | 20250821151648 | 9 mm, planes 10,176 to 11,136 | 14 MB |
+| the [scrolls of the 2027 Grand Prize](PRIZE_SCROLLS.md), so far 125, 211, 1203, 1447 and 1545 | the first that VC3D opens | 9 mm from the middle of each | 14 to 24 MB |
+
+<details>
+<summary>Volume and planes of each prize scroll</summary>
+
+| in VC3D | volume | planes | to load |
+|---|---|---|---:|
+| PHerc0125 | 20250821151825 | 10,128 to 11,088 | 24 MB |
+| PHerc0211 | 20250821151803 | 9,408 to 10,368 | 18 MB |
+| PHerc1203 | 20250820131727 | 9,216 to 10,176 | 19 MB |
+| PHerc1447 | 20250521151220 | 11,616 to 12,672 | 23 MB |
+| PHerc1545 | 20250821151648 | 10,176 to 11,136 | 14 MB |
+
+</details>
 
 **For your own scroll: the program does the solving,** in a third of the time, on Linux, on a Mac or in WSL ([installation](../README.md#try-it)). PHerc. 332, PHerc. 1451 and Scroll 1 [are there to download](DATA.md#solved-scrolls), any other scroll begins with [a slab](USAGE.md#a-new-scroll).
 
@@ -58,11 +68,16 @@ python src\tl_vc3d.py                                       # and this on Window
 
 *The fibre tab, a cut across a fibre (yellow: a point that was set; traced by an AI agent). Green: the sheet to which it belongs by the numbers, two seconds after it was saved. If the green points leave the papyrus on which you see your fibre, the numbers are still wrong there: go on tracing, or link the fibre to one that has its number.*
 
-**To repeat the film of the front page** in PHerc. 332: put `7301, 4721, 20349` into the field *Focus*, right-click on the sheet there in the XY slice, *New line annotation*, and set two more points on the same fibre, near `5477, 4989, 20223` and `9208, 5102, 20600`. (Most places change nothing: 84 % of the annotators' fibres agreed with the numbers already.)
+The terminal says what each fibre has done and how long it took, for example `winding 61, 30 cm2 of it after astra-ai_...000009: 1,903 pieces of sheet have another number (surface 1.4 s, VC3D 0.8 s)`.
+
+<details>
+<summary>To repeat the film of the front page</summary>
+
+In PHerc. 332: put `7301, 4721, 20349` into the field *Focus*, right-click on the sheet there in the XY slice, *New line annotation*, and set two more points on the same fibre, near `5477, 4989, 20223` and `9208, 5102, 20600`. (Most places change nothing: 84 % of the annotators' fibres agreed with the numbers already.)
 
 **To see it as in the film:** *Composite View* in the bar at the bottom of the window, *Enable Composite View* (key C), 5 layers in front and 5 behind; VC3D forgets this when it is closed. For lines that are easy to see: *Viewer Controls, View, Intersection thickness* 2, and *File, Settings, Segment Viewer, Intersection opacity* 100 %.
 
-The terminal says what each fibre has done and how long it took, for example `winding 61, 30 cm2 of it after astra-ai_...000009: 1,903 pieces of sheet have another number (surface 1.4 s, VC3D 0.8 s)`.
+</details>
 
 **A store that several people share** (*Stores, Attach Hosted Store*) needs nothing more. TurnLinks asks the server itself, with your ssh key as VC3D does. The fibres of all annotators count, and VC3D shows the sheets of your own only: what others save is one line in the terminal. (Your own are those that begin with the user name in VC3D's settings.)
 

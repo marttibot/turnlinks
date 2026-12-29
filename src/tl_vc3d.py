@@ -68,6 +68,7 @@ AWAY = 45  # seconds: the page in the browser has gone
 PAGES = {  # that can solve: the volume that has to be open in VC3D, and where the page is
     "pherc0332": ("20251211183505", SITE + "turnlinks-data/pherc0332"),
     "scroll1_slab": ("20260411134726", SITE + "turnlinks-data/scroll1_slab"),
+    "pherc0125": ("20250821151825", SLABS + "pherc0125"),
     "pherc0211": ("20250821151803", SLABS + "pherc0211"),
     "pherc1203": ("20250820131727", SLABS + "pherc1203"),
     "pherc1447": ("20250521151220", SITE + "turnlinks/pherc1447"),
