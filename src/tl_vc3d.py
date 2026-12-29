@@ -18,12 +18,13 @@ program stands between it and a live session of TurnLinks (tl_live.py):
 
 The tab in which fibres are traced draws no surfaces. With --dots the sheet is drawn there as points, across the new fibre at the
 points that were set last. --next 50 puts the 50 most doubtful places of the scroll into VC3D's list of points: there a fibre helps
-most. VC3D keeps both where the project keeps its points; they are taken out again at the end.
+most.
 
-The surfaces go into a store of their own, turnlinks.vcobj beside the project, one at a time. While the program runs, the list of
-surfaces shows this store, and what an annotator grows goes there, too; a sheet of ours that somebody changes is his from then on. At
-the end (Ctrl-C) the list that was there before is back, and what is not ours moves to the project's own store. If VC3D is closed first,
-its project file is put right, and we go on when it is open again. While a surface is being edited nothing is touched.
+The stores of the annotators are only read. What we show goes into a store of its own, turnlinks.vcobj beside the project. While the
+program runs, VC3D lists the surfaces of this store, and with --dots or --next its points, instead of the annotator's, and what he makes
+meanwhile goes there, too; a sheet of ours that he changes is his from then on. At the end (Ctrl-C) his own lists are back, and what is
+not ours moves to his store, but not while a fibre is open (see Desk). If VC3D is closed first, its project file is put right, and we
+go on when it is open again. While a surface is being edited nothing is touched.
 
 If the session does not watch VC3D's store itself (--watch), its fibres are read here (tl_store.py) and handed over. So the two need
 not see the same files. This takes NumPy; nothing else is needed but Python 3.10 or newer.
@@ -177,14 +178,17 @@ class Session:
 
 
 class Desk:
-    """The project that VC3D has open, with a store for our sheets in it. Places are z y x in voxels of the run"""
+    """The project that VC3D has open, with a store of our own in it. Places are z y x in voxels of the run.
 
-    def __init__(self, bridge, about, folder=None, project=None):
-        """about: what the live session says about itself. folder: for the store; without it the one of the project. project: only this one"""
+    Nothing is ever written to the stores of the annotators, not even points: VC3D (583a11a) cannot save a fibre any more that is open
+    while something else is written to its store. So our store is the one for surfaces while we run, and with points for those, too"""
+
+    def __init__(self, bridge, about, folder=None, project=None, points=False):
+        """about: what the live session says about itself. folder: for the store; without it the one of the project. project: only this
+        one. points: we shall show some"""
         self.bridge, self.volume, self.unit, self.folder, self.project = bridge, about.get("volume"), about["unit"], folder, project
         self.path = self.store = self.was = self.same = self.focus = self.places = self.begun = None
-        self.mine, self.sign = {}, time.strftime("%d %b %H:%M:%S")  # our points: the name of their collection -> its store
-        self.made = []  # our sheets
+        self.kinds, self.made = ["surface", "point_collection"] if points else ["surface"], []  # made: our sheets
 
     def look(self):
         """What VC3D has open now. Answers why our sheets cannot be shown there, or nothing"""
@@ -196,17 +200,13 @@ class Desk:
             return f"another project is open. This session belongs to {os.path.basename(self.project)}"
         if self.volume and self.state["volume"]["id"] != self.volume:
             return f"the volume of this run is {self.volume}; please choose it there"
-        if self.store and self.state["routes"].get("surface") != self.store:
-            return "the list of surfaces shows another store now, so our sheets are not shown"
+        if self.store and any(self.state["routes"].get(k) != self.store for k in self.kinds):
+            return "another store than ours has been chosen for surfaces or points, so nothing is shown"
         if self.state.get("segmentationEditingEnabled"):
             return "a surface is being edited, so nothing is touched now"
         if not self.begun:
             self.begun, self.project = True, project
-            left = self.note()  # by a session that was killed
-            for name, store in left.get("points", {}).items():
-                if store == self.points_store():
-                    self.gone(name)
-            if left.get("was"):
+            if self.note():  # a session has been killed
                 self.begin()
         return ""
 
@@ -219,8 +219,8 @@ class Desk:
         return now if now and was and far > FAR else None
 
     def note(self, **new):
-        """What a later session has to know if this one is killed: what VC3D showed before (see begin), and our points. Without new: as it
-        was left"""
+        """What a later session has to know if this one is killed: what VC3D showed before (see begin), and our sheets. Without new: as it was
+        left"""
         kept = {}
         if os.path.exists(BEFORE):
             with open(BEFORE, encoding="utf-8") as f:
@@ -245,7 +245,7 @@ class Desk:
             json.dump(what, f)
 
     def begin(self):
-        """Our store is in the project, and its surfaces are listed"""
+        """Our store is in the project, and VC3D lists what is in it"""
         state, folder = self.state, self.folder or os.path.dirname(self.project)
         self.path = os.path.join(folder if os.access(folder, os.W_OK) else tempfile.gettempdir(), "turnlinks.vcobj")
         whole = lambda p: os.path.normcase(os.path.realpath(p))
@@ -254,28 +254,59 @@ class Desk:
         for one in known.keys() - there:  # somebody has deleted the file
             self.bridge.ask("stores.detach", storeId=one)
         store = there[0] if there else self.bridge.ask("stores.attach" if os.path.exists(self.path) else "stores.create", path=self.path)["storeId"]
-        lit = self.bridge.ask("viewer.get_render_settings").get("highlightedSurfaceIds")
-        self.was = dict(store=state["routes"].get("surface"), surface=(state.get("activeSurface") or {}).get("id"), lit=lit or [])
-        if self.was["store"] in known:  # the last session was killed: what was there before it, or the store of the fibres
-            self.was = dict(dict(store=state["routes"].get("fiber"), surface=None, lit=[]), **self.note().get("was", {}))
-        self.made = self.note().get("made", [])
+        left, routes = self.note(), state["routes"]  # left: by a session that was killed
+        self.was = dict(surface=routes.get("surface"), point_collection=routes.get("point_collection"))
+        for kind, one in self.was.items():
+            if one in known:  # then what was there before it, or the store of the fibres
+                self.was[kind] = left.get("was", {}).get(kind, routes.get("fiber"))
+                self.kinds = [*self.kinds, *({kind} - set(self.kinds))]
+        lit = self.bridge.ask("viewer.get_render_settings").get("highlightedSurfaceIds") or []
+        self.was.update({k: left["was"].get(k) for k in ("open", "lit")} if "was" in left else dict(open=(state.get("activeSurface") or {}).get("id"), lit=lit))
+        self.made = left.get("made", [])
         self.note(was=self.was)
-        self.bridge.ask("stores.route", kind="surface", storeId=store)
+        for kind in self.kinds:
+            self.route(kind, store)
         self.store = store
         self.listed()
-        for old in self.sheets()[0]:
-            self.bridge.ask("segments.delete", segmentId=old, confirm=True)
+        self.sweep()
 
-    def sheets(self):
-        """The sheets in our store that are ours, and the others: uuid -> tags. As this is the store for new surfaces meanwhile, whatever the
-        annotator grows comes here, too. A sheet of ours that somebody has changed is no longer ours"""
+    def route(self, kind, store, seconds=20):
+        """The store whose surfaces or points VC3D lists, and to which new ones go. It refuses for a moment while it traces a fibre"""
+        end = time.time() + seconds
+        while True:
+            try:
+                return self.bridge.ask("stores.route", kind=kind, storeId=store)
+            except Trouble:
+                if time.time() > end:
+                    raise
+            time.sleep(0.3)
+
+    def things(self):
+        """What is in our store: our sheets, our collections of points, and the others: uuid -> kind, tags. As this is the store for new
+        things meanwhile, whatever the annotator makes comes here, too. A sheet of ours that somebody has changed is no longer ours"""
         there = {}
         with contextlib.closing(sqlite3.connect(pathlib.Path(os.path.abspath(self.path)).as_uri() + "?mode=ro", uri=True, timeout=20)) as d:
-            ask = "SELECT o.uuid, o.version, t.tag FROM objects o LEFT JOIN object_tags t ON t.object_id = o.id WHERE o.state = 0 AND o.kind = 'surface'"
-            for one, version, tag in d.execute(ask):
-                there.setdefault((str(uuid.UUID(bytes=bytes(one))), version), []).append(tag)
-        ours = [one for one, version in there if one in self.made and version == 1]
-        return ours, {one: [t for t in tags if t and t != TAG] for (one, _), tags in there.items() if one not in ours}
+            ask = "SELECT o.uuid, o.kind, o.name, o.version, t.tag FROM objects o LEFT JOIN object_tags t ON t.object_id = o.id WHERE o.state = 0"
+            for one, kind, name, version, tag in d.execute(ask):
+                there.setdefault((str(uuid.UUID(bytes=bytes(one))), kind, name, version), []).append(tag)
+        sheets, points, others = [], [], {}
+        for (one, kind, name, version), tags in there.items():
+            if kind == "surface" and one in self.made and version == 1:
+                sheets.append(one)
+            elif kind == "point_collection" and name in (DOTS[0], NEXT[0]):
+                points.append(name)
+            else:
+                others[one] = kind, [t for t in tags if t and t != TAG]
+        return sheets, points, others
+
+    def sweep(self, but=None):
+        """Our sheets go, except one, and with none left our points, too"""
+        sheets, points, _ = self.things()
+        for one in sheets:
+            if one != but:
+                self.bridge.ask("segments.delete", segmentId=one, confirm=True)
+        for name in points if not but and "point_collection" in self.kinds else ():
+            self.bridge.ask("points.clear_collection", collection=name)
 
     def listed(self, one=None, seconds=20):
         """The surfaces that VC3D lists, as soon as it has read them all, and this one is among them"""
@@ -311,9 +342,7 @@ class Desk:
         self.bridge.ask("viewer.set_render_settings", highlightedSurfaceIds=[*self.was["lit"], new])
         if flat:
             self.bridge.ask("segments.activate", segmentId=new)
-        for old in self.sheets()[0]:
-            if old != new:
-                self.bridge.ask("segments.delete", segmentId=old, confirm=True)
+        self.sweep(but=new)
         self.same = same
         self.centre(at, flat)
 
@@ -328,38 +357,22 @@ class Desk:
         """A place z y x in voxels of the run as x y z in voxels of the volume that is open"""
         return [round((v + 0.5) * self.unit / self.um - 0.5, 2) for v in reversed(place)]
 
-    def points_store(self):
-        """The store in which the project keeps its points, if we may write there: not one that others share"""
-        store = next((s for s in self.state["stores"] if s["id"] == self.state["routes"].get("point_collection")), {})
-        return store["id"] if store.get("writable") and not store.get("hosted") else None
-
     def points(self, kind, points):
-        """Shows points x y z in voxels of the scan, in place of those of the same kind before. The collection has a name that only this
-        session uses"""
-        store, name = self.points_store(), f"{kind[0]} ({self.sign})"
-        if not store:
-            raise Trouble("our points are not shown: the store in which this project keeps points is shared, or cannot be written")
-        if self.mine.get(name) == store:
-            self.gone(name)
+        """Shows points x y z in voxels of the scan, in place of those of the same kind before"""
+        if not self.store:
+            self.begin()
+        if kind[0] in self.things()[1]:
+            self.bridge.ask("points.clear_collection", collection=kind[0])
         if points:
-            self.mine[name] = store
-            self.note(points=self.mine)
-            self.bridge.ask("points.commit", collection=name, points=[dict(zip("xyz", p)) for p in points])
-            self.bridge.ask("points.set_collection_color", collection=name, color=kind[1])
+            self.bridge.ask("points.commit", collection=kind[0], points=[dict(zip("xyz", p)) for p in points])
+            self.bridge.ask("points.set_collection_color", collection=kind[0], color=kind[1])
 
-    def gone(self, name):
-        """Takes a collection of ours out"""
-        try:
-            self.bridge.ask("points.clear_collection", collection=name)
-        except Trouble:  # somebody has done it already
-            pass
-
-    def move(self, one, tags):
-        """A surface that is not ours goes to the store in which it would be without us"""
+    def move(self, one, kind, tags):
+        """Something that is not ours goes to the store in which it would be without us"""
         with tempfile.TemporaryDirectory() as folder:
-            place = os.path.join(folder, "surface")
+            place = os.path.join(folder, "surface" if kind == "surface" else "points.json")
             self.bridge.wait(self.bridge.ask("objects.export", uuid=one, store=self.store, path=place)["jobId"])
-            r = self.bridge.wait(self.bridge.ask("objects.import", kind="surface", path=place, store=self.was["store"], tags=tags)["jobId"])
+            r = self.bridge.wait(self.bridge.ask("objects.import", kind=kind, path=place, store=self.was[kind], tags=tags)["jobId"])
         if one not in r["uuids"] + r["existing"]:
             raise Trouble("; ".join(r["problems"]) or "the store did not take it")
 
@@ -372,45 +385,55 @@ class Desk:
         name, later = os.path.basename(self.project), "The next session with this project does it, or tl_vc3d.py --undo"
         if (self.state.get("project") or {}).get("path") != self.project:
             return f"{name} is not open now, so our sheets are still in it. {later}"
-        if self.store and self.state.get("segmentationEditingEnabled"):
+        if not self.store:
+            self.forget()
+            return ""
+        if self.state.get("segmentationEditingEnabled"):
             return f"a surface is being edited, so your list of surfaces is not put back. {later}"
-        for points, store in self.mine.items():
-            if store == self.points_store():
-                self.gone(points)
-        said = ""
-        if self.store:
-            now, (ours, others) = (self.state.get("activeSurface") or {}).get("id"), self.sheets()
-            if others and self.was["store"]:
-                for one, tags in others.items():
-                    self.move(one, tags)
-                said = f"surfaces that were made or changed meanwhile, now in the project's own store: {len(others)}"
-            if self.state["routes"].get("surface") == self.store:
-                for one in [*ours, *(others if self.was["store"] else ())]:
-                    self.bridge.ask("segments.delete", segmentId=one, confirm=True)
-                self.bridge.ask("viewer.set_render_settings", highlightedSurfaceIds=self.was["lit"])
-                self.bridge.ask("stores.route", kind="surface", storeId=self.was["store"])
-                now = now if now in others else self.was["surface"]
-                if now and self.was["store"]:
-                    with contextlib.suppress(Trouble):  # somebody has deleted it meanwhile
-                        self.listed(now, 5)
-                        self.bridge.ask("segments.activate", segmentId=now)
+        now, back, said = (self.state.get("activeSurface") or {}).get("id"), {}, ""
+        for kind in self.kinds:  # what somebody has chosen meanwhile stays chosen
+            one = self.state["routes"].get(kind)
+            back[kind] = self.was[kind] if one == self.store else one
+            if one != self.store:
+                self.route(kind, self.store)
+        self.listed()
+        others = {one: q for one, q in self.things()[2].items() if self.was.get(q[0])}
+        if others and any(v["surfName"].startswith("line_annotation") for v in self.state.get("viewers", ())):
+            said = f"what was made meanwhile stays in turnlinks.vcobj ({len(others)}): VC3D could not save the fibre that is open if we moved it now. Later: tl_vc3d.py --undo"
+        elif others:
+            for one, (kind, tags) in others.items():
+                self.move(one, kind, tags)
+                self.bridge.ask("segments.delete", segmentId=one, confirm=True) if kind == "surface" else None
+            said = f"what was made meanwhile is in the project's own store now: {len(others)}"
+        self.sweep()
+        if back["surface"] == self.was["surface"]:
+            self.bridge.ask("viewer.set_render_settings", highlightedSurfaceIds=self.was["lit"] or [])
+        for kind, one in back.items():
+            self.route(kind, one)
         self.forget()
+        now = now if now in others else self.was["open"]
+        if now and back["surface"] == self.was["surface"] is not None:
+            with contextlib.suppress(Trouble):  # somebody has deleted it meanwhile
+                self.listed(now, 5)
+                self.bridge.ask("segments.activate", segmentId=now)
         return said
 
     def undo(self):
-        """VC3D has been closed before us, and its project file says that our store is the one for surfaces: it gets back the one that it had.
-        Answers what is left to do, in words"""
-        rest = "Our points are still in its project. The next session takes them out, or tl_vc3d.py --undo" if self.mine else ""
+        """VC3D has been closed before us, and its project file says that our store is the one for surfaces: it gets back what it had. Answers
+        what is left to do, in words"""
         if not self.store:
-            return rest
+            return ""
         time.sleep(2)  # VC3D may still be writing
         try:
             with open(self.project, encoding="utf-8") as f:
                 project = json.load(f)
-            if (project.get("selections") or {}).get("surface") == self.store:
-                project["selections"]["surface"] = self.was["store"]
-                if not self.was["store"]:
-                    del project["selections"]["surface"]
+            chosen = project.get("selections") or {}
+            wrong = [k for k in self.kinds if chosen.get(k) == self.store]
+            for kind in wrong:
+                chosen[kind] = self.was[kind]
+                if not self.was[kind]:
+                    del chosen[kind]
+            if wrong:
                 new = self.project + ".new"
                 with open(new, "w", encoding="utf-8") as f:
                     json.dump(project, f, indent=2, ensure_ascii=False)
@@ -418,7 +441,7 @@ class Desk:
                 os.replace(new, self.project)
         except (OSError, ValueError) as e:
             return f"the project still shows the surfaces of our store ({e}). The next session puts it right, or tl_vc3d.py --undo"
-        return rest
+        return ""
 
 
 def fibres_from(bridge):
@@ -461,7 +484,8 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
     """Shows in VC3D the sheet of whatever comes in, and the one at its focus point, until the session ends. dots: the sheet as points
     across a new fibre, too. next_: so many of the most doubtful places as points"""
     live, bridge = Session(address), Bridge(place)
-    desk, turn, told, again, left = Desk(bridge, live.about, folder), live.ask("news")["turn"], None, 0, ""
+    points = bool(dots or next_)
+    desk, turn, told, again, left = Desk(bridge, live.about, folder, points=points), live.ask("news")["turn"], None, 0, ""
     hand = Hand(live, fibres_from(bridge)) if live.about.get("watch") in (None, "vc3d") else None
     say = lambda text: print("  VC3D: " + text, flush=True)
     more = f". It was started last; {bridge.others} more with a bridge are open (--bridge)" if bridge.others else ""
@@ -479,7 +503,7 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
                 if time.time() > again:
                     again = time.time() + 2
                     with contextlib.suppress(Trouble, OSError):
-                        desk, told = Desk(Bridge(), live.about, folder, project), None
+                        desk, told = Desk(Bridge(), live.about, folder, project, points), None
                         say("it is open again")
                 continue
             try:
@@ -492,8 +516,8 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
                 turn = news["turn"]
                 places = live.ask("doubts") if next_ and not desk.places else None  # they are found in the first seconds
                 if places is not None:
-                    desk.places = True
                     desk.points(NEXT, [desk.scan(q[:3]) for q in places[:next_]])
+                    desk.places = True
                     say(f"{len(places[:next_])} places where a fibre helps most are in the list of points, the first one first: {NEXT[0]}")
                 focus, last, what = desk.moved(), news.get("last") if new and news.get("came") else None, ""
                 if last:
@@ -521,7 +545,9 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
                 say(f"{e}. When it is open again, this goes on")
                 left, project, desk = desk.undo(), desk.project, None
             except Trouble as e:
-                say(str(e))
+                if str(e) != told:
+                    say(str(e))
+                told = str(e)
     finally:
         try:
             left = desk.end() if desk else left
@@ -557,8 +583,11 @@ def main():
                 print("fibres: ", fibres_from(bridge))
             return
         if a.undo:
-            desk = Desk(Bridge(a.bridge), dict(unit=1.0), a.folder)
-            print(desk.look() or desk.end() or "the project is as it was before. Only our store is still in its list of stores, empty")
+            desk = Desk(Bridge(a.bridge), dict(unit=1.0), a.folder, points=True)
+            why = desk.look()
+            if not why and not desk.store:
+                desk.begin()
+            print(why or desk.end() or "the project is as it was before. Only our store is still in its list of stores, empty")
             return
         follow(a.live, a.bridge, a.wide, a.high, not a.lines, a.folder, a.dots, a.next)
     except Trouble as e:

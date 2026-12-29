@@ -2,8 +2,8 @@
 """tl_vc3d.py: a fibre that is saved in VC3D, or a focus point that is moved there, brings the sheet into VC3D.  Part of TurnLinks, MIT licence.
 
 VC3D is a stand-in here: it answers the calls that we make as apps/VC3D/agent_bridge/SPEC.md of the team's villa describes them, and
-is as strict: a surface is listed only a moment after its import, no identity comes twice into a store, and only the surfaces of
-the store that is chosen for them are listed."""
+is as strict: a surface is listed only a moment after its import, no identity comes twice into a store, only the things of the
+store that is chosen for them are listed, and nobody may write to the store of a fibre that is open."""
 
 import json
 import os
@@ -37,7 +37,7 @@ class Stand:
         self.folder, self.asked, self.jobs, self.edited, self.lines = folder, [], {}, False, []
         self.stores = {"mine": dict(path=fibres, surfaces={"old": dict(id="old", name="of the annotator", tags=[])}, seen=set())}
         self.routes, self.active, self.volume = dict(surface="mine", fiber="mine", point_collection="mine"), "old", VOLUME
-        self.points, self.lit, self.project, self.hosted = {"of the annotator": [[1, 2, 3]]}, ["old"], "/project.vcproj", False
+        self.dots, self.lit, self.project, self.open_fibre = {"mine": {"of the annotator": [[1, 2, 3]]}, "ours": {}}, ["old"], "/project.vcproj", True
         self.focus = dict(x=1.0, y=1.0, z=1.0)
         self.write()
         self.open("bridge")
@@ -96,9 +96,17 @@ class Stand:
         return dict(pong=True, pid=1, version="stand-in", protocolVersion=2)
 
     def state_get(self):
-        stores = [dict(id=k, path=s["path"], hosted=self.hosted and k == "mine", writable=True, available=os.path.exists(s["path"])) for k, s in self.stores.items()]
+        stores = [dict(id=k, path=s["path"], hosted=False, writable=True, available=os.path.exists(s["path"])) for k, s in self.stores.items()]
         return dict(project=dict(path=self.folder + self.project), stores=stores, routes=dict(self.routes), volume=dict(id=self.volume, voxelSize=UM), segmentationEditingEnabled=self.edited,
-                    activeSurface=self.active and dict(id=self.active), focusPoi=dict(position=dict(self.focus)))
+                    activeSurface=self.active and dict(id=self.active), focusPoi=dict(position=dict(self.focus)), viewers=self.viewers())
+
+    def viewers(self):
+        return [dict(surfName="xy plane")] + [dict(surfName="line_annotation_slice_1_line_current_cut")] * self.open_fibre
+
+    @property
+    def points(self):
+        """The collections that are listed"""
+        return self.dots.get(self.routes["point_collection"], {})
 
     def stores_create(self, path):
         if os.path.exists(path) or path in [s["path"] for s in self.stores.values()]:
@@ -112,6 +120,7 @@ class Stand:
             rows = d.execute("SELECT o.uuid, o.name, t.tag FROM objects o LEFT JOIN object_tags t ON t.object_id = o.id WHERE o.state = 0").fetchall()
         there = {str(uuid.UUID(bytes=u)): dict(id=str(uuid.UUID(bytes=u)), name=n, tags=[t] if t else []) for u, n, t in rows}
         self.stores["ours"] = dict(path=path, surfaces=there, seen=set(there))
+        self.dots["ours"] = self.dots.get("ours", {})
         return dict(storeId="ours", readOnly=False, path=path)
 
     def stores_detach(self, storeId):
@@ -120,19 +129,28 @@ class Stand:
         self.routes = {k: None if v == storeId else v for k, v in self.routes.items()}
         return {}
 
-    def kept(self, path, new, name, tags):
+    def kept(self, path, new, name, tags, kind="surface"):
         """An object of our store in the file, as far as we read it"""
         with sqlite3.connect(path) as d:
-            one = d.execute("INSERT INTO objects(uuid, state, version, kind, name) VALUES(?, 0, 1, 'surface', ?)", (uuid.UUID(new).bytes, name)).lastrowid
+            one = d.execute("INSERT INTO objects(uuid, state, version, kind, name) VALUES(?, 0, 1, ?, ?)", (uuid.UUID(new).bytes, kind, name)).lastrowid
             d.executemany("INSERT INTO object_tags VALUES(?, ?)", [(one, t) for t in tags])
 
+    def guard(self, store):
+        assert not (self.open_fibre and store == self.routes["fiber"]), "the real one cannot save the open fibre any more"
+
     def objects_export(self, uuid, store, path):
+        self.jobs["job-2"] = dict(path=path)
+        if path.endswith(".json"):
+            with sqlite3.connect(self.stores[store]["path"]) as d:
+                name = d.execute("SELECT name FROM objects WHERE uuid = ?", (__import__("uuid").UUID(uuid).bytes,)).fetchone()[0]
+            with open(path, "w") as f:
+                json.dump({"uuid": uuid, "name": name, "points": self.dots[store][name]}, f)
+            return dict(jobId="job-2")
         os.makedirs(path)
         with open(path + "/meta.json", "w") as f:
             json.dump(dict(format="tifxyz", uuid=uuid, name=self.stores[store]["surfaces"][uuid]["name"]), f)
         for c in ("x", "y", "z", "support"):
             tifffile.imwrite(f"{path}/{c}.tif", np.ones((3, 3), np.float32))
-        self.jobs["job-2"] = dict(path=path)
         return dict(jobId="job-2")
 
     def stores_route(self, kind, storeId):
@@ -141,6 +159,13 @@ class Stand:
         return dict(routes=self.routes)
 
     def objects_import(self, kind, path, store, tags):
+        self.guard(store)
+        if kind == "point_collection":
+            with open(path) as f:
+                q = json.load(f)
+            self.dots[store][q["name"]] = q["points"]
+            self.jobs["job-3"] = dict(uuids=[q["uuid"]], existing=[], problems=[])
+            return dict(jobId="job-3")
         with open(path + "/meta.json") as f:
             meta = json.load(f)
         shape = {tifffile.imread(f"{path}/{c}.tif").shape for c in "xyz"}
@@ -177,10 +202,16 @@ class Stand:
         return {}
 
     def points_clear_collection(self, collection):
+        self.guard(self.routes["point_collection"])
         del self.points[collection]
+        with sqlite3.connect(self.stores[self.routes["point_collection"]]["path"]) as d:
+            d.execute("UPDATE objects SET state = 1, version = version + 1 WHERE state = 0 AND name = ?", (collection,))
         return {}
 
     def points_commit(self, collection, points):
+        self.guard(self.routes["point_collection"])
+        if collection not in self.points:
+            self.kept(self.stores[self.routes["point_collection"]]["path"], str(uuid.uuid4()), collection, [], "point_collection")
         self.points.setdefault(collection, []).extend([p["x"], p["y"], p["z"]] for p in points)
         return {}
 
@@ -263,8 +294,8 @@ def main():
         step = tl_segment.STEP * live.unit / 1000  # mm from one vertex to the next
         far = np.linalg.norm(s["points"][:, None] - np.array(scan(way))[None, ::10], axis=2).min(0) * UM / 1000
         check(f"it is the sheet with the fibre: {s['name']}, {len(s['points'])} vertices, {step:.2f} mm apart, the fibre {np.median(far):.2f} mm from the next one", np.median(far) < 0.8 * step and s["tags"] == [tl_vc3d.TAG])
-        check("it lies in a store of ours, and the annotator's has what it had", vc3d.routes["surface"] == "ours" and vc3d.stores["mine"]["surfaces"].keys() == {"old"} and not any(q.get("store") == "mine" for _, q in vc3d.asked))
-        our = lambda kind: next((p for name, p in vc3d.points.items() if name.startswith(kind[0] + " (")), None)
+        check("it lies in a store of ours, and nothing is written to the annotator's, in which a fibre is open", vc3d.routes == dict(surface="ours", point_collection="ours", fiber="mine") and vc3d.stores["mine"]["surfaces"].keys() == {"old"} and not any(q.get("store") == "mine" for _, q in vc3d.asked))
+        our = lambda kind: vc3d.points.get(kind[0])
         until(lambda: our(tl_vc3d.DOTS) and our(tl_vc3d.NEXT))
         places = np.array([scan(q[:3]) for q in live.doubts()[:3]])
         check(f"the {len(places)} most doubtful places are in the list of points", len(places) and np.abs(np.array(our(tl_vc3d.NEXT)) - places).max() < 0.02)
@@ -327,48 +358,47 @@ def main():
             d.execute("UPDATE objects SET version = version + 1 WHERE uuid = ?", (uuid.UUID(changed).bytes,))
         vc3d.focus = dict(zip("xyz", scan(way[len(way) // 3])))
         check("a sheet of ours that the annotator has changed stays when the next one comes", until(lambda: len(ours()) == 2 and changed in [q["id"] for q in ours()]))
-        grown = str(uuid.uuid4())
-        vc3d.stores["ours"]["surfaces"][grown] = dict(id=grown, name="grown by the annotator meanwhile", tags=["his"])
-        vc3d.kept(vc3d.stores["ours"]["path"], grown, "grown by the annotator meanwhile", ["his"])
+        def make(kind, name):
+            """The annotator makes something while our store is the one for new things"""
+            one = str(uuid.uuid4())
+            vc3d.kept(vc3d.stores["ours"]["path"], one, name, ["his"], kind)
+            if kind == "surface":
+                vc3d.stores["ours"]["surfaces"][one] = dict(id=one, name=name, tags=["his"])
+            else:
+                vc3d.dots["ours"][name] = [[4, 4, 4]]
+            return one
+
+        grown, _ = make("surface", "grown by the annotator meanwhile"), make("point_collection", "set by the annotator meanwhile")
         vc3d.active, path = grown, vc3d.stores["ours"]["path"]
         tl_vc3d.Session(address[0]).ask("finish", {})
         client.join(20)
-        mine = vc3d.stores["mine"]["surfaces"]
-        check("at the end the annotator's own list is back, and nothing of ours is left in it or in the points", done == [True] and not client.is_alive() and vc3d.routes["surface"] == "mine" and not ours() and json.load(open(tl_vc3d.BEFORE)) == {} and vc3d.points == {"of the annotator": [[1, 2, 3]]} and vc3d.lit == ["old"])
-        check("what was grown or changed meanwhile has moved to the annotator's store, and is still the open one", mine.keys() == {"old", grown, changed} and mine[grown]["tags"] == ["his"] and mine[changed]["tags"] == [] and vc3d.active == grown)
+        mine, his = vc3d.stores["mine"]["surfaces"], vc3d.dots["mine"]
+        home = lambda: vc3d.routes == dict(surface="mine", fiber="mine", point_collection="mine") and vc3d.lit == ["old"] and json.load(open(tl_vc3d.BEFORE)) == {}
+        check("at the end the annotator's own lists are back. A fibre is open, so what he has made meanwhile stays where it is", done == [True] and not client.is_alive() and home() and mine.keys() == {"old"} and his == {"of the annotator": [[1, 2, 3]]} and {q["id"] for q in ours()} == {grown, changed} and vc3d.dots["ours"].keys() == {"set by the annotator meanwhile"})
+        vc3d.open_fibre, sys.argv = False, ["tl_vc3d.py", "--undo", "--bridge", vc3d.place]
+        vc3d.active = "old"
+        tl_vc3d.main()
+        check("the fibre is closed, and --undo brings it into the annotator's store", home() and until(lambda: mine.keys() == {"old", grown, changed}) and mine[grown]["tags"] == ["his"] and mine[changed]["tags"] == [] and his.keys() == {"of the annotator", "set by the annotator meanwhile"} and not ours() and vc3d.active == "old")
 
-        new = lambda: tl_vc3d.Desk(tl_vc3d.Bridge(vc3d.place), dict(volume=VOLUME, unit=live.unit))
-        desk, vc3d.active = new(), "old"  # one that is killed
+        new = lambda points=True: tl_vc3d.Desk(tl_vc3d.Bridge(vc3d.place), dict(volume=VOLUME, unit=live.unit), points=points)
+        vc3d.dots["ours"].clear()
+        desk, vc3d.open_fibre = new(), True  # one that is killed
         desk.look()
-        desk.begin()
         desk.points(tl_vc3d.NEXT, [[4, 5, 6]])
-        gone = str(uuid.uuid4())
+        gone = make("surface", "a sheet of ours")
         desk.note(made=[gone])
-        vc3d.kept(path, gone, "a sheet of ours", [tl_vc3d.TAG])
-        vc3d.stores["ours"]["surfaces"][gone] = dict(id=gone, name="a sheet of ours", tags=[tl_vc3d.TAG])
         vc3d.active, vc3d.lit = gone, ["old", gone]
-        vc3d.points[tl_vc3d.NEXT[0]] = [[7, 8, 9]]  # somebody else's, with nearly the same name
-        there, desk = (len(vc3d.points), len(ours())), new()
+        there, desk = (len(vc3d.points), len(ours()), vc3d.routes["point_collection"]), new(points=False)
         desk.look()
         left, points = ours(), dict(vc3d.points)
         desk.end()
-        check("after a session that was killed the next one takes out what it has left, and nothing else", there == (3, 1) and left == [] and points.keys() == {"of the annotator", tl_vc3d.NEXT[0]} and vc3d.routes["surface"] == "mine" and vc3d.active == "old" and vc3d.lit == ["old"])
+        check("after a session that was killed the next one takes out what it has left, and nothing else", there == (1, 1, "ours") and left == [] and points == {} and home() and vc3d.active == "old" and his.keys() == {"of the annotator", "set by the annotator meanwhile"})
         os.remove(path)
         desk = new()
         desk.look()
         desk.begin()
         there, _ = os.path.exists(path), desk.end()
-        check("somebody has deleted our store: there is a new one", there and vc3d.routes["surface"] == "mine")
-        vc3d.hosted, desk = True, new()
-        desk.look()
-        try:
-            desk.points(tl_vc3d.DOTS, [[1, 1, 1]])
-            said = ""
-        except tl_vc3d.Trouble as e:
-            said = str(e)
-        many = len(vc3d.asked)
-        desk.end()
-        check(f"in a store that others share no points are set or taken out: {said}", "shared" in said and vc3d.points == points and {m for m, _ in vc3d.asked[many:]} == {"state.get"})
+        check("somebody has deleted our store: there is a new one", there and home())
         live.close()
     print("vc3d:", "FAILED " + ", ".join(failed) if failed else "ok")
     sys.exit(bool(failed))

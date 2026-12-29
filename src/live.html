@@ -371,7 +371,7 @@ function go(plane) {
 function address(...place) { clearTimeout(address.t); try { history.replaceState(null, "", "#" + place.map(Math.round)); } catch { /* a page that may not */ } }  // plane, x, y: the address of the page names what one sees
 
 async function before(on) {  // everything as it was before the last answer, as long as somebody holds B
-  if (trying) await trying; held = on; badge(); if (on && !KB && P) { const want = z, k = await S.before(z); if (want === z && P && k.length === P.n) KB = k.map(v => v - A.first + SINK + 1); } draw();
+  if (trying) await trying; held = on; badge(); if (FL && BY === null && FL.by === null) { const s = $("fs"); s.lastChild.style.visibility = on && FW ? "hidden" : ""; if (FW && FW.winding !== null) s.firstChild.textContent = `Winding ${on ? FW.winding : FL.winding}`; } if (on && !KB && P) { const want = z, k = await S.before(z); if (want === z && P && k.length === P.n) KB = k.map(v => v - A.first + SINK + 1); } draw();
 }
 async function look(by, point) {  // the section shows the numbers of another unrolling, so shifted that they are ours at this place
   SHOW = by; O = null; badge(); if (by === null) return draw();

@@ -17,7 +17,7 @@ VC3D --agent-bridge                    # the AppImage: ./VC3D-...-linux-x86_64.A
 python3 turnlinks.py live PHerc0332 --vc3d --dots --next 50
 ```
 
-Open the project first, for example *File, Open Data catalog, PHerc0332*, and choose the volume of the run, here 20251211183505 (2.4 µm). TurnLinks asks VC3D where the project keeps its fibres, and begins to watch them.
+(`--dots` and `--next 50` add points to what is shown, see below; `--vc3d` alone shows the sheets.) Open the project first, for example *File, Open Data catalog, PHerc0332*, and choose the volume of the run, here 20251211183505 (2.4 µm). TurnLinks asks VC3D where the project keeps its fibres, and begins to watch them.
 
 **Windows.** TurnLinks runs in WSL, VC3D on Windows, and a small program between them, with a Python on Windows that has NumPy:
 
@@ -53,15 +53,15 @@ The terminal says what each fibre has done, for example
 
 ## What it touches
 
-- **Fibres and links** are only read.
-- **Surfaces.** The sheets go into a store of their own beside the project, `turnlinks.vcobj`; each one goes when the next one comes. While TurnLinks runs, VC3D's list of surfaces shows this store instead of yours, so a surface that you grow meanwhile goes there, too. At the end it moves to your own store, and so does a sheet of ours that you have changed: from then on it is yours.
-- **Points.** `--dots` and `--next` put points where the project keeps its points, in two collections named *TurnLinks: ...* with the time of the start. They go at the end. In a store that you share with others none are written.
-- **The end.** Ctrl-C, and your own list of surfaces, the surface that was open and the highlighted ones are back. The store stays in the project's list of stores, empty, for the next time. (It is not detached: VC3D 583a11a crashes when a store goes whose surfaces it has just drawn.) VC3D keeps what was deleted, about half a megabyte a sheet; the file `turnlinks.vcobj` can be deleted whenever both programs are closed.
-- **If VC3D is closed first**, TurnLinks puts the project file right, so that the project opens with your own list, and goes on when VC3D is open again.
-- **If TurnLinks is killed**, the list of surfaces still shows our store, and yours seem to be gone. They are not. `python3 src/tl_vc3d.py --undo` puts everything back, and so does the next session, or *Stores* in VC3D's menu.
-- While you edit a surface, have another project or volume open, or have chosen another store for surfaces, nothing is touched.
+- **Your stores are only read.** Not even a point is written there, because VC3D 583a11a cannot save an open fibre any more once something else has been written to its store ("commit sequence changed since the guarded query").
+- **A store of its own.** Our sheets and points go into `turnlinks.vcobj` beside the project, one sheet at a time. While TurnLinks runs, VC3D lists the surfaces of this store instead of yours, and with `--dots` or `--next` its points instead of yours, too. If you work with points of your own meanwhile, leave these two out.
+- **What you make meanwhile**, a surface that you grow or points that you set, goes into the store that is listed, so into ours. At the end it moves to your own store, and so does a sheet of ours that you have changed: from then on it is yours. While a fibre is open nothing is moved; TurnLinks says so, and `python3 src/tl_vc3d.py --undo` moves it later.
+- **The end.** Ctrl-C, and your own lists, the surface that was open and the highlighted ones are back. Our store stays in the project, empty, for the next time. (It is not detached: VC3D 583a11a crashes when a store goes whose surfaces it has just drawn.) VC3D keeps what was deleted, about half a megabyte a sheet; the file can be deleted whenever both programs are closed.
+- **If VC3D is closed first**, TurnLinks puts the project file right, so that the project opens with your own lists, and goes on when VC3D is open again.
+- **If TurnLinks is killed**, VC3D still lists our store, and your surfaces seem to be gone. They are not. `python3 src/tl_vc3d.py --undo` puts everything back, and so does the next session, or *Stores* in VC3D's menu.
+- While you edit a surface, have another project or volume open, or have chosen another store yourself, nothing is touched.
 
-All of this was tried on VC3D 583a11a on Linux: with a surface made meanwhile, with VC3D closed first, with a killed session, with another project opened in between.
+All of this was tried on VC3D 583a11a on Linux: with a fibre open, with a surface made meanwhile, with VC3D closed first, with a killed session, with another project opened in between.
 
 ## What it does not do
 

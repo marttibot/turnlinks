@@ -276,7 +276,7 @@ python3 src/tl_weigh.py OUT        # says air_level and sheet_mass: write both i
 python3 turnlinks.py run my.json OUT
 ```
 
-Is there a public spacing field for the scan? Then make a slab first and ask what the field counts where two sheets touch, because this differs from scan to scan: `python3 src/eval/touching.py OUT` prints the line `"settings": {"RHO": ...}` that belongs into `my.json` (why).
+Is there a public spacing field for the scan? Then make a slab first and ask what the field counts where two sheets touch, because this differs from scan to scan: `python3 src/eval/touching.py OUT` prints the line `"settings": {"RHO": ...}` that belongs into `my.json` ([why](PRIZE_SCROLLS.md#the-setting-that-was-wrong)).
 
 The configuration also says whether the sheet runs clockwise or counter-clockwise on its way outward. You can leave this out: `run` then finds it from the data before it numbers the sheets.
 You can also find or check it by itself:

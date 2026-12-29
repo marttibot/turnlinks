@@ -2,7 +2,7 @@
 
 With these programs we put the corrected windings of PHerc. 332 into the spiral fitter of the Vesuvius Challenge team ([villa](https://github.com/ScrollPrize/villa), `spiral-fitting`). The question, the six sets of inputs ("arms") and how they are compared: [docs/FIT.md](../docs/FIT.md). The scores: [docs/RESULTS.md](../docs/RESULTS.md#in-the-teams-own-spiral-fit). This page says how to do it again, first for arm T, which has the numbers of TurnLinks, then for [the others](#the-other-arms). It is made for this scroll and this recipe. For another scroll begin with [`turnlinks.py fit-inputs`](../docs/INTERFACE.md#inputs-for-the-spiral-fit). To test a fit of your own against ours you need only [the verdict](#5-the-verdict).
 
-**You need** Ubuntu 24.04 with an NVIDIA card, its driver, and `sudo`. We had two RTX 5090 (32 GB each), 32 cores and 192 GB of memory. 200 GB of disk are enough. An arm with both seeds takes about 7 hours on one card and 4 on two, an hour of it for the preparation. (The team fits on a card of 12 GB with 61 GB of memory, in 5.5 hours per seed. With the added rays and patches we have not tried that.)
+**You need** Ubuntu 24.04 with an NVIDIA card, its driver, and `sudo`. We had two RTX 5090 (32 GB each), 32 cores and 192 GB of memory. 200 GB of disk are enough for one arm. With both seeds it takes about 7 hours on one card and 4 on two, an hour of it for the preparation. (The team fits on a card of 12 GB with 61 GB of memory, in 5.5 hours per seed. With the added rays and patches we have not tried that.)
 
 ## 1. The machine
 
@@ -72,7 +72,7 @@ python3 fit/promote.py T --against NTW                         # one of ours, bo
 python3 fit/promote.py my_s1.json my_s2.json --against NTW     # one of yours
 ```
 
-This asks the team's own `eval/promote.py`, the program by which it decides whether a new fit may take the place of an old one. It is fetched from the team's data set, with the 190 MB that it reads; [promote.py](promote.py) says what is changed in it (folders). It takes a minute the first time, `pip install -r requirements.txt` before, and no graphics card. First comes the first measure of [docs/FIT.md](../docs/FIT.md), with its range if any one fibre is left out. The last line is the verdict: `PROMOTE` for T against NTW, `INCONCLUSIVE` for D, `NOT PROMOTED` for N.
+This asks the team's own `eval/promote.py`, the program by which it decides whether a new fit may take the place of an old one. It is fetched from the team's data set, with the 190 MB that it reads; [promote.py](promote.py) says what is changed in it (folders). It needs `pip install -r requirements.txt` and no graphics card, and takes a minute the first time. First comes the first measure of [docs/FIT.md](../docs/FIT.md), with its range if any one fibre is left out. The last line is the verdict: `PROMOTE` for T against NTW, `INCONCLUSIVE` for D, `NOT PROMOTED` for N.
 
 ## The other arms
 
