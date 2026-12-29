@@ -2,18 +2,18 @@
 
 The [2027 Grand Prize](https://scrollprize.org/prizes) is for unrolling one of these 13 scrolls and making it readable. TurnLinks has [a configuration](../configs) for each of them, and all 13 run with it without any manual work.
 
-- **Three are unrolled whole:** PHerc. 211, 1203 and 1545. Their closed windings are [there to download](DATA.md#whole-prize-scrolls). Scroll along [PHerc. 211](https://marttibot.github.io/turnlinks-data/p0211/), [1203](https://marttibot.github.io/turnlinks-data/p1203/) or [1545](https://marttibot.github.io/turnlinks-data/p1545/) in the browser, or roll them open.
-- **9 mm from the middle of each are solved and online** (all 13): a fibre that you save in VC3D is worked in at once. [Trace in one of them](#trace-in-one-of-them-nothing-to-install).
+- **Three are unrolled whole:** PHerc. 211, 1203 and 1545. Their closed windings are [ready to download](DATA.md#whole-prize-scrolls). Scroll along [PHerc. 211](https://marttibot.github.io/turnlinks-data/p0211/), [1203](https://marttibot.github.io/turnlinks-data/p1203/) or [1545](https://marttibot.github.io/turnlinks-data/p1545/) in the browser, or roll them open.
+- **9 mm from the middle of each are solved and online** (all 13): a fibre that you save in VC3D is worked in right away. [Trace in one of them](#trace-in-one-of-them-nothing-to-install).
 
-**Nobody has checked these numbers**, neither our windings nor the patches by which we ask them. And all of them rest on one surface prediction.
+**Nobody has checked these numbers**, neither our windings nor the patches that we evaluate them on. And all of them rest on one surface prediction.
 
 ## Three whole scrolls
 
 ![Whole prize scrolls, each cut across at half of its height, and all its windings laid flat, from the rim to the core](figures/whole_scrolls.jpg)
 
-*Left a cut across the middle with all windings, right all of them laid flat, in rows from the rim to the core. It is the scan itself, in an invented colour. Dark brown: no sheet was detected there, and the surface only goes on between its neighbours. The black wedges every four windings are seams of the drawing. No ink is shown. Scans and surface predictions: Vesuvius Challenge, CC BY-NC 4.0. [Each of them, larger](https://github.com/marttibot/turnlinks-data/tree/main/prize).*
+*Left a cut across the middle with all windings, right all of them laid flat, in rows from the rim to the core. It shows the scan itself, in false colour. Dark brown: no sheet was detected there, and the surface is interpolated between its neighbours. The black wedges every four windings are seams of the drawing. No ink is shown. Scans and surface predictions: Vesuvius Challenge, CC BY-NC 4.0. [Each of them, larger](https://github.com/marttibot/turnlinks-data/tree/main/prize).*
 
-From the public files to closed windings this took 2.2 to 2.6 hours for each scroll, with 24 threads of a rented computer on which others worked as well, and 1.2 to 2.0 hours more with the published windings of [sheetwalk](https://github.com/musicowololo-source/sheetwalk) as a witness. It needs at most 4.0 GB of memory and no GPU. Together these are 32 million pieces of detected sheet, every scroll solved in one piece as a proven minimum, and 288 closed windings with 4.5 m², in the median 68 % of it on a detected sheet. (Proven is the minimum of the cost, not that the numbers are right.)
+From the public files to closed windings this took 2.2 to 2.6 hours for each scroll, on 24 threads of a shared rented machine, and 1.2 to 2.0 hours more with the published windings of [sheetwalk](https://github.com/musicowololo-source/sheetwalk) as a witness. It needs at most 4.0 GB of memory and no GPU. Together these are 32 million pieces of detected sheet, every scroll solved in one piece as a proven minimum, and 288 closed windings with 4.5 m² (median 68 % on a detected sheet). (It is the minimum of the cost that is proven, not that the numbers are right.)
 
 | | closed windings, with sheetwalk (its own) | cm² | hours, and more with sheetwalk | **area of a patch on one winding**, %: sheetwalk | TurnLinks alone | with sheetwalk | **touching patches one apart**, %: sheetwalk | alone | with | **the same number at 10 to 15 mm**, %: sheetwalk | alone | with |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -22,11 +22,11 @@ From the public files to closed windings this took 2.2 to 2.6 hours for each scr
 | PHerc.&nbsp;1545 | 101 (92) | 13,514 | 2.3 + 1.3 | 85.9 | 88.2 | **88.7** | **94.9** | 94.1 | 94.2 | 70.3 | 66.0 | **70.8** |
 | *median* | | | | 86.9 | 89.6 | 90.0 | 94.9 | 94.1 | 94.2 | 79.8 | 79.8 | 83.4 |
 
-*Bold: the best of the three. Asked with 35,812 patches of [sheetvote](https://github.com/samvsnvsn/sheetvote) (7,093 cm²), which neither TurnLinks nor sheetwalk has made, at the places where all three have a winding (88 to 92 % of the area). What the three questions mean stands [below](#how-good-are-the-numbers).*
+*Bold: the best of the three. Evaluated on 35,812 patches of [sheetvote](https://github.com/samvsnvsn/sheetvote) (7,093 cm²), made by neither TurnLinks nor sheetwalk, where all three have a winding (88 to 92 % of the area). What the three measures mean is explained [below](#how-good-are-the-numbers).*
 
 With sheetwalk as a witness the area on one winding is larger than on sheetwalk's own in 3 of 3 scrolls and in 53 of 57 bands of 9 mm; with TurnLinks alone in 3 of 3 scrolls and 52 bands. Between touching patches it is the other way round: there sheetwalk itself is ahead of both together in all three scrolls, by 0.1 to 1.3 points. Over 10 to 15 mm both together are ahead of sheetwalk in 3 of 3, TurnLinks alone in 1 of 3. By the patches of [ATLAS-15k](https://huggingface.co/datasets/Qualzz20/ATLAS-15k), by which sheetwalk measures itself (three scrolls with 5 cm² of them or more, 245 cm²), the area on one winding is 92.6 % with both, 93.0 % with TurnLinks alone and 90.6 % on sheetwalk's own (medians).
 
-**Tracing in a whole one.** After a run of your own `turnlinks.py live` opens the whole of PHerc. 211, 11 million pieces of sheet, in about a minute, with 6 GB of memory. We gave it patches of sheetvote as if somebody had traced to and fro over them. 40 patches drawn at random were answered in 0.3 seconds (median; the slowest 17), the 40 most torn ones in 2.1 seconds (the slowest 124, for 1.5 million pieces of sheet that got another number). Afterwards 96 % of the area of these 40 lies on one winding (before: 63), and of all other patches 92.7 % (before: 92.6). For 9 mm of every scroll there is nothing to run first: [trace in one of them](#trace-in-one-of-them-nothing-to-install).
+**Tracing in a whole one.** After a run of your own `turnlinks.py live` opens the whole of PHerc. 211, 11 million pieces of sheet, in about a minute, with 6 GB of memory. We gave it patches of sheetvote as if somebody had traced back and forth over them. 40 random patches were solved in 0.3 seconds (median; the slowest 17), the 40 most torn ones in 2.1 seconds (the slowest 124, with 1.5 million pieces of sheet renumbered). Afterwards 96 % of the area of these 40 lies on one winding (before: 63), and of all other patches 92.7 % (before: 92.6). For 9 mm of every scroll there is nothing to run first: [trace in one of them](#trace-in-one-of-them-nothing-to-install).
 
 **What a reader of these windings should know:**
 
@@ -40,7 +40,7 @@ We took 9 mm out of the middle of every scroll. From the public files to closed 
 
 ![The middle slice of all 13 slabs, every piece of sheet in the colour of its winding](figures/prize_scrolls.jpg)
 
-*The middle plane of every slab, all at one scale, with sheetwalk as a witness. Every line is a piece of detected sheet in the colour of its winding: ten windings of one colour, the next ten of another. So a border between two colours is one sheet, once round the scroll. Where it breaks off or jumps, a winding is lost there or counted twice. The numbers count all closed windings of a slab, also small rests at the rim and in the core. Scans and surface predictions: Vesuvius Challenge, CC BY-NC 4.0.*
+*The middle plane of every slab, all at one scale, with sheetwalk as a witness. Every line is a piece of detected sheet in the colour of its winding: ten windings of one colour, the next ten of another. So a border between two colours is one sheet, once round the scroll. Where it breaks off or jumps, a winding is lost there or counted twice. The numbers count all closed windings of a slab, including small fragments at the rim and in the core. Scans and surface predictions: Vesuvius Challenge, CC BY-NC 4.0.*
 
 ## How good are the numbers?
 

@@ -66,6 +66,7 @@ FAR = 0.02  # mm: the focus has been moved, if only to the next sheet
 ASIDE = 0.1  # mm, about the way from one sheet to the next: a surface that runs further from the place that was clicked is not on that sheet there
 SITE, SLABS = "https://marttibot.github.io/", "https://raw.githubusercontent.com/marttibot/turnlinks-data/main/slabs/"
 AWAY = 45  # seconds: the page in the browser has gone
+PATIENCE = 2, 5, 10, 20  # seconds, one after the other: GitHub says "too many requests" (429) if a network has asked it very often, and answers again soon
 PAGES = {  # that can solve: the volume that has to be open in VC3D, and where the page is
     "pherc0332": ("20251211183505", SITE + "turnlinks-data/pherc0332"),
     "pherc0332_best": ("20251211183505", SLABS + "pherc0332_best"),
@@ -310,12 +311,16 @@ class Page:
         if "://" not in self.source:
             name = os.path.join(self.source, name)
             return 200, {"Content-Type": kind, "Content-Length": os.path.getsize(name)}, open(name, "rb")
-        try:
-            r = urllib.request.urlopen(urllib.request.Request(f"{self.source}/{name}", headers=asked), timeout=20)
-        except urllib.error.HTTPError as e:
-            if e.code != 304:
-                raise
-            return 304, {}, io.BytesIO()
+        for wait in (*PATIENCE, None):
+            try:
+                r = urllib.request.urlopen(urllib.request.Request(f"{self.source}/{name}", headers=asked), timeout=20)
+                break
+            except urllib.error.HTTPError as e:
+                if e.code == 304:
+                    return 304, {}, io.BytesIO()
+                if e.code != 429 or wait is None:
+                    raise
+                time.sleep(wait)
         return r.status, dict({"Content-Type": kind}, **{k: r.headers[k] for k in ("Content-Length", "Content-Range", "ETag") if r.headers.get(k)}), r
 
     def next(self, which, seconds=25):

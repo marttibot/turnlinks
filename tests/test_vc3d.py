@@ -545,7 +545,8 @@ def main():
 
             def do_GET(self):
                 begin, name = int(self.headers.get("Range", "bytes=0-")[6:-1]), self.path.rsplit("/", 1)[1]
-                code = 404 if name not in ("index.html", "all.bin", "half.bin") else 304 if self.headers.get("If-None-Match") == "one" else 206 if begin else 200
+                asked.append(name)
+                code = 404 if name not in ("index.html", "all.bin", "half.bin", "late.bin") else 429 if name == "late.bin" and asked.count(name) < 3 else 304 if self.headers.get("If-None-Match") == "one" else 206 if begin else 200
                 self.send_response(code)
                 more = {"Content-Length": len(DATA) - begin, "ETag": "one"} if code < 300 else {}
                 for k, v in dict(more, **({"Content-Range": f"bytes {begin}-{len(DATA) - 1}/{len(DATA)}"} if begin else {})).items():
@@ -563,7 +564,7 @@ def main():
             except http.client.IncompleteRead as e:
                 return "broken off", e.partial, {}
 
-        DATA = os.urandom(300000)
+        DATA, asked, tl_vc3d.PATIENCE = os.urandom(300000), [], (0.05, 0.05, 0.05)
         site = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Site)
         threading.Thread(target=site.serve_forever, daemon=True).start()
         tl_vc3d.Page(f"http://127.0.0.1:{site.server_port}/site/")
@@ -573,6 +574,8 @@ def main():
         check(f"one that the browser has: {same[0]}", same[0] == 304)
         check(f"one that breaks off, breaks off here, too: {half[0]}, {len(half[1])} bytes", half[0] == "broken off" and half[1] == DATA[:100000])
         check(f"one that is not there: {none[0]}", none[0] == 404)
+        late = get("late.bin")
+        check(f"one that comes when it is asked for a third time (429 before): {late[0]}", late[:2] == (200, DATA) and asked.count("late.bin") == 3)
         site.shutdown()
         site.server_close()
         off, page = get("all.bin"), get("")
