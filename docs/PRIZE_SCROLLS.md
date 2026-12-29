@@ -3,7 +3,7 @@
 The [2027 Grand Prize](https://scrollprize.org/prizes) is for unrolling one of these 13 scrolls and making it readable. TurnLinks has [a configuration](../configs) for each of them, and all 13 run with it without a hand.
 
 - **Three are unrolled whole:** PHerc. 211, 1203 and 1545. Their closed windings are [there to download](DATA.md#whole-prize-scrolls).
-- **9 mm from the middle of 11 of them are solved and online** (PHerc. 125, 211, 257, 268, 358, 813, 826, 1203, 1218, 1447 and 1545): a fibre that you save in VC3D is worked in at once. [Trace in one of them](#trace-in-one-of-them-nothing-to-install).
+- **9 mm from the middle of each are solved and online** (all 13): a fibre that you save in VC3D is worked in at once. [Trace in one of them](#trace-in-one-of-them-nothing-to-install).
 
 **Nobody has checked these numbers**, neither our windings nor the patches by which we ask them. And all of them rest on one surface prediction.
 
@@ -36,7 +36,7 @@ With sheetwalk as a witness the area on one winding is larger than on sheetwalk'
 
 ## 9 mm of all 13
 
-We took 9 mm out of the middle of every scroll. From the public files to closed windings it took 5 to 17 minutes with 16 threads, and 7 to 25 with the published windings of [sheetwalk](https://github.com/musicowololo-source/sheetwalk) as a witness (PHerc. 268: 62 and 96). It needs at most 7.9 GB of memory. We tested the result with the patches of [sheetvote](https://github.com/samvsnvsn/sheetvote), which neither TurnLinks nor sheetwalk has made. 91.0 % of the area of a patch lies on one winding (median of the 13; 81.1 to 96.5 %). With TurnLinks alone it is 89.7 %, with sheetwalk itself 85.3 %. Over longer ways the last two change places: two places 10 to 15 mm apart on one patch have the same number in 71 % of the cases with TurnLinks alone, in 74 % with sheetwalk, and in 81 % with both together. A solved slab is loaded in 1 to 13 seconds. A new mark is answered in 26 ms at a random patch, and in 92 ms where the numbers are torn (medians; the slowest took 39.6 s).
+We took 9 mm out of the middle of every scroll. From the public files to closed windings it took 5 to 17 minutes with 16 threads, and 7 to 25 with the published windings of [sheetwalk](https://github.com/musicowololo-source/sheetwalk) as a witness (PHerc. 268: 62 and 96). It needs at most 7.9 GB of memory. We tested the result with the patches of [sheetvote](https://github.com/samvsnvsn/sheetvote), which neither TurnLinks nor sheetwalk has made. 91.3 % of the area of a patch lies on one winding (median of the 13; 81.6 to 96.7 %). With TurnLinks alone it is 89.9 %, with sheetwalk itself 85.5 %. Two places 10 to 15 mm apart on one patch have the same number in 71 % of the cases with TurnLinks alone, in 75 % with sheetwalk, and in 82 % with both together. A solved slab is loaded in 1 to 13 seconds. A new mark is answered in 26 ms at a random patch, and in 92 ms where the numbers are torn (medians; the slowest took 39.6 s).
 
 ![The middle slice of all 13 slabs, every piece of sheet in the colour of its winding](figures/prize_scrolls.jpg)
 
@@ -44,27 +44,29 @@ We took 9 mm out of the middle of every scroll. From the public files to closed 
 
 ## How good are the numbers?
 
-|  | closed windings, with sheetwalk (its own) | **area on one winding**, %: TurnLinks alone | with sheetwalk | sheetwalk itself | **touching patches one winding apart**, %: TurnLinks alone | with sheetwalk | sheetwalk itself |
-|---|---|---|---|---|---|---|---|
-| PHerc.&nbsp;125 | 86 (94) | 93.2 | **93.5** | 89.9 | 93.9 | **95.0** | 94.9 |
-| PHerc.&nbsp;191 | 99 (91) | 83.8 | **85.4** | 80.0 | 91.2 | **92.0** | 89.7 |
-| PHerc.&nbsp;211 | 79 (80) | 92.0 | **92.7** | 86.6 | 94.5 | **93.5** | 92.3 |
-| PHerc.&nbsp;257 | 88 (86) | 81.1 | **81.1** | 70.5 | 92.8 | **92.6** | 88.2 |
-| PHerc.&nbsp;268 | 182 (156) | 83.9 | **85.3** | 85.9 | 87.7 | **88.5** | 91.6 |
-| PHerc.&nbsp;358 | 116 (131) | 83.4 | **83.3** | 77.0 | 89.3 | **86.9** | 84.4 |
-| PHerc.&nbsp;800 | 125 (122) | 92.6 | **92.8** | 86.2 | 91.9 | **93.4** | 93.4 |
-| PHerc.&nbsp;813 | 80 (85) | 87.9 | **89.6** | 87.2 | 89.1 | **86.9** | 87.7 |
-| PHerc.&nbsp;826 | 61 (58) | 87.1 | **88.4** | 83.7 | 89.2 | **88.9** | 88.4 |
-| PHerc.&nbsp;1203 | 93 (87) | 89.7 | **91.3** | 85.0 | 91.7 | **92.0** | 90.8 |
-| PHerc.&nbsp;1218 | 71 (71) | 91.6 | **91.8** | 85.3 | 91.5 | **93.2** | 94.1 |
-| PHerc.&nbsp;1447 | 101 (100) | 96.7 | **96.5** | 94.6 | 95.7 | **95.1** | 95.7 |
-| PHerc.&nbsp;1545 | 64 (67) | 91.1 | **91.0** | 82.4 | 93.7 | **92.5** | 90.4 |
-| median |  | 89.7 | **91.0** | 85.3 | 91.7 | **92.5** | 90.8 |
+| | closed windings, with sheetwalk (its own) | **area on one winding**, %: TurnLinks alone | with sheetwalk | sheetwalk itself | **touching patches one winding apart**, %: TurnLinks alone | with sheetwalk | sheetwalk itself | **the same number at 10 to 15 mm**, %: alone | with | sheetwalk |
+|---|---|---|---|---|---|---|---|---|---|---|
+| PHerc.&nbsp;125 | 86 (94) | 93.4 | **93.7** | 90.1 | 94.5 | 95.8 | **96.2** | 92 | 91 | 88 |
+| PHerc.&nbsp;191 | 99 (91) | 84.1 | **85.7** | 80.3 | 93.1 | **94.2** | 91.1 | 44 | 49 | 48 |
+| PHerc.&nbsp;211 | 79 (80) | 92.2 | **92.9** | 86.8 | **95.9** | 94.6 | 94.0 | 84 | 86 | 77 |
+| PHerc.&nbsp;257 | 88 (86) | **81.6** | **81.6** | 70.8 | 94.7 | **95.1** | 90.4 | 19 | 20 | 24 |
+| PHerc.&nbsp;268 | 182 (156) | 84.1 | 85.5 | **86.1** | 87.9 | 89.0 | **92.5** | 41 | 49 | 55 |
+| PHerc.&nbsp;358 | 116 (131) | **83.6** | 83.5 | 77.2 | **91.5** | 89.8 | 86.2 | 58 | 55 | 44 |
+| PHerc.&nbsp;800 | 125 (122) | 92.8 | **93.0** | 86.4 | 92.5 | 94.1 | **94.5** | 84 | 86 | 79 |
+| PHerc.&nbsp;813 | 80 (85) | 87.4 | **89.1** | 87.3 | **90.8** | 87.8 | 90.3 | 56 | 82 | 75 |
+| PHerc.&nbsp;826 | 61 (58) | 87.0 | **88.3** | 84.0 | **92.1** | 91.1 | 92.0 | 60 | 71 | 59 |
+| PHerc.&nbsp;1203 | 93 (87) | 89.9 | **91.6** | 85.2 | 93.0 | **93.8** | 92.0 | 71 | 82 | 78 |
+| PHerc.&nbsp;1218 | 71 (71) | 91.9 | **92.1** | 85.5 | 92.5 | 94.8 | **95.7** | 74 | 74 | 72 |
+| PHerc.&nbsp;1447 | 101 (100) | **96.8** | 96.7 | 94.7 | **96.9** | 96.4 | 96.8 | 94 | 95 | 93 |
+| PHerc.&nbsp;1545 | 64 (67) | **91.4** | 91.3 | 82.6 | **94.7** | 94.4 | 92.7 | 90 | 85 | 84 |
+| *median* | | 89.9 | 91.3 | 85.5 | 93.0 | 94.2 | 92.5 | 71 | 82 | 75 |
 
-- **Area on one winding.** All of a patch should have one number, because it is a piece of one sheet. This is the area on the commonest number of every patch, added up over all patches, by their whole area. It says whether the numbers hold together, not whether they are right: one number for everything would get 100 %. And the same patches, moved by 0.1 to 0.6 mm, still get 55 to 65 %.
+*Bold: the best of the three.*
+
+- **Area on one winding.** All of a patch should have one number, because it is a piece of one sheet. This is the area on the commonest number of every patch, added up over all patches, by their whole area. It says whether the numbers hold together, not whether they are right: one number for everything would get 100 %. And the same patches, moved by 0.1 to 0.6 mm, still get 53 to 66 %.
 - **Touching patches** are the test beside it. Two patches lie 86 to 144 µm apart, from centre to centre. There is no room for a third sheet between them, so their numbers should differ by one. The same number means that a winding was lost there, two or more that one was put in.
 
-By these patches the area on one winding is larger with TurnLinks alone than with sheetwalk in 12 of 13 scrolls, and with both together in 12 (not in PHerc. 268, the hardest one). Two of these differences may be chance: that of TurnLinks alone in PHerc. 813, and that of both together in PHerc. 268. Taking in sheetwalk changes the area by +0.3 points in the median: it is better in nine, level in one and worse in three. Between touching patches sheetwalk is ahead of TurnLinks alone in four scrolls (125, 268, 800 and 1218) and level in one (1447), and of both together in four (268, 813, 1218 and 1447) and level in one (800).
+By these patches the area on one winding is larger with TurnLinks alone than with sheetwalk in 11 of 13 scrolls (level in PHerc. 813, not in 268), and with both together in 12 of 13 (not in PHerc. 268). Between touching patches TurnLinks alone is ahead of sheetwalk in 9 of 13 (not in PHerc. 125, 268, 800 and 1218), both together in 6 of 13 (not in PHerc. 125, 268, 800, 813, 826, 1218 and 1447); over 10 to 15 mm it is 8 of 13 (not in PHerc. 191, 257, 268, 813 and 1203) and 11 of 13 (not in PHerc. 257 and 268). Taking in sheetwalk as a witness changes the area by +0.3 points in the median, the touching patches by +0.4, and the places 10 to 15 mm apart by +1.4. Differences in the area that may be chance: both together in PHerc. 268.
 
 More does not follow. Along the fibres that people have traced in other scrolls TurnLinks by itself slips to the next sheet more often than sheetwalk ([the test](RESULTS.md#fibres-that-people-trace)), and for these 13 no such fibres are published. And no patch can say how many windings there are from the core to the rim: in PHerc. 125 we count 86 and sheetwalk 94, in PHerc. 358 116 and 131, in PHerc. 268 182 and 156, and nobody knows which is right.
 
@@ -75,6 +77,7 @@ Open the scroll in VC3D (the first volume that the catalogue offers), take two P
 <!-- places to begin with -->
 
 - **PHerc. 125**, planes 10,128 to 11,086: near (4295, 4612, 10521), windings 27 and 28, the sheet is good over at least 8 mm. Near (5362, 4332, 10767), winding 14, at the sharp bend beside the core, it is good on one side, and in the fold itself the surface cuts across the layers.
+- **PHerc. 191**, planes 9,216 to 10,174: a weak one. Near (5684, 2728, 9422), winding 89, the line follows one sheet for about 2 mm and round a bend, but most of the flat picture shows layers that are cut across. Near (6429, 3150, 9619), winding 92, there are cut layers and folds. So neither of the two places that the agent looked at is one good sheet.
 - **PHerc. 211**, planes 9,408 to 10,366: near (4492, 4355, 9531), winding 41, the sheet is good. Near (4877, 3979, 9913), winding 44, it is good for a few millimetres only; beyond that it is stretched over a gap and cuts through several layers.
 - **PHerc. 257**, planes 9,168 to 10,126: near (2684, 2945, 9293), winding 60, the papyrus is pressed so tightly that the layers cannot be told apart; lower down the surface shows papyrus with its fibres, at the top it cuts across layers. Near (3456, 2936, 9787), winding 22, there are fibres only in patches, with bands of cut layers between them, so it is not one sheet. Half of a sheet's area lies on a detected sheet.
 - **PHerc. 268**, planes 6,912 to 7,966: the weakest of all. Only a third of a sheet's area lies on a detected sheet. Of five places that were looked at one shows papyrus with its fibres, near (5065, 2535, 7179), winding 134, in the upper 2 to 3 mm of the slab; at the other four the surface cuts across the layers.
@@ -110,16 +113,16 @@ python3 turnlinks.py live out/0125 --watch project.vcobj
 
 In brackets the area on one winding, with sheetwalk as a witness.
 
-- **PHerc. 125** (93 %). Pressed flat. The slit in the middle is so tight that the core is sure only to about three sheets.
-- **PHerc. 191** (85 %). Folded back on itself. In the wedge at the upper right one number lies on several sheets. 42 % of the windings run where no sheet was detected.
+- **PHerc. 125** (94 %). Pressed flat. The slit in the middle is so tight that the core is sure only to about three sheets.
+- **PHerc. 191** (86 %). Folded back on itself. In the wedge at the upper right one number lies on several sheets. 42 % of the windings run where no sheet was detected.
 - **PHerc. 211** (93 %). Small and clean, with sharp folds at both ends.
-- **PHerc. 257** (81 %). Crumpled, with several hollows and no clear innermost winding. Places 10 to 15 mm apart on one patch have the same number in 20 % of the cases, with sheetwalk itself in 23 %, and by chance in 14 %. So trust no number here over more than a few millimetres.
-- **PHerc. 268** (85 %). By far the largest and the hardest: 83 x 69 mm, torn across, and pressed together nearly everywhere but at the rim. Only 42 % of the windings lie on a detected sheet. sheetwalk leaves most of the inside out. We number it, and no test says how well: nine tenths of the patch area lie less than 10 mm below the rim, and the papyrus is 32 mm deep.
-- **PHerc. 358** (83 %). Folded on the left. Nobody knows its count: sheetvote [counted the sheets in the scan](https://github.com/samvsnvsn/sheetvote/blob/main/docs/DATASET.md) at another height, and neither of two published unrollings was right there.
+- **PHerc. 257** (82 %). Crumpled, with several hollows and no clear innermost winding. Places 10 to 15 mm apart on one patch have the same number in 20 % of the cases, with sheetwalk itself in 23 %, and by chance in 14 %. So trust no number here over more than a few millimetres.
+- **PHerc. 268** (86 %). By far the largest and the hardest: 83 x 69 mm, torn across, and pressed together nearly everywhere but at the rim. Only 42 % of the windings lie on a detected sheet. sheetwalk leaves most of the inside out. We number it, and no test says how well: nine tenths of the patch area lie less than 10 mm below the rim, and the papyrus is 32 mm deep.
+- **PHerc. 358** (84 %). Folded on the left. Nobody knows its count: sheetvote [counted the sheets in the scan](https://github.com/samvsnvsn/sheetvote/blob/main/docs/DATASET.md) at another height, and neither of two published unrollings was right there.
 - **PHerc. 800** (93 %). Large and clean. The outermost windings on the left are torn.
-- **PHerc. 813** (90 %). Pressed and folded on the left. The wide places of one colour there are wrong.
+- **PHerc. 813** (89 %). Pressed and folded on the left. The wide places of one colour there are wrong.
 - **PHerc. 826** (88 %). The lower right is crushed. sheetwalk has hardly any windings there, and ours are a guess.
-- **PHerc. 1203** (91 %). The outer part at the top is loose, and over longer ways TurnLinks alone slips.
+- **PHerc. 1203** (92 %). The outer part at the top is loose, and over longer ways TurnLinks alone slips.
 - **PHerc. 1218** (92 %). Pressed flat. The cost of the numbers does not tell which way its sheet turns ([more](MORE_RESULTS.md#9-which-way-does-it-turn)). That rests on the eye of an AI model and on the team's catalogue.
 - **PHerc. 1447** (97 %). The cleanest. In our result the sheet goes round the core the other way than in the team's segments of September 2026, and it may be us ([both sides](MORE_RESULTS.md#9-which-way-does-it-turn)).
 - **PHerc. 1545** (91 %). Pressed flat, and folded at the right end. The core is sure only to three to five sheets.
@@ -155,9 +158,9 @@ Until 29 December 11 of these 13 configurations had a fault. In their scans the 
 - **The slab** is the middle of the planes in which the surface prediction exists, the same rule for all, 8.99 or 9.12 mm. We moved none of them to a better place.
 - **The patches** are `SCROLL_s2.zip` of sheetvote ([`patches-v1`](https://github.com/samvsnvsn/sheetvote/releases/tag/patches-v1), 26 December 2026): 15,535 of 171,042 reach into our slabs, with 2,117 cm². sheetvote traces every place about five times from random starts, and cuts a patch where its own tracings disagree. No windings of sheetwalk go into these files. (They do go into `SCROLL_spiral.zip`, so we did not take those.) Their author has held them against ATLAS-15k: of two places on one patch 2.9 to 10.5 % lie on two sheets, so nobody can reach 100 %. And they lie where a sheet is easy to follow; the pressed parts have few.
 - **One prediction for all.** TurnLinks, sheetwalk and sheetvote read the same surface prediction of the team (m7). Where it shows two sheets as one, all three can be wrong, and agree.
-- **The place.** A place on a patch has the number of the nearest winding within 63 µm, along the normal. Only places where all three have one count, 78 to 97 % of the area. By itself TurnLinks has a winding at 98.0 % of the patch area, with sheetwalk at 97.9 %, sheetwalk itself at 95.4 % (medians; in PHerc. 268 99, 99 and 79 %). 0.2 mm at the upper and the lower end of a slab are left out.
-- **The command:** `python3 src/eval/by_patches.py out/0125 PHerc0125_s2.zip both=out/0125/surfaces/windings sheetwalk=PHerc0125/windings --interval --chance` (The numbers on this page are from its forerunner, which looked only at the vertices of the surfaces. On the slab of PHerc. 1447 the area differs by 0.1 to 0.2 points, the touching patches by 1.1 to 1.3, all three in the same direction. We make the tables again with it.)
-- **Other patches.** The stricter set of sheetvote (`_s4`) says 96.8 % for TurnLinks alone, 97.0 with sheetwalk and 95.2 for sheetwalk itself, and for its touching patches 95.3, 96.5 and 97.2 %. ATLAS-15k and ATLAS-30K together say 93.8, 93.6 and 89.7 % (medians; ATLAS in the nine scrolls in which it has more than 5 cm² in the slab).
+- **The place.** A place on a patch has the number of the nearest winding within 63 µm, along the normal. Only places where all three have one count, 77 to 97 % of the area. By itself TurnLinks has a winding at 97.9 % of the patch area, with sheetwalk at 97.6 %, sheetwalk itself at 94.9 % (medians). 0.2 mm at the upper and the lower end of a slab are left out.
+- **The command:** `python3 src/eval/by_patches.py out/0125 PHerc0125_s2.zip both=out/0125/surfaces/windings sheetwalk=PHerc0125/windings --interval --chance` (Only the comparison of the setting below is from its forerunner, which looked at the vertices of the surfaces alone.)
+- **Other patches.** The stricter set of sheetvote (`_s4`) says 97.2 % for TurnLinks alone, 97.3 with sheetwalk and 95.3 for sheetwalk itself, and for its touching patches 97.0, 97.5 and 98.3 %. ATLAS-15k and ATLAS-30K together say 94.4, 94.3 and 90.2 % (medians; ATLAS in the nine scrolls in which it has more than 5 cm² in the slab).
 
 <details>
 <summary><b>What it took</b>: time and memory, the slabs, the umbilici</summary>
