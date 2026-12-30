@@ -567,8 +567,13 @@ def main():
 
         check("it is noticed when the page is closed", until(closed))
         tl_vc3d.AWAY, tl_vc3d.SHUT = always, 0.5
-        with socket.create_connection(("127.0.0.1", int(tabs[0].rsplit(":", 1)[1]))) as killed:  # a browser that is killed while it waits for work
-            killed.sendall(b"GET /vc3d/next?killed HTTP/1.1\r\nHost: 127.0.0.1\r\nX-TurnLinks: live\r\n\r\n")
+
+        def waiting(name):  # a browser that asks for work, and then does nothing more
+            one = socket.create_connection(("127.0.0.1", int(tabs[0].rsplit(":", 1)[1])))
+            one.sendall(f"GET /vc3d/next?{name} HTTP/1.1\r\nHost: 127.0.0.1\r\nX-TurnLinks: live\r\n\r\n".encode())
+            return one
+
+        with waiting("killed"):
             waits = until(lambda: page.which == "killed" and page.shut is None)
         vc3d.focus = dict(zip("xyz", scan(way[len(way) // 2])))  # a click meanwhile
         noticed = until(closed, 6)
@@ -579,7 +584,24 @@ def main():
         check(f"and the click counts when it is open again: {before}", until(lambda: shown("focus")) and "focus" not in before)
         met = page.which, len(had)
         check("a tab from before, which has not heard of the new one, gets no work and does not take over", page.next("first", seconds=1) == {} and (page.which, len(had)) == met and not closed())
+        with waiting("first"):
+            time.sleep(0.5)
+        time.sleep(1.5)
+        check("and that it is closed does not count", page.shut is None and not closed() and page.which == met[0])
         gone.add("third")
+        until(lambda: page.asks and not page.out)
+        with waiting("dies"):  # one that dies in the middle of its work
+            until(lambda: page.which == "dies")
+            vc3d.focus = dict(zip("xyz", scan(way[len(way) // 4])))
+            took = until(lambda: page.out)
+            ours()[0]["name"] = "before"
+        tl_vc3d.AWAY = 1
+        noticed = until(closed, 6)
+        tl_vc3d.AWAY = always
+        check("a browser that dies in the middle of its work is noticed, too", took and noticed and not page.next("first", seconds=0) and page.which == "dies")
+        threading.Thread(target=tab, args=(tabs[0], "after"), daemon=True).start()
+        check(f"and the click is not lost: {ours()[0]['name']}", until(lambda: shown("focus")))
+        gone.add("after")
         lines = tl_vc3d.known()
         check(f"a line for every volume that has a page: {lines[-1]}", len(lines) == len({q[0] for q in tl_vc3d.PAGES.values()}) and any("pherc0332, pherc0332_best" in q for q in lines))
         check("the highest and the lowest plane of a part belong to it", [tl_vc3d.within(z, dict(z0=10, z1=19)) for z in (9.4, 9.5, 19.4, 19.6)] == [False, True, True, False] and tl_vc3d.within(5, {}))

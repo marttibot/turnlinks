@@ -124,8 +124,12 @@ def main():
         one = next(v for v in state["volume"]["volumeIds"] if a.volume in v)
         bridge.ask("volume.select", volumeId=one)
         print("chosen:", bridge.ask("state.get")["volume"]["id"], flush=True)
-    _, stretch, start = tl_vc3d.scan_of(bridge.ask("state.get")["volume"]["id"])  # places and fibre are given in the volume of the page
-    there = lambda q: [q[0], q[1], q[2] * stretch + start]
+    state = bridge.ask("state.get")
+    base, ours, m = tl_vc3d.frame_of(state)  # places and fibre are given in the voxels of the volume in which our page counts, and VC3D may count in others
+    size = lambda m: abs(np.linalg.det(np.reshape(m, (3, 4))[:, :3])) ** (1 / 3) if m else 1.0
+    um = state["volume"]["voxelSize"] * size(tl_vc3d.scan_of(state["volume"]["id"])[1]) / size(m)
+    there = lambda q: tl_vc3d.through(m, q)
+    print(f"VC3D counts in the voxels of {base} ({um:.3f} um), our page in those of {ours}", flush=True)
 
     def click(x, y, z):
         """With Ctrl in the upright slice, which brings the level one to this height, and then on the sheet in that one"""
@@ -142,7 +146,6 @@ def main():
         own[2:3] = ["-c", f"import sys; sys.path.insert(0, {os.path.abspath(os.path.join(HERE, '..', 'src'))!r}); import tl_vc3d; tl_vc3d.MORE = {'file://' + os.path.abspath(a.parts)!r}; sys.argv[0] = 'tl_vc3d.py'; tl_vc3d.main()"]
     ours = Program("tl_vc3d", own)
     ours.wait("VC3D: version", seconds=600)
-    um = tl_vc3d.Bridge().ask("state.get")["volume"]["voxelSize"]
 
     def shown(point=None, points=None):
         """The sheet that VC3D shows now"""
