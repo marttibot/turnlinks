@@ -7,9 +7,9 @@ def run(n):
 def change(t):
     def put(a, b):
         nonlocal t; assert t.count(a) == 1, (t.count(a), a); t = t.replace(a, b)
-    put("    for _, f, meta in folders:\n        name, k =", "    def one(t):\n        cv2.setNumThreads(1); _, f, meta = t; strips, area, turned, pale = [], 0.0, None, False\n        name, k =")
+    put("    for _, f, meta in folders:\n        name, k =", "    def one(t):\n        cv2.setNumThreads(1); _, f, meta = t; strips, area, sides, pale = [], 0.0, [], False\n        name, k =")
     put('        model = model or Model(meta["voxel_size_um"] / 1000, a.to, long)\n        model.add(grid, turn, cell, tone, ink, there > 127, guess)\n', '')
-    put("    places = list(strips)  # in the order of the model\n", "        return strips[0], turned, len(columns), pale, area\n    import __main__ as M\n    M.ONE, M.ITEMS = one, folders; q = M.run(len(folders))\n    strips, pale, area, turned = [t[0] for t in q], any(t[3] for t in q), sum(t[4] for t in q), max(q, key=lambda t: t[2])[1]\n")
+    put("    places = list(strips)  # in the order of the model\n", "        return strips[0], sides[0], pale, area\n    import __main__ as M\n    M.ONE, M.ITEMS = one, folders; q = M.run(len(folders))\n    strips, sides, pale, area = [t[0] for t in q], [t[1] for t in q], any(t[2] for t in q), sum(t[3] for t in q)\n")
     put('''        image = cv2.imread(f"{a.out}/{s['name']}.webp", cv2.IMREAD_UNCHANGED).astype(np.float32)\n''', "        image = np.zeros((8, 8, 4), np.float32)\n")
     put('    model.write(a.out + "/open.html", places, core, turned, title, a.note, "index.html")\n', '')
     return t
