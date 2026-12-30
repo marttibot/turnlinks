@@ -1,0 +1,37 @@
+name: Checks on a Mac
+
+# The same as checks.yml on a Mac of GitHub's (Apple's processor). If none is free for a quarter of an hour, GitHub gives up, and the run fails
+# with "The job was not acquired by Runner": then nothing was tested.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["docs/**", "*.md", ".github/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  mac:
+    name: All quick self tests, and the two files for VC3D
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: The two files for VC3D start with Python alone
+        run: python src/tl_vc3d.py --help && { python src/tl_vc3d.py --check || true; }
+      - run: brew install libomp
+      - run: pip install -r requirements.txt
+      - run: make -j4
+      - name: make check
+        run: |
+          set -o pipefail
+          make check 2>&1 | tee check.log || { echo "::error title=make check::$(tail -n 25 check.log | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; exit 1; }
