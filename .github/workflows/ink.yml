@@ -58,12 +58,13 @@ jobs:
           nproc; free -g | sed -n 2p; lscpu | grep "Model name"
       - name: The windings
         run: |
-          mkdir sw && curl -sSfL --retry 8 -o sw.tar.xz "https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc0125-windings.tar.xz" && tar -xf sw.tar.xz -C sw && rm sw.tar.xz
-          W=$(dirname "$(find sw -name umbilicus.json | head -1)"); echo "W=$W" >> "$GITHUB_ENV"
+          mkdir sw && for what in windings count; do curl -sSfL --retry 8 -o sw.tar.xz "https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc0125-$what.tar.xz" && tar -xf sw.tar.xz -C sw && rm sw.tar.xz; done
+          W=$(dirname "$(find sw -name umbilicus.json | head -1)"); [ -d "$W/windings" ]; echo "W=$W" >> "$GITHUB_ENV"
           if [ "$SET" = sheetwalk ]; then ln -s "$W" set; exit 0; fi
           mkdir zips && for k in 1 2; do curl -sSfL --retry 8 -o o.zip "${DATA}PHerc0125_best_windings_$k.zip" && unzip -q -o o.zip -d zips; done; rm o.zip
           O=$(dirname "$(find zips -name windings -type d | head -1)")
           if [ "$SET" = onto ]; then
+            make -s 2>&1 | tail -3
             TL=src python .github/ink/onto_w.py "$O" "$W/windings" onto --windings 21:34 --um 9.362; O=onto
           fi
           python .github/ink/form.py "$O" "$W" configs/PHerc0125.json set
