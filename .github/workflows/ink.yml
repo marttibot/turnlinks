@@ -1,0 +1,77 @@
+name: Do rows of ink stand out on corrected windings, too?
+
+# The nine windings of PHerc. 125 on which sheetwalk has shown rows of ink with a test that needs no letter: read once more with its own
+# program (MIT), on its windings and on ours. Plan and forecast: .github/ink/PLAN.md, written before any ink was seen.
+# No picture of ink leaves a machine: only the numbers are printed.
+on:
+  push:
+    branches: [ink]
+    paths: [.github/ink.json]
+
+permissions:
+  contents: read
+
+env:
+  SHEETWALK: cb20c75f1c437aa95912bc6c4f88a598d1eaddf0
+  DATA: https://github.com/marttibot/turnlinks-data/raw/2ce5926/
+
+jobs:
+  list:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      all: ${{ steps.list.outputs.all }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: list
+        run: printf 'all=%s\n' "$(jq -c . .github/ink.json)" | tee -a "$GITHUB_OUTPUT"
+
+  read:
+    name: ${{ matrix.one.set }}, ${{ matrix.one.what }}
+    needs: list
+    runs-on: ubuntu-24.04
+    timeout-minutes: 358
+    strategy:
+      fail-fast: false
+      matrix:
+        one: ${{ fromJSON(needs.list.outputs.all) }}
+    env:
+      SET: ${{ matrix.one.set }}
+      WHAT: ${{ matrix.one.what }}
+      STRIP: ${{ matrix.one.strip }}
+      Z: ${{ matrix.one.z }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: sheetwalk, its test and what both need
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt pillow "vc-delta3d>=0.3"
+          git clone -q https://github.com/musicowololo-source/sheetwalk sheetwalk && git -C sheetwalk checkout -q "$SHEETWALK"
+          pip install "./sheetwalk[ink]"
+          nproc; free -g | sed -n 2p; lscpu | grep "Model name"
+      - name: The windings
+        run: |
+          mkdir sw && curl -sSfL --retry 8 -o sw.tar.xz "https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc0125-windings.tar.xz" && tar -xf sw.tar.xz -C sw && rm sw.tar.xz
+          W=$(dirname "$(find sw -name umbilicus.json | head -1)"); echo "W=$W" >> "$GITHUB_ENV"
+          if [ "$SET" = sheetwalk ]; then ln -s "$W" set; exit 0; fi
+          mkdir zips && for k in 1 2; do curl -sSfL --retry 8 -o o.zip "${DATA}PHerc0125_best_windings_$k.zip" && unzip -q -o o.zip -d zips; done; rm o.zip
+          O=$(dirname "$(find zips -name windings -type d | head -1)")
+          if [ "$SET" = onto ]; then
+            TL=src python .github/ink/onto_w.py "$O" "$W/windings" onto --windings 21:34 --um 9.362; O=onto
+          fi
+          python .github/ink/form.py "$O" "$W" configs/PHerc0125.json set
+          python src/eval/two_layouts.py set/windings "$W/windings" | tail -1
+      - name: The reading
+        run: |
+          df -h . | tail -1
+          back=; [ "$WHAT" = ink ] || back=--reversed
+          timeout 340m python .github/ink/read.py read PHerc0125 set --windings $STRIP ${Z:+--z $Z} --ink --newest --join --patch 640 $back
+      - name: The count
+        run: python .github/ink/count.py "$SET, $WHAT" set "$W" sheetwalk/bench --strip $STRIP ${Z:+--z $Z}
