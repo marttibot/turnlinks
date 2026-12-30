@@ -1,4 +1,4 @@
-[{"scroll": "PHerc0826", "name": "A", "who": "max-unroll", "say": "0.5", "from": "52798192443", "strips": "max-unroll-20261229-v2-RESERVED", "low": 700, "high": 8450, "ours": "PHerc0826_best_windings.zip", "again": 2},
+[{"scroll": "PHerc0826", "name": "A", "who": "max-unroll", "say": "0.5", "from": "52798192443", "strips": "max-unroll-20261229-v2-RESERVED", "low": 700, "high": 8450, "ours": "PHerc0826_best_windings.zip", "again": 3},
  {"scroll": "PHerc1545", "name": "A", "who": "max-unroll", "say": "0.5", "from": "52762039279", "strips": "max-unroll-20261229-RESERVED", "low": 510, "high": 10380, "ours": "PHerc1545_best_windings.zip"},
  {"scroll": "PHerc0191", "name": "A", "who": "max-unroll", "say": "0.5", "from": "52726187602", "strips": "max-unroll-20261229-vctomo-RESERVED", "low": 1056, "high": 9432, "ours": "PHerc0191_best_windings_1.zip PHerc0191_best_windings_2.zip"},
  {"scroll": "PHerc0826", "name": "B", "who": "sheetwalk max-unroll", "say": "0.5", "from": "52798192443", "strips": "max-unroll-20261229-v2-RESERVED", "low": 700, "high": 8450, "ours": "PHerc0826_best_windings.zip"},
