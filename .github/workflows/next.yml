@@ -1,0 +1,42 @@
+name: Where should the next fibre go
+
+# From a whole run and the numbers that were solved with the fibres of the team's annotators: the places that are still most in doubt, as points
+# for VC3D. The list says where to look, and nothing about the fibres themselves.
+on:
+  push:
+    branches: [new814]
+    paths: [.github/new/next.json, .github/workflows/next.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  next:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.13", cache: pip}
+      - run: pip install -r requirements.txt && make -j4 && sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+      - run: jq -r '"NAME=\(.config)\nFROM=\(.from)\nBEST=\(.best)\nMOST=\(.most // 200)"' .github/new/next.json >> "$GITHUB_ENV"
+      - name: The solved run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p out && gh run download "$FROM" --pattern 'pieces-*' --dir got && for d in got/*; do mv "$d"/* out/; done; rm -r got
+          gh run download "$FROM" --name numbers --dir numbers && mv -f numbers/* out/ && rm -r numbers out/state*
+          if [ -n "$BEST" ]; then gh run download "$BEST" --name best --dir best && mv -f best/out/* out/ && rm -r best; fi; ls out | head -40; du -sh out
+      - name: The places
+        run: |
+          python turnlinks.py live out --places "$NAME.json" --most "$MOST"
+          python - <<'P'
+          import json, os
+          n = os.environ["NAME"]; q = json.load(open(n + ".json")); p = [v["p"] for c in q["collections"].values() for v in c["points"].values()]
+          print(len(p), "places,", {k: v for k, v in q.items() if k != "collections"}, [c["name"] for c in q["collections"].values()]); print("PLACES " + json.dumps(q))
+          P
+      - uses: actions/upload-artifact@v7
+        with:
+          name: places
+          path: ${{ env.NAME }}.json
+          retention-days: 30
