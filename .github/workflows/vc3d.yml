@@ -10,6 +10,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: vc3d-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   inside:
     runs-on: ubuntu-24.04
