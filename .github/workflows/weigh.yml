@@ -1,0 +1,28 @@
+name: What does a sheet weigh in a new scroll
+on:
+  push:
+    branches: [new814]
+    paths: [.github/new/rough.json, .github/workflows/weigh.yml]
+permissions:
+  contents: read
+jobs:
+  weigh:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.13", cache: pip}
+      - run: pip install -r requirements.txt && make -j4
+      - run: |
+          P=PHerc0814/representations/predictions/surfaces/20260309142202-surface-20260413222639-surface-m7-L2-th0.2.zarr; C=PHerc0814/volumes/20260309142202-2.399um-0.2m-78keV-masked.zarr
+          python src/mkcfg.py .github/new/rough.json $P $C my.json --level 1; python -c "import json; q = json.load(open('my.json')); print({k: v for k, v in q.items() if k != 'core'}, len(q['core']))"
+          python turnlinks.py run my.json out --z0 4200 --z1 5160 --threads 4 --mem 11 --stages sheets,orient
+          python src/tl_weigh.py out; cat out/run.json | head -c 600
+          python turnlinks.py sense out || true
+      - run: |
+          python - <<'END'
+          import sys; sys.path[:0] = ['src']
+          import vesdata as V; from vz import address
+          a = V.level(address('PHerc0814/representations/predictions/surfaces/20260309142202-surface-20260413222639-surface-m7-L2-th0.2.zarr'), 0); b = V.level(address('PHerc0814/volumes/20260309142202-2.399um-0.2m-78keV-masked.zarr'), 3); print('surface', a.shape, 'scan level 3', b.shape)
+          END
