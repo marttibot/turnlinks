@@ -2,7 +2,7 @@
 
 The [2027 Grand Prize](https://scrollprize.org/prizes) is for unrolling one of these 13 scrolls and making it readable. TurnLinks has [a configuration](../configs) for each of them, and runs on all 13 without human work: an AI model placed the umbilici, and the rest is automatic.
 
-- **Five are unrolled whole:** PHerc. 125, 211, 826, 1203 and 1545. Their closed windings are [ready to download](DATA.md#whole-prize-scrolls). Scroll along [PHerc. 211](https://marttibot.github.io/turnlinks-data/p0211/), [1203](https://marttibot.github.io/turnlinks-data/p1203/) or [1545](https://marttibot.github.io/turnlinks-data/p1545/) in the browser, or roll them open.
+- **Five are unrolled whole:** PHerc. 125, 211, 826, 1203 and 1545. Their closed windings are [ready to download](DATA.md#whole-prize-scrolls). Scroll along [PHerc. 125](https://marttibot.github.io/turnlinks-data/p0125/), [211](https://marttibot.github.io/turnlinks-data/p0211/), [1203](https://marttibot.github.io/turnlinks-data/p1203/) or [1545](https://marttibot.github.io/turnlinks-data/p1545/) in the browser, or roll them open.
 - **The middle 9 mm of each are solved and online** (all 13): a fibre that you save in VC3D is applied right away. [Trace in one of them](#trace-in-one-of-them-nothing-to-install).
 
 **Nobody has checked these numbers**, neither our windings nor the patches that we evaluate them on. And all of them rest on one surface prediction.

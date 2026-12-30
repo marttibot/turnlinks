@@ -12,7 +12,7 @@
 
 Automatic unrollers now cover whole scrolls, but even the best still slip onto the neighbouring layer of papyrus, a **sheet switch**, every 10 to 50 cm. In Scroll 1 that is about once in every wrap, and from there on the text comes from another place. Repairing it has meant a new fit on a GPU.
 
-TurnLinks is the step after the unroller. It gives every detected piece of papyrus its **winding** (which wrap of the scroll it lies on), reads each fibre as an annotator saves it, and solves the whole scroll again to the exact minimum of its cost, on one CPU core or in a browser tab (median under 0.4 seconds a fibre, the slowest 107). A fibre closes the sheet that it follows. With a winding number it also restores a wrap that the count had missed, all the way around.
+TurnLinks is the step after the unroller. It gives every detected piece of papyrus its **winding** (which wrap of the scroll it lies on), reads each fibre as an annotator saves it, and solves the whole scroll again to the exact minimum of its cost, on one CPU core or in a browser tab (the team's 3,304 fibres, one after the other: median under 0.4 seconds, the slowest 107). A fibre closes the sheet that it follows. With a winding number it also restores a wrap that the count had missed, all the way around.
 
 ![The same papyrus in two published unrollings and after TurnLinks: a cut across the scan, and the sheet laid flat](docs/figures/hero.jpg)
 
@@ -48,9 +48,9 @@ Most of the gain is the work of `scrollturns`. Its winding numbers as released c
 
 ## The 13 scrolls of the 2027 Grand Prize
 
-![Five whole prize scrolls, each cut across and laid flat](docs/figures/whole_scrolls.jpg)
+![Five whole prize scrolls, each cut across and laid flat](docs/figures/prize_whole_all.jpg)
 
-**Five of the 13 are unrolled whole, without human work** (an AI model placed the umbilici), from the public files to closed windings in 2.2 to 4.0 hours each on 24 CPU threads, without a GPU (the others as slabs of 9 mm, in 5 to 62 minutes). With `sheetwalk` as a witness, **90.9 %** of the area of a patch of sheet lies on one winding, against 87.2 % for `sheetwalk` alone, and over the whole height of these scrolls it is ahead in **89 of 93** bands of 9 mm. [The closed windings](docs/DATA.md#whole-prize-scrolls) are ready to download (5.2 m², `tifxyz` for VC3D). Scroll along [PHerc. 211](https://marttibot.github.io/turnlinks-data/p0211/), [1203](https://marttibot.github.io/turnlinks-data/p1203/) or [1545](https://marttibot.github.io/turnlinks-data/p1545/) in the browser, or roll them open. **All 13 are ready to trace in:** open the scroll in VC3D, run `python tl_vc3d.py --page` as above, and the middle 9 mm follow every fibre that you save.
+**Five of the 13 are unrolled whole, without human work** (an AI model placed the umbilici), from the public files to closed windings in 2.2 to 4.0 hours each on 24 CPU threads, without a GPU (the others as slabs of 9 mm, in 5 to 62 minutes). With `sheetwalk` as a witness, **90.9 %** of the area of a patch of sheet lies on one winding, against 87.2 % for `sheetwalk` alone, and over the whole height of these scrolls it is ahead in **89 of 93** bands of 9 mm. [The closed windings](docs/DATA.md#whole-prize-scrolls) are ready to download (5.2 m², `tifxyz` for VC3D). Scroll along [PHerc. 125](https://marttibot.github.io/turnlinks-data/p0125/), [211](https://marttibot.github.io/turnlinks-data/p0211/), [1203](https://marttibot.github.io/turnlinks-data/p1203/) or [1545](https://marttibot.github.io/turnlinks-data/p1545/) in the browser, or roll them open. **All 13 are ready to trace in:** open the scroll in VC3D, run `python tl_vc3d.py --page` as above, and the middle 9 mm follow every fibre that you save.
 
 | medians of the five whole scrolls | the published windings of [`sheetwalk`](https://github.com/musicowololo-source/sheetwalk) | TurnLinks alone | TurnLinks with `sheetwalk` as a witness |
 |---|---:|---:|---:|
@@ -88,7 +88,7 @@ So the correction alone (25 minutes on two CPU cores) scores higher here than a 
 
 ## Try it
 
-**In the browser:** [PHerc. 332](https://marttibot.github.io/turnlinks-data/pherc0332/), [18 mm of Scroll 1](https://marttibot.github.io/turnlinks-data/scroll1_slab/) and [9 mm of PHerc. 1447](https://marttibot.github.io/turnlinks/pherc1447/) (2 GB of free memory). The pages save marks and `tifxyz` sheets ([help, with pictures](docs/WALKTHROUGH.md)). [Eight whole scrolls](https://marttibot.github.io/turnlinks-data/) to look at, laid flat or unrolling in 3D, and [the prize scrolls](https://github.com/marttibot/turnlinks-data/tree/main/prize) as pictures.
+**In the browser:** [PHerc. 332](https://marttibot.github.io/turnlinks-data/pherc0332/), [18 mm of Scroll 1](https://marttibot.github.io/turnlinks-data/scroll1_slab/) and [9 mm of PHerc. 1447](https://marttibot.github.io/turnlinks/pherc1447/) (2 GB of free memory). The pages save marks and `tifxyz` sheets ([help, with pictures](docs/WALKTHROUGH.md)). [Nine whole scrolls](https://marttibot.github.io/turnlinks-data/) to look at, laid flat or unrolling in 3D, and [the prize scrolls](https://github.com/marttibot/turnlinks-data/tree/main/prize) as pictures.
 
 **On your computer** it solves three times as fast, and any scroll (Linux, or Windows with WSL; Python 3.10 or newer, g++ with OpenMP; on a Mac first `brew install libomp`):
 

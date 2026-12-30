@@ -90,7 +90,7 @@ So we let TurnLinks [use the best of them as a witness](USAGE.md#other-unrolling
 | PHerc1451, with VOLUTA as its witness | 759, 31 m | 6 minutes | 0.10 s | 44 s | 121 | 187 | **0** | **0** | 553 of 652 | 541 of 655 |
 | Scroll 1, with four witnesses and the lines and patches of people | 910, 63 m | 20 minutes | 0.39 s | 47 s | 130 | 182 | **4** | **4** | 314 of 363 | 325 of 366 |
 
-*One CPU core, on a machine that was also doing other work. Time: the solver's, for one fibre. PHercMANB is pressed flat, but neatly.*
+*One CPU core, on a machine that was also doing other work. Time: the solver's, for one fibre, with all of them given one after the other. PHercMANB is pressed flat, but neatly. A fibre that comes alone, as the first of a session, can take longer: of 43 tried in PHerc. 332, numbered from the scan alone, half took under 0.03 s, four over 10 s, and the longest 134 s.*
 
 So with marks the picture is reversed. Along these fibres there are 8 sheet switches in FR20, the team's best fit of PHerc0332, which was made with about 280 traced fibres, and none or 1 in TurnLinks; in Scroll 1 132 in the team's newest fit, which was made with the lines and patches of people, and 4 in TurnLinks, which had those as well as these fibres (without the fibres: 182). The fibres were given to TurnLinks, so this only says how well it keeps to its marks.
 
