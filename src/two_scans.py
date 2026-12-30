@@ -55,8 +55,10 @@ def offset(a, b):
 
 def find(a, b, lo, size, go):
     """The block of a that begins at lo (z y x), looked for in b, at first `go` further on: its shift and how clear it is, or None"""
+    if min(lo) < 0 or (np.array(lo) + size > a.shape).any():
+        return None
     one = a[tuple(slice(v, v + size) for v in lo)]
-    if one.shape != (size,) * 3 or (one > 0).mean() < 0.7:
+    if (one > 0).mean() < 0.7:
         return None
     for _ in range(4):  # it is read again where it fits
         at = np.array(lo) + go
