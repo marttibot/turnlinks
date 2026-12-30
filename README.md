@@ -55,7 +55,7 @@ Most of the gain is the work of `scrollturns`. Its winding numbers as released c
 | medians of the ten whole scrolls | the published windings of [`sheetwalk`](https://github.com/musicowololo-source/sheetwalk) | TurnLinks with `sheetwalk` as a witness |
 |---|---:|---:|
 | area of a patch of sheet that lies on one winding | 86.0 % | **89.7 %** |
-| patches that touch and lie one winding apart | 94.7 % | **95.2 %** |
+| patches that touch and lie one winding apart | 94.7 % | 95.2 % |
 | places 10 to 15 mm apart on a patch that lie on one winding | 73.2 % | **76.0 %** |
 
 *Evaluated on 126,788 patches of [sheetvote](https://github.com/samvsnvsn/sheetvote), made by neither of the two, where all three have a winding. (The same kind of patches, moved by 0.1 to 0.6 mm, still score 53 to 66 % in the first row.) So these numbers hold together better. Whether they are right more often is open: at 120 places where the two part, two blind AI readers of the scan found [no difference](docs/PRIZE_SCROLLS.md#a-blind-test-in-the-scan), and nobody has checked the patches or the windings. For touching patches neither is ahead: six scrolls to four. A second program, written by another AI agent that had not seen ours, [finds the same lead](docs/PRIZE_SCROLLS.md#an-independent-check) in the first row of four scrolls, 3.0 to 3.5 points. A part of it comes from places where `sheetwalk` has two windings close together; if either of them may count there, 1.3 to 2.3 points are left. [Every scroll, what is hard in it, and what goes wrong](docs/PRIZE_SCROLLS.md).*
