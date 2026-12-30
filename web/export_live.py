@@ -227,6 +227,7 @@ def main():
             name, _, one = a.one.rpartition("=")
             j = live.names.index(name)
             less, many = np.unique((label - said[:, j, 0])[sure[:, j] > 8], return_counts=True)
+            print(f"{100 * many.max() / many.sum():.2f} % of the {many.sum():,} pieces of sheet that lie on {name} count as it does. Its winding {one} is called 1", flush=True)
             one = int(one) + int(less[many.argmax()])
         del said, sure, parts
     scan, levels = tl_live.Scan(live.about, live.folder), [] if bare else [int(v) for v in a.tiles.split(",")]

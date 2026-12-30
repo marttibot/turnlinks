@@ -19,6 +19,7 @@ import test_join as T  # noqa: E402
 sys.path.insert(0, T.SRC)
 import tl_parts  # noqa: E402
 import tl_witness  # noqa: E402
+from tl_marks import RECORD  # noqa: E402
 
 SPACING, SEAM = 9.0, 0.7
 
@@ -91,6 +92,23 @@ def main():
             about = json.load(f)
         check("a stronger voice is kept with the run", about["settings"]["SAY"] == 4)
         check("one that was only looked at can become a witness", said.returncode == 0 and tl_witness.names(about) == ["again", "right"] and (np.concatenate([tl_witness.said(folder, c, about) for c in chunks]) == all_[:, 1:]).all())
+        # a part of a scroll that shall count like the whole: its first and its last layer are tied to the numbers of one that knows the whole
+        z = {int(c[1:]): np.fromfile(f"{folder}/{c}.sl", np.float32).reshape(-1, 14)[:, 2] for c in chunks}
+        about.update(z0=int(min(v.min() for v in z.values())), z1=int(max(v.max() for v in z.values())) + 1)
+        with open(folder + "/run.json", "w") as f:
+            json.dump(about, f)
+        said = subprocess.run([sys.executable, T.SRC + "/tl_ends.py", folder, "again", "--ties", "400"], capture_output=True, text=True)
+        assert said.returncode == 0, said.stderr
+        print(said.stdout.strip())
+        ties, own = np.fromfile(folder + "/marks.bin", RECORD), {int(c[1:]): tl_witness.said(folder, c, about)[:, 0] for c in chunks}
+        fits = [own[r["chunk_b"]][r["b"], 0] - own[r["chunk_a"]][r["a"], 0] == r["d"] and own[r["chunk_a"]][r["a"], 1] > 500 for r in ties]
+        ends = np.array([z[c][i] for c, i in zip(ties["chunk_a"], ties["a"])])
+        check(f"{len(ties)} ties at both ends, each as the other one counts", len(ties) == 400 and all(fits) and ((ends < about["z0"] + 24) | (ends >= about["z1"] - 24)).all() and np.ptp(ends) > 24)
+        said_ = np.concatenate([own[int(c[1:])] for c in chunks])
+        clear, loose, (r, tied) = said_[:, 1] > 500, T.label(folder)[1], T.label(folder, MARKS=folder + "/marks.bin")
+        a, b = (100 * T.equal(v[clear], said_[clear, 0]) for v in (loose, tied))
+        check(f"with them the numbers are those of the other one at {b:.1f} % of its sheets, without them at {a:.1f} %", r["proven_minimum"] and b >= a and b > 98)
+        os.remove(folder + "/marks.bin")
         os.environ.pop("VOICES")
         subprocess.run([sys.executable, T.SRC + "/tl_witness.py", folder, "--none"], check=True, capture_output=True)
         check("without the witness the numbers are the old ones", T.equal(T.label(folder)[1], before) == 1 and not [f for f in os.listdir(folder) if f.endswith((".wit", ".see", ".new"))])
