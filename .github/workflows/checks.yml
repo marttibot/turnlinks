@@ -26,7 +26,10 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - run: make -j4
-      - run: make check
+      - name: make check
+        run: |
+          set -o pipefail
+          make check 2>&1 | tee check.log || { echo "::error title=make check::$(tail -n 25 check.log | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; exit 1; }
 
   bridge:
     name: The two files for VC3D, ${{ matrix.system }}

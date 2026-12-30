@@ -42,9 +42,8 @@ sys.path[:0] = [HERE, os.path.dirname(HERE)]
 import handmade as H
 import vesdata
 from tifxyz import areas
-from windings import SLAB, Windings, beside, unit_of
+from windings import HIGH, Windings, turns_at, unit_of
 
-HIGH, SIDE = 63.36, 14.0  # um, voxels: how near a surface must be along its normal, and a sample of it beside the place (if there is a hole)
 TOUCH, FAR, MOVE = (86.4, 144.0), (10.0, 15.0), (0.09, 0.56)  # um between two sheets that touch; mm; mm that --chance moves a patch
 END = 12  # planes at either end of a run that are left out
 
@@ -81,32 +80,6 @@ def vertices(sources, about, low, high):
     if not out:
         sys.exit("no patch reaches into these planes")
     return [np.concatenate(v) for v in zip(*out)]
-
-
-def turns_at(w, points, high):
-    """The turns from the first winding to the surface on which a place lies, counted along the sheet; NaN: no surface. And whether a second
-    winding is within the distance, too"""
-    out, two, z = np.full(len(points), np.nan), np.zeros(len(points), bool), points[:, 0]
-    for low in np.arange(z.min(), z.max() + 1, SLAB):
-        some = np.flatnonzero((z >= low) & (z < low + SLAB))
-        w.close = beside(points[some]) if len(some) else None
-        sheets = w.near(low - 8, low + SLAB + 8) if len(some) else None
-        if sheets is None:
-            continue
-        at, normal, number = sheets
-        tree, begin = cKDTree(at), w.way(at.astype(float))
-        for q in np.array_split(some, len(some) // 100000 + 1):
-            d, k = tree.query(points[q], k=min(24, len(at)), distance_upper_bound=np.hypot(SIDE, high) + 1.5)
-            there, k, way = np.isfinite(d), np.where(np.isfinite(d), k, 0), w.way(points[q].astype(float))
-            to = points[q][:, None] - at[k]
-            h = np.abs((to * normal[k]).sum(2))
-            side = np.sqrt(np.maximum((to * to).sum(2) - h * h, 0))
-            cost = np.where(there & (side < SIDE) & (h < high), h + 0.05 * side, np.inf)
-            turns = number[k] + np.round(begin[k] - way[:, None]) + way[:, None]  # beside the seam the sheet may lie on its other side
-            row, best = np.arange(len(q)), cost.argmin(1)
-            out[q] = np.where(np.isfinite(cost[row, best]), turns[row, best], np.nan)
-            two[q] = (np.isfinite(cost) & (np.abs(turns - turns[row, best][:, None]) > 0.5)).any(1)
-    return out, two
 
 
 def touching(points, normals, patch, unit):
