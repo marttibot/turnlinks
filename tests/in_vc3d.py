@@ -96,6 +96,8 @@ def main():
     program.wait("VC3D-AGENT-BRIDGE: listening")
     bridge, begun = tl_vc3d.Bridge(), time.time()
     print("VC3D", bridge.about, flush=True)
+    bridge.ask("catalog.list_samples", refresh=True)  # as the window of the catalogue does it
+    print("the catalogue says:", json.dumps(bridge.ask("catalog.describe_sample", sampleId=a.sample))[:2500], flush=True)
     bridge.wait(bridge.ask("catalog.open_sample", sampleId=a.sample)["jobId"], 900)
     state = bridge.ask("state.get")
     print(f"{a.sample} is open after {time.time() - begun:.0f} s: volume {state['volume']}, project {state['project']}, routes {state['routes']}", flush=True)
