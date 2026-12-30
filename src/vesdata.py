@@ -87,6 +87,13 @@ def _decoder(name, chunks, dtype):
 
         codec = numcodecs.Blosc() if name == "blosc" else numcodecs.Zstd()
         return lambda b: np.frombuffer(codec.decode(b), dtype).reshape(chunks)
+    if name == "vc-delta3d":  # the team's own, in its reconstructions since 23 December 2026
+        try:
+            import vc_delta3d
+        except ImportError:
+            raise SystemExit('this scan is packed with a codec of the team: pip install "vc-delta3d>=0.3" (Python 3.12 or newer)') from None
+        packed = vc_delta3d.Delta3D()
+        return lambda b: np.frombuffer(packed.decode(b), dtype).reshape(chunks)
     raise ValueError(f"codec {name}")
 
 
