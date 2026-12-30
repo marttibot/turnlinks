@@ -4,6 +4,7 @@ All commands take the run folder (`OUT`, with `solve.json` and the `.lab` files)
 
 | I want to ... | Command |
 |---|---|
+| see which sheet the windings of any unrolling follow at one place, in a level and an upright cut through the scan | `python3 src/tl_look.py configs/PHerc0139_2um.json look.jpg X,Y,Z NAME=WINDINGS ...`, places as in VC3D; needs no run and nothing compiled |
 | see the numbers in a cross-section | `python3 src/section.py OUT 6264 section.jpg --gradient --numbers 0` |
 | correct wrong numbers, and see the effect at once | `python3 turnlinks.py live OUT`: click on the sheets in the browser, or set marks and trace fibres in VC3D (`--watch project.vcobj`, or `--watch ssh://YOUR_USER@HOST:PORT` for one on a server, reads its object store while you work in it); all numbers follow, nine times in ten within a second ([times](RESULTS.md#with-the-marks-of-people)) ([how](USAGE.md#setting-it-right-with-marks)) |
 | see in VC3D itself what a fibre changes, or the sheet under the mouse | start VC3D with `--agent-bridge`, then `python3 turnlinks.py live OUT --vc3d --dots --next 50` ([how](INSIDE_VC3D.md)) |

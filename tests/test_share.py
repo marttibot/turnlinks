@@ -43,6 +43,7 @@ def main():
             for f in glob.glob(part + "/c*") + [part + "/mask.npz"]:
                 shutil.copy2(f, t + "/joined")
         made = {f: os.stat(f).st_mtime_ns for f in glob.glob(t + "/joined/c*") if f.endswith((".ok", ".sl", ".wrel"))}
+        assert sum(q["chunks"] for q in shares) == len([f for f in made if f.endswith(".ok")]), shares
         call(TOOL, "run", config, t + "/joined", "--layers", "2", "--stages", "sheets,orient,evidence,label", env=env)
         assert len(shares) == 2 and made and made == {f: os.stat(f).st_mtime_ns for f in made}, "a chunk was made twice"
         one, joined = (sorted(os.path.basename(f) for f in glob.glob(f"{t}/{k}/c*") if not f.endswith(".ok")) for k in ("one", "joined"))
@@ -53,7 +54,22 @@ def main():
         assert not other, other
         costs = [json.load(open(f"{t}/{k}/solve.json")) for k in ("one", "joined")]
         assert costs[0]["cost"] == costs[1]["cost"] and costs[1]["proven_minimum"], costs
-    print(f"a run shared among machines: ok, {len(one)} files of {len(shares)} parts are the same as from one machine")
+        # the numbers in parts, too: solved on three machines, then joined on a fourth
+        tool, cut = os.path.join(HERE, "..", "src", "tl_parts.py"), ["--mem", "0", "--part-chunks", "1", "--threads", "2"]
+        call(tool, t + "/one", *cut, env=env)
+        for k in range(3):
+            shutil.copytree(t + "/joined", f"{t}/machine{k}", ignore=shutil.ignore_patterns("*.lab", "solve.json", "parts", "state*"))
+            call(tool, f"{t}/machine{k}", *cut, "--only", f"{k}/3", env=env)
+            assert not os.path.exists(f"{t}/machine{k}/solve.json")
+            for d in glob.glob(f"{t}/machine{k}/parts/part_*"):
+                shutil.copytree(d, f"{t}/solved/{os.path.basename(d)}", ignore=shutil.ignore_patterns("*.sl", "*.rel", "*.wrel", "*.ori", "*.den", "log.txt"))
+        many = len(os.listdir(t + "/solved"))
+        assert many == len([f for f in one if f.endswith(".sl")]) > 3, os.listdir(t + "/solved")
+        said = call(tool, t + "/machine0", *cut, "--solved", t + "/solved", env=env)
+        other = [f for f in one if f.endswith(".lab") and not filecmp.cmp(f"{t}/one/{f}", f"{t}/machine0/{f}", shallow=False)]
+        costs = [json.load(open(f"{t}/{k}/solve.json")) for k in ("one", "machine0")]
+        assert not other and costs[0]["cost"] == costs[1]["cost"] and f"{many} parts" in costs[1]["solved"], (other, costs, said)
+    print(f"a run shared among machines: ok, {len(one)} files of {len(shares)} parts are the same as from one machine, and so are the numbers of {many} parts from 3 machines")
 
 
 if __name__ == "__main__":

@@ -2,6 +2,7 @@
 """Stage "label": turn numbers for a run of any size.  Part of TurnLinks, MIT licence.
 
 usage: tl_parts.py RUN [--mem GB] [--threads N] [--part-chunks 8] [--jobs N]
+       tl_parts.py RUN --mem 0 --only K/N [...]        on machine K = 0 ... N-1, and then on one: --mem 0 --solved FOLDER [...]
 
 If the run fits into MEM, one call of tl_label solves it in one piece. This is the exact minimum. It needs 0.3 GB per
 million sheetlets, and more with over 25 threads. Only a run that does not fit is cut into parts of PART_CHUNKS chunks:
@@ -9,7 +10,8 @@ tl_label solves every part by itself, with one more chunk on either side, and tl
 result is close to the minimum, but not equal to it (docs/METHOD.md). --mem 0 always cuts, --part-chunks 0 never does.
 
 RUN/parts keeps the state. A solve that was stopped (Ctrl-C, SIGTERM) goes on from its checkpoint, and finished parts
-are not solved again. When a setting (docs/SETTINGS.md), the cost function or an input file has changed, everything
+are not solved again. So several machines with the same run can share the parts: --only 0/3 solves the first, the fourth ...
+part and does not join them; --solved FOLDER takes the parts of all machines (their RUN/parts/part_*, in one folder). When a setting (docs/SETTINGS.md), the cost function or an input file has changed, everything
 starts again. RUN/state (0.03 GB per million sheetlets) is the state of a finished solve in one piece without marks of
 people. When marks are added (tl_marks.py), the solver goes on from there, which takes much less time. RUN/state_marks is
 the state after that: a live session (tl_live.py) begins with it.
@@ -143,6 +145,8 @@ def main():
         "--part-chunks", type=int, default=8, help="chunks per part, if the run does not fit; 0 = never cut"
     )
     ap.add_argument("--jobs", type=int, help="parts at the same time (default: as many as threads and mem allow)")
+    ap.add_argument("--only", metavar="K/N", help="of a run that is cut into parts only every Nth, from the Kth on (0: the first), and no join")
+    ap.add_argument("--solved", metavar="FOLDER", help="with parts (part_*) that other machines have solved")
     a = ap.parse_args()
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
@@ -171,6 +175,8 @@ def main():
         os.makedirs(work)
         open(f"{work}/{key}", "w").close()
 
+    if whole and (a.only or a.solved):
+        sys.exit("--only and --solved are for a run that is cut into parts: --mem 0")
     if whole:
         print(text + ": solved in one piece", flush=True)
         args = [config, last, *(f"{run}/{c}" for c in chunks)]
@@ -199,14 +205,22 @@ def main():
     jobs = min(a.threads, int(a.mem / memory(largest + 1, 1))) if a.jobs is None else a.jobs
     jobs = max(1, min(jobs, len(parts)))
     print(f"{text}, more than --mem {a.mem:g}: {len(parts)} parts and a join, close to the minimum only", flush=True)
+    for folder, _, names in parts:
+        there = f"{a.solved}/{os.path.basename(folder)}"
+        if a.solved and os.path.exists(there + "/solve.json") and not os.path.exists(folder + "/solve.json"):
+            if any(os.path.getsize(f"{there}/{c}.lab") != 16 * count[c] for c in names):
+                sys.exit(f"{there} belongs to another run, or was cut with another --part-chunks")
+            os.makedirs(folder, exist_ok=True)
+            for name in [c + ".lab" for c in names] + ["solve.json"]:
+                shutil.copyfile(f"{there}/{name}", f"{folder}/{name}")
 
     def solve(part):
         folder, _, names = part
+        os.makedirs(folder, exist_ok=True)
+        for name in (c + x for c in names for x in INPUTS):
+            if os.path.exists(f"{run}/{name}") and not os.path.lexists(f"{folder}/{name}"):
+                os.symlink(f"{run}/{name}", f"{folder}/{name}")
         if not os.path.exists(folder + "/solve.json"):
-            os.makedirs(folder, exist_ok=True)
-            for name in (c + x for c in names for x in INPUTS):
-                if os.path.exists(f"{run}/{name}") and not os.path.lexists(f"{folder}/{name}"):
-                    os.symlink(f"{run}/{name}", f"{folder}/{name}")
             env = dict(OMP_NUM_THREADS=str(max(1, a.threads // jobs)), CHECKPOINT=folder + "/checkpoint")
             args = [config, folder + "/solve.part", *(f"{folder}/{c}" for c in names)]
             code = call("tl_label", args, folder + "/log.txt", **env)
@@ -219,9 +233,12 @@ def main():
         print(f"  {os.path.basename(folder)} of {len(parts)}: {r['sheetlets']} sheetlets, {proven}", flush=True)
         return 0
 
+    first, step = map(int, (a.only or "0/1").split("/"))
     with ThreadPoolExecutor(jobs) as ex:
-        codes = list(ex.map(solve, parts))
+        codes = list(ex.map(solve, parts[first::step]))
     finish(next((c for c in codes if c), 0))
+    if a.only:
+        return print(f"  every {step}th part from {first} on is solved, in {work}. When all are there: --solved", flush=True)
 
     # only the chunks that a part owns are handed over, without the extra ones
     prefixes = [f"{folder}/{c}" for folder, i, _ in parts for c in chunks[i : i + n]]
