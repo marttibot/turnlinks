@@ -1,9 +1,9 @@
 name: Make a part of a scroll ready to trace in
 
-# Started by hand under "Actions", here or in a fork of yours, this numbers some planes of a scroll on one of GitHub's own machines (four
-# cores, no GPU, free for public repositories), from the public files alone. What comes out is a folder that solves for VC3D:
+# Started by hand under "Actions", in a fork of yours, this numbers some planes of a scroll on one of GitHub's own machines (four cores,
+# no GPU, free for public repositories), from the public files alone. What comes out is a folder that solves for VC3D:
 #   python tl_vc3d.py --page FOLDER
-# It stays under the run for 90 days. 17 mm of PHerc. 139 at 2.4 um take some hours.
+# It stays under the run for 90 days. 18 mm of PHerc. 139 at 2.4 um take 9 to 14 minutes.
 on:
   workflow_dispatch:
     inputs:
@@ -22,6 +22,9 @@ on:
       say:
         description: Its weight. 0.5 is usual, 4 for one that follows its sheets better than TurnLinks alone
         default: "0.5"
+      one:
+        description: "The number of its winding that shall be called 1, so that all parts of a scroll count alike, or nothing"
+        default: ""
   push:
     branches: [parts]
     paths: [.github/parts.json]
@@ -65,6 +68,7 @@ jobs:
       OTHER: ${{ matrix.part.other }}
       CALLED: ${{ matrix.part.called || 'other' }}
       SAY: ${{ matrix.part.say || '0.5' }}
+      ONE: ${{ matrix.part.one }}
       ABOUT: ${{ matrix.part.about }}
       CREDIT: ${{ matrix.part.credit }}
       SC: "32"
@@ -90,7 +94,7 @@ jobs:
         run: python src/tl_parts.py out --mem 11
       - name: The page that solves
         run: |
-          python web/export_live.py out "$NAME" --whole --tiles none --about "$ABOUT" --credit "$CREDIT" --send https://github.com/marttibot/turnlinks-data/issues/new
+          python web/export_live.py out "$NAME" --whole --tiles none --about "$ABOUT" --credit "$CREDIT" ${ONE:+--one "$CALLED=$ONE"} --send https://github.com/marttibot/turnlinks-data/issues/new
           ls -l "$NAME"; node web/test_node.mjs "$NAME" || true
           zip -qr -1 "$NAME.zip" "$NAME"
           python -c "import json; a, s = (json.load(open('out/' + f)) for f in ('run.json', 'solve.json')); print('planes', a['z0'], a['z1'], s)" | cut -c1-900 | tee -a "$GITHUB_STEP_SUMMARY"
