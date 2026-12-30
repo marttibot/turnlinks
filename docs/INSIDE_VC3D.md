@@ -33,8 +33,8 @@ python tl_vc3d.py --page
 | further down in it | the same | three more parts of 18 mm with the same numbers: planes 28,992 to 36,472, 21,888 to 29,368 and 14,784 to 22,264 | 35 to 53 MB each |
 | PHerc1451 | 20260319101107 | 18 mm, planes 45,312 to 53,176, our best version, with the team's fibres in it: along 238 of them 5 sheet switches are left (from the scan alone: 59) | 19 MB |
 | PHercMANB | 20260323091048 | 18 mm, planes 33,024 to 40,888, our best version: along 127 of the team's fibres 2 sheet switches are left (from the scan alone: 28) | 15 MB |
-| eleven [scrolls of the 2027 Grand Prize](PRIZE_SCROLLS.md) | the one of 2025 | **the whole scroll,** in 10 to 20 parts of 11 to 17 mm: our published windings, numbered from the scan with sheetwalk as a second opinion, without any fibre | 18 to 70 MB each |
-| the other two, PHerc. 191 and 268 | the one of 2025 | 9 mm from the middle of each | 31 and 71 MB |
+| twelve [scrolls of the 2027 Grand Prize](PRIZE_SCROLLS.md) | the one of 2025 | **the whole scroll,** in 10 to 20 parts of 11 to 17 mm: our published windings, numbered from the scan with sheetwalk as a second opinion, without any fibre | 18 to 70 MB each |
+| the other one, PHerc. 268 | the one of 2025 | 9 mm from its middle | 71 MB |
 
 **A scroll in several parts:** TurnLinks takes the one in which VC3D's focus point lies. Click or trace in another one, and that one is loaded: the page loads itself again, your fibres come in again, and after some seconds VC3D shows the sheet there. Every part comes from the web once and then stays on your computer; the terminal says where. The windings of all parts of a scroll are counted alike, from the innermost one of the whole scroll outward. But near its two ends a part knows less: of the pieces of sheet that two neighbouring parts share, a median of 93 % have the same number in both (59 to 100 % at the 123 borders, the lowest in the tangle of PHerc. 813). So a number can change when the next part comes. (Tried in the real VC3D 583a11a: by an AI agent on Windows with the parts of PHerc. 139, where another part was there in 5 to 9 seconds, and under Linux with those of PHerc. 358, [after every change of the program](../tests/in_vc3d.py).)
 
@@ -44,7 +44,7 @@ python tl_vc3d.py --page
 | in VC3D | solved in volume | the whole scroll | its middle alone, with `--page` and the name in small letters | to load for the middle |
 |---|---|---|---|---:|
 | PHerc0125 | 20250821151825 | 14 parts, planes 1,728 to 20,735 | 10,128 to 11,086 | 24 MB |
-| PHerc0191 | 20250821151635 | – | 9,216 to 10,174 | 31 MB |
+| PHerc0191 | 20250821151635 | 14 parts, planes 2,112 to 18,863 | 9,216 to 10,174 | 31 MB |
 | PHerc0211 | 20250821151803 | 11 parts, planes 1,008 to 19,007 | 9,408 to 10,366 | 18 MB |
 | PHerc0257 | 20250821151750 | 10 parts, planes 1,920 to 17,759 | 9,168 to 10,126 | 22 MB |
 | PHerc0268 | 20251110183117 | – | 6,912 to 7,966 | 71 MB |
