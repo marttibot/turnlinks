@@ -99,8 +99,8 @@ PAGES = {  # that can solve: the volume that has to be open in VC3D, where the p
     "pherc1447": ("20250521151220", SITE + "turnlinks/pherc1447"),
     "pherc1545": ("20250821151648", SLABS + "pherc1545"),
 }
-OTHERS = {  # further volumes of these scrolls -> the one in which our pages count, and the matrix (3 rows of 4 numbers) that leads there from it, for
-    # places x y z in voxels. From the registrations of the open data; for the reconstructions of 23 December 2026 from HARMOS
+OTHERS = {  # further volumes of these scrolls -> the one in which our pages count, and the matrix (3 rows of 4 numbers) that leads from that one to
+    # the further one, for places x y z in voxels. From the registrations of the open data; for the reconstructions of 23 December 2026 from HARMOS
     # (https://github.com/AndreasHad04/vctomo-align, MIT licence; we have measured them again, and the two differ by 0.6 voxels at most); and for the finer
     # scan of PHerc. 1203 from scroll-relink (https://github.com/milosontheGIT/scroll-relink, MIT licence)
     "20261202110721": ("20250821151825", "0.999956025 0.000009997 0 0.123 -0.000005832 0.999911807 0.000001234 0.377 -0.000031915 0.00004464 1.002766466 -1.909"),  # PHerc. 125
