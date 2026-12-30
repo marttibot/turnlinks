@@ -1,1 +1,10 @@
-[{"set": "sheetwalk", "what": "ink", "strip": "45 46", "z": "8000 12600", "trial": 2}, {"set": "onto", "what": "ink", "strip": "45 46", "z": "8000 12600"}]
+[{"set": "sheetwalk", "what": "ink", "strip": "41 45", "range": "40.9 45.5"},
+ {"set": "sheetwalk", "what": "ink", "strip": "45 49", "range": "45.5 50.1"},
+ {"set": "onto", "what": "ink", "strip": "41 46", "range": "40.9 45.5"},
+ {"set": "onto", "what": "ink", "strip": "45 50", "range": "45.5 50.1"},
+ {"set": "onto", "what": "control", "strip": "41 46", "range": "40.9 45.5"},
+ {"set": "onto", "what": "control", "strip": "45 50", "range": "45.5 50.1"},
+ {"set": "ours", "what": "ink", "strip": "41 46", "range": "40.9 45.5"},
+ {"set": "ours", "what": "ink", "strip": "45 50", "range": "45.5 50.1"},
+ {"set": "ours", "what": "control", "strip": "41 46", "range": "40.9 45.5"},
+ {"set": "ours", "what": "control", "strip": "45 50", "range": "45.5 50.1"}]

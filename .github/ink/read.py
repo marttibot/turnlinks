@@ -4,7 +4,7 @@ import sys
 import threading
 import time
 
-from sheetwalk import cli, ink
+from sheetwalk import cli, ink, reading
 
 plain, count, lock, start = ink.read, [0], threading.Lock(), time.time()
 back = "--reversed" in sys.argv
@@ -22,4 +22,5 @@ def read(network, layers, *more, **also):
 
 
 ink.read = read
+reading.STRIP = 7.6e7  # half a strip gets pixels as large as those of the whole one (count.py)
 cli.main()

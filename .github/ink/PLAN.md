@@ -22,4 +22,6 @@ Ours are ten pieces, w+023 to w+032, because our count begins elsewhere on the w
 
 **Forecast.** `sheetwalk` 57 to 59 of 100. `onto` 53, difference about -0.008: "the same" or "cannot tell". `ours` 42, difference about -0.025: "worse". Controls 0 to 3.
 
+**Added at 20:30 UTC**, after a trial of 49 mm of two windings of sheetwalk (it told how long a block takes, 1.3 s; no number about ink was printed, and nothing of ours was read): nine or ten windings would take too long for one machine. So every set is read in two halves that share a winding, on two machines; a place counts in the half in which its middle lies. The strips get pixels of the same size as before (47 µm). Before the reading every machine rehearses the count with random spots in the place of ink.
+
 No picture of ink leaves the machines, and no letter is read. There will be no other reading of these windings for this month's entry.
