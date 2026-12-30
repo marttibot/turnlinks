@@ -29,9 +29,7 @@ jobs:
       fail-fast: false
       matrix:
         v:
-          - {cube: 8, free: 4, then: "", minutes: 200}
-          - {cube: 4, free: 8, then: "4:2 3:1 2:1", minutes: 120}
-          - {cube: 3, free: 16, then: "", minutes: 300}
+          - {cube: 4, free: 8, then: "4:2 3:1", minutes: 300}  # 120 minutes were one step too few in run 52793721665, where groups of 3 and 8 are still at work
     steps:
       - run: echo "BEGIN=$(date +%s)" >> "$GITHUB_ENV"
       - uses: actions/checkout@v7
@@ -95,8 +93,16 @@ jobs:
               for c in run["chunks"]: shutil.copyfile(f"new/{c}.lab", f"best/{c}.lab")
               shutil.copyfile("new/solve.json", "best/solve.json")
           P
-          python again.py 200 ${{ matrix.v.then }}
+          python again.py 345 ${{ matrix.v.then }}
           cat best/solve.json
+      - name: What was reached, if there was not time enough
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: unfinished-${{ matrix.v.cube }}
+          path: out/parts/join_*.checkpoint
+          compression-level: 1
+          retention-days: 7
       - uses: actions/upload-artifact@v7
         with:
           name: joined-${{ matrix.v.cube }}
@@ -104,98 +110,3 @@ jobs:
           compression-level: 1
           retention-days: 7
 
-  surfaces:
-    name: Every winding as a closed surface
-    needs: join
-    if: "!cancelled()"
-    runs-on: ubuntu-24.04
-    timeout-minutes: 355
-    permissions:
-      contents: write  # for the last step, into the release of whole scrolls
-      actions: read
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.13"
-          cache: pip
-      - run: pip install -r requirements.txt && make -j4 && sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc && df -h .
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: pieces-*
-          path: out
-          merge-multiple: true
-          run-id: ${{ env.FROM }}
-          github-token: ${{ github.token }}
-      - uses: actions/download-artifact@v8
-        with:
-          name: ready
-          path: out
-          run-id: ${{ env.FROM }}
-          github-token: ${{ github.token }}
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: joined-*
-          path: joined
-      - name: The numbers that cost least
-        run: |
-          for d in joined/*; do echo "$d"; cat "$d/solve.json"; done
-          best=$(for d in joined/*; do echo "$(jq .cost "$d/solve.json") $d"; done | sort -n | head -n 1 | cut -d" " -f2); echo "$best"; cp "$best"/* out
-      - name: The surfaces
-        run: python turnlinks.py run "$CONFIG" out --threads 4 --mem 11 --stages surfaces
-      - name: Into one file
-        run: |
-          mkdir "$NAME" && mv out/surfaces/windings out/surfaces/surfaces.json "$NAME" && cp out/solve.json "$NAME" && zip -qr -1 "${NAME}_joined_windings.zip" "$NAME" && ls -l "${NAME}_joined_windings.zip"
-          python -c "import json; q = json.load(open('$NAME/surfaces.json')); print({k: v for k, v in q.items() if not isinstance(v, (list, dict))})"
-      - name: Into the release of whole scrolls
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release upload whole "${NAME}_joined_windings.zip" --clobber
-
-  exact:
-    name: From there to the exact minimum
-    needs: join
-    if: "!cancelled()"
-    runs-on: ubuntu-24.04
-    timeout-minutes: 358
-    steps:
-      - run: echo "BEGIN=$(date +%s)" >> "$GITHUB_ENV"
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.13"
-          cache: pip
-      - run: pip install -r requirements.txt && make -j4 && sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc && df -h . && free -g
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: pieces-*
-          path: out
-          merge-multiple: true
-          run-id: ${{ env.FROM }}
-          github-token: ${{ github.token }}
-      - uses: actions/download-artifact@v8
-        with:
-          name: ready
-          path: out
-          run-id: ${{ env.FROM }}
-          github-token: ${{ github.token }}
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: joined-*
-          path: joined
-      - run: |
-          best=$(for d in joined/*; do echo "$(jq .cost "$d/solve.json") $d"; done | sort -n | head -n 1 | cut -d" " -f2); echo "$best"; cp "$best"/* out; mkdir from; cp "$best"/* from
-      - run: |
-          INIT=$PWD/from TALK=1 timeout -s TERM $((335 - ($(date +%s) - BEGIN) / 60))m python src/tl_parts.py out --mem 13 --threads 4 || echo "not finished"
-          cat out/solve.json; ls -l out/parts | tail -5
-      - uses: actions/upload-artifact@v7
-        with:
-          name: exact
-          path: |
-            out/*.lab
-            out/solve.json
-            out/parts/checkpoint*
-          compression-level: 1
-          retention-days: 7
