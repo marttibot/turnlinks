@@ -1,0 +1,25 @@
+name: In which sense does a new scroll turn
+on:
+  push:
+    branches: [new814]
+    paths: [configs/PHerc0814.json, .github/workflows/sense.yml]
+permissions:
+  contents: read
+jobs:
+  sense:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        z: ["960 1700", "2150 3000", "4350 5250", "7700 8740"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.13", cache: pip}
+      - run: pip install -r requirements.txt && make -j4
+      - run: |
+          set -- ${{ matrix.z }}
+          python turnlinks.py run configs/PHerc0814.json out --z0 $1 --z1 $2 --threads 4 --mem 11 --stages sheets,orient,evidence
+          python src/tl_weigh.py out
+          python turnlinks.py sense out --blocks 12 --curve || true
