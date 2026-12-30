@@ -137,9 +137,15 @@ def test_fit_inputs(tmp, sense):
     with open(tmp + "/fit/umbilicus.json") as f:
         c = json.load(f)["control_points"][0]
     check("... the axis, in voxels of the full scan", c, c == {"x": 3203.5, "y": 3363.5, "z": -396.5})
-    with open(tmp + "/fit/fit-config.json") as f:
-        c = json.load(f)
-    check("... level and height", c, c == {"fit_volume_level": 2, "z_begin": 0, "z_end": 384, "output_first_winding": 1})
+    with open(tmp + "/fit/fit-config.json") as f, open(tmp + "/fit/fit-config-2.json") as g:
+        c, d = json.load(f), json.load(g)
+    size = [c[k] for k in ("fit_volume_level", "z_begin", "z_end", "output_first_winding")]
+    check("... level and height", size, size == [2, 0, 384, 1])
+    edge = 2 * (FIRST + PITCH * TURNS)  # of the roll, in voxels of the fit, and so is the way from winding to winding
+    room, way = c["model_flow_bounds_radius"], c["model_initial_dr_per_winding"]
+    check("... room for all windings, and the way between two", (room, way), edge < room < edge + 200 and abs(way - 2 * PITCH) < 2)
+    same = ("fit_volume_level", "z_end", "model_flow_voxel_resolution", "model_flow_bounds_radius", "model_gap_expander_num_windings")
+    check("... two stages of one size", len(d) - len(c), [c[k] for k in same] == [d[k] for k in same])
     x, y, z = ((tifffile.imread(f"{tmp}/fit/outer_shell/{k}.tif") + 0.5) / 8 - 0.5 for k in "xyz")
     a = sense * np.arctan2(y - 420, x - 400) / (2 * np.pi) % 1
     off = np.hypot(x - 400, y - 420) - (FIRST + PITCH * (TURNS - 1 + a))  # the last turn ends at angle 0

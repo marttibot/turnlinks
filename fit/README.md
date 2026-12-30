@@ -2,7 +2,7 @@
 
 With these programs we put the corrected windings of PHerc. 332 into the spiral fitter of the Vesuvius Challenge team ([villa](https://github.com/ScrollPrize/villa), `spiral-fitting`). The question, the six sets of inputs ("arms") and how they are compared: [docs/FIT.md](../docs/FIT.md). The scores: [docs/RESULTS.md](../docs/RESULTS.md#in-the-teams-own-spiral-fit). This page says how to do it again, first for arm T, which has the numbers of TurnLinks, then for [the others](#the-other-arms). It is made for this scroll and this recipe. For another scroll begin with [`turnlinks.py fit-inputs`](../docs/INTERFACE.md#inputs-for-the-spiral-fit). To test a fit of your own against ours you need only [the verdict](#5-the-verdict).
 
-**You need** Ubuntu 24.04 with an NVIDIA card, its driver, and `sudo`. We had two RTX 5090 (32 GB each), 32 cores and 192 GB of memory. 200 GB of disk are enough for one arm. With both seeds it takes about 7 hours on one card and 4 on two, an hour of it for the preparation. (The team fits on a card of 12 GB with 61 GB of memory, in 5.5 hours per seed. With the added rays and patches we have not tried that.)
+**You need** Ubuntu 24.04 with an NVIDIA card, its driver, and `sudo`. We had two RTX 5090 (32 GB each), 32 cores and 192 GB of memory. One arm with both seeds takes 125 GB of disk, and about 7 hours on one card or 4 on two, an hour of it for the preparation. Every fit that runs needs up to 60 GB of memory. A slow or busy processor makes the card wait: on 24 cores of an older one (Threadripper PRO 3995WX) that had other work as well, a seed took 6.7 hours instead of 3. (The team fits on a card of 12 GB with 61 GB of memory, in 5.5 hours per seed. With the added rays and patches we have not tried that.)
 
 ## 1. The machine
 
@@ -71,6 +71,7 @@ This is for one card, number 0: the second seed waits in its tmux window until t
 python3 fit/promote.py T --against NTW                                                 # arm T, both seeds, as we have scored it
 python3 fit/promote.py $FIT/runs/T_s?/D/out/*_Hx_Vb_*/scores_trim.json --against NTW   # the two fits of part 4
 python3 fit/promote.py my_s1.json my_s2.json --against NTW                             # any others
+python3 fit/promote.py my_s1.json --against fit/scores/NTW_s1.json                     # one seed alone
 ```
 
 This runs the team's own `eval/promote.py`, the program with which it decides whether a new fit may replace an old one. It is fetched from the team's data set, with the 190 MB that it reads; [promote.py](promote.py) says what is changed in it (folders). It needs `pip install -r requirements.txt` and no graphics card, and takes a minute the first time. First comes the first measure of [docs/FIT.md](../docs/FIT.md), with its range if any one fibre is left out. The last line is the verdict: `PROMOTE` for T against NTW, `INCONCLUSIVE` for D, `NOT PROMOTED` for N.
@@ -96,7 +97,7 @@ python3 fit/arms.py pherc332_inputs pherc332_surfaces/surfaces later/PHerc0332_b
 
 ## What we have tried, and what not
 
-- The programs of our runs of 29 December 2026 were less tidy than these. With these we have set up the fitter from scratch, scored FR20 again without a difference, and made the inputs and the store of arm T once more: all 59,812 files, all 203,075 patches and point collections in the store and all 173,030 links are the same. We have run only the first 200 steps of a fit with them (loss 370.8; in our own run it was 371.0).
+- The programs of our runs of 29 December 2026 were less tidy than these. With these we have set up the fitter from scratch, scored FR20 again without a difference, and made the inputs and the store of arm T once more: all 59,812 files, all 203,075 patches and point collections in the store and all 173,030 links are the same. In the evening we ran the whole of it once more by this page, from a fresh clone and on another machine, for arm T, seed 1. The verdict is the same, `PROMOTE`, and so are the lines (69.84 and 92.72 %; first run 69.83 and 92.72). The held patches have 76.6 instead of 77.0 %, the held fibres 13.9 instead of 13.3 %. That is not another fit: at the points of these fibres the two lie 0.005 windings apart (median; two seeds: 0.025). But 17 of the 3,522 points lie almost exactly half a winding off, and they have changed sides. The seed fixes the random draws, not the last digits.
 - `setup.sh` makes one folder outside `$FIT`, `/media/djosey/nvme4/spiral_0332/store_m1121/cache_wc21`, for the normals (1 GB). That is where they were on the team's workstation. The store knows them by this name, and under a different one the base fit (NTW) would treat all links as outdated and make them again, for hours.
 - Both of our machines were rented containers in which we were root. `sudo` as an ordinary user has not been tried. Nor has another scroll, a card other than the RTX 5090 and the RTX PRO 6000 Max-Q, another system, or one fit on several cards.
 

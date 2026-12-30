@@ -83,27 +83,37 @@ This is the format of VC3D and of the Python reader in [villa](https://github.co
 
 ## Inputs for the spiral fit
 
-`python3 turnlinks.py fit-inputs OUT FOLDER [--level N] [--volume-uuid ID] [--offline]` writes what the team's [spiral fit](https://scrollprize.org/tutorial_spiral) needs for a new scroll:
+`python3 turnlinks.py fit-inputs OUT FOLDER [--level N] [--volume-uuid ID] [--card GB] [--offline]` writes what the team's [spiral fit](https://scrollprize.org/tutorial_spiral) needs for a new scroll:
 
 | In `FOLDER` | |
 |---|---|
 | `spiral-inputs.json` | the input manifest (`schema_version` 1): `volume_uuid` (the number of the scan in the open-data catalogue, or `--volume-uuid`), `voxel_size_um`, `base_shape_zyx`, `spiral_outward_sense` (CW or ACW, from the chirality of the run), `num_windings`, and the paths of the files below |
-| `fit-config.json` | settings for `FIT_SPIRAL_CONFIG_OVERRIDES`: `fit_volume_level` = N, `z_begin` and `z_end` of the run, `output_first_winding` = 1 |
+| `fit-config.json`, `fit-config-2.json` | settings of the two stages of the fit, for `FIT_SPIRAL_CONFIG_OVERRIDES`: the recipe of the team's published fit FR20, 10,000 and 15,000 steps, with `fit_volume_level` = N, `z_begin` and `z_end` of the run, `output_first_winding` = 1, the size of this scroll, and a lattice for which the card has room (`--card`, below) |
 | `winding_inference/` | dense rays, see below |
 | `outer_shell/` | the outermost sheet as a closed tifxyz surface, for the tag `spiral-outer-shell`. The fit reads the rays only if there is such a shell |
 | `relative_windings.json` | a VC3D point collection, see below |
 | `patches/w+012_0001/` ... | the sure places of our closed windings as tifxyz patches of about 24 x 24 mm (up to 25.5 mm with the strip that a patch shares with the next one): all points of a patch lie on one winding (`src/tl_patches.py`) |
 | `umbilicus.json` | the axis of the roll as `control_points`: the middle of the umbilicus, smoothed over about 2 mm if the core is flat |
 | `lasagna/` | the manifest of the public surface normals of this scan, if there are any |
-| `run_fit.sh` | the commands: fetch the normals (nx and ny, 1 to 6 GB in very many small files), fill an object store with `vc_object_ingest`, start `fit_spiral.py` |
+| `run_fit.sh` | the commands: fetch the normals (nx and ny, 1 to 6 GB in very many small files), fill an object store with `vc_object_ingest`, start `fit_spiral.py` for the first stage and, from its checkpoint, for the second. A fit that broke off goes on from the last 1,000 steps. The closed windings are then in `out/..._second/meshes/` |
+
+To run the fit on Ubuntu with an NVIDIA card (the first two lines once: about 20 minutes and 10 GB; the last one goes on where it was if it breaks off):
+
+```
+export FIT=$HOME/fit
+bash fit/setup.sh fitter        # the team's fitter (villa 0bddf2757) with its Python, and the program that fills the store
+cd $FIT/villa/spiral-fitting && PATH=$FIT/bin:$PATH bash /WHERE/FOLDER/IS/run_fit.sh
+```
 
 - **Voxels.** The rays are in voxels of pyramid level N of the scan, because the fit reads them as they are. Everything else is in voxels of the full scan; `fit_volume_level` makes the fit convert it. Default for N: the level nearest to 9.6 µm.
 - **`num_windings`** counts from the axis, as the fit does, so an empty core has windings as well; scraps at both ends do not count. So it can be a little larger or smaller than the number of closed windings.
+- **The card.** The fit bends a spiral into the scroll, and how it bends is kept on a lattice over the whole roll: the finer, the more memory. `--card GB` says how much the graphics card has (default 24). `fit-inputs` takes the lattice of the team's recipe, 20 voxels, or the finest one for which there should be room. For our three whole scrolls that is 24 voxels with 24 GB, 20 with 32 GB, and 40 with 16. With 12 GB only a part of the height fits (`z_begin` and `z_end` in both files). We have run the whole PHerc. 1203 with the first: 325 million values, at most 18.5 GB of the card and 10 GB of main memory, 3.4 hours for both stages on an RTX 5090 with a slow and busy processor (2 steps per second on average). With 20 voxels (551 million values, 24 GB of the card) we have only tried that it starts and writes its windings. The loss: 3,031 at the first step, 326 after 200, 96 after 1,000, 83 after 10,000, 57 at the end.
+- **What to expect of such a fit.** Not better windings than those that you put in: in PHerc. 1203 82 % of the area of a patch lay on one winding, in the windings behind its inputs 91 % ([the test](FIT.md#what-came-out)). It holds on to the patches that it gets, and where it has only rays, it loses the sheet. So give it patches and fibres of your own as well.
 - A fit from VC3D does not read the manifest. Give its service `--winding-inference FOLDER/winding_inference`, and set level, height and sense in the panel.
 - **Patches.** The fit believes its patches, and nobody has looked at ours. So `patches/` holds only places where a sheet with this number was detected on 70 % of the vertices around, and where the mean of `trust.tif` is 85 % or more. How often they leave their sheet: [SURFACES.md](SURFACES.md#patches-for-the-spiral-fit).
   `python3 src/tl_patches.py OUT/surfaces FOLDER/patches --trust 90` makes them stricter. Without them: delete the folder.
 - Tracks and fibres are not made.
-- We wrote this after the README of `spiral-fitting` of December 2026 and checked the files against it. What has gone through the team's fitter so far are the rays (`winding_inference/`), patches and winding numbers, in [our fits of PHerc. 332](FIT.md) ([how to do them again](../fit/README.md)). In a point collection with the numbers of whole windings `"winding_is_absolute": true` has to stand beside `points` as well: the ingest of the team's store (`vc_object_ingest`, `villa` of 29 December 2026) keeps the key as it finds it, and the fitter asks for it there only. If it stands only in `metadata`, where VC3D writes it, the fit takes the numbers for relative ones, without a word. `relative_windings.json`, `outer_shell/` and `umbilicus.json` have not: those fits use the team's own.
+- We wrote this after the README of `spiral-fitting` of December 2026 and checked the files against it. All of them have gone through the team's fitter: rays (`winding_inference/`), patches and winding numbers in [our fits of PHerc. 332](FIT.md) ([how to do them again](../fit/README.md)), and the whole folder, as it is written here, in a [fit of the whole PHerc. 1203](FIT.md#a-whole-prize-scroll-the-plan). In a point collection with the numbers of whole windings `"winding_is_absolute": true` has to stand beside `points` as well: the ingest of the team's store (`vc_object_ingest`, `villa` of 29 December 2026) keeps the key as it finds it, and the fitter asks for it there only. If it stands only in `metadata`, where VC3D writes it, the fit takes the numbers for relative ones, without a word.
 
 `python3 turnlinks.py constraints OUT constraints.json [--dz 5.0] [--level 0]` writes the point collection alone. Planes lie `--dz` mm apart, with 24 rays from the core outward in each. A collection holds up to 12 points that follow each other on
 a ray (x, y, z in voxels of `--level`, default the full scan), with `wind_a` = winding number; the next one begins with the last point of the one before. Only sheetlets with a high confidence are used, and the numbers count within a collection.

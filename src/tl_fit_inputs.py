@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """What the team's spiral fit needs for a new scroll, from a finished run, in one folder.  Part of TurnLinks, MIT licence.
 
-usage: tl_fit_inputs.py RUN FOLDER [--surfaces DIR] [--level N] [--volume-uuid ID] [--offline] [more options of tl_rays.py]
+usage: tl_fit_inputs.py RUN FOLDER [--surfaces DIR] [--level N] [--volume-uuid ID] [--card GB] [--offline] [more options of tl_rays.py]
 
 The spiral fit of the Vesuvius Challenge team (villa, spiral-fitting) has to be told facts about a scroll that so far come
 from people or from an earlier fit: in which direction the sheet turns, how many windings there are, where the roll ends,
@@ -15,12 +15,14 @@ how many windings lie between two points. This program writes them from the turn
   winding_inference/       rays with sheet counts, in place of those of the neural winding model (tl_rays.py)
   relative_windings.json   points with relative windings (tl_constraints.py)
   lasagna/*.lasagna.json   manifest of the public surface normals of this scan, if there are any
-  fit-config.json          settings that a new scroll needs: level, height, first winding
+  fit-config.json, fit-config-2.json   settings of the two stages of the fit: the team's recipe FR20, with the size of this scroll
   run_fit.sh               the commands: fetch the normals, fill the object store, fit
 
 --surfaces     the closed turns (default: RUN/surfaces); without them there are no patches
 --level        pyramid level of the scan that the fit runs on, "fit_volume_level" (default: the one nearest to 9.6 um)
 --volume-uuid  id of the scan in your object store (default: its number in the open-data catalogue)
+--card         memory of the graphics card that the fit is for, in GB (default 24). How the fit bends its spiral into the scroll is kept on
+               a lattice; it gets the spacing of the team's recipe, 20 voxels, or the finest one for which the card has room
 --offline      ask no server; leaves out the shape of the scan and the normals
 
 The rays are in voxels of --level, everything else in voxels of the full scan, as the fit expects it. The commands follow the
@@ -159,6 +161,55 @@ def ask(url):
     return vesdata.fetch(url)
 
 
+ROOM = 0.87  # share of the card that a fit may need by the estimate below
+
+
+def fit_settings(shell, um, low, high, windings, normals, card):
+    """The settings of the two stages, and how much of the card the fit will need, in GB. shell: distance of the outer shell from the axis,
+    in voxels of the fit (um); low, high: its planes. They are those of FR20, the team's published fit of PHerc0332 (two stages, 10,000 and
+    15,000 steps); what is our own: the size of the scroll, and that rays, shell and overlaps of patches are used, which FR20 does not do."""
+    radius = 100 * int(np.ceil(min(shell.max(), 1.1 * np.percentile(shell, 99)) / 100))
+    height = high - low
+    bricks = 1.15 * np.pi * (shell**2).mean() * height * (um / 1198) ** 3 if normals else 0  # of the surface normals: 1.2 mm wide, 64 kB
+    need = {}
+    for lattice in (20, 24, 28, 32, 40, 48):  # voxels; FR20 has 20
+        values = 6.6 * int((height + 320) / lattice) * np.pi * int(radius / lattice) ** 2  # as the fitter lays out its cylindrical lattice
+        need[lattice] = (21.3 * values + 65536 * bricks) / 1e9 + 1 + 0.11 * height * um / 10000  # a value, its gradient, two moments, a buffer
+    lattice = next((k for k, v in need.items() if v < ROOM * card), max(need))
+    first = {
+        "fit_volume_level": None,
+        "z_begin": low,
+        "z_end": high,
+        "output_first_winding": 1,
+        "optimizer_num_training_steps": 10000,
+        "optimizer_flow_grad_smoothing": True,
+        "model_flow_field_type": "bspline_cylindrical",
+        "model_flow_voxel_resolution": lattice,
+        "model_flow_bounds_radius": radius,
+        "model_flow_field_low_res_lr_scale": 3.0,
+        "model_gap_expander_num_windings": windings + 12,
+        "model_gap_expander_capacity_windings": windings + 12,
+        "model_initial_dr_per_winding": round(float(np.median(shell)) / windings, 1),
+        "loss_start_patch_dt": 2000,
+        "loss_weight_dense_spacing": 36.0,
+        "loss_weight_dense_spacing_density": 0.0,
+        "pcl_rel_winding_adjacent_patches_only": False,
+        "pcl_stratified_pcl_sampling": False,
+        "sample_count_relative_winding_pcls": 100,
+    }
+    second = {
+        **first,
+        "optimizer_num_training_steps": 25000,
+        "optimizer_flow_grad_smoothing_sigma_voxels": 16.0,
+        "model_flow_field_low_res_lr_scale": 0.0,
+        "model_flow_field_high_res_lr_scale_initial": 0.2,
+        "model_flow_field_high_res_lr_scale_final": 0.4,
+        "model_flow_field_high_res_lr_ramp_start_step": 10000,
+        "model_flow_field_high_res_lr_ramp_steps": 2000,
+    }
+    return first, second, need[lattice]
+
+
 def commands(folder, uuid, normals, patches):
     """run_fit.sh"""
     out = [
@@ -166,9 +217,10 @@ def commands(folder, uuid, normals, patches):
         "# A spiral fit with the inputs of this folder, after the README of spiral-fitting (December 2026).",
         "# Start it inside villa/spiral-fitting: bash FOLDER/run_fit.sh   If it breaks off, start it again: it goes on from there.",
         "#",
-        "# It needs a checkout of https://github.com/ScrollPrize/villa with spiral-fitting installed (uv sync), a GPU (FIT_SPIRAL_DEVICE=cpu: without",
-        "# one, slowly), and two programs in the PATH:",
-        "#   aws               the AWS command line tool, for the normals (pip install awscli). No account is needed",
+        "# It needs a checkout of https://github.com/ScrollPrize/villa with spiral-fitting installed (uv sync). The settings are for the commit of the",
+        "# team's published fits (git checkout 0bddf2757). And it needs an NVIDIA card (FIT_SPIRAL_DEVICE=cpu: without one, slowly), and two programs",
+        "# in the PATH. On Ubuntu TurnLinks installs all of this with: bash fit/setup.sh fitter",
+        "#   s5cmd or aws      for the normals: https://github.com/peak/s5cmd or, slower, the AWS command line tool (pip install awscli). No account is needed",
         "#   vc_object_ingest  uv sync does not build it. In the folder villa, 4 to 5 minutes; afterwards it is in build/bin:",
         "#     cmake -S vc_object_store -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DVC_OBJECT_STORE_BUILD_TESTS=OFF -DVC_OBJECT_STORE_BUILD_SERVER=OFF",
         "#     cmake --build build --target vc_object_ingest",
@@ -176,13 +228,22 @@ def commands(folder, uuid, normals, patches):
         'HERE=$(cd "$(dirname "$0")" && pwd)',
     ]
     if normals:
-        out.append("# surface normals: the two arrays that the fit reads by default, in very many small files (PHerc1203: 6 GB in 254,000 files, 40 minutes)")
         out += [
-            f'aws s3 sync --no-sign-request {shlex.quote("s3://vesuvius-challenge-open-data/" + a)} "$HERE/lasagna/"{shlex.quote(b)} --exclude "*" --include ".z*" --include "{level}/*"'
-            for a, b, level in normals
+            "# surface normals: the two arrays that the fit reads by default, in very many small files (PHerc1203: 6 GB in 254,000 files, 15 minutes with",
+            "# s5cmd, 40 with aws). What is there already is not fetched again",
+            "fetch() { # WHERE NAME LEVEL",
+            '  local from="s3://vesuvius-challenge-open-data/$1" to="$HERE/lasagna/$2"',
+            "  if command -v s5cmd > /dev/null; then",
+            '    s5cmd --no-sign-request sync "$from/.z*" "$to/" > /dev/null',
+            '    s5cmd --no-sign-request sync "$from/$3/*" "$to/$3/" > /dev/null',
+            "  else",
+            '    aws s3 sync --no-sign-request "$from" "$to" --exclude "*" --include ".z*" --include "$3/*"',
+            "  fi",
+            "}",
+            *(f"fetch {shlex.quote(a)} {shlex.quote(b)} {level}" for a, b, level in normals),
         ]
     else:
-        out.append('# there are no public normals of this scan: set "input_use_normals": false in fit-config.json, or make them first')
+        out.append('# no public normals of this scan are known, so both files of settings say "input_use_normals": false')
     out += [
         "# the object store: it is filled under another name and renamed when it is complete, because the program takes nothing in a second time",
         'if [ ! -e "$HERE/scroll.vcobj" ]; then',
@@ -202,14 +263,24 @@ def commands(folder, uuid, normals, patches):
             '    S=(); for p in "${P[@]:i:500}"; do S+=(--surface "$p"); done',
             '    add --tag turnlinks "${S[@]}"',
             "  done",
+            "  shopt -u nullglob",
         ]
     out += [
         "  # your own verified patches, fibres and annotations: add them here in the same way, before the first start",
         '  mv "$HERE/scroll.vcobj.part" "$HERE/scroll.vcobj"',
         '  rm -f "$HERE"/scroll.vcobj.part*',
         "fi",
-        'FIT_SPIRAL_CONFIG_OVERRIDES="$(cat "$HERE/fit-config.json")" \\',
-        '  .venv/bin/python fit_spiral.py --inputs "$HERE/spiral-inputs.json" --object-store "$HERE/scroll.vcobj"',
+        "# the fit in two stages, as the team makes its own: the second one goes on from the checkpoint of the first",
+        'newest() { ls -td "$HERE"/out/$1 2> /dev/null | head -n 1; }',
+        "stage() { # NAME SETTINGS [CHECKPOINT]   the fit saves its state every 1,000 steps; a stage that broke off goes on from there",
+        "  local from; from=$(newest \"*_$1/checkpoint_fitted.ckpt\"); from=${from:-$3}",
+        '  env PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True FIT_SPIRAL_RUN_TAG="$1" FIT_SPIRAL_OUT_DIR="$HERE/out" \\',
+        '    FIT_SPIRAL_CONFIG_OVERRIDES="$(cat "$HERE/$2")" ${from:+FIT_SPIRAL_RESUME_PATH="$from"} \\',
+        '    .venv/bin/python fit_spiral.py --inputs "$HERE/spiral-inputs.json" --object-store "$HERE/scroll.vcobj"',
+        "}",
+        '[ -n "$(newest "*_first/meshes")" ] || stage first fit-config.json # the windings are written last',
+        'stage second fit-config-2.json "$(newest "*_first/checkpoint_fitted.ckpt")"',
+        'echo "the closed windings: $(newest "*_second/meshes/*")"',
     ]
     with open(folder + "/run_fit.sh", "w") as f:
         f.write("\n".join(out) + "\n")
@@ -222,6 +293,7 @@ def main():
     ap.add_argument("--surfaces")
     ap.add_argument("--level", type=int)
     ap.add_argument("--volume-uuid")
+    ap.add_argument("--card", type=float, default=24)
     ap.add_argument("--offline", action="store_true")
     a, more = ap.parse_known_args()
     with open(a.run + "/run.json") as f:
@@ -260,7 +332,8 @@ def main():
         print(name + ": " + out.stdout.strip().splitlines()[-1], flush=True)
 
     first, last, windings = count_windings(a.run, info["chunks"], core)
-    write_shell(a.folder + "/outer_shell", outer_shell(a.run, info["chunks"], axis, z0, z1), axis, z0, z1, size, level, scan)
+    shell = outer_shell(a.run, info["chunks"], axis, z0, z1)
+    write_shell(a.folder + "/outer_shell", shell, axis, z0, z1, size, level, scan)
     full = lambda v: round((float(v) + 0.5) * size - 0.5, 1)  # noqa: E731  voxels of the full scan
     points = [{"x": full(x), "y": full(y), "z": full(z)} for z, x, y in axis]
     with open(a.folder + "/umbilicus.json", "w") as f:
@@ -298,19 +371,19 @@ def main():
                     normals.append((os.path.dirname(key) + "/" + path, path, n))
     with open(a.folder + "/spiral-inputs.json", "w") as f:
         json.dump(manifest, f, indent=2)
-    config = {
-        "fit_volume_level": level,
-        "z_begin": int(np.ceil(z0 * size / 2**level)),
-        "z_end": min(int(z1 * size / 2**level), manifest["scroll"].get("base_shape_zyx", [10**9])[0] // 2**level),
-        "output_first_winding": 1,
-    }
-    with open(a.folder + "/fit-config.json", "w") as f:
-        json.dump(config, f, indent=2)
+    low = int(np.ceil(z0 * size / 2**level))
+    high = min(int(z1 * size / 2**level), manifest["scroll"].get("base_shape_zyx", [10**9])[0] // 2**level)
+    first_stage, second_stage, need = fit_settings((shell + 10) * size / 2**level, um * 2**level, low, high, windings, normals, a.card)
+    for name, stage in (("fit-config.json", first_stage), ("fit-config-2.json", second_stage)):
+        with open(f"{a.folder}/{name}", "w") as f:
+            json.dump({**stage, "fit_volume_level": level, **({} if normals else {"input_use_normals": False})}, f, indent=2)
     commands(a.folder, uuid, normals, patches)
     print(
         f"spiral-inputs.json: the sheet turns {manifest['scroll']['spiral_outward_sense']} outward; {last - first + 1} turns, "
         f"{windings} windings counted from the axis; fit at level {level} ({um * 2**level:g} um)"
     )
+    room = "" if need < ROOM * a.card else ". That is too much for it: fit a part of the height, z_begin and z_end in both files of settings"
+    print(f"fit-config.json: a lattice of {first_stage['model_flow_voxel_resolution']} voxels; the fit should need about {need:.0f} of the {a.card:g} GB of the card{room}")
     print("normals: " + ("run_fit.sh fetches them" if normals else "not looked for" if a.offline else "none published for this scan"))
 
 

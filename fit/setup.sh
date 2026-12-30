@@ -3,6 +3,8 @@
 # Part of TurnLinks, MIT licence.
 #
 #   bash setup.sh          into the folder FIT (environment variable, default ~/fit): a new one, an absolute path without spaces
+#   bash setup.sh fitter   only the fitter with its Python, and in FIT/bin the program that fills a store: for the fit of another scroll,
+#                          with the inputs that turnlinks.py fit-inputs writes. Without this word later on, the rest comes as well
 #
 #   FIT/villa       the team's fitter, github.com/ScrollPrize/villa at 0bddf2757, with its Python
 #   FIT/data        from the team's data set: the settings and results of the fit FR20, its store, umbilicus, what the scorer reads
@@ -64,6 +66,11 @@ tree() { # every file below a folder of the data set, from the listings of the s
     case $f in */) tree "$1/${f%/}" ;; *) echo "$1/$f" ;; esac
   done
 }
+ingest_() { # uv sync does not build it
+  cmake -S villa/vc_object_store -B ingest.part -G Ninja -DCMAKE_BUILD_TYPE=Release -DVC_OBJECT_STORE_BUILD_TESTS=OFF -DVC_OBJECT_STORE_BUILD_SERVER=OFF &&
+    cmake --build ingest.part --target vc_object_ingest && cp ingest.part/bin/vc_object_ingest bin/ && rm -rf ingest.part
+}
+
 files_() {
   local d f
   {
@@ -100,6 +107,12 @@ runner_() { python3 "$HERE/make_runner.py" data/fr20/scripts/run_main.sh run_arm
 
 nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader || { echo "there is no NVIDIA driver here"; exit 1; }
 { step packages && step uv && step s5cmd; } || exit 1
+if [ "${1:-}" = fitter ]; then
+  { step villa && step python && step ingest; } || exit 1
+  echo "ready: $FIT, $(du -sh "$FIT" | cut -f1). Now, with the folder that turnlinks.py fit-inputs has written:"
+  echo "cd $FIT/villa/spiral-fitting && PATH=$FIT/bin:\$PATH bash /THE/FOLDER/run_fit.sh"
+  exit
+fi
 step files & step normals & step store & # side by side with the next line
 step villa && step python
 wait

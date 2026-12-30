@@ -20,7 +20,7 @@ The parts of a scroll belong in one folder: unpack them all in the same place. `
 
 ## Whole prize scrolls
 
-Closed windings of six scrolls of the 2027 Grand Prize, from the lowest to the highest plane with papyrus: 528 windings, 6.2 m². They were made on 29 and 30 December 2026 from the public surface prediction, without any annotation, with the windings of [sheetwalk](https://github.com/musicowololo-source/sheetwalk) (musicowololo-source, CC BY-NC 4.0) as a witness. [How they compare with sheetwalk's own, and what is hard in each](PRIZE_SCROLLS.md). Nobody has checked them. Positions are rounded to a quarter of a voxel here (2.3 µm). `trust.tif` is the [better estimate of 30 December](SURFACES.md#what-it-writes) here, which asks the witness, too. (For PHerc. 125 and 826 it comes in a small file of its own, `..._trust.zip`: unpack that last, in the same place.)
+Closed windings of seven scrolls of the 2027 Grand Prize, from the lowest to the highest plane with papyrus: 624 windings, 7.3 m². They were made on 29 and 30 December 2026 from the public surface prediction, without any annotation, with the windings of [sheetwalk](https://github.com/musicowololo-source/sheetwalk) (musicowololo-source, CC BY-NC 4.0) as a witness. [How they compare with sheetwalk's own, and what is hard in each](PRIZE_SCROLLS.md). Nobody has checked them. Positions are rounded to a quarter of a voxel here (2.3 µm). `trust.tif` is the [better estimate of 30 December](SURFACES.md#what-it-writes) here, which asks the witness, too. (For PHerc. 125 and 826 it comes in a small file of its own, `..._trust.zip`: unpack that last, in the same place.)
 
 **In VC3D**, open the scan named in the table (there are several of each scroll, and since 23 December new reconstructions of some, in which the papyrus sits elsewhere). Then import as [below](#what-is-in-a-folder): the folder of one winding, a folder with a few of them, or `windings` with all of them. An AI agent (Astra) has done this with two windings of PHerc. 1203 on Windows. Wherever it checked, the positions matched those in the files. The winding that it followed from end to end runs along its sheet in most places and along the dark gap next to it in others, in one place even where `support.tif` says that a sheet was detected. So check a place before you read there.
 
@@ -28,9 +28,10 @@ Closed windings of six scrolls of the 2027 Grand Prize, from the lowest to the h
 |---|---|---|---|---|---|---|---|---|
 | PHerc0125 | `PHerc0125_best_windings_1.zip` and `_2.zip`, `..._trust.zip` (107 MB) | `20250821151825` | 1,740 to 20,720 | 178 mm | 101 | 14,934 cm² | 74 % | 46 % |
 | PHerc0211 | `PHerc0211_best_windings.zip` (66 MB) | `20250821151803` | 1,020 to 19,000 | 168 mm | 86 | 10,255 cm² | 71 % | 36 % |
-| PHerc0826 | `PHerc0826_best_windings.zip`, `..._trust.zip` (51 MB) | `20250821151701` | 1,400 to 16,900 | 147 mm | 79 | 7,019 cm² | 73 % | 44 % |
-| PHerc1203 | `PHerc1203_best_windings.zip` (74 MB) | `20250820131727` | 1,020 to 18,480 | 164 mm | 92 | 10,905 cm² | 72 % | 36 % |
-| PHerc1218 | `PHerc1218_best_windings.zip` (69 MB) | `20250521120456` | 1,520 to 22,140 | 183 mm | 76 | 8,811 cm² | 72 % | 34 % |
+| PHerc0813 | `PHerc0813_best_windings.zip` (75 MB) | `20250821151723` | 1,980 to 16,720 | 138 mm | 96 | 10,913 cm² | 70 % | 27 % |
+| PHerc0826 | `PHerc0826_best_windings.zip`, `..._trust.zip` (51 MB) | `20250821151701` | 1,400 to 16,900 | 145 mm | 79 | 7,019 cm² | 73 % | 44 % |
+| PHerc1203 | `PHerc1203_best_windings.zip` (74 MB) | `20250820131727` | 1,020 to 18,480 | 163 mm | 92 | 10,905 cm² | 72 % | 36 % |
+| PHerc1218 | `PHerc1218_best_windings.zip` (69 MB) | `20250521120456` | 1,520 to 22,140 | 178 mm | 76 | 8,811 cm² | 72 % | 34 % |
 | PHerc1545 | `PHerc1545_best_windings.zip` (66 MB) | `20250821151648` | 1,020 to 20,760 | 185 mm | 94 | 9,885 cm² | 74 % | 38 % |
 
 ## A solved scroll in the browser
@@ -61,7 +62,7 @@ It does not have the three windings yet that `PHercParis4_best` has. They come i
 
 ## Where to trace next
 
-[places/](https://github.com/marttibot/turnlinks-data/tree/main/places) lists, for each of five scrolls, the 200 places where these numbers are most in doubt, as points for VC3D, the heaviest first. In each of them one sheet has two numbers over many pieces, so a fibre traced along this sheet tells the program the most ([what this order saves](RESULTS.md#which-fibre-first)). All fibres that the team's annotators had traced in these scrolls by 27 December have already been used, in PHerc0332 also the winding numbers that the team has given to 194 of them, and in Scroll 1 also their lines and patches. So these places are still open. For four whole prize scrolls, PHerc. 125, 211, 826 and 1218, the 100 heaviest are included; nobody has traced a fibre in them for TurnLinks yet.
+[places/](https://github.com/marttibot/turnlinks-data/tree/main/places) lists, for each of five scrolls, the 200 places where these numbers are most in doubt, as points for VC3D, the heaviest first. In each of them one sheet has two numbers over many pieces, so a fibre traced along this sheet tells the program the most ([what this order saves](RESULTS.md#which-fibre-first)). All fibres that the team's annotators had traced in these scrolls by 27 December have already been used, in PHerc0332 also the winding numbers that the team has given to 194 of them, and in Scroll 1 also their lines and patches. So these places are still open. For five whole prize scrolls, PHerc. 125, 211, 813, 826 and 1218, the 100 heaviest are included; nobody has traced a fibre in them for TurnLinks yet.
 
 ```
 vc_object_ingest --db project.vcobj --author YOU --point-collections PHerc1451.json
@@ -94,7 +95,7 @@ PHercParis4/           the same, and
 - **support.tif** says what a vertex rests on: 2 a detected sheet with this number, 3 a detected sheet with another number (the sheets all around it overrule it), 1 no detected sheet, the surface follows its neighbours, 0 no surface: outside the roll, or a slit where it would have to cross from one sheet to another. In the scrolls whose closed windings lie on the surfaces of another unrolling (the table says which; [how](SURFACES.md#on-the-surfaces-of-another-unrolling-tl_ontopy)) 4 means: on its surface, and no sheet with this number was detected there. These windings have a vertex every 0.1 mm, the others every 0.17 to 0.19 mm.
 - **trust.tif** says how likely it is, in percent, that the winding is still on its sheet there. It is an estimate; [SURFACES.md](SURFACES.md#what-it-writes) shows how good it is, on Scroll 1 and on four prize scrolls. For strict work use only `support == 2` and `trust >= 90`.
 - **Winding numbers** increase outward by one per winding. Zero has no special meaning, and the numbers of two scrolls are not aligned. The step from one winding to the next lies on a fixed half-plane from the core (`numbering` in `meta.json`).
-- **spiral_fit**: put your own `volume_uuid` into `spiral-inputs.json` and into `run_fit.sh`. The `run_fit.sh` of the whole prize scrolls says how to build `vc_object_ingest`, and can be started again if it breaks off. The older packages have an older version: with that one, delete `scroll.vcobj` before you start it a second time. How accurate the rays are is tested on human marks in the [results](RESULTS.md#3-rays-for-the-spiral-fit-next-to-two-neural-winding-models).
+- **spiral_fit**: put your own `volume_uuid` into `spiral-inputs.json` and into `run_fit.sh`. These packages have an older `run_fit.sh`: delete `scroll.vcobj` before you start it a second time. What `turnlinks.py fit-inputs` writes today runs both stages, and goes on where it broke off ([how to run it](INTERFACE.md#inputs-for-the-spiral-fit)). How accurate the rays are is tested on human marks in the [results](RESULTS.md#3-rays-for-the-spiral-fit-next-to-two-neural-winding-models).
 - `normal_outward_sign`: `sign * cross(dP/dcolumn, dP/drow)` in (x, y, z) points away from the core. The written side faces the core.
 
 ```python

@@ -13,7 +13,7 @@ usage: python3 turnlinks.py run CONFIG.json OUT [--z0 A] [--z1 B] [--threads N] 
        python3 turnlinks.py onto OUT NAME[=FOLDER] [--to FOLDER] [--threads N]
        python3 turnlinks.py constraints OUT constraints.json [--dz MM] [more options of src/tl_constraints.py]
        python3 turnlinks.py rays OUT FOLDER [--level N] [more options of src/tl_rays.py]
-       python3 turnlinks.py fit-inputs OUT FOLDER [--level N] [--volume-uuid ID] [more options of src/tl_rays.py]
+       python3 turnlinks.py fit-inputs OUT FOLDER [--level N] [--volume-uuid ID] [--card GB] [more options of src/tl_rays.py]
        python3 turnlinks.py segment OUT Z Y X FOLDER [--um 9.6] [--wide 60] [--high 12]
        python3 turnlinks.py pack OUT NAME.zip [--planes A:B] [--no-points] [more options of src/tl_pack.py]
        python3 turnlinks.py unpack OUT NAME_1.zip [NAME_2.zip ...]      (files, or their addresses: https://...)

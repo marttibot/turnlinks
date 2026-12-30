@@ -64,6 +64,7 @@ check: all tests/test_tension
 	$(PYTHON) tests/test_no_solver.py
 	$(PYTHON) tests/test_by_patches.py
 	$(PYTHON) tests/test_touching.py
+	$(PYTHON) tests/test_how_far.py
 	$(PYTHON) tests/test_run.py
 
 test: check

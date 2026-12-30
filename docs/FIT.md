@@ -48,3 +48,24 @@ The settings for rays and patches are those of scrollturns' fit D, those for num
 **How it is asked.** Its closed windings (spliced onto the patches, as the fitter writes them for reading) beside TurnLinks alone, TurnLinks with sheetwalk, and sheetwalk, by `src/eval/by_patches.py` with sheetvote's patches, where all four have a winding: area on one winding, touching patches one apart, same number at 10 to 15 mm. Also the number of windings, the share of the area that has one, and the distance to the nearest detected sheet.
 
 **What counts.** Better: area and touching patches both above TurnLinks with sheetwalk. Worse: both below. Otherwise mixed. We report it whatever comes out. Before, we ran up to 260 steps with a third of the scroll, to test the machine, and scored nothing.
+
+*Added on 30 December 2026, 03:32 UTC.* The first step was on 29 December at 23:39 UTC, the last on 30 December at 03:03. Before the first step the inputs were made again: the closed windings of our whole scrolls had a fault. From one plane to the next their columns had slipped along the sheet, so that 8 % of the cells were stretched over more than three steps and lay beside it. From the mended windings came 3,041 patches (1,999 cm²) instead of 2,898 (2,166 cm²). Rays, outer shell, relative windings and axis came out the same, file by file. After 500 steps it did 3.7 steps per second, so it ran in full, 10,000 and 15,000 steps. Settings, steps and measure are those of the plan.
+
+### What came out
+
+**The team's fitter gets through on a whole prize scroll with nothing but automatic inputs. But its result is worse than what it was given.** Area on one winding and touching patches are both below TurnLinks with sheetwalk, by 9.1 points (90 % interval 8.8 to 9.4) and by 1.8.
+
+| PHerc. 1203, 12,633 patches of sheetvote | closed windings | share of the area that has one | area on one winding | touching patches one apart | same number at 10 to 15 mm | median distance to a detected sheet, and share within 63 µm |
+|---|---:|---:|---:|---:|---:|---:|
+| sheetwalk | 103 | 95.6 % | 87.4 % | 93.2 % | 80.5 % | 16 µm, 82 % |
+| TurnLinks alone | 88 | 94.1 % | 90.6 % | **93.6 %** | 80.8 % | 17 µm, 79 % |
+| TurnLinks with sheetwalk | 92 | 95.9 % | **91.1 %** | 92.6 % | **84.7 %** | 17 µm, 79 % |
+| the fit | 95 | 93.2 % | 82.0 % | 90.8 % | 73.3 % | 34 µm, 60 % |
+
+*The three middle columns only where all four have a winding (85.7 % of the area). By chance, with the same windings moved by 0.1 to 0.6 mm, 55 to 67 % lie within 63 µm of a detected sheet. The windings of TurnLinks are those that are published now; the inputs of the fit came from the version before (29 December, 23:29 UTC). The fit's windings before they are laid onto the patches give the same numbers.*
+
+**It took** 3 hours 26 minutes on one RTX 5090, with a slow and busy processor: 90 minutes for the first stage, 116 for the second. At most 18.5 GB of the card and 10 GB of main memory. The loss went from 3,031 at the first step to 83 after 10,000 and 57 at the end.
+
+**Where it loses** (looked at afterwards, not in the plan). The fit is behind TurnLinks with sheetwalk in all 18 bands of 9 mm, most of all at the top, where only an open arc is left of the roll (68 against 92 %). And it holds on to what it was given. On our patches, where 65 % of the area of the test lies, it has 90.9 % on one winding (ours 95.5). Beside them it has 65.6 % (ours 83.3), no more than the same patches get by chance. Our patches cover a fifth of the windings, only the sure places. The rays say how many sheets lie between two places, not where one lies. So between the patches the fit loses the sheet.
+
+**What to take from it.** Until somebody has traced fibres in such a scroll, use the closed windings, not a fit made from them.
