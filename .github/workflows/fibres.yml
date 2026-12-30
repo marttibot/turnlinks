@@ -1,0 +1,70 @@
+name: A run asked by the fibres of the team's annotators, and solved with them
+# The fibres themselves are neither kept nor shown: the log has counts over all of them, and what is handed on are winding numbers and closed windings.
+on:
+  push:
+    branches: [new814]
+    paths: [.github/new/fibres.json, .github/workflows/fibres.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  fibres:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.13", cache: pip}
+      - run: pip install -r requirements.txt && make -j4 && sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc && df -h .
+      - run: jq -r '"NAME=\(.config)\nSTORE=\(.store)\nZ0=\(.z0 // "")\nZ1=\(.z1 // "")\nOTHER=\(.other)\nFROM=\(.from // "")\nRELEASE=\(.release)"' .github/new/fibres.json >> "$GITHUB_ENV"
+      - name: The solved run
+        if: env.FROM != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p out && gh run download "$FROM" --pattern 'pieces-*' --dir got && for d in got/*; do mv "$d"/* out/; done; rm -r got
+          gh run download "$FROM" --name numbers --dir numbers && mv -f numbers/* out/ && rm -r numbers; du -sh out; df -h .
+      - name: Or a part of the scroll, solved here
+        if: env.FROM == ''
+        run: |
+          python turnlinks.py run "configs/$NAME.json" out --z0 $Z0 --z1 $Z1 --threads 4 --mem 11 --stages sheets,orient,evidence
+          mkdir other && curl -sSL --retry 5 -o other/file "$OTHER" && tar -xf other/file -C other && rm other/file
+          folder=$(dirname "$(find other -name x.tif | head -n 1)"); folder=$(dirname "$folder")
+          python src/tl_witness.py out "sheetwalk=$folder"
+          python turnlinks.py run "configs/$NAME.json" out --threads 4 --mem 11 --stages label
+          cat out/solve.json; echo
+      - name: The fibres that the team's annotators have traced
+        run: |
+          mkdir store && for e in "" -wal; do curl -sS --fail --retry 5 -o "store/s.vcobj$e" "https://dl.ash2txt.org/other/annotators/fibers_db/$STORE/objects-hosted-v22.vcobj$e" || true; done; ls -l store
+      - name: What they say about the numbers, before any of them is given
+        run: python src/eval/traced.py out store/s.vcobj --json before.json
+      - name: Solved with them, and every winding as a closed surface
+        run: |
+          python turnlinks.py marks out store/s.vcobj --threads 4
+          cat out/solve.json; echo
+      - name: What they say afterwards
+        run: python src/eval/traced.py out store/s.vcobj --json after.json
+      - name: Into one file
+        run: |
+          mkdir "${NAME}_best" && cp -r out/surfaces/windings out/surfaces/surfaces.json "${NAME}_best" && zip -qr -1 "${NAME}_best_windings.zip" "${NAME}_best" && ls -l "${NAME}_best_windings.zip"
+          python -c "import json; q = json.load(open('${NAME}_best/surfaces.json')); print({k: v for k, v in q.items() if not isinstance(v, (list, dict))})"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: best
+          path: |
+            ${{ env.NAME }}_best_windings.zip
+            out/*.lab
+            out/run.json
+            out/solve.json
+            out/stages.json
+          compression-level: 1
+          retention-days: 7
+      - name: Into the release of whole scrolls
+        if: env.RELEASE == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload whole "${NAME}_best_windings.zip" --clobber
