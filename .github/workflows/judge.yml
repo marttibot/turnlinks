@@ -53,6 +53,8 @@ jobs:
           curl -sSfL --retry 8 -o sw.tar.xz "https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/$S-windings.tar.xz" && tar -xf sw.tar.xz -C sw && rm sw.tar.xz
           curl -sSfL --retry 8 -o sheetvote.zip "https://github.com/samvsnvsn/sheetvote/releases/download/patches-v1/${S}_s2.zip"
           python src/eval/max_unroll.py "configs/$S.json" "$STRIPS" max | tee max.txt
+          case "$STRIPS" in *vctomo*)  # they were made in the new reconstruction, in which the planes lie elsewhere
+            for w in patches windings; do python src/two_scans.py carry "$S" max/$w back/$w --back; rm -r max/$w; mv back/$w max/; done;; esac
           df -h . | tail -1
       - name: Do the places of one fit the other
         run: |
@@ -73,7 +75,7 @@ jobs:
         run: |
           python - <<'END' | tee -a "$GITHUB_STEP_SUMMARY"
           import csv, glob, json, os
-          print("```\n" + os.environ["S"], open("max.txt").read().strip().split("\n")[-1]); print(open("frames.txt").read().strip())
+          print("```\n" + os.environ["S"], os.environ["STRIPS"].split("/")[-2], open("max.txt").read().strip().split("\n")[-1]); print(open("frames.txt").read().strip())
           for folder, what in (("a", "sheets of max-unroll"), ("b", "patches of sheetvote")):
               rows = [json.load(open(f)) for f in sorted(glob.glob(folder + "/*.json"))]
               if not rows:

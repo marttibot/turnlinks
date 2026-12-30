@@ -112,6 +112,9 @@ def main():
             x, grade = x[:: a.every, :: a.every].astype(float), grade[:: a.every, :: a.every]
             there, first = (x > 0).all(-1), 0 if name.endswith("000") else SHARED // a.every
             n = count.of(x[:, first:], there[:, first:])
+            if not np.isfinite(n).any():
+                print(f"{name}: nothing in it", flush=True)
+                continue
             good = there & (grade >= a.least)
             for r in range(0, good.shape[0], tile):
                 for c in range(first, good.shape[1], tile):
