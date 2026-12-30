@@ -66,9 +66,30 @@ def jump():
     assert 0.93 < share < 1.07 and 150 < (out[..., 4] == 1).sum() < 500 and set(np.unique(out[np.isfinite(out[..., 3]), 3])) == {7}, "the slit is not filled"
 
 
+def torn():
+    """Three pieces of one winding, one above the other, that have nothing beside each other. None may be lost, or thrown aside"""
+    grid, true = cone(60, 240, np.radians(3), 40)
+    there = np.zeros((60, 240), bool)
+    there[:20, :100] = there[20:40, 130:] = there[40:, 20:110] = True
+    layers = np.stack([np.full(there.shape, 7), np.where(there, 2, 0)], -1).astype(np.float32)
+    flat, tri, real, _, _, after, under, closed = flatten.lay_whole(np.where(there[..., None], grid, -1), there, there, layers, STEP, 10)
+    a, b = flat[there.ravel()], true.reshape(-1, 2)[there.ravel()]
+    a, b = a - a.mean(0), b - b.mean(0)
+    u, _, v = np.linalg.svd(a.T @ b)
+    error, size = np.linalg.norm(a @ (u @ v) - b, axis=1).max(), np.ptp(flat[there.ravel()], axis=0)
+    low = flat[there.ravel()].min(0) - 2
+    out = np.full((int(size[1]) + 6, int(size[0]) + 6, 5), np.nan, np.float32)
+    for q, w, ok, x, more in (*under, (flat, tri, real, grid, layers)):
+        flatten.raster(q - low, w, ok, np.concatenate([x.reshape(-1, 3), more.reshape(-1, 2)], 1).astype(np.float32), out)
+    share = np.isfinite(out[..., 0]).sum() / there.sum()
+    print(f"three pieces with nothing beside each other: {closed} slits, largest position error {error:.1f} grid steps, {size[0]:.0f} x {size[1]:.0f} of paper, pixels per vertex {share:.3f}, lengths wrong by {after.round(4)}")
+    assert closed == 2 and error < 8 and share > 0.93 and after[1] < 0.01, "a piece is lost, or lies far from its place"
+
+
 def main():
     strip()
     jump()
+    torn()
     grid, paper = cone(60, 240, np.radians(12), 25)
     there = np.ones(grid.shape[:2], bool)
     there[20:35, 90:120] = False

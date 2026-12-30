@@ -66,17 +66,18 @@ jobs:
       - name: The windings
         run: |
           mkdir in && cd in && for one in $WINDINGS; do
-            curl -sSfL --retry 8 -o file "$one"; case "$one" in *.zip) unzip -q -o file;; *) tar -xf file;; esac; rm file
+            curl -sSfL --retry 8 -o file "$one"; unzip -q -o file 2> /dev/null || tar -xf file; rm file
           done; cd ..
-          folder=$(dirname "$(find in -name meta.json -path '*/w*' | head -n 1)"); mv "$(dirname "$folder")" windings; ls windings | wc -l
+          folder=$(find in -name x.tif -printf '%h\n' | sed 's|/[^/]*$||' | sort | uniq -c | sort -rn | head -n 1 | sed 's/^ *[0-9]* //'); mv "$folder" windings; ls windings | wc -l
       - name: Flat
         run: |
           i=0; for one in windings/*/; do mkdir -p "share_$((i % 4))/windings"; mv "$one" "share_$((i % 4))/windings/"; i=$((i + 1)); done
           export NUMBA_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
-          for k in 0 1 2 3; do [ -d share_$k ] && python src/flatten.py share_$k "$NAME" > said_$k.txt 2>&1 & done; wait
+          all=(); for k in 0 1 2 3; do if [ -d share_$k ]; then python src/flatten.py share_$k "$NAME" > said_$k.txt 2>&1 & all+=($!); fi; done
+          bad=0; for one in "${all[@]}"; do wait "$one" || bad=1; done
           sort said_?.txt
-          had=$(find share_? -name meta.json | wc -l); has=$(find "$NAME" -name meta.json | wc -l); echo "$has of $had windings are flat"
-          [ "$has" -gt 0 ] && [ $((had - has)) -le $((had / 20)) ]  # tiny ones are left out
+          had=$(find share_? -name meta.json | wc -l); has=$(find "$NAME" -name meta.json | wc -l); echo "$has of $had windings are flat, $(cat said_?.txt | grep -c 'left out' || true) are too small"
+          [ "$bad" = 0 ] && [ "$has" -gt 0 ]
       - name: Rounded to a quarter of a voxel, and packed
         run: |
           python - <<'END'
@@ -92,12 +93,15 @@ jobs:
 
           with concurrent.futures.ProcessPoolExecutor(4) as pool:
               list(pool.map(rounded, glob.glob(name + "/windings/*/[xyz].tif")))
-          before, after, slits, cm2 = [], [], [], 0.0
+          before, after, slits, cm2, lost = [], [], [], 0.0, []
           for f in glob.glob(name + "/windings/*/meta.json"):
               with open(f) as g:
                   q = json.load(g)
               before.append(q["flattened"]["length_error_before"]), after.append(q["flattened"]["length_error_after"]), slits.append(q["flattened"]["slits_closed"])
               cm2 += q.get("area_cm2") or 0
+              if (q["flattened"]["area_kept"] < 0.93 or q["flattened"]["width_by_widest_row"] > 1.5) and (q.get("area_cm2") or 9) > 1:
+                  lost.append((q["name"], q["flattened"]["area_kept"], q["flattened"]["width_by_widest_row"]))
+          print("papyrus is missing, or lies aside:" if lost else "no winding has lost papyrus, none has a part that lies aside", *lost)
           facts = dict(name=name, made_with=os.environ["GITHUB_SHA"][:7], windings=len(after), cm2=round(cm2), slits_closed=sum(slits), lengths_wrong_before=np.median(before, 0).round(4).tolist(), lengths_wrong_after=np.median(after, 0).round(4).tolist())
           with open(name + ".json", "w") as g:
               json.dump(facts, g, indent=1)
@@ -105,6 +109,7 @@ jobs:
               g.write((os.environ["ABOUT"] or "Closed windings, laid flat.") + "\n\nOne tifxyz folder for every winding, laid flat by src/flatten.py of https://github.com/marttibot/turnlinks: a step of the grid is a length on the papyrus, and the "
                       "slits are closed that went across a winding where its columns began anew. What the files hold: https://github.com/marttibot/turnlinks/blob/main/docs/DATA.md#what-is-in-a-folder\n")
           print(json.dumps(facts))
+          raise SystemExit(len(lost) > 0.02 * len(after))
           END
           zip -qr -9 "$NAME.zip" "$NAME" && ls -l "$NAME.zip"
       - uses: actions/upload-artifact@v7
