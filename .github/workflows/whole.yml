@@ -117,7 +117,7 @@ jobs:
         run: |
           mkdir other && cd other && curl -sSL --retry 5 -o file "$OTHER"
           if unzip -tq file > /dev/null 2>&1; then unzip -q file; else tar -xf file; fi; rm file; cd ..
-          folder=$(dirname "$(find other -name x.tif | head -n 1)"); folder=$(dirname "$folder")
+          folder=$(find other -name x.tif -printf '%h\n' | xargs -d '\n' -n 1 dirname | sort | uniq -c | sort -rn | head -n 1 | sed 's/^ *[0-9]* //')  # where most windings lie
           python src/tl_witness.py out "$CALLED=$folder"
       - uses: actions/upload-artifact@v7
         with:
@@ -262,7 +262,7 @@ jobs:
         run: |
           rm -f out/c*.nd && mkdir -p other places && cd other && curl -sSL --retry 5 -o file "$OTHER"
           if unzip -tq file > /dev/null 2>&1; then unzip -q file; else tar -xf file; fi; rm file; cd ..
-          folder=$(dirname "$(find other -name x.tif | head -n 1)"); folder=$(dirname "$folder")
+          folder=$(find other -name x.tif -printf '%h\n' | xargs -d '\n' -n 1 dirname | sort | uniq -c | sort -rn | head -n 1 | sed 's/^ *[0-9]* //')  # where most windings lie
           python src/find_switches.py "$CONFIG" "$CALLED=$folder" "TurnLinks=$NAME/windings" --csv places/places.csv --points places/places.json --picture places/map.png --look places --places 16 | tee places/places.txt
           zip -qr "${NAME}_places.zip" places
       - uses: actions/upload-artifact@v7

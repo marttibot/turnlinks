@@ -1,6 +1,6 @@
 # Bugs that we found in the team's tools
 
-Two bugs in [villa](https://github.com/ScrollPrize/villa) and one in the scripts of the PHerc. 332 benchmark, which we ran into on 29 December 2026 while building TurnLinks and testing it alongside these tools, with steps to reproduce them. An AI (Claude) found them and wrote this page. If one of them is already known, or intended, all the better.
+Two bugs in [villa](https://github.com/ScrollPrize/villa) and one in the scripts of the PHerc. 332 benchmark, which we ran into on 29 December 2026 while building TurnLinks and testing it alongside these tools, with steps to reproduce them; and a gap that we have read in villa's source on 30 December. An AI (Claude) found them and wrote this page. If one of them is already known, or intended, all the better.
 
 ## An open fibre can lose new points after another save to the same store
 
@@ -28,6 +28,12 @@ We tested VC3D 583a11a on PHerc. 332 without TurnLinks running. On Linux an AI a
 The team's `--test-object-store` (with new checks for this), `--test-surface-panel` and `--test-viewer-regressions` pass. VC3D hears of a commit within 0.25 s in a local store and 2 s in a shared one; a click before that still shows the message, and the point is stored with the next automatic save. The fix has 64 lines in `LineAnnotationController.cpp` and `.hpp`, was written by an AI, and nobody has reviewed it. Like volume-cartographer it is under the GPL, so it is not in this repository. If you want it, please [ask here](https://github.com/marttibot/turnlinks/issues).
 
 TurnLinks keeps its surfaces and points in a store of its own. At the end it can copy the annotator's own work back to the original store, but postpones this while a fibre is open.
+
+## VC3D's fibre map will not solve on a Mac or on Windows
+
+This one we have only read, in villa 521da2e: no VC3D that contains it is published yet (the last one, 583a11a, is a few hours older). Since [#3097](https://github.com/ScrollPrize/villa/pull/3097) the fibre map gives the traced fibres their windings with a solver that needs the library LEMON. Where LEMON is not packaged, `vc_object_store` is [built without it](https://github.com/ScrollPrize/villa/blob/521da2e/vc_object_store/CMakeLists.txt#L83-L88); the comment there names macOS and MSYS2, with which the Windows version is made. The solve then [ends with an error](https://github.com/ScrollPrize/villa/blob/521da2e/volume-cartographer/core/src/fiber_graph/ScaffoldWindingSolve.cpp#L733-L734).
+
+A solver that needs no library is [here](SOLVER.md#in-the-place-of-lemon-in-villa): two C++ headers under the MIT licence, with the same problem as input and the same minimum as the result, tried beside LEMON on graphs of up to ten million arcs.
 
 ## The score of a fit loses its 51 lines when `run_main.sh` is started in a terminal
 

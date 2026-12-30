@@ -21,11 +21,12 @@ joined, which is much quicker. docs/SOLVER.md shows the same for C++ (one header
 
 import ctypes
 import os
+import time
 
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-I32, U32 = (np.ctypeslib.ndpointer(t, flags="C") for t in (np.int32, np.uint32))
+I32, U32, I64 = (np.ctypeslib.ndpointer(t, flags="C") for t in (np.int32, np.uint32, np.int64))
 MOST = 65535
 lib = None
 
@@ -51,6 +52,7 @@ def library():
             ("label", ctypes.POINTER(i), (p,)),
             ("proven", i, (p,)),
             ("cost", ctypes.c_double, (p,)),
+            ("circulation", i, (q, q, I64, I64, I64, I64, I64, I64, I64)),
         ):
             f = getattr(lib, "tl_" + name)
             f.restype, f.argtypes = back, takes
@@ -173,3 +175,46 @@ class Solver:
     def proven(self):
         """Independent of the search: do the forces balance at every node?"""
         return bool(self.lib.tl_proven(self.problem))
+
+
+def solve_winding_min_cost_flow(nodes, a, b, target, weight, backend="tension", capacity_scale=1000, side=None):
+    """Takes what the function of this name in villa takes (vc_object_store, since 29 December 2026: "small graphs", with LEMON), and gives back
+    what that one gives back: the numbers with the smallest sum of weight * |number[b] - number[a] - target|, exactly. Weights become whole
+    numbers, round(weight * capacity_scale); arcs that round to 0 are dropped. side, per arc: 0 as above, 1 the step is at least the target,
+    -1 at most. Every connected part has one constant free; nodes without an arc get 0. Here no other library is needed, and a graph may have
+    millions of nodes. To add arcs to a solved problem use Solver"""
+    begin = time.perf_counter()
+    a, b, target = (np.ascontiguousarray(np.asarray(v), np.int64) for v in (a, b, target))
+    weight, side = np.asarray(weight, float), np.zeros(len(a), np.int64) if side is None else np.asarray(side, np.int64)
+    if nodes < 1 or capacity_scale < 1 or not len(a) == len(b) == len(target) == len(weight) == len(side):
+        raise ValueError("at least one node, a scale from 1 on, and as many targets, weights and sides as arcs")
+    if len(a) and (min(a.min(), b.min()) < 0 or max(a.max(), b.max()) >= nodes):
+        raise ValueError("an arc leads to a node that is not there")
+    if not (np.isfinite(weight) & (weight >= 0)).all() or not np.isin(side, (-1, 0, 1)).all():
+        raise ValueError("weights have to be finite and not negative, sides -1, 0 or 1")
+    capacity = np.floor(weight * capacity_scale + 0.5).astype(np.int64)
+    number, flow = np.zeros(nodes, np.int64), np.zeros(len(a), np.int64)
+    ready = time.perf_counter()
+    bad = library().tl_circulation(nodes, len(a), a, b, target, np.where(side < 0, 0, capacity), np.where(side > 0, 0, capacity), number, flow)
+    if bad:
+        raise ValueError("the targets around a cycle miss each other by thousands") if bad == 2 else RuntimeError("the minimum could not be proven")
+    done = time.perf_counter()
+    touched = np.zeros(nodes, bool)
+    touched[a[capacity > 0]] = touched[b[capacity > 0]] = True
+    number[~touched] = 0
+    miss = number[b] - number[a] - target
+    miss = np.where(side > 0, np.maximum(-miss, 0), np.where(side < 0, np.maximum(miss, 0), np.abs(miss)))
+    kept = capacity > 0
+    return dict(
+        winding=number,
+        flow=flow,
+        capacity=capacity,
+        quantization=dict(
+            scale=capacity_scale, original_arcs=len(a), retained_arcs=int(kept.sum()), dropped_arcs=int((~kept).sum()), original_weight=float(weight.sum()),
+            dropped_original_weight=float(weight[~kept].sum()), capacity_absolute_error=float(np.abs(capacity / capacity_scale - weight).sum()),
+        ),
+        backend="tension",
+        quantized_objective=int((capacity * miss).sum()),
+        objective=float((weight * miss).sum()),
+        timing=dict(graph=ready - begin, solve=done - ready, total=time.perf_counter() - begin),
+    )
