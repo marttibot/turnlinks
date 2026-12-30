@@ -90,6 +90,8 @@ The finest grid is solved in slabs of up to 1,200 planes, so the memory does not
 | 60 to 79 % | 28 % | 23 % | 15 % |
 | below 60 % | 18 % | 8 % | 11 % |
 
+*Measured before the columns were mended (see [above](#how-it-works)): torn cells make these areas about 5, 0.5 and 13 % too large.*
+
 ## On the surfaces of another unrolling (`tl_onto.py`)
 
 Our closed windings rest on the public surface prediction, and in pressed papyrus this is up to half a sheet off. Another unrolling may follow its sheets better, and still lose or double a winding here and there. `python3 turnlinks.py onto OUT NAME` combines the two: its surfaces, our numbers.
