@@ -432,7 +432,8 @@ class Page:
         self.met = self.which
         if "z0" in self.about:
             low, high = (round((self.about[k] + e) * self.about["unit"] / self.about["um"]) - e for k, e in (("z0", 0), ("z1", 1)))
-            print(f"the page is ready: {self.about['scroll']}, planes {low:,} to {high:,}, {self.about['pieces']:,} pieces of sheet", flush=True)
+            scan = re.search(r"\d{14}", str(self.about.get("volume")))  # another one may be open in VC3D, whose planes are counted differently
+            print(f"the page is ready: {self.about['scroll']}, planes {low:,} to {high:,}{f' of scan {scan[0]}' * bool(scan)}, {self.about['pieces']:,} pieces of sheet", flush=True)
 
     def turn_to(self, source):
         """The same address shows another part of the scroll. The page loads itself again; if it is too old to know how, a new one opens"""
@@ -1076,7 +1077,7 @@ def page_for(name, bridge):
             parts = sorted(PAGES[key][2:] for key in own if PAGES[key][2:])
             if len(PAGES[best]) > 2 and len(parts) > 1:
                 low, high = PAGES[best][2:]
-                print(f"this scroll is ready in {len(parts)} parts, planes {parts[0][0]:,} to {max(q[1] for q in parts):,}. This one is planes {low:,} to {high:,}" + ", at the focus point" * bool(focus and low <= focus["z"] <= high) + ". Click or trace in another one, and it is loaded", flush=True)
+                print(f"this scroll is ready in {len(parts)} parts, planes {parts[0][0]:,} to {max(q[1] for q in parts):,} of scan {PAGES[best][0]}. This one is planes {low:,} to {high:,}" + ", at the focus point" * bool(focus and low <= focus["z"] <= high) + ". Click or trace in another one, and it is loaded", flush=True)
             return PAGES[best][1]
         if volume != told:
             has = f"VC3D has the volume {volume} open, and there is no page for it" if volume else "No volume is open in VC3D"
@@ -1228,9 +1229,9 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
                 more, note = left_it(sheet.get("leaves") or ())  # now is the best moment to look at a trace again
                 if not more and far > ASIDE:
                     note = f", {far:.1f} mm beside"
-                    more = f". It runs {far:.1f} mm beside this place: the numbers do not fit together here, because of a fold or a wrong one"
+                    more = f". It misses this place by {far:.1f} mm, because the numbers do not fit together here: look for a fold, or a wrong winding number"
                 elif not more and apart > ASIDE:
-                    more = f". Most pieces of sheet with this number lie {apart:.1f} mm beside this place: a fold, or a wrong number"
+                    more = f". Most pieces of sheet with this number lie {apart:.1f} mm beside this place: a fold, or a wrong winding number"
                 desk.show(f"winding {sheet['winding_shown']} {name}", sheet.pop("files"), at, flat, note)
                 say(f"winding {sheet['winding_shown']}, {sheet['area_cm2']:.0f} cm2 of it{what} (surface {made:.1f} s, VC3D {time.time() - t - made:.1f} s){more}")
                 if dots and last:

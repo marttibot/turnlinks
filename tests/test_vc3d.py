@@ -355,7 +355,7 @@ def main():
         tl_live.aside, tl_segment.make = lambda *_: 1.7, lambda *a: dict(real[1](*a), apart=0.9)  # the surface runs beside the place
         with contextlib.redirect_stdout(words):
             vc3d.focus = dict(zip("xyz", scan(way[len(way) // 4])))
-            aside = until(lambda: shown("focus, 1.7 mm beside") and "runs 1.7 mm beside this place" in words.getvalue())
+            aside = until(lambda: shown("focus, 1.7 mm beside") and "misses this place by 1.7 mm" in words.getvalue())
             tl_live.aside = lambda grid, at, unit, um: 0 if um > 1 else 0.9 / live.unit  # it goes through it, but would not do so by itself
             vc3d.focus = dict(zip("xyz", scan(place)))
             apart = until(lambda: shown("focus") and not shown("beside") and "with this number lie 0.9 mm beside this place" in words.getvalue())
