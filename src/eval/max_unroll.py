@@ -10,7 +10,8 @@ pieces of 50 cm, as tifxyz with a point every 8 voxels, and grade.png beside it:
 OUT/patches    every connected piece of the strip that is graded --least or better, in tiles of 20 x 20 mm: each is a piece of one sheet as
                max-unroll sees it. It comes from a network of its own (the Winding Surface Model v3), not from the detected sheets that sheetwalk
                and TurnLinks start from. So these patches are a second opinion on both
-OUT/windings   the strip cut into turns, numbered from the innermost one outward, for the comparison of max-unroll itself
+OUT/windings   the same places of the strip, cut into turns and numbered from the innermost one outward, to compare max-unroll itself, or as a
+               witness for tl_witness.py
 
 Its windings may be used, but not passed on, so nothing of this is in our repositories. The strips of one scroll are about 1 GB."""
 
@@ -56,8 +57,8 @@ class Count:
     """How many times the strip has gone round the axis, at every point: column after column, each row for itself. Where a row has nothing, it is carried
     on with the rows beside it"""
 
-    def __init__(self, core, chirality):
-        self.core, self.sign, self.last = core, chirality, None  # core: z x y of the axis, in voxels of the scan
+    def __init__(self, core):
+        self.core, self.last = core, None  # core: z x y of the axis, in voxels of the scan
 
     def of(self, x, there):
         at = np.where(there, x[..., 2], np.nan)
@@ -104,7 +105,7 @@ def main():
         about = json.load(f)
     um, per = vesdata.voxel_um(about), 2 ** vesdata.ct_level(about)
     core = (np.array([[c[0], c[-2], c[-1]] for c in about["core"]], float) + 0.5) * per - 0.5
-    count, step, turns, patches, cm2 = Count(core, about["chirality"]), a.every * STEP, {}, 0, 0.0
+    count, step, turns, patches, cm2 = Count(core), a.every * STEP, {}, 0, 0.0
     tile, least = int(round(a.tile * 1000 / um / step)), 0.25 * (1e4 / um / step) ** 2
     with tempfile.TemporaryDirectory(dir=".") as folder:
         for name, x, grade in strips(a.strips, folder):
