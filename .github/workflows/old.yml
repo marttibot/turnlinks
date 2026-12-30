@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-          ref: 1bb2249
+          ref: 1bb2249b50c839a1002d67c6d1335b8f3ba643aa
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
@@ -35,3 +35,4 @@ jobs:
           curl -sSfL --retry 8 -o o.zip "$SCROLLTURNS" && unzip -q o.zip
           python src/eval/remake_0332.py PHerc0332 scrollturns=pherc332_surfaces/surfaces out --part $((${{ matrix.round }} - 1)) --threads 4 --mem 11
           python -c "import json; print({k: [sum(2 * w > n for w, n in q.values()), len(q)] for k, q in json.load(open('out/part.json')).items()}, 'fibres mostly on a wrong winding, of all')"
+          python -c "import json; print('EACH', json.dumps(json.load(open('out/part.json'))))"
