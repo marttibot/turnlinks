@@ -1,0 +1,45 @@
+name: How far do the new reconstructions lie from the old ones?
+
+on:
+  push:
+    branches: [frames]
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    name: ${{ matrix.one[0] }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        one:
+          - [PHerc0125, 20250821151825-9.362um-1.2m-113keV-masked.zarr, 20261223220532-9.362um-1.2m-113keV-vctomo-pag1000-masked.zarr]
+          - [PHerc0191, 20250821151635-9.362um-1.2m-113keV-masked.zarr, 20261223220531-9.362um-1.2m-113keV-vctomo-pag1000-masked.zarr]
+          - [PHerc0211, 20250821151803-9.362um-1.2m-113keV-masked.zarr, 20261223201402-9.362um-1.2m-113keV-vctomo-pag1000-masked.zarr]
+          - [PHerc0257, 20250821151750-9.362um-1.2m-113keV-masked.zarr, 20261223202814-9.362um-1.2m-113keV-vctomo-pag1000-masked.zarr]
+          - [PHerc0268, 20251110183117-8.640um-1.2m-116keV-masked.zarr, 20261223214137-8.640um-1.2m-116keV-vctomo-pag1000-masked.zarr]
+          - [PHerc0358, 20250821151737-9.362um-1.2m-113keV-masked.zarr, 20261223203033-9.362um-1.2m-113keV-vctomo-pag1000-masked.zarr]
+          - [PHerc0813, 20250821151723-9.362um-1.2m-113keV-masked.zarr, 20261223203449-9.362um-1.2m-113keV-vctomo-pag1000-masked.zarr]
+          - [PHerc1203, 20250820131727-9.362um-1.2m-113keV-masked.zarr, 20261223201356-9.362um-1.2m-113keV-vctomo-pag1000-masked.zarr]
+          - [PHerc1218, 20250521120456-8.640um-1.2m-116keV-masked.zarr, 20261223210333-8.640um-1.2m-116keV-vctomo-pag1000-masked.zarr]
+          - [PHerc1447, 20250521151220-8.640um-1.2m-116keV-masked.zarr, 20261223155235-8.640um-1.2m-116keV-vctomo-pag1000-masked.zarr]
+          - [PHerc0125b, 20250821151825-9.362um-1.2m-113keV-masked.zarr, 20261202110721-9.362um-1.2m-113keV-vctomo-pag1000-masked.zarr]
+    env:
+      S: ${{ matrix.one[0] }}
+      A: ${{ matrix.one[1] }}
+      B: ${{ matrix.one[2] }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -q -r requirements.txt && make -j4 src/libvolcomp.so
+      - run: |
+          V=https://dl.ash2txt.org/community-uploads/forrest/volcomp/${S%b}/volumes
+          python -u src/two_scans.py compare "$V/$A" "$V/$B" "$S.json" --every 400 --blocks 16 && echo "TABLE $(python -c "import json; print(json.dumps(json.load(open('$S.json'))))")"

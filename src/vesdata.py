@@ -223,7 +223,7 @@ def level(group_url, n, **options):
         return Array(f"{group}/{n}", **options)
     sets = json.loads(m)["attributes"]["ome"]["multiscales"][0]["datasets"]
     scales = [d["coordinateTransformations"][0]["scale"][0] for d in sets]
-    base = 1.0 if sets[0]["path"].isdigit() else scales[0]
+    base = 1.0 if sets[0]["path"].isdigit() and scales[0] == 2 ** int(sets[0]["path"]) else scales[0] / 2 ** (int(sets[0]["path"]) if sets[0]["path"].isdigit() else 0)
     best = min(zip(scales, sets), key=lambda t: abs(np.log2(t[0] / base) - n))[1]
     return Array(group + "/" + best["path"], **options)
 
