@@ -1,13 +1,5 @@
 [
  {
-  "scroll": "PHerc0191",
-  "strips": "max-unroll-20261229-vctomo-RESERVED",
-  "low": 1056,
-  "high": 9432,
-  "ours": "PHerc0191_best_windings_1.zip PHerc0191_best_windings_2.zip",
-  "sheets": true
- },
- {
   "scroll": "PHerc1218",
   "strips": "max-unroll-20261228b-vctomo-RESERVED",
   "low": 760,

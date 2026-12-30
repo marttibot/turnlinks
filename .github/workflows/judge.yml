@@ -72,7 +72,7 @@ jobs:
             python src/eval/torn_patches.py "configs/$S.json" sheetvote.zip "TurnLinks=$O" "sheetwalk=$W" max-unroll=max/windings --planes "$r" --csv c/$k.csv > c/$k.txt 2>&1 || echo "c $k did not come through"
             free -m | sed -n 2p
           done
-          tail -n 30 a/*.txt b/*.txt c/*.txt
+          tail -n 30 $(ls a/*.txt b/*.txt c/*.txt 2>/dev/null)
       - name: Added up
         run: |
           python - <<'END' | tee -a "$GITHUB_STEP_SUMMARY"
