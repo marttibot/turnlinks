@@ -131,6 +131,8 @@ class Windings:
         if not out:
             return None
         at, n, w = (np.concatenate(v) for v in zip(*out))
+        if not len(at):  # there are surfaces between these planes, but none near a place that is asked for
+            return None
         out = self.u.from_core(at)  # normals away from the core
         flip = n[:, 1] * out[:, 0] + n[:, 2] * out[:, 1] < 0
         # one mesh may be laid the other way round here and there; what counts is the side away from the core
