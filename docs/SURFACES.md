@@ -173,6 +173,16 @@ The first is new since 30 December. Before, the parts above and below a slit lay
 
 *The 79th winding of PHerc. 358 from the core (`w+019`). Left: as it is in the files, one plane of the scan in every row. Middle: laid flat without closing the slits. Right: with them closed. Brown: on a detected sheet; light: no sheet was detected there. White: no surface. The darker and lighter bands are 500 planes of the scan (4.7 mm) each.*
 
+**How good is the layout?** `sheetwalk` lays its windings flat with a program of its own. Where both follow the same sheet, the two layouts can be compared: in windows of 40 x 20 mm one turn and one shift are fitted, and what is left is measured ([two_layouts.py](../src/eval/two_layouts.py)). For nine of its windings of PHerc. 125 (41 to 49) and ours on the same sheets, medians over about 200 windows, root mean square:
+
+| our windings | across the lines of writing (up and down) | along them |
+|---|---:|---:|
+| as in the files | 0.70 mm | 1.01 mm |
+| laid flat, until 30 December | 0.22 mm | 0.39 mm |
+| laid flat, the slits closed | 0.19 mm | 0.27 mm |
+
+It does not say which of the two is right. But where two programs agree within a quarter of a millimetre, neither can have bent the sheet by much more.
+
 ## What it cannot do
 
 - **It is no better than the numbers.** If a whole region is miscounted by one, the field follows it. How often that happens: [RESULTS.md](RESULTS.md).

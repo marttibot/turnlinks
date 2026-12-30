@@ -73,6 +73,7 @@ check: all tests/test_tension
 test: check
 	$(PYTHON) tests/test_sense.py
 	$(PYTHON) tests/test_flatten.py
+	$(PYTHON) tests/test_two_layouts.py
 	$(PYTHON) tests/test_layers.py
 	$(PYTHON) tests/test_page.py
 	$(PYTHON) tests/test_page_depth.py

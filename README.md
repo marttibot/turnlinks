@@ -54,7 +54,7 @@ Most of the gain is the work of `scrollturns`. Its winding numbers as released c
 
 *The eleven that are unrolled whole.*
 
-**Eleven of the 13 are unrolled whole and evaluated, without human work** (an AI model placed the umbilici), on 20 to 24 CPU threads in 2.2 to 7.6 hours each (PHerc. 800, the largest, in eight parts), without a GPU. `sheetwalk` had published windings of all 13 before. With these as a second opinion (a *witness*, 1.2 to 2.2 hours more), TurnLinks keeps more of a patch of sheet on one winding than `sheetwalk` itself, in all eleven:
+**Eleven of the 13 are unrolled whole and evaluated, without human work** (an AI model placed the umbilici), on 20 to 24 CPU threads in 2.2 to 7.6 hours each (PHerc. 800, the largest, in eight parts), without a GPU. `sheetwalk` had published windings of all 13 before (and since 30 December [max-unroll](docs/OTHERS.md) has them, too; we have not compared these). With these as a second opinion (a *witness*, 1.2 to 2.2 hours more), TurnLinks keeps more of a patch of sheet on one winding than `sheetwalk` itself, in all eleven:
 
 | medians of the eleven whole scrolls | the published windings of [`sheetwalk`](https://github.com/musicowololo-source/sheetwalk) | TurnLinks with `sheetwalk` as a witness |
 |---|---:|---:|
