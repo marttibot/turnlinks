@@ -105,10 +105,11 @@ None of this was arranged with us. We found it in their repositories on 30 Decem
 - **It gives surfaces back.** One sheet as `tifxyz` in a few seconds; closed windings of the whole scroll in 17 minutes for PHerc. 332 (two cores) or two hours for Scroll 1, on the surfaces of your preferred unroller where those follow the sheet better ([`onto`](docs/SURFACES.md#on-the-surfaces-of-another-unrolling-tl_ontopy)).
 - **And the writing?** [One mark in Scroll 1](docs/RESULTS.md#with-the-marks-of-people) closes a sheet, and lines of ink run on where there was a hole. An ink network [reads rows on the corrected windings](docs/RESULTS.md#and-for-the-writing) of PHerc. 332; there it also shows where a correction of ours went wrong.
 
-## For people who work on VC3D and villa
+## For people who work on VC3D, villa or programs of their own
 
 - **VC3D can lose an annotator's points** when somebody else saves into the same store while a fibre is open: in 0 of 15 trials the new point was saved, with [our fix of 64 lines](docs/VILLA.md) in 15 of 15. On the same page: a crash when a store is detached, and a scorer that loses its 51 lines.
 - **An exact winding solver without a library, also for large graphs and for live use.** Since 29 December `villa` solves windings exactly with the library LEMON, for small graphs, and is built without this solver where LEMON is missing ([on a Mac, as we read its source](docs/VILLA.md#on-a-mac-and-perhaps-on-windows-vc3ds-fibre-map-is-built-without-its-solver)). [Our two headers](docs/SOLVER.md#in-the-place-of-lemon-in-villa) take the same arcs and reach the same minimum, to the last digit, on the ten million relations of PHerc. 332, in 2.6 to 4 minutes (LEMON: about as long). One more link afterwards takes 0.1 ms instead of a new solve.
+- **The winding of any place, for your own program:** `python3 turnlinks.py at PHerc0125 places.csv` [adds it](docs/USAGE.md#the-winding-of-any-place-for-a-program-of-your-own) to a list of x, y, z, for 17 scrolls and their new reconstructions, within a minute on a CPU. Of 8,156 pairs of human marks in Scroll 1 it counts 91.4 % right from the scan alone, and 98.3 % where its own trust is 90 or more.
 - **Rays for the spiral fit from the scan alone,** in the format of `villa`: 1.3 million for Scroll 1, [as accurate as those of the team's neural winding model](docs/RESULTS.md#3-rays-for-the-spiral-fit-next-to-two-neural-winding-models), which took 7 GPUs for 11 hours.
 
 ## Try it

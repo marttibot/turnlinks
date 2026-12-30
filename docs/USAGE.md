@@ -290,6 +290,41 @@ It needs no graphics card, and nothing is compiled. `MY_FOLDER` holds your `tifx
 
 **What the list does not say** is which of the two is wrong, and not every border is a sheet switch. An AI agent (Astra) looked at one point of each of the nine largest places of this example in VC3D, first without any surface. At one of them, the fifth, sheetwalk's winding crosses to the next sheet, and ours stay on theirs. At five both leave the papyrus: they bridge a gap, or run on past a torn edge. At three the sheets are pressed so tightly that it cannot be told. Where people have traced fibres (`PHerc0139_best`, `PHerc0332_best`, `PHerc1451_best`, `PHercMANB_best`, `PHercParis4_best`), it is mostly the other one: along those of the team's fibres that go round PHerc. 139, [2 % of the way lies on another winding in ours, and 6 to 10 % in two others](RESULTS.md#fibres-that-people-trace), but ours was given these fibres. In the prize scrolls nobody has traced any, and there [it is open](PRIZE_SCROLLS.md#a-blind-test-in-the-scan). So look at the place in the scan. If you trace a fibre across it, [TurnLinks solves the whole scroll again](INSIDE_VC3D.md), and with your unrolling as a [witness](#other-unrollings-as-witnesses) it starts from yours.
 
+## The winding of any place, for a program of your own
+
+On which winding does a place of the scan lie, and how many windings are two places apart?
+
+```
+python3 turnlinks.py at PHerc0125 places.csv --out answer.csv
+python3 turnlinks.py at PHercParis4 pairs.csv --pairs --level 2 --out answer.csv
+```
+
+`places.csv` has x, y, z of one place in a line, in voxels of the full scan. `--level 2`: they are voxels of its level 2. `--volume 20261223220532`: they lie in another scan of this scroll, for example in its new reconstruction of 23 December 2026. The program fetches [our closed windings](DATA.md) of the scroll once (30 to 170 MB, 17 scrolls), needs neither a solved run nor a GPU, and adds to every line:
+
+| column | what it says |
+|---|---|
+| `winding` | the number of the winding, as its folder in the files is called. It grows by one from sheet to sheet outward. Empty: there is no surface within 63 µm (`--within`) |
+| `turns` | the same counted along the sheet, with the part of the turn |
+| `um` | how far the place lies from the surface, outward |
+| `detected` | 1: a sheet was detected there. 0: the surface only bridges a gap |
+| `trust` | how likely it is that the winding is still on its sheet there, in per cent |
+| `second` | 1: another winding is within the distance, too |
+
+With `--pairs` a line holds two places, and `apart` says how many windings the second one lies further out, seen from one side of the roll.
+
+**How often is it right?** In Scroll 1 people have marked rows of sheets, and how many windings lie between them. There are 8,156 pairs of such marks up to six windings apart. `apart` is right for 91.4 % of them (93.5 % of those that get an answer), and for 98.3 % where `trust` is 90 or more at both places, which is so for 55 % of the pairs. This is with `--alone`: our windings from the scan alone, which know nothing of these marks. So take this option for a fair test; the best windings, which are taken without it, have such marks in them. It took half a minute, with the download.
+
+In a program of your own:
+
+```python
+import sys; sys.path.insert(0, "src"); import tl_at
+scroll = tl_at.Scroll("PHerc0125")
+found = scroll.at(places)               # an array of x y z; found["winding"], found["trust"] ... are arrays
+apart = scroll.apart(first, second)     # two arrays of x y z: whole numbers, NaN without an answer
+```
+
+[PatchTies](RESULTS.md#in-somebody-elses-fits-of-scroll-1) has made inputs for the team's spiral fit from such numbers of ours.
+
 ## A new scroll
 
 *Only a part of a scroll that has a [configuration](../configs)? [GitHub can make it](INSIDE_VC3D.md#start), or [the whole of it](#a-whole-scroll-without-a-computer-of-your-own), without a computer of your own.*
