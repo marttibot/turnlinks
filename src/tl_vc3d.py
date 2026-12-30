@@ -29,7 +29,7 @@ not ours moves to his store, but not while a fibre is open (see Desk). If VC3D i
 go on when it is open again. While a surface is being edited nothing is touched.
 
 If the session does not watch VC3D's store itself (--watch), its fibres are read here (tl_store.py) and handed over. So the two need
-not see the same files. Nothing else is needed but Python 3.10 or newer.
+not see the same files. Nothing else is needed but Python 3.9 or newer.
 """
 
 import argparse
@@ -333,6 +333,22 @@ class Server(http.server.ThreadingHTTPServer):
             super().handle_error(request, address)
 
 
+def why(e):
+    """What has gone wrong on the web, and what helps where Python knows no certificates: the one of python.org on a Mac, at first"""
+    more = '. This Python knows no certificates yet: open "Install Certificates.command" in its folder under Applications once, or start with /usr/bin/python3'
+    return f"{e}{more if sys.platform == 'darwin' and 'CERTIFICATE_VERIFY_FAILED' in str(e) else ''}"
+
+
+@contextlib.contextmanager
+def passing(folder):
+    """A folder in this one that goes away afterwards. On Windows a virus scanner may still look into a file of it, and then that stays"""
+    new = tempfile.mkdtemp(dir=folder)
+    try:
+        yield new
+    finally:
+        shutil.rmtree(new, ignore_errors=True)
+
+
 def at_hand(source):
     """The folder or address of a page. One that is a zip file, on the web or on this computer, is unpacked first, and stays under KEPT. What
     stands behind a # says which version it is"""
@@ -351,7 +367,7 @@ def at_hand(source):
         return folder
     try:
         os.makedirs(KEPT, exist_ok=True)
-        with tempfile.TemporaryDirectory(dir=KEPT, ignore_cleanup_errors=True) as new:  # on Windows a virus scanner may still look into a file
+        with passing(KEPT) as new:
             file = fetched(source, name, os.path.join(new, "zip")) if web else source
             with zipfile.ZipFile(file) as z:
                 z.extractall(os.path.join(new, "page"))
@@ -391,7 +407,7 @@ def fetched(source, name, file):
             return file
         except (OSError, http.client.HTTPException) as e:
             if wait is None or getattr(e, "code", 429) not in (429, 500, 502, 503, 504):
-                raise Trouble(f"{source} does not come: {e}") from None
+                raise Trouble(f"{source} does not come: {why(e)}") from None
             time.sleep(wait)
 
 
@@ -507,8 +523,8 @@ class Page:
                     code = getattr(e, "code", 502 if "://" in page.source else 404)
                     if name != "index.html":
                         return self.send({}, code)
-                    print(f"the page does not come from {page.source}: {e}", flush=True)
-                    return self.send(f"The page does not come from {page.source}: {e}. Load it again.".encode(), code, **{"Content-Type": "text/plain; charset=utf-8"})
+                    print(f"the page does not come from {page.source}: {why(e)}", flush=True)
+                    return self.send(f"The page does not come from {page.source}: {why(e)}. Load it again.".encode(), code, **{"Content-Type": "text/plain; charset=utf-8"})
                 with source:  # in parts: the page shows how much has come, and if nothing more comes, it asks again from there (unpack() in web/in_page.js)
                     self.send_response(code)
                     for k, v in dict({"Cache-Control": "no-cache", "Connection": "close"}, **more).items():
@@ -1033,7 +1049,10 @@ def more_parts():
                     PAGES.update({name: (volume, where, low, high) for name, low, high, where in parts})
             MORE = None
         except (OSError, http.client.HTTPException, ValueError) as e:
-            MORE = None if getattr(e, "code", 0) == 404 else MORE  # else it is asked for again the next time
+            if getattr(e, "code", 0) == 404:
+                MORE = None
+            else:  # it is asked for again the next time
+                print(f"the list with all parts of the whole scrolls does not come: {why(e)}", flush=True)
 
 
 def part_at(volume, z=None):

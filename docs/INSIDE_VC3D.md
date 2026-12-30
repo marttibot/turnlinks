@@ -14,7 +14,7 @@ You trace fibres in VC3D as usual. Whenever VC3D saves one, the winding numbers 
 
 You need a VC3D from December 2026 (one whose fibre store has schema 22). Open a project first, for example *File, Open Data catalog, PHerc0332*, and work in [whichever of its volumes](#which-volume) you like.
 
-**The quick way, on Windows, Mac or Linux: a page in your browser does the solving.** There is nothing to install or compile except Python 3.10 or newer. Download two files from this repository:
+**The quick way, on Windows, Mac or Linux: a page in your browser does the solving.** There is nothing to install or compile except Python 3.9 or newer (`python3` on a Mac will do). Download two files from this repository:
 
 ```
 curl.exe -O https://raw.githubusercontent.com/marttibot/turnlinks/main/src/tl_vc3d.py -O https://raw.githubusercontent.com/marttibot/turnlinks/main/src/tl_store.py
