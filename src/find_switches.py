@@ -4,28 +4,32 @@
     python3 src/find_switches.py CONFIG.json MINE=WINDINGS OTHER=WINDINGS [--z A:B] [--least 0.5] [--csv OUT.csv]
                                  [--points OUT.json] [--picture OUT.png]
 
-CONFIG: the scroll (configs/PHerc0139_2um.json ...): its axis, its scan, which way it turns. MINE, OTHER: any two names. WINDINGS is a folder
-of tifxyz surfaces, both in the same scan. In OTHER there is one for every winding, and the last number in the name of its folder is the
-number of the winding. MINE may also be a strip of many turns, or several. Where a count begins does not matter, nor at which angle. The size
-of a voxel comes from meta.json; @UM at the end of the folder sets it.
+CONFIG: the scroll (configs/PHerc0139_2um.json ...): its axis, its scan, which way it turns. MINE, OTHER: any two names. WINDINGS is a
+folder of tifxyz surfaces, both in the same scan. In OTHER there is one for every winding, and the last number in the name of its
+folder is the number of the winding. MINE may also be a strip of many turns, or several strips. Where a count begins does not matter,
+nor at which angle. The size of a voxel comes from meta.json; @UM at the end of the folder sets it.
 
 Follow a sheet of MINE and ask at every place on which winding of OTHER it lies. As long as both keep to their sheets, the two counts
 differ by the same amount. Where the difference changes, one of the two has slipped onto the next sheet: a sheet switch. A lost sheet
-mostly takes the windings outside of it along, so the borders of neighbouring windings that lie on top of each other are one place of the
-list. The places with the most papyrus at stake come first. For each of them: the innermost surface of MINE where it shows (of a strip: +N, the turn on it) and
-through how many windings it goes; a point on the border, x y z in voxels of the scan, as VC3D shows them; by how much the count changes there; how long the
-border is; from which height to which it goes; and the area that would come to other windings.
+mostly takes the windings outside of it along, so the borders of neighbouring windings that lie on top of each other are one place of
+the list. The places with the most papyrus at stake come first. For each of them:
 
-The list does not say which of the two is wrong. Where people have traced fibres in OTHER (our unrollings named _best), it is mostly MINE.
-Look there in the scan, or trace one fibre across the place: with TurnLinks the whole scroll is then solved again (docs/INSIDE_VC3D.md).
+- the innermost surface of MINE where it shows (of a strip: +N, the turn on it), and on which two windings of OTHER this surface lies
+  on either side of the border; through how many windings the border goes
+- a point on the border, x y z in voxels of the scan, as VC3D shows them; its length, and from which height to which it goes
+- cm2: the area that would come to other windings
+
+The list does not say which of the two is wrong. Where people have traced fibres in OTHER (our unrollings named _best), it is mostly
+MINE. Look there in the scan, or trace a fibre across the place: with TurnLinks the whole scroll is then solved again
+(docs/INSIDE_VC3D.md).
 
 --z        only between two heights, in voxels of the scan
 --least    cm2: a difference counts if it holds over at least so much of a winding
 --csv      the list as a table; --points: the same places as points for VC3D (vc_object_ingest --point-collections OUT.json)
 --picture  all windings of MINE side by side, from the core outward; the colour is the difference
 
-It needs no graphics card, no scan and nothing compiled: Python with numpy, scipy, tifffile, imagecodecs and requests, and matplotlib for
-the picture."""
+It needs no graphics card, no scan and nothing compiled: Python with numpy, scipy, tifffile, imagecodecs and requests, and matplotlib
+for the picture."""
 
 import argparse
 import copy
@@ -122,11 +126,12 @@ class Differences:
     """Of every surface of MINE the difference between the two counts, on a grid of places about APART from each other"""
 
     def __init__(self, folder, other, unit, low, high, least):
-        self.unit, self.least, self.sheets = unit, least, []
-        where, points, turns = [], [], []
+        self.unit, self.least, self.sign, self.sheets = unit, least, other.u.sign, []
+        found, like = [], copy.copy(other.u)
         for w, name, x, there in surfaces(folder, other.u):
             x = np.where(there[..., None], x, np.nan)
-            step = [max(1, int(round(APART * 1000 / unit / max(np.nanmedian(np.linalg.norm(np.diff(x, axis=k), axis=-1)), 1e-3)))) for k in (0, 1)]
+            some = x[:: max(1, len(x) // 100)], x[:, :: max(1, x.shape[1] // 100)]
+            step = [max(1, int(round(APART * 1000 / unit / max(np.nanmedian(np.linalg.norm(np.diff(some[1 - k], axis=k), axis=-1)), 1e-3)))) for k in (0, 1)]
             x = x[step[0] // 2 :: step[0], step[1] // 2 :: step[1]]
             there = np.isfinite(x).all(-1) & (x[..., 0] >= low) & (x[..., 0] < high)
             rows = np.flatnonzero(there.any(1))
@@ -134,23 +139,32 @@ class Differences:
                 continue
             s = slice(rows[0], rows[-1] + 1)
             x, there = x[s].astype(np.float32), there[s]
-            turn = other.u.turns(0, np.where(there[..., None], x, 0), there) * other.u.sign
-            turn -= np.floor(turn[there].min()) if np.ptp(turn[there]) > 1.5 else 0
-            where.append((w, name, x, there, np.where(there, turn + w * other.u.sign, np.nan)))
-            points.append(x[there])
-            turns.append(where[-1][4][there])
-        if not where:
+            round_it = like.along(np.where(there[..., None], x, 0), there)
+            found.append(dict(w=w, name=name, x=x, there=there, begins=np.nanmin(round_it), long=np.ptp(round_it[np.isfinite(round_it)]) > 1.5, radius=float(np.hypot(*like.from_core(x[there]).T).mean())))
+        if not found:
             sys.exit("there is no surface between these heights")
-        found = np.round(turns_at(other, np.concatenate(points), HIGH / unit)[0] - np.concatenate(turns))
-        self.met, begin = float(np.isfinite(found).mean()), 0
-        for w, name, x, there, turn in where:
-            level = np.full(there.shape, np.nan)
-            level[there] = found[begin : begin + there.sum()]
-            begin += there.sum()
-            area = of_vertices(areas(x[..., 2], x[..., 1], x[..., 0], there)) * (unit / 1e4) ** 2
-            level, label, size = clean(level, there, area, least)
-            long = np.ptp(turn[there]) > 1.5
-            self.sheets.append(dict(w=w, name=name, long=long, x=x, turn=turn, level=level, label=label, size=size, area=area))
+        number, radius = (np.array([q[k] for q in found], float) for k in ("w", "radius"))
+        rises = np.corrcoef(number, radius)[0, 1] if len(set(number)) > 2 else 1.0
+        self.numbered = len(set(number)) == len(found) and abs(rises) > 0.9 and not any(q["long"] for q in found)  # one winding each, with its number
+        like.seam = float(np.angle(np.exp(2j * np.pi * np.array([q["begins"] for q in found])).sum()) / (2 * np.pi))  # where they begin
+        for q in found:
+            turn = like.turns(0, np.where(q["there"][..., None], q["x"], 0), q["there"]) + (np.copysign(1, rises) * q["w"] if self.numbered else 0)
+            q["turn"] = np.where(q["there"], turn + like.seam - other.u.seam, np.nan)  # as OTHER would count, but for a whole number
+        asked = np.concatenate([q["x"][q["there"]] for q in found])
+        more = np.round(turns_at(other, asked, HIGH / unit)[0] - np.concatenate([q["turn"][q["there"]] for q in found]))
+        self.met, begin = float(np.isfinite(more).mean()), 0
+        for q in found:
+            level = np.full(q["there"].shape, np.nan)
+            level[q["there"]] = more[begin : begin + q["there"].sum()]
+            begin += q["there"].sum()
+            area = of_vertices(areas(q["x"][..., 2], q["x"][..., 1], q["x"][..., 0], q["there"])) * (unit / 1e4) ** 2
+            level, label, size = clean(level, q["there"], area, least)
+            self.sheets.append(dict(q, level=level, label=label, size=size, area=area))
+        if not self.numbered:  # each surface has a count of its own
+            for q in self.sheets:
+                values, many = np.unique(q["level"][np.isfinite(q["level"])], return_counts=True)
+                usual = values[many.argmax()] if len(values) else 0
+                q["turn"], q["level"] = q["turn"] + usual, q["level"] - usual
 
     def places(self):
         """Every border; those of neighbouring windings that lie on top of each other are one place"""
@@ -163,9 +177,10 @@ class Differences:
                 ok = np.isfinite(turn)
                 if ok.sum() < 2:
                     continue
-                values = [float(q["level"][q["label"] == k][0]) for k in (a, b)]
+                values = sorted(float(q["level"][q["label"] == k][0]) for k in (a, b))
+                turn = turn + values[0]  # on the inner one of the two windings of OTHER
                 length = float(np.linalg.norm(np.ptp(p[ok], axis=0))) * self.unit / 1000 if not q["long"] else len(at) * APART
-                found.append(dict(sheet=q, points=p[ok], turn=turn[ok], change=int(abs(values[1] - values[0])), cm2=float(min(q["size"][a], q["size"][b])), length=length))
+                found.append(dict(sheet=q, points=p[ok], turn=turn[ok], more=int(values[1] - values[0]), cm2=float(min(q["size"][a], q["size"][b])), length=length))
         if not found:
             return []
         group = np.arange(len(found))
@@ -193,8 +208,11 @@ class Differences:
             k = np.linalg.norm(first["points"] - np.median(first["points"], axis=0), axis=1).argmin()
             q = first["sheet"]
             through = len(np.unique(np.floor(turn))) if q["long"] else len({f["sheet"]["name"] for f in some})
-            name = f"{q['name']}+{int(first['turn'][k] - q['w']) + 1}" if q["long"] else str(q["w"])
-            places.append(dict(winding=name, through=through, at=first["points"][k], change=first["change"], length=max(f["length"] for f in some), heights=(float(p[:, 0].min()), float(p[:, 0].max())), cm2=sum(f["cm2"] for f in some)))
+            name = str(q["w"]) if self.numbered else q["name"]
+            if q["long"]:  # which turn of the strip
+                name += f"+{int(first['turn'][k] - np.nanmin(q['turn'])) + 1}"
+            inner = int(np.floor(first["turn"][k]))
+            places.append(dict(winding=name, beside=[inner * self.sign, (inner + first["more"]) * self.sign], through=through, at=first["points"][k], length=max(f["length"] for f in some), heights=(float(p[:, 0].min()), float(p[:, 0].max())), cm2=sum(f["cm2"] for f in some)))
         return sorted(places, key=lambda q: -q["cm2"])
 
 
@@ -207,6 +225,7 @@ def picture(file, d, names, scale):
     from matplotlib.colors import BoundaryNorm, ListedColormap
 
     z, turn, level = (np.concatenate([(q["x"][..., 0] if k == "z" else q[k])[np.isfinite(q["level"]) & np.isfinite(q["turn"])] for q in d.sheets]) for k in ("z", "turn", "level"))
+    turn = turn if d.numbered else turn + level
     values, weight = np.unique(level, return_counts=True)
     low, high, first, last = z.min(), z.max(), np.floor(turn.min()), np.ceil(turn.max())
     rows, columns = 400, 1900
@@ -218,7 +237,7 @@ def picture(file, d, names, scale):
     colours = ["#7f0f1c", "#c8443c", "#ef9a63", "#fbd9a5", "#dcdcdc", "#a9d3ea", "#5a9fd0", "#2f66a9", "#1b2f6b"]
     fig, ax = plt.subplots(figsize=(15, 4.4), dpi=130)
     shown = ax.imshow(page, origin="lower", aspect="auto", interpolation="nearest", cmap=ListedColormap(colours), norm=BoundaryNorm(np.arange(-4.5, 5), 9), extent=(first, last, low * scale, high * scale))
-    ax.set_xlabel(f"windings of {names[0]}, from the core outward")
+    ax.set_xlabel(f"windings of {names[0] if d.numbered else names[1]}, from the core outward")
     ax.set_ylabel("height, voxels of the scan")
     ax.set_title(f"By how many windings the counts of {names[1]} and {names[0]} differ, less what they mostly differ by. Every border is a sheet switch in one of the two", fontsize=10.5, loc="left")
     bar = fig.colorbar(shown, ax=ax, ticks=range(-4, 5), pad=0.01)
@@ -259,20 +278,21 @@ def main():
     places = d.places()
     if places:
         print(f"\n{len(places)} place{'s' * (len(places) > 1)} where the two part, one in {cm2 / len(places):.0f} cm2 ({time.time() - t0:.0f} s). The one{'s' * (len(places) > 1)} with the most papyrus at stake:\n")
-        print(f"{'':>4} {'winding':>12} {'through':>8} {'x':>8} {'y':>7} {'z':>7} {'change':>7} {'mm':>6} {'from z':>8} {'to z':>7} {'cm2':>7}")
+        print(f"{'':>4} {names[0][:14]:>14} {names[1][:12]:>12} {'through':>8} {'x':>7} {'y':>7} {'z':>7} {'mm':>6} {'from z':>7} {'to z':>7} {'cm2':>7}")
     else:
         print(f"\nthe two part nowhere ({time.time() - t0:.0f} s)")
     table = []
     for k, q in enumerate(places):
         z, y, x = to_scan(q["at"])
-        table.append([k + 1, q["winding"], q["through"], *(int(round(v)) for v in (x, y, z)), q["change"], round(q["length"], 1), *(int(round(float(to_scan(v)))) for v in q["heights"]), round(q["cm2"], 1)])
+        table.append([k + 1, q["winding"], *q["beside"], q["through"], *(int(round(v)) for v in (x, y, z)), round(q["length"], 1), *(int(round(float(to_scan(v)))) for v in q["heights"]), round(q["cm2"], 1)])
         if k < 25:
-            print(f"{table[-1][0]:>4} {table[-1][1]:>12} {table[-1][2]:>8} {table[-1][3]:>8} {table[-1][4]:>7} {table[-1][5]:>7} {table[-1][6]:>7} {table[-1][7]:>6} {table[-1][8]:>8} {table[-1][9]:>7} {table[-1][10]:>7}")
+            r = table[-1]
+            print(f"{r[0]:>4} {r[1]:>14} {f'{r[2]} | {r[3]}':>12} {r[4]:>8} {r[5]:>7} {r[6]:>7} {r[7]:>7} {r[8]:>6} {r[9]:>7} {r[10]:>7} {r[11]:>7}")
     if a.csv:
         with open(a.csv, "w", newline="") as f:
-            csv.writer(f).writerows([["place", "surface_of_" + names[0], "through_windings", "x", "y", "z", "count_changes_by", "border_mm", "from_z", "to_z", "cm2_at_stake"], *table])
+            csv.writer(f).writerows([["place", "surface_of_" + names[0], "winding_of_" + names[1], "and_beyond_the_border", "through_windings", "x", "y", "z", "border_mm", "from_z", "to_z", "cm2_at_stake"], *table])
     if a.points:
-        points = {str(k + 1): dict(p=[float(v) for v in r[3:6]], wind_a=None, creation_time=0) for k, r in enumerate(table)}
+        points = {str(k + 1): dict(p=[float(v) for v in r[5:8]], wind_a=None, creation_time=0) for k, r in enumerate(table)}
         one = dict(name=f"where {names[0]} and {names[1]} part", points=points, metadata=dict(winding_is_absolute=False), color=[1, 0.35, 0.2])
         with open(a.points, "w") as f:
             json.dump(tl_marks.points_file({"1": one}, scan, about), f)

@@ -202,7 +202,8 @@ def tunnel(check, folder, port, there):
         return print("  no ssh and sshd here: the tunnel is not tried")
     for key in ("host", "mine"):
         subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", f"{folder}/{key}"], check=True)
-    os.makedirs("/run/sshd", exist_ok=True)
+    if os.getuid() == 0:  # only then sshd asks for this folder
+        os.makedirs("/run/sshd", exist_ok=True)
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         door = s.getsockname()[1]

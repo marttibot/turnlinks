@@ -58,7 +58,7 @@ def main():
     assert len(long) == 1 and long[0]["surface_of_strip"] in ("long+7", "long+8") and int(long[0]["through_windings"]) in (7, 8, 9), long
     assert len(table) == 1, table
     q = {k: float(v) for k, v in table[0].items()}
-    assert q["surface_of_slips"] == 166 and q["through_windings"] in (8, 9) and q["count_changes_by"] == 1, q  # the last one may have nothing beside it
+    assert q["surface_of_slips"] == 166 and q["through_windings"] in (8, 9) and (q["winding_of_right2"], q["and_beyond_the_border"]) == (66, 67), q  # the last one may have nothing beside it
     x, y, z = ((q[k] + 0.5) / UNIT - 0.5 for k in "xyz")
     turn = np.hypot(x - 500, y - 500) / APART
     on_upright, on_level = abs(np.arctan2(y - 500, x - 500)) > np.pi - 0.12 and z > 185, abs(z - 190) < 20
