@@ -45,6 +45,7 @@ import tifffile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, "eval")]
 import tl_vc3d
+import tl_witness
 import vesdata
 import windings
 
@@ -98,12 +99,17 @@ def configuration(scroll, folder=None):
     for f in files:
         with open(f) as g:
             said[os.path.basename(f)[:-5]] = json.load(g)
-    volume = None
+    text = ""
     for meta in glob.glob((folder or "") + "/*/meta.json")[:1]:
         with open(meta) as g:
-            volume = (json.load(g).get("coordinates") or {}).get("volume_uuid")
-    fits = [q for q in said.values() if volume and f"/{volume}-" in q["ct"]]
+            text = g.read()  # it names the volume, as "volume_uuid" or in "source"
+    fits = [q for q in said.values() if volume_of(q) and volume_of(q) in text]
     return (fits or [said.get(scroll) or next(iter(said.values()))])[0]
+
+
+def volume_of(about):
+    found = re.search(r"(?:^|/)(\d{14})[-.]", about["ct"])
+    return found[1] if found else None
 
 
 class Scroll:
@@ -114,8 +120,7 @@ class Scroll:
         self.about = about or configuration(scroll, self.folder)
         self.unit = 2 ** vesdata.ct_level(self.about)  # voxels of the scan in one of the run
         self.um = windings.unit_of(self.about)  # and its size
-        found = re.search(r"(?:^|/)(\d{14})[-.]", self.about["ct"])
-        self.volume = found[1] if found else None
+        self.volume = volume_of(self.about)
 
     def here(self, places, volume=None, level=0):
         """Places x y z of a scan, or of a level of it -> z y x in voxels of the run"""
@@ -140,10 +145,11 @@ class Scroll:
         found = {}
         turns, two = windings.turns_at(w, p[ok], within / self.um, found)
         way = w.way(p[ok])
-        detected, trust = np.full(len(turns), np.nan), np.full(len(turns), np.nan)
+        number, detected, trust = (np.full(len(turns), np.nan) for _ in range(3))
         which, row, column = found["cell"].T
         for m in np.unique(which[which >= 0]):
             k = np.flatnonzero(which == m)
+            number[k] = tl_witness.number(os.path.basename(w.folders[m]))
             for name, into in (("support", detected), ("trust", trust)):
                 file = f"{w.folders[m]}/{name}.tif"
                 if os.path.exists(file):
@@ -151,7 +157,7 @@ class Scroll:
         there = np.isfinite(turns)
         out["way"][ok] = way
         out["turns"][ok] = turns
-        out["winding"][ok] = np.where(there, np.round(turns - way) * w.u.sign, np.nan)
+        out["winding"][ok] = number
         out["um"][ok] = found["far"] * self.um
         out["detected"][ok] = np.where(np.isfinite(detected), detected == 2, np.nan)
         out["trust"][ok] = trust
