@@ -40,6 +40,7 @@ import hashlib
 import http.server
 import io
 import json
+import math
 import os
 import pathlib
 import re
@@ -54,6 +55,7 @@ import urllib.error
 import urllib.request
 import uuid
 import webbrowser
+import zipfile
 
 HOME = os.path.join(os.path.expanduser("~"), ".vc3d")
 RECORDS, BEFORE = os.path.join(HOME, "agent_bridge"), os.path.join(HOME, "turnlinks.json")  # every VC3D with a bridge leaves a note in the
@@ -65,6 +67,8 @@ DOTS, NEXT = ("TurnLinks: the sheet across the fibre", [0.0, 1.0, 0.45]), ("Turn
 FAR = 0.02  # mm: the focus has been moved, if only to the next sheet
 ASIDE = 0.1  # mm, about the way from one sheet to the next: a surface that runs further from the place that was clicked is not on that sheet there
 SITE, SLABS = "https://marttibot.github.io/", "https://raw.githubusercontent.com/marttibot/turnlinks-data/main/slabs/"
+MORE = SLABS + "parts.json"  # further parts, so many that a whole scroll is covered: {volume: [[name, first plane, last plane, address], ...]}
+KEPT = os.path.join(os.environ.get("LOCALAPPDATA") or os.environ.get("XDG_CACHE_HOME") or os.path.join(os.path.expanduser("~"), ".cache"), "turnlinks")  # those that come as one zip file stay here
 AWAY = 45  # seconds: the page in the browser has gone
 PATIENCE = 2, 5, 10, 20  # seconds, one after the other: GitHub says "too many requests" (429) if a network has asked it very often, and answers again soon
 PAGES = {  # that can solve: the volume that has to be open in VC3D, where the page is, and the planes of the scan if a scroll has several parts
@@ -224,13 +228,58 @@ class Server(http.server.ThreadingHTTPServer):
             super().handle_error(request, address)
 
 
+def at_hand(source):
+    """The folder or address of a page. One that is a zip file, on the web or on this computer, is unpacked first, and stays under KEPT"""
+    if not source.lower().endswith(".zip"):
+        return source.rstrip("/")
+    name = os.path.basename(source)[:-4]
+    if "://" not in source:
+        name += f"_{os.path.getsize(source)}_{int(os.path.getmtime(source))}"
+    folder = os.path.join(KEPT, name)
+    if os.path.exists(os.path.join(folder, "index.html")):
+        return folder
+    os.makedirs(KEPT, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=KEPT) as new:
+        if "://" in source:
+            file = os.path.join(new, "zip")
+            for wait in (*PATIENCE, None):
+                try:
+                    with urllib.request.urlopen(source, timeout=30) as r, open(file, "wb") as f:
+                        whole, had, told = int(r.headers.get("Content-Length") or 0), 0, 0
+                        while part := r.read(1 << 20):
+                            f.write(part)
+                            had += len(part)
+                            if had == whole or time.time() > told + 2:
+                                told = time.time()
+                                print(f"\r{name} comes from the web, once: {had / 1e6:.0f}" + f" of {whole / 1e6:.0f}" * bool(whole) + " MB", end="", flush=True)
+                    print(flush=True)
+                    if whole and had < whole:
+                        raise OSError(f"it broke off after {had / 1e6:.0f} MB")
+                    break
+                except OSError as e:
+                    if wait is None or getattr(e, "code", 429) not in (429, 500, 502, 503, 504):
+                        raise Trouble(f"{source} does not come: {e}") from None
+                    time.sleep(wait)
+        else:
+            file = source
+        with zipfile.ZipFile(file) as z:
+            z.extractall(os.path.join(new, "page"))
+        found = [root for root, _, files in os.walk(os.path.join(new, "page")) if "index.html" in files]
+        if not found:
+            raise Trouble(f"{source} holds no page")
+        shutil.rmtree(folder, ignore_errors=True)
+        os.replace(found[0], folder)
+    print(f"it stays in {folder}", flush=True)
+    return folder
+
+
 class Page:
     """A page of TurnLinks in a browser on this computer (web/), which solves instead of a live session: nothing to compile, and no WSL on
     Windows. It asks us for work and sends its answers (web/for_vc3d.js), so follow() talks to it as to a Session. Its files come from a
     folder, or we pass them on from the web"""
 
     def __init__(self, source, port=8772, browser=True):
-        self.source = source.rstrip("/")
+        self.source, self.browser = at_hand(source), browser
         self.turn, self.work, self.out, self.answers = threading.Condition(), [], set(), {}
         self.count = self.asks = 0
         self.seen, self.which, self.fresh, self.news = 0.0, None, False, dict(turn=0, came=0)
@@ -247,10 +296,26 @@ class Page:
         print(f"open {self.address} in a browser and leave the page open: it does the solving" + " (up to 71 MB come from the web, once)" * ("://" in self.source), flush=True)
         if browser:
             webbrowser.open(self.address)
+        self.meet()
+
+    def meet(self):
         self.about = dict(self.ask("about", seconds=900, away=900), watch=None)
         if "z0" in self.about:
             low, high = (round(self.about[k] * self.about["unit"] / self.about["um"]) for k in ("z0", "z1"))
             print(f"the page is ready: {self.about['scroll']}, planes {low:,} to {high:,}, {self.about['pieces']:,} pieces of sheet", flush=True)
+
+    def turn_to(self, source):
+        """The same address shows another part of the scroll. The page loads itself again; if it is too old to know how, a new one opens"""
+        was, self.source = self.which, at_hand(source)
+        try:
+            self.ask("reload")
+        except Trouble:
+            if self.browser:
+                webbrowser.open(self.address)
+        end = time.time() + 900
+        while self.which == was and time.time() < end:
+            time.sleep(0.2)
+        self.meet()
 
     def answerer(page):
         class Answer(http.server.BaseHTTPRequestHandler):
@@ -695,11 +760,21 @@ class Hand:
         self.stamp, self.known = now, signs
 
 
+def more_parts():
+    """Puts the parts of the list on the web under PAGES, once. Without the web those stay that are written there"""
+    global MORE
+    if MORE:
+        with contextlib.suppress(OSError, ValueError), urllib.request.urlopen(MORE, timeout=15) as r:
+            for volume, parts in json.load(r).items():
+                PAGES.update({name: (volume, where, low, high) for name, low, high, where in parts})
+        MORE = None
+
+
 def part_at(volume, z=None):
     """The name of the page for a volume. Of a scroll in several parts: the one that goes furthest around the plane z of the scan, else the
     first. And the names of all"""
     own = {key: planes for key, (its, _, *planes) in PAGES.items() if its == volume}
-    room = lambda key: min(z - own[key][0], own[key][1] - z) if own[key] and z is not None else -1
+    room = lambda key: 0 if z is None else min(z - own[key][0], own[key][1] - z) if own[key] else -math.inf
     best = max(own, key=room, default=None)  # of equals the first
     return best, list(own)
 
@@ -707,6 +782,8 @@ def part_at(volume, z=None):
 def page_for(name, bridge):
     """The address of a page (or its folder): the one with this name, or the one for the volume that is open in VC3D, at its focus point if
     the scroll has several parts. Waits for such a volume"""
+    if name not in PAGES and not os.path.exists(name or " "):
+        more_parts()
     if name:
         return PAGES[name][1] if name in PAGES else name
     told = ""
@@ -715,10 +792,10 @@ def page_for(name, bridge):
         volume, focus = (state.get("volume") or {}).get("id"), (state.get("focusPoi") or {}).get("position")
         best, own = part_at(volume, focus and focus["z"])
         if best:
-            if len(PAGES[best]) > 2:
-                planes = lambda key: "planes {:,} to {:,}".format(*PAGES[key][2:])
-                rest = "; ".join(f"{planes(key)} with --page {key}" for key in own if key != best)
-                print(f"this scroll is ready in {len(own)} parts. This one is {planes(best)}" + ", at the focus point" * bool(focus and PAGES[best][2] <= focus["z"] <= PAGES[best][3]) + f" ({rest})" * bool(rest), flush=True)
+            parts = sorted(PAGES[key][2:] for key in own if PAGES[key][2:])
+            if len(PAGES[best]) > 2 and len(parts) > 1:
+                low, high = PAGES[best][2:]
+                print(f"this scroll is ready in {len(parts)} parts, planes {parts[0][0]:,} to {max(q[1] for q in parts):,}. This one is planes {low:,} to {high:,}" + ", at the focus point" * bool(focus and low <= focus["z"] <= high) + ". Click or trace in another one, and it is loaded", flush=True)
             return PAGES[best][1]
         if volume != told:
             has = f"VC3D has the volume {volume} open, and there is no page for it" if volume else "No volume is open in VC3D"
@@ -748,7 +825,7 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
     live, bridge = address if isinstance(address, Page) else Session(address), Bridge(place)
     points = bool(dots or next_)
     desk, turn, told, again, left = Desk(bridge, live.about, folder, points=points), live.ask("news")["turn"], None, 0, ""
-    focus = away = project = None
+    focus = away = project = tried = None  # tried: the part of the scroll that has just been loaded for a place
     store, me = fibres_from(bridge)
     hand = Hand(live, store, me) if live.about.get("watch") in (None, "vc3d") else None
     say = lambda text: print("  VC3D: " + text, flush=True)
@@ -815,12 +892,21 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
                     outside = "z0" in live.about and not live.about["z0"] <= at[0] <= live.about["z1"]
                     why = "this place is above or below what has been solved" if outside else "no sheet, or too little of one, at this place"
                     if outside:  # perhaps another part of the scroll has it
+                        more_parts()
                         z = desk.scan(at)[2]
                         best = next((part_at(q[0], z)[0] for q in PAGES.values() if q[0] in str(live.about.get("volume"))), None)
                         if best and PAGES[best][2:] and PAGES[best][2] <= z <= PAGES[best][3]:
+                            if isinstance(live, Page) and best != tried:
+                                say("this place lies in another part, planes {:,} to {:,}. It is loaded now, and the fibres come in again".format(*PAGES[best][2:]))
+                                tried, focus, desk.places = best, at, None
+                                live.turn_to(PAGES[best][1])
+                                hand.over()  # all of them, and none is news: what counts is this place
+                                turn = live.ask("news")["turn"]
+                                continue
                             why += f" here. Another part has it: --page {best}"
                     say(why + "; the one before stays" * bool(desk.same))
                     continue
+                tried = None
                 far = sheet.get("aside") or 0  # where a number lies on two sheets, the surface can follow only one. A page from before 30 December 2026 does not say how far
                 apart = sheet.get("apart") or 0  # so far away it would run without this place, with most of the pieces
                 more, note = left_it(sheet.get("leaves") or ())  # now is the best moment to look at a trace again
@@ -854,7 +940,7 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--live", default="http://127.0.0.1:8770", help="address of the live session (default: %(default)s)")
-    ap.add_argument("--page", nargs="?", const="", metavar="WHERE", help=f"solve in the browser instead of a live session, with the page for the volume that is open in VC3D. WHERE: the name of a page ({', '.join(PAGES)}), or the folder or address of another one made with web/export_live.py --whole")
+    ap.add_argument("--page", nargs="?", const="", metavar="WHERE", help=f"solve in the browser instead of a live session, with the page for the volume that is open in VC3D. WHERE: the name of a page ({', '.join(PAGES)}), or the folder, the zip file or the address of another one made with web/export_live.py --whole")
     ap.add_argument("--bridge", help="name or path of VC3D's socket (default: the VC3D that was started last)")
     ap.add_argument("--wide", type=float, default=60, help="mm of the sheet to either side of the place (default: 60)")
     ap.add_argument("--high", type=float, default=12, help="mm above and below it (default: 12)")
