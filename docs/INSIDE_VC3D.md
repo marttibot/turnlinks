@@ -104,7 +104,7 @@ python src\tl_vc3d.py                                       # and this on Window
 
 *The fibre tab, a cut across a fibre (yellow: a point of the fibre; traced by an AI agent). Green: the sheet it belongs to by the numbers, two seconds after it was saved. If the green points leave the papyrus on which you see your fibre, the numbers are still wrong there: keep tracing, or link the fibre to one that has a winding number.*
 
-**"No Lasagna dataset is selected for the active volume"**, says VC3D in some volumes when you start a fibre. Then tick *Cspline only (no Lasagna / predictions)* under *Fibers*, in the bar at the bottom of the window. A fibre that begins in the XY slice runs along the scroll at first: go on along its strip before you set the next point, because a second click at the height of the first one moves that point.
+**To start a fibre**, hold Ctrl, right-click on the sheet in a slice, and choose *New line annotation*. (The right button alone only moves the picture.) If VC3D then says *No Lasagna dataset is selected for the active volume*, tick *Cspline only (no Lasagna / predictions)* under *Fibers*, in the bar at the bottom of the window. A fibre that begins in the XY slice runs along the scroll at first: go on along its strip before you set the next point, because a second click at the height of the first one moves that point.
 
 **In a prize scroll** there are no fibre predictions to follow. For every new fibre, choose *Lasagna* in the box at the upper left of the fibre tab (VC3D starts each one with *Fiber model*), and wait until it says "optimized". Set a point every 0.3 to 0.5 mm: between points that lie further apart the line can leave its sheet. At which height in its sheet a fibre runs does not matter, up to about 60 µm from the usual one, if it has six points of half a millimetre or more: TurnLinks finds it ([the test](CHOICES.md)). [Nine fibres that an AI agent traced this way](PRIZE_SCROLLS.md#the-first-fibres-that-change-something), and what they changed.
 
@@ -115,7 +115,7 @@ The terminal says what each fibre changed and how long it took, for example `win
 <details>
 <summary>To repeat the film on the front page</summary>
 
-In PHerc. 332: type `7301, 4721, 20349` into the field *Focus*, right-click on the sheet there in the XY slice, choose *New line annotation*, and add two more points on the same fibre, near `5477, 4989, 20223` and `9208, 5102, 20600`. (At most places a fibre changes nothing: 84 % of the annotators' fibres agreed with the numbers already.)
+In PHerc. 332: type `7301, 4721, 20349` into the field *Focus*, hold Ctrl and right-click on the sheet there in the XY slice, choose *New line annotation*, and add two more points on the same fibre, near `5477, 4989, 20223` and `9208, 5102, 20600`. (At most places a fibre changes nothing: 84 % of the annotators' fibres agreed with the numbers already.)
 
 **To make it look like the film:** *Composite View* in the bar at the bottom of the window, *Enable Composite View* (key C), 5 layers in front and 5 behind; VC3D forgets this when it is closed. For lines that are easier to see: *Viewer Controls, View, Intersection thickness* 2, and *File, Settings, Segment Viewer, Intersection opacity* 100 %.
 

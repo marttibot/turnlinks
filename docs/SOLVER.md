@@ -23,7 +23,7 @@ Both solvers got the problem of PHerc. 332, pieces of sheet and the relations be
 | 400,000 | 2,838,056 | no answer in 30 min | 57.8 s, 0.6 GB | 51.4 s, 0.2 GB | 34.9 s, 0.3 GB | 0.10 ms, 103 ms |
 | 1,428,713 | 9,992,583 | no answer in 30 min | 5.5 min, 2.1 GB | 5.5 min, 0.7 GB | 3.4 min, 0.9 GB | 0.12 ms, 198 ms |
 
-So whoever stays with LEMON should choose `cost_scaling` for anything above some ten thousand nodes: on this graph the default takes 17 times as long at 100,000.
+The default is meant for small graphs, where both are quick; where villa itself solves a large one, [it asks for cost scaling](VILLA.md#on-a-large-graph-the-exact-winding-solve-needs-its-other-setting). So do the same if you call the function with more than some ten thousand nodes: at 100,000 the network simplex takes 17 times as long on this graph.
 
 **Both find the same minimum, to the last digit** (221,742,803 in the last row), so each program confirms the other. (Where several solutions cost the same, the two may give different ones of them.) What is different:
 
