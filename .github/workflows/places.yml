@@ -1,0 +1,88 @@
+name: Where do two unrollings part?
+
+# Started by hand under "Actions", in a fork of yours, this lays two unrollings of a scroll beside each other on one of GitHub's own machines
+# (no GPU, free for public repositories): yours and one of ours, or any two. Under the finished run lies a zip file for 90 days: a table of
+# all places where the two part, the same as points for VC3D, a map, and a picture of each of the first places, two cuts through the scan
+# with the lines of both. So you see which of the two leaves its sheet (src/find_switches.py, docs/USAGE.md).
+on:
+  workflow_dispatch:
+    inputs:
+      config:
+        description: The scroll and its scan, a file of configs/
+        default: PHerc0139_2um
+      mine:
+        description: "Your unrolling: address of a .zip or .tar.xz with tifxyz surfaces, one folder for every winding, or long strips. Or of a single surface: the folder with x.tif, y.tif, z.tif and meta.json, with / at the end"
+        required: true
+      um:
+        description: "The size of a voxel of its positions in um, if meta.json does not say it (9.596 for level 2 of a scan at 2.399), or nothing"
+        default: ""
+      other:
+        description: "The other one: the same, one folder for every winding"
+        default: https://github.com/marttibot/turnlinks-data/raw/main/PHerc0139_best_windings.zip
+      z:
+        description: "Only between these planes, first:end, as VC3D counts them, or nothing"
+        default: ""
+      places:
+        description: So many places get a picture
+        default: "24"
+  push:
+    branches: [places]
+    paths: [.github/places.json]
+
+permissions:
+  contents: read
+
+jobs:
+  places:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    permissions:
+      contents: write  # only for the last step: the release that keeps what we publish
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install numpy scipy tifffile imagecodecs requests matplotlib numcodecs
+      - id: what
+        env:
+          ONE: ${{ toJSON(inputs) }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then ONE=$(cat .github/places.json); fi
+          echo "one=$(jq -c '.mine_called //= "mine" | .other_called //= "other" | .name //= "places"' <<< "$ONE")" >> "$GITHUB_OUTPUT"
+      - name: Both unrollings
+        env:
+          MINE: ${{ fromJSON(steps.what.outputs.one).mine }}
+          OTHER: ${{ fromJSON(steps.what.outputs.one).other }}
+        run: |
+          for k in mine other; do
+            [ $k = mine ] && from=$MINE || from=$OTHER
+            mkdir $k
+            case "$from" in
+              */) mkdir "$k/$(basename "$from")" && for f in x.tif y.tif z.tif meta.json; do curl -sSfL --retry 5 -o "$k/$(basename "$from")/$f" "$from$f"; done;;
+              *.zip) curl -sSfL --retry 5 -o file "$from" && unzip -q file -d $k && rm file;;
+              *) curl -sSfL --retry 5 -o file "$from" && tar -xf file -C $k && rm file;;
+            esac
+            one=$(find $k -name z.tif | head -n 1); echo "$k=$(dirname "$(dirname "$one")")" | tee -a "$GITHUB_ENV"
+          done
+      - name: Where they part
+        env:
+          ONE: ${{ steps.what.outputs.one }}
+        run: |
+          get() { jq -r ".$1 // empty" <<< "$ONE"; }
+          z=$(get z); um=$(get um); name=$(get name); mkdir "$name"
+          python src/find_switches.py "configs/$(get config).json" "$(get mine_called)=$mine${um:+@$um}" "$(get other_called)=$other" ${z:+--z "$z"} --csv "$name/places.csv" --points "$name/places.json" --picture "$name/map.png" --look "$name" --places "$(get places)" | tee "$name/places.txt"
+          zip -qr "$name.zip" "$name" && ls -l "$name.zip"
+          echo "NAME=$name" >> "$GITHUB_ENV"; { echo '```'; cat "$name/places.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: places
+          path: ${{ env.NAME }}.zip
+          compression-level: 0
+      - name: Into the release of parts
+        if: github.event_name == 'push' && fromJSON(steps.what.outputs.one).release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload parts "$NAME.zip" --clobber

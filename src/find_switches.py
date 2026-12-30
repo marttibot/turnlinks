@@ -69,7 +69,7 @@ def surfaces(folder, like):
     if not found:
         sys.exit(f"{folder} has no tifxyz surfaces")
     for k, d in enumerate(found):
-        x, there = u.read(d)
+        x, there = u.read(d, APART * 250)
         if there.sum() < 30 or min(there.shape) < 3:
             continue
         rise = [np.nanmedian(np.abs(np.diff(np.where(there, x[..., 0], np.nan), axis=i))) for i in (0, 1)]
