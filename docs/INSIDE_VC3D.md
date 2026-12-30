@@ -22,7 +22,7 @@ curl.exe -O https://raw.githubusercontent.com/marttibot/turnlinks/main/src/tl_vc
 python tl_vc3d.py --page
 ```
 
-(On a Mac or Linux `curl`, `python3`, and `open -a VC3D --args --agent-bridge` or `./VC3D-...-linux-x86_64.AppImage VC3D --agent-bridge`.) A page opens with the solved scroll and the solver in it. Leave it open in the background, and trace in VC3D. TurnLinks chooses the page that fits the scroll open there:
+(On a Mac or Linux `curl`, `python3`, and `open -a VC3D --args --agent-bridge` or `./VC3D-...-linux-x86_64.AppImage VC3D --agent-bridge`. Which of the two you start first does not matter.) A page opens with the solved scroll and the solver in it. Leave it open in the background, and trace in VC3D. TurnLinks chooses the page that fits the scroll open there:
 
 | in VC3D | solved in volume | what the page knows | to load |
 |---|---|---|---:|
@@ -36,7 +36,7 @@ python tl_vc3d.py --page
 | twelve [scrolls of the 2027 Grand Prize](PRIZE_SCROLLS.md) | the one of 2025 | **the whole scroll,** in 10 to 20 parts of 11 to 17 mm: our published windings, numbered from the scan with sheetwalk as a second opinion, without any fibre | 18 to 70 MB each |
 | the other one, PHerc. 268 | the one of 2025 | 9 mm from its middle | 71 MB |
 
-**A scroll in several parts:** TurnLinks takes the one in which VC3D's focus point lies. Click or trace in another one, and that one is loaded: the page loads itself again, your fibres come in again, and after some seconds VC3D shows the sheet there. Every part comes from the web once and then stays on your computer; the terminal says where. The windings of all parts of a scroll are counted alike, from the innermost one of the whole scroll outward. But near its two ends a part knows less: of the pieces of sheet that two neighbouring parts share, a median of 93 % have the same number in both (59 to 100 % at the 123 borders, the lowest in the tangle of PHerc. 813). So a number can change when the next part comes. (Tried in the real VC3D 583a11a: by an AI agent on Windows with the parts of PHerc. 139, where another part was there in 5 to 9 seconds, and under Linux with those of PHerc. 358, [after every change of the program](../tests/in_vc3d.py).)
+**A scroll in several parts:** TurnLinks takes the one in which VC3D's focus point lies. Click or trace in another one, and that one is loaded: the page loads itself again, your fibres come in again, and after some seconds VC3D shows the sheet there. Every part comes from the web once and then stays on your computer; the terminal says where. The windings of all parts of a scroll are counted alike, from the innermost one of the whole scroll outward. But near its two ends a part knows less: of the pieces of sheet that two neighbouring parts share, a median of 92 % have the same number in both (59 to 100 % at the 136 borders, the lowest in the tangle of PHerc. 813). So a number can change when the next part comes. (Tried in the real VC3D 583a11a: by an AI agent on Windows with the parts of PHerc. 139, where another part was there in 5 to 9 seconds, and under Linux with those of PHerc. 358, [after every change of the program](../tests/in_vc3d.py).)
 
 <details>
 <summary>Volume and planes of each prize scroll</summary>

@@ -301,6 +301,15 @@ def main():
             json.dump(dict(name="b", path=folder + "/nobody", pid=2, startedAt=9), f)
         bridge = tl_vc3d.Bridge()
         check("the VC3D that is still there is found by its note, and says where it keeps its fibres", bridge.about["version"] == "stand-in" and tl_vc3d.fibres_from(bridge) == (store, None))
+        os.rename(folder + "/notes/a.json", folder + "/a.json")
+        came = []
+        late = threading.Thread(target=lambda: came.append(tl_vc3d.once_there()), daemon=True)
+        late.start()
+        time.sleep(1.5)
+        early = bool(came)
+        os.rename(folder + "/a.json", folder + "/notes/a.json")
+        late.join(10)
+        check("without a VC3D it says how to start one, and goes on when it is there", not early and came and came[0].about["version"] == "stand-in")
         names = [("Zoë Ann", True), ("zoe", False)]  # what is set in VC3D, or the login name if nothing is
         shared = [tl_vc3d.fibres_from(Asked(dict(stores=[dict(id="s", endpoint="ssh://h:1", hosted=True)], routes=dict(fiber="s"), author=a, authorConfigured=q))) for a, q in names]
         check(f"a store that others share, and how this annotator's fibres are called there: {shared}", [q[1] for q in shared] == ["Zo___Ann", "anon"] and shared[0][0] == "ssh://h:1")

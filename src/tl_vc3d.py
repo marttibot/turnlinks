@@ -199,6 +199,10 @@ class Trouble(Exception):
     """VC3D answers with an error, or not at all"""
 
 
+class Nobody(Trouble):
+    """No VC3D is running, or none with a bridge"""
+
+
 class Gone(Trouble):
     """The page in the browser does not ask for work any more"""
 
@@ -223,7 +227,7 @@ class Bridge:
                 tried.append(f"{one}: {e}")
                 self.line = None
         if self.line is None:
-            raise Trouble("no VC3D answers" + (f" ({'; '.join(tried)})" if tried else "") + ". It has to be started with --agent-bridge")
+            raise Nobody("no VC3D answers" + (f" ({'; '.join(tried)})" if tried else "") + ". It has to be started with --agent-bridge")
         if self.about.get("protocolVersion", PROTOCOL) != PROTOCOL:
             raise Trouble(f"this VC3D speaks version {self.about['protocolVersion']} of its bridge, and this program version {PROTOCOL}")
         self.others = sum(self.lives(q) for q in there if q != one)
@@ -1039,6 +1043,20 @@ def part_at(volume, z=None):
     return max(parts, key=lambda key: min(z - parts[key][0], parts[key][1] - z)), list(own)
 
 
+def once_there(place=None):
+    """The VC3D that is running with a bridge. If there is none, says how to start one, and waits for it"""
+    told = False
+    while True:
+        try:
+            return Bridge(place)
+        except Nobody:
+            if not told:
+                how = '& "C:\\...\\VC3D.exe" --agent-bridge' if WINDOWS else "open -a VC3D --args --agent-bridge" if sys.platform == "darwin" else "./VC3D-...-linux-x86_64.AppImage VC3D --agent-bridge"
+                print(f"No VC3D with a bridge is running yet. Start it like this, and this goes on by itself (if it is open without --agent-bridge, close it first):\n  {how}", flush=True)
+            told = True
+            time.sleep(1)
+
+
 def page_for(name, bridge):
     """The address of a page (or its folder): the one with this name, or the one for the volume that is open in VC3D, at its focus point if
     the scroll has several parts. Waits for such a volume"""
@@ -1266,7 +1284,8 @@ def main():
                 desk.begin()
             print(why or desk.end() or "the project is as it was before. Only our store is still in its list of stores, empty")
             return
-        follow(a.live if a.page is None else Page(page_for(a.page, Bridge(a.bridge))), a.bridge, a.wide, a.high, not a.lines, a.folder, a.dots, a.next)
+        bridge = once_there(a.bridge)
+        follow(a.live if a.page is None else Page(page_for(a.page, bridge)), a.bridge, a.wide, a.high, not a.lines, a.folder, a.dots, a.next)
     except Trouble as e:
         sys.exit(str(e))
     except KeyboardInterrupt:
