@@ -1,0 +1,21 @@
+name: Where is the axis of a new scroll
+on:
+  push:
+    branches: [new814]
+    paths: [.github/new/**, .github/workflows/look.yml]
+permissions:
+  contents: read
+jobs:
+  look:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      matrix:
+        part: ["2600:27000:900", "27000:51000:900", "51000:75000:900"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.13", cache: pip}
+      - run: pip install -r requirements.txt
+      - run: curl -sSL --retry 5 -o sw.tar.xz https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc0814-windings.tar.xz && tar -xf sw.tar.xz && rm sw.tar.xz
+      - run: python .github/new/look.py PHerc0814/volumes/20260309142202-2.399um-0.2m-78keV-masked.zarr PHerc0814/windings ${{ matrix.part }} 9
