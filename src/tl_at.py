@@ -167,12 +167,14 @@ class Scroll:
 
 def apart(found, a, b):
     turns, way = (found[k][b] - found[k][a] for k in ("turns", "way"))
-    return np.round(turns - (way - np.round(way)))
+    return np.round(turns - (way - np.round(way))) + 0.0  # never -0
 
 
 def read(file, pairs):
     """The lines of the table, its header (or None), and the columns in which the places are"""
-    with sys.stdin if file == "-" else open(file, newline="") as f:
+    if file != "-" and not os.path.isfile(file):
+        raise SystemExit(f"{file} is not there")
+    with sys.stdin if file == "-" else open(file, newline="", encoding="utf-8-sig") as f:
         text = f.read()
     lines = [q for q in text.splitlines() if q.strip() and not q.lstrip().startswith("#")]
     if not lines:
@@ -200,7 +202,8 @@ def read(file, pairs):
 def written(name, v):
     if not np.isfinite(v):
         return ""
-    return f"{v:.3f}" if name == "turns" else f"{v:.1f}" if name == "um" else f"{v:.0f}"
+    text = f"{v:.3f}" if name == "turns" else f"{v:.1f}" if name == "um" else f"{v:.0f}"
+    return text.removeprefix("-") if float(text) == 0 else text
 
 
 def main():

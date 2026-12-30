@@ -79,6 +79,7 @@ def main():
         p, q = place(61.6, 100), place(63.55, 120)
         out = asked("name,z,y,x,note\n" + "".join(f"{n},{v[2]},{v[1]},{v[0]},{n}!\n" for n, v in (("a", p), ("b", q), ("c", [1, 1, 900]))))
         assert out[0] == ["name", "z", "y", "x", "note", *tl_at.COLUMNS] and [r[5] for r in out[1:]] == ["61", "63", ""] and out[1][4] == "a!" and out[1][8:] == ["1", "61", "0"], out
+        assert tl_at.written("um", -0.01) == "0.0" and tl_at.written("apart", -0.0) == "0" and tl_at.written("um", -0.4) == "-0.4" and tl_at.written("um", np.nan) == ""
         out = asked("# places\n" + " ".join(map(str, p)) + "\n" + " ".join(map(str, q)) + "\n")
         assert out[0][:4] == ["x", "y", "z", "winding"] and [r[3] for r in out[1:]] == ["61", "63"], out
         out = asked(",".join(map(str, [*p, *q])) + "\n" + ",".join(map(str, [*q, *p])) + "\n", "--pairs")
