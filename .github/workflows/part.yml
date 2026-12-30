@@ -14,8 +14,8 @@ on:
         description: The scroll, a file of configs/
         default: PHerc0139_2um
       planes:
-        description: Planes of the run, first:end. One is 17 to 19 um high
-        default: "1856:2752"
+        description: The planes, first:end, as VC3D counts them
+        default: "14784:22272"
       other:
         description: "Closed windings of another unrolling that shall have a say (address of a .zip or .tar.xz with one tifxyz folder per winding), or nothing"
         default: ""
@@ -82,7 +82,10 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt && make -j4
       - name: Pieces of sheet, the way out, and the evidence between them
-        run: python turnlinks.py run "$CONFIG" out --z0 "${PLANES%:*}" --z1 "${PLANES#*:}" --threads 4 --mem 11 --stages sheets,orient,evidence
+        run: |
+          read A B < <(python -c "import json, sys; sys.path[:0] = ['src']; import vesdata; q = 24 * 2 ** vesdata.ct_level(json.load(open(sys.argv[1]))); a, b = map(int, sys.argv[2].split(':')); print(a // q * 24, -(-b // q) * 24)" "$CONFIG" "$PLANES")
+          echo "planes $A to $B of the run"
+          python turnlinks.py run "$CONFIG" out --z0 "$A" --z1 "$B" --threads 4 --mem 11 --stages sheets,orient,evidence
       - name: What the other unrolling says
         if: matrix.part.other != ''
         run: |
