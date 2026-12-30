@@ -33,6 +33,7 @@ from scipy.sparse.linalg import splu
 HOLE = 0.02  # weight of a triangle without surface, against 1 on a detected sheet
 GUESS = 0.1  # weight of a triangle that only follows its neighbours (support 1)
 SMALL = 60000  # vertices: larger grids are solved step by step
+WALL = 3  # grid steps: a longer side of a cell would go from one place of the sheet to another
 ROWS = 4  # a slit is at most so many rows high
 FINE, STEPS = 3, np.array([1, 2, 3, 4, 5, 6, 9])  # across a slit the next column lies so many thirds of a column further on
 REACH, AWAY = 160, 0.9  # columns: how far aside a column may go on; the price of a column that finds nothing beside it
@@ -240,6 +241,16 @@ def raster(flat, tri, real, values, out):
                         v = values[:, k]
                         out[y, x, k] = v[tri[t, 0]] * (1 - p - q) + v[tri[t, 1]] * p + v[tri[t, 2]] * q
                     out[y, x, -1] = values[tri[t, 0 if 1 - p - q >= max(p, q) else 1 if p >= q else 2], -1]
+
+
+def walls(grid, step):
+    """Vertices beside which the surface jumps: beside a fold two places of the sheet can come to lie side by side on the paper. There shall be a slit, not a wall"""
+    out = np.zeros(grid.shape[:2], bool)
+    for axis in (0, 1):
+        far = np.linalg.norm(np.diff(grid, axis=axis), axis=-1) > WALL * step  # never where one of the two is missing
+        ends = ((0, 1), (0, 0)), ((1, 0), (0, 0))
+        out |= np.pad(far, ends[0] if axis == 0 else ends[0][::-1]) | np.pad(far, ends[1] if axis == 0 else ends[1][::-1])
+    return out
 
 
 def turn_coordinate(grid, there, meta):
@@ -506,7 +517,7 @@ def main():
         out = np.full((size[1], size[0], 3 + layers.shape[2]), np.nan, np.float32)
         for q, w, ok, x, more in (*under, (flat, tri, real, grid, layers)):
             raster(q - lo, w, ok, np.concatenate([x.reshape(-1, 3), more.reshape(-1, layers.shape[2])], 1).astype(np.float32), out)
-        good = np.isfinite(out[..., 0])
+        good = np.isfinite(out[..., 0]) & ~walls(out[..., :3], step)
         folder = f"{a.out}/{'strips' if a.strips else 'windings'}/{name}"
         os.makedirs(folder, exist_ok=True)
         for k, c in enumerate("xyz"):
