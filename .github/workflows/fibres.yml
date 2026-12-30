@@ -20,7 +20,7 @@ jobs:
       - uses: actions/setup-python@v7
         with: {python-version: "3.13", cache: pip}
       - run: pip install -r requirements.txt && make -j4 && sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc && df -h .
-      - run: jq -r '"NAME=\(.config)\nSTORE=\(.store)\nZ0=\(.z0 // "")\nZ1=\(.z1 // "")\nOTHER=\(.other)\nFROM=\(.from // "")\nRELEASE=\(.release)"' .github/new/fibres.json >> "$GITHUB_ENV"
+      - run: jq -r '"NAME=\(.config)\nSTORE=\(.store)\nZ0=\(.z0 // "")\nZ1=\(.z1 // "")\nOTHER=\(.other)\nFROM=\(.from // "")\nRELEASE=\(.release)\nMAX=\(.max // "")"' .github/new/fibres.json >> "$GITHUB_ENV"
       - name: The solved run
         if: env.FROM != ''
         env:
@@ -40,6 +40,12 @@ jobs:
       - name: The fibres that the team's annotators have traced
         run: |
           mkdir store && for e in "" -wal; do curl -sS --fail --retry 5 -o "store/s.vcobj$e" "https://dl.ash2txt.org/other/annotators/fibers_db/$STORE/objects-hosted-v22.vcobj$e" || true; done; ls -l store
+      - name: A third unrolling is asked as well (max-unroll; it has no say, and nothing of it is kept)
+        if: env.MAX != ''
+        continue-on-error: true
+        run: |
+          python .github/new/max_here.py "configs/$NAME.json" ".github/new/${NAME}_to_vctomo.json" "$MAX" max && rm -rf there
+          python src/tl_witness.py out max-unroll=max --look
       - name: What they say about the numbers, before any of them is given
         run: python src/eval/traced.py out store/s.vcobj --json before.json
       - name: Solved with them, and every winding as a closed surface
