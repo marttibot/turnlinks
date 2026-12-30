@@ -66,7 +66,7 @@ check: all tests/test_tension
 	$(PYTHON) tests/test_by_patches.py
 	$(PYTHON) tests/test_torn_patches.py
 	$(PYTHON) tests/test_max_unroll.py
-	$(PYTHON) tests/test_frames.py
+	$(PYTHON) tests/test_two_scans.py
 	$(PYTHON) tests/test_find_switches.py
 	$(PYTHON) tests/test_look.py
 	$(PYTHON) tests/test_touching.py
