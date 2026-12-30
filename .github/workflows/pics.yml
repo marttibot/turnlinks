@@ -1,0 +1,29 @@
+name: Pictures of old windings in a new reconstruction
+on:
+  push:
+    branches: [try]
+    paths: ["pics/**", ".github/workflows/pics.yml"]
+permissions:
+  contents: read
+jobs:
+  draw:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -q -r requirements.txt pillow && make -j4 src/libvolcomp.so
+      - run: bash pics/all.sh
+      - run: |
+          python - <<'END'
+          import base64, glob, io
+          from PIL import Image
+          for f in sorted(glob.glob("out/*.png")):
+              b = io.BytesIO(); Image.open(f).convert("RGB").save(b, "JPEG", quality=90)
+              s = base64.b64encode(b.getvalue()).decode(); print("PICTURE", f.replace(".png", ".jpg"), len(s)); print("\n".join(s[k:k + 4000] for k in range(0, len(s), 4000))); print("END OF PICTURE")
+          END
