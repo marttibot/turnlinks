@@ -22,6 +22,7 @@ import time
 import urllib.error
 import urllib.request
 import uuid
+import zipfile
 
 import numpy as np
 import tifffile
@@ -300,6 +301,15 @@ def main():
             json.dump(dict(name="b", path=folder + "/nobody", pid=2, startedAt=9), f)
         bridge = tl_vc3d.Bridge()
         check("the VC3D that is still there is found by its note, and says where it keeps its fibres", bridge.about["version"] == "stand-in" and tl_vc3d.fibres_from(bridge) == (store, None))
+        os.rename(folder + "/notes/a.json", folder + "/a.json")
+        came = []
+        late = threading.Thread(target=lambda: came.append(tl_vc3d.once_there()), daemon=True)
+        late.start()
+        time.sleep(1.5)
+        early = bool(came)
+        os.rename(folder + "/a.json", folder + "/notes/a.json")
+        late.join(10)
+        check("without a VC3D it says how to start one, and goes on when it is there", not early and came and came[0].about["version"] == "stand-in")
         names = [("Zoë Ann", True), ("zoe", False)]  # what is set in VC3D, or the login name if nothing is
         shared = [tl_vc3d.fibres_from(Asked(dict(stores=[dict(id="s", endpoint="ssh://h:1", hosted=True)], routes=dict(fiber="s"), author=a, authorConfigured=q))) for a, q in names]
         check(f"a store that others share, and how this annotator's fibres are called there: {shared}", [q[1] for q in shared] == ["Zo___Ann", "anon"] and shared[0][0] == "ssh://h:1")
@@ -480,7 +490,7 @@ def main():
         # a page in a browser solves instead of a session. The browser is played here: it asks for work and answers
         with open(folder + "/index.html", "w") as f:
             f.write("the page")
-        sheets, had, gone, tabs = tl_live.Sheets(live), [], set(), []
+        sheets, had, gone, tabs, tops = tl_live.Sheets(live), [], set(), [], {}
 
         def tab(address, name):
             head = {"X-TurnLinks": "live"}
@@ -494,29 +504,38 @@ def main():
                     continue
                 sent = q["sent"]
                 if q["what"] == "about":
-                    r = dict(unit=live.unit, volume=VOLUME, um=UM, z0=0, z1=199, scroll="a scroll", pieces=1234)
+                    r = dict(unit=live.unit, volume=VOLUME, um=UM, z0=0, z1=tops.get(name, 199), scroll="a scroll", pieces=1234)
                 elif q["what"] == "doubts":
                     r = live.doubts()
+                elif q["what"] == "reload":
+                    r = True
                 elif q["what"] == "fibres":
                     had.append((name, sorted(f["filename"] for f in sent["fibres"])))
                     some = sent["fibres"] or [dict(line_points=[[0, 0, 0]] * 4, filename="")]
                     at = [(v + 0.5) * UM / live.unit - 0.5 for v in reversed(some[-1]["line_points"][3])]
                     r = dict(came=len(sent["fibres"]), went=0, changed=5, at=None, last=dict(name=some[-1]["filename"], at=at, changed=5, cuts=[]))
+                    if at[0] > 999:  # it lies in another part of the scroll: the page finds no sheet under it
+                        r = dict(came=0, went=0, changed=0, at=None, last=None)
                 else:
-                    r = sheets.make(**sent)
+                    r = None if name == "fourth" and sent["point"][0] > page.about["z1"] + 20 or name == "fourth_again" and sent["point"][0] > 999 else sheets.make(**(dict(sent, point=way[3].tolist(), wide=4) if sent["point"][0] > 999 else sent))
                 urllib.request.urlopen(urllib.request.Request(address + "/vc3d/answer", json.dumps(dict(id=q["id"], answer=r)).encode(), head)).close()
+                if q["what"] == "reload":
+                    with urllib.request.urlopen(address + "/") as r:
+                        had.append((name, r.read()))
+                    return tab(address, name + "_again")
 
         def opened(address):
             tabs.append(address.split("/?")[0])
             threading.Thread(target=tab, args=(tabs[-1], ("first", "web")[len(tabs) - 1]), daemon=True).start()
 
+        tl_vc3d.MORE = None  # nothing from the web here
         opens, wait, tl_vc3d.time.sleep = Asked(*(dict(volume=v and dict(id=v)) for v in (None, "other", "other", "20251211183505"))), tl_vc3d.time.sleep, lambda _: None
         chosen = [tl_vc3d.page_for(name, opens) for name in ("", "pherc1447", folder)]
         tl_vc3d.time.sleep = wait
         check(f"the page for the volume that is open: {chosen[0]}", chosen == [tl_vc3d.PAGES["pherc0332"][1], tl_vc3d.PAGES["pherc1447"][1], folder] and not opens.has)
         parts = [dict(volume=dict(id="20260102150214"), focusPoi=z and dict(position=dict(x=1, y=2, z=z))) for z in (None, 20000, 29100, 36000, 5000)]
         chosen = [tl_vc3d.page_for("", Asked(q)).rsplit("/", 1)[1] for q in parts]
-        check(f"of a scroll in parts the one at the focus point: {chosen}", chosen == [f"pherc0139_{q}" for q in ("best", "z14784", "z21888", "best", "z14784")])
+        check(f"of a scroll in parts the one at the focus point: {chosen}", chosen == [f"pherc0139_{q}" for q in ("z21888", "z14784", "z21888", "best", "z14784")])
         tl_vc3d.webbrowser.open, vc3d.open_fibre, vc3d.shared = opened, False, "me"  # and others work in the same store
         page = tl_vc3d.Page(folder)
         with urllib.request.urlopen(tabs[0] + "/?vc3d") as r:
@@ -556,13 +575,107 @@ def main():
                 return True
 
         check("it is noticed when the page is closed", until(closed))
+        tl_vc3d.AWAY, tl_vc3d.SHUT = always, 0.5
+
+        def waiting(name):  # a browser that asks for work, and then does nothing more
+            one = socket.create_connection(("127.0.0.1", int(tabs[0].rsplit(":", 1)[1])))
+            one.sendall(f"GET /vc3d/next?{name} HTTP/1.1\r\nHost: 127.0.0.1\r\nX-TurnLinks: live\r\n\r\n".encode())
+            return one
+
+        with waiting("killed"):
+            waits = until(lambda: page.which == "killed" and page.shut is None)
         vc3d.focus = dict(zip("xyz", scan(way[len(way) // 2])))  # a click meanwhile
+        noticed = until(closed, 6)
         time.sleep(1.5)
         before = ours()[0]["name"]
-        tl_vc3d.AWAY = always
+        check("a browser that is killed while it waits is noticed at once", waits and noticed)
         threading.Thread(target=tab, args=(tabs[0], "third"), daemon=True).start()
         check(f"and the click counts when it is open again: {before}", until(lambda: shown("focus")) and "focus" not in before)
+        met = page.which, len(had)
+        check("a tab from before, which has not heard of the new one, gets no work and does not take over", page.next("first", seconds=1) == {} and (page.which, len(had)) == met and not closed())
+        with waiting("first"):
+            time.sleep(0.5)
+        time.sleep(1.5)
+        check("and that it is closed does not count", page.shut is None and not closed() and page.which == met[0])
         gone.add("third")
+        until(lambda: page.asks and not page.out)
+        with waiting("dies"):  # one that dies in the middle of its work
+            until(lambda: page.which == "dies")
+            vc3d.focus = dict(zip("xyz", scan(way[len(way) // 4])))
+            took = until(lambda: page.out)
+            ours()[0]["name"] = "before"
+        tl_vc3d.AWAY = 1
+        noticed = until(closed, 6)
+        tl_vc3d.AWAY = always
+        check("a browser that dies in the middle of its work is noticed, too", took and noticed and not page.next("first", seconds=0) and page.which == "dies")
+        threading.Thread(target=tab, args=(tabs[0], "after"), daemon=True).start()
+        check(f"and the click is not lost: {ours()[0]['name']}", until(lambda: shown("focus")))
+        gone.add("after")
+        lines = tl_vc3d.known()
+        check(f"a line for every volume that has a page: {lines[-1]}", len(lines) == len({q[0] for q in tl_vc3d.PAGES.values()}) and any("pherc0332, pherc0332_best" in q for q in lines))
+        check("the highest and the lowest plane of a part belong to it", [tl_vc3d.within(z, dict(z0=10, z1=19)) for z in (9.4, 9.5, 19.4, 19.6)] == [False, True, True, False] and tl_vc3d.within(5, {}))
+
+        class Parts(http.server.BaseHTTPRequestHandler):  # a list of further parts, and one of them as a zip file
+            def log_message(self, *_):
+                pass
+
+            def do_GET(self):
+                asked_for.append(self.path)
+                if self.path.strip("/") not in PARTS:
+                    return self.send_error(404)
+                data = PARTS[self.path.strip("/")]
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+
+        asked_for, zipped, middle = [], io.BytesIO(), way[len(way) // 2]
+        with zipfile.ZipFile(zipped, "w") as z:
+            z.writestr("high/index.html", "the other part")
+        more = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Parts)
+        threading.Thread(target=more.serve_forever, daemon=True).start()
+        where, border = f"http://127.0.0.1:{more.server_port}/", scan(middle)[2] - 9
+        PARTS = {"high.zip": zipped.getvalue(), "parts.json": json.dumps({VOLUME: [["high", border - 9, 9999, where + "high.zip"]]}).encode()}
+        tl_vc3d.PAGES, tl_vc3d.MORE, tl_vc3d.KEPT = {"low": (VOLUME, folder, 0, border)}, where + "parts.json", folder + "/kept"
+        tops["fourth"], count = middle[0] - 1, len(had)  # what is loaded ends below this place
+        vc3d.focus = dict(zip("xyz", scan(way[3])))
+        threading.Thread(target=tab, args=(tabs[0], "fourth"), daemon=True).start()
+        until(lambda: len(had) > count)
+        time.sleep(1.5)
+        ours()[0]["name"] = "before"
+        vc3d.focus = dict(zip("xyz", scan(middle)))
+        came = until(lambda: "focus" in ours()[0]["name"])
+        check(f"a click in another part loads that one: {asked_for}, {had[count:]}", came and asked_for == ["/parts.json", "/high.zip"] and ("fourth", b"the other part") in had and had[-1][0] == "fourth_again" and had[-1][1])
+        check("and it stays for the next time", tl_vc3d.at_hand(where + "high.zip") == os.path.join(folder, "kept", "high") and len(asked_for) == 2)
+        check("a newer version is fetched again", tl_vc3d.at_hand(where + "high.zip#2") == os.path.join(folder, "kept", "high_2") and len(asked_for) == 3 and not [q for q in os.listdir(folder + "/kept") if q.startswith("tmp")])
+        os.makedirs(folder + "/scroll #1")
+        with open(folder + "/scroll #1/own.zip", "wb") as f:
+            f.write(zipped.getvalue())
+        check("and one on this computer, whatever its folder is called", os.path.exists(tl_vc3d.at_hand(folder + "/scroll #1/own.zip") + "/index.html"))
+        PARTS["bad.zip"] = b"this is no zip file"
+        for bad in (where + "bad.zip", where + "none.zip", folder + "/none.zip"):
+            try:
+                tl_vc3d.at_hand(bad)
+                check(f"{bad} is refused", False)
+            except tl_vc3d.Trouble as e:
+                check(f"{bad} is refused: {str(e)[:60]}", True)
+        asked_for[2:] = []
+        chosen = [tl_vc3d.part_at(VOLUME, z)[0] for z in (None, 5, border - 1, border + 99, -50, 99999)]
+        check(f"the part with the most room around a place: {chosen}", chosen == ["high", "low", "high", "high", "low", "high"])
+        line, about = [[5, 5, z] for z in range(90, 111)], dict(z0=0, z1=99, um=1.0, unit=1.0, volume="a")  # it reaches into the page, but only by VC3D's guess
+        cases = [dict(line_points=line), dict(line_points=line, control_points=[dict(position=line[k]) for k in (12, 15, 18)])]
+        cases += [dict(cases[1], coordinates=dict(volume_uuid=v)) for v in "ab"] + [dict(cases[1], coordinates=dict(scale_factor=2)), {}]
+        far = [tl_vc3d.elsewhere(q, about) for q in cases]
+        check(f"a fibre lies elsewhere by the points that somebody has set: {far}", far == [None, [105, 5, 5], [105, 5, 5], None, None, None])
+        # and a fibre that is traced in a third part, of which the page has nothing to say
+        PARTS["third.zip"], tl_vc3d.PAGES["third"], count = zipped.getvalue(), (VOLUME, where + "third.zip", scan([5000, 0, 0])[2], scan([6000, 0, 0])[2]), len(had)
+        there, far = own[:-1] + "9", [[x, y, scan([5500, 0, 0])[2] + i] for i, (x, y, _) in enumerate(scan(way))]
+        keep(store, dict(old, **{there: dict(fibre(way), line_points=far, control_points=[far[i] for i in (0, len(far) // 2, len(far) - 1)])}))
+        came = until(lambda: shown(there))
+        check(f"a fibre in another part loads that one, and its sheet is shown: {asked_for[2:]}", came and asked_for[2:] == ["/third.zip"] and had[-1][0] == "fourth_again_again" and there + ".json" in had[-1][1])
+        gone.update(("fourth_again", "fourth_again_again"))
+        more.shutdown()
+        more.server_close()
 
         class Site(http.server.BaseHTTPRequestHandler):  # a site that can go on in the middle of a file, and that breaks off at /half.bin
             def log_message(self, *_):

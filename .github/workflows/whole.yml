@@ -6,6 +6,7 @@ name: Unroll a whole scroll
 # minimum of the whole scroll, as long as there is time; one makes a closed surface of every winding. Under the finished run lie the
 # windings as tifxyz, for 90 days, and what turnlinks.py live needs to go on with the numbers by hand, for a week. With another
 # unrolling as a second opinion there is also a list of the places where the two part, each with a picture (src/find_switches.py).
+# PHerc. 191, 157 mm of a scroll of the 2027 Grand Prize, took 5.3 hours (docs/USAGE.md, "A whole scroll without a computer of your own").
 on:
   workflow_dispatch:
     inputs:

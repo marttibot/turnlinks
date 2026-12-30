@@ -44,6 +44,7 @@ check: all tests/test_tension
 	$(PYTHON) tests/test_collect.py
 	$(PYTHON) tests/test_live.py
 	$(PYTHON) tests/test_store.py
+	$(PYTHON) tests/test_same_scan.py
 	$(PYTHON) tests/test_fetch.py
 	$(PYTHON) tests/test_witness.py
 	$(PYTHON) tests/test_join.py
@@ -73,6 +74,7 @@ check: all tests/test_tension
 test: check
 	$(PYTHON) tests/test_sense.py
 	$(PYTHON) tests/test_flatten.py
+	$(PYTHON) tests/test_two_layouts.py
 	$(PYTHON) tests/test_layers.py
 	$(PYTHON) tests/test_page.py
 	$(PYTHON) tests/test_page_depth.py

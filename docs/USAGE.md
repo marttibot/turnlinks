@@ -265,7 +265,7 @@ curl -LO https://github.com/marttibot/turnlinks-data/raw/main/PHerc0139_best_win
 python3 src/find_switches.py configs/PHerc0139_2um.json mine=MY_FOLDER TurnLinks=PHerc0139_best/windings --csv places.csv --points places.json --picture map.png --look places
 ```
 
-It needs no graphics card, and nothing is compiled. `MY_FOLDER` holds your `tifxyz` surfaces, one for every winding or long strips; the other unrolling needs one folder for every winding. For another scroll, [DATA.md](DATA.md) lists the files of our windings (some are in two parts), and each scroll has its file in [`configs/`](../configs).
+It needs no graphics card, and nothing is compiled. `MY_FOLDER` holds your `tifxyz` surfaces, one for every winding or long strips, however fine their grid is; the other unrolling needs one folder for every winding. **Or GitHub does it for you:** fork this repository on github.com, open *Actions* in your copy, choose *Where do two unrollings part?*, press *Run workflow*, and give the address where your surfaces lie. The list below took it five and a half minutes, with a picture of every place. For another scroll, [DATA.md](DATA.md) lists the files of our windings (some are in two parts), and each scroll has its file in [`configs/`](../configs).
 
 **Both must lie in the same scan.** VC3D and [DATA.md](DATA.md) name it by its number: for `PHerc0139_best` 20260102150214, at 2.4 µm. If your surfaces are in voxels of one of its smaller levels, write their size behind the folder, `mine=MY_FOLDER@9.596`, unless `meta.json` says it (`voxel_size_um`, or VC3D's `scale_factor`). `--z 14848:36348` looks only between two heights.
 
@@ -284,11 +284,15 @@ It needs no graphics card, and nothing is compiled. `MY_FOLDER` holds your `tifx
 | 63 | 10, then 11 | 9 | 17815, 9992, 30529 | 61 mm | 94 cm² |
 | 98 | 42, then 43 | 14 | 9380, 20427, 29484 | 62 mm | 87 cm² |
 
-**What the list does not say** is which of the two is wrong, and not every border is a sheet switch. An AI agent (Astra) looked at one point of each of the nine largest places of this example in VC3D, first without any surface. At one of them sheetwalk's winding crosses to the next sheet, and ours stay on theirs. At five both leave the papyrus: they bridge a gap, or run on past a torn edge. At three the sheets are pressed so tightly that it cannot be told. Where people have traced fibres (`PHerc0139_best`, `PHerc0332_best`, `PHerc1451_best`, `PHercMANB_best`, `PHercParis4_best`), it is mostly the other one: along those of the team's fibres that go round PHerc. 139, [2 % of the way lies on another winding in ours, and 6 to 10 % in two others](RESULTS.md#fibres-that-people-trace), but ours was given these fibres. In the prize scrolls nobody has traced any, and there [it is open](PRIZE_SCROLLS.md#a-blind-test-in-the-scan). So look at the place in the scan. If you trace a fibre across it, [TurnLinks solves the whole scroll again](INSIDE_VC3D.md), and with your unrolling as a [witness](#other-unrollings-as-witnesses) it starts from yours.
+![Place 5: a level and an upright cut through the scan with the lines of both unrollings. The orange line changes from one blue line to the next at the circle](figures/place_0139_5.jpg)
+
+*What `--look` draws, here for the fifth place of the list. In the upright cut on the right, sheetwalk's winding 95 (orange) runs along our winding 40 up to the circle, and along our 41 above it. [The pictures of all 28 places](https://github.com/marttibot/turnlinks/releases/download/parts/PHerc0139_sheetwalk_places.zip) (6 MB, with the list and the points for VC3D). The list can also be empty: the strip of PHerc. 332 that ScrollFiesta has [published](https://huggingface.co/datasets/zappazappa/PHerc0332-line05-closeup), 59 cm² over six and a half windings, parts from ours nowhere.*
+
+**What the list does not say** is which of the two is wrong, and not every border is a sheet switch. An AI agent (Astra) looked at one point of each of the nine largest places of this example in VC3D, first without any surface. At one of them, the fifth, sheetwalk's winding crosses to the next sheet, and ours stay on theirs. At five both leave the papyrus: they bridge a gap, or run on past a torn edge. At three the sheets are pressed so tightly that it cannot be told. Where people have traced fibres (`PHerc0139_best`, `PHerc0332_best`, `PHerc1451_best`, `PHercMANB_best`, `PHercParis4_best`), it is mostly the other one: along those of the team's fibres that go round PHerc. 139, [2 % of the way lies on another winding in ours, and 6 to 10 % in two others](RESULTS.md#fibres-that-people-trace), but ours was given these fibres. In the prize scrolls nobody has traced any, and there [it is open](PRIZE_SCROLLS.md#a-blind-test-in-the-scan). So look at the place in the scan. If you trace a fibre across it, [TurnLinks solves the whole scroll again](INSIDE_VC3D.md), and with your unrolling as a [witness](#other-unrollings-as-witnesses) it starts from yours.
 
 ## A new scroll
 
-*Only a part of a scroll that has a [configuration](../configs)? [GitHub can make it](INSIDE_VC3D.md#start), without a computer of your own.*
+*Only a part of a scroll that has a [configuration](../configs)? [GitHub can make it](INSIDE_VC3D.md#start), or [the whole of it](#a-whole-scroll-without-a-computer-of-your-own), without a computer of your own.*
 
 You need three things:
 
@@ -324,6 +328,16 @@ python3 turnlinks.py sense OUT --curve         # for a run folder that exists
 
 A few chunks are numbered with both directions, and the right one costs less. The answer can also be "not decided". Then few links hold whole windings together
 ([docs/METHOD.md](METHOD.md)), and you have to read the direction from a cross-section.
+
+## A whole scroll without a computer of your own
+
+GitHub lends its machines (four cores, 16 GB, no graphics card) free of charge to public repositories, and that is enough for a whole prize scroll. PHerc. 191 went from the public files to 108 closed windings there in 5.3 hours, with nobody watching, and nothing had to be installed.
+
+1. **Fork this repository** on github.com; a free account will do. Open *Actions* in your copy, and allow its workflows.
+2. Choose ***Unroll a whole scroll***, press *Run workflow*, and give the name of a [configuration](../configs), for example `PHerc0191`. For a second opinion give the address of another unrolling as well, one `tifxyz` folder per winding in a `.zip` or `.tar.xz`. [sheetwalk](https://github.com/musicowololo-source/sheetwalk)'s of this scroll is `https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc0191-windings.tar.xz`, and those of the other scrolls are called alike.
+3. **Some hours later** the page of the run has files at its bottom: `PHerc0191_windings`, the closed windings as `tifxyz`, with a list and pictures of the places where the two unrollings part (it stays for 90 days), and for a week `pieces-0`, `pieces-1` ... and `numbers`: unpacked into one folder, these are the solved run, for [`turnlinks.py live`](#one-after-the-other-live).
+
+Up to 18 machines share the pieces of sheet (of PHerc. 191 the slowest needed 15 minutes), then the numbers are solved in parts, joined, and carried on from there to the exact minimum for the whole scroll. GitHub ends every job after six hours. If that is not enough for the last step, the numbers of the joined parts are kept, which are close to it; for a badly crushed scroll choose *in parts* at once. The result is the same as on a computer of your own: the same programs with the same settings.
 
 ## Requirements
 
