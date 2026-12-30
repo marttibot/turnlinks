@@ -96,7 +96,27 @@ PAGES = {  # that can solve: the volume that has to be open in VC3D, where the p
     "pherc1447": ("20250521151220", SITE + "turnlinks/pherc1447"),
     "pherc1545": ("20250821151648", SLABS + "pherc1545"),
 }
+AGAIN = {  # some scans were reconstructed anew ("vctomo"): that volume -> the one of the same scan in which our pages count. A place has the same x y z
+    # in both, to about a voxel (docs/PRIZE_SCROLLS.md, src/eval/frames.py)
+    "20261202110721": "20250821151825",  # PHerc. 125
+    "20261223220532": "20250821151825",
+    "20261223220531": "20250821151635",  # PHerc. 191
+    "20261223201402": "20250821151803",  # PHerc. 211
+    "20261223202814": "20250821151750",  # PHerc. 257
+    "20261223214137": "20251110183117",  # PHerc. 268
+    "20261223203033": "20250821151737",  # PHerc. 358
+    "20261223203449": "20250821151723",  # PHerc. 813
+    "20261223201356": "20250820131727",  # PHerc. 1203
+    "20261223210333": "20250521120456",  # PHerc. 1218
+    "20261223155235": "20250521151220",  # PHerc. 1447
+}
 DIGITS, MANY = 2, 40  # of the positions that are handed over, in voxels of the scan; fibres at a time
+
+
+def scan_of(volume):
+    """The volume in which our pages count, for one that is open in VC3D: the same, its copy that loads faster (-fast-...), or another reconstruction"""
+    one = str(volume or "")[:14]
+    return AGAIN.get(one, one)
 
 
 class Trouble(Exception):
@@ -318,7 +338,7 @@ class Page:
 
     def meet(self):
         """What the page holds. It is asked again each time that it has been loaded again: then self.which is another one than self.met"""
-        self.about = dict(self.ask("about", seconds=900, away=900), watch=None)
+        self.about = dict(self.ask("about", seconds=900, away=900), watch=None, again=True)
         self.met = self.which
         if "z0" in self.about:
             low, high = (round(self.about[k] * self.about["unit"] / self.about["um"]) for k in ("z0", "z1"))
@@ -468,7 +488,8 @@ class Desk:
         """about: what the live session says about itself. folder: for the store; without it the one of the project. project: only this
         one. points: we shall show some"""
         self.bridge, self.volume, self.unit, self.folder, self.project = bridge, about.get("volume"), about["unit"], folder, project
-        self.path = self.store = self.was = self.same = self.focus = self.places = self.begun = None
+        self.scan_of = scan_of if about.get("again") else str  # a page takes other volumes of the same scan, too
+        self.path = self.store = self.was = self.same = self.focus = self.places = self.begun = self.open = None
         self.kinds, self.made = ["surface", "point_collection"] if points else ["surface"], []  # made: our sheets
 
     def look(self):
@@ -479,8 +500,11 @@ class Desk:
             return "a project and a volume have to be open"
         if self.project not in (None, project):
             return f"another project is open. This session belongs to {os.path.basename(self.project)}"
-        if self.volume and self.state["volume"]["id"] != self.volume:  # VC3D draws no surface in a copy of it (-fast-...), either
-            return f"the volume of this run is {self.volume}, please choose it there. {self.state['volume']['id']} is open"
+        was, self.open = self.open, self.state["volume"]["id"]
+        if self.volume and self.scan_of(self.open) != self.volume:
+            return f"the volume of this run is {self.volume}, please choose it there. {self.open} is open"
+        if was != self.open:
+            self.same = None  # VC3D draws a surface only in the volume to which it belongs
         if self.store and any(self.state["routes"].get(k) != self.store for k in self.kinds):
             return "another store than ours has been chosen for surfaces or points, so nothing is shown"
         if self.state.get("segmentationEditingEnabled"):
@@ -618,6 +642,8 @@ class Desk:
             return self.centre(at, flat)
         same, new = (meta["uuid"], note), str(uuid.uuid4())
         meta.update(name=name + note, uuid=new)  # a store does not take a surface again that it has had
+        if (meta.get("coordinates") or {}).get("volume_uuid"):
+            meta["coordinates"]["volume_uuid"] = self.open
         self.made.append(new)
         self.note(made=self.made)
         files = dict(files, **{"meta.json": base64.b64encode(json.dumps(meta).encode()).decode()})
@@ -771,6 +797,11 @@ class Hand:
             some = {f["uuid"]: self.tool.plain(f, DIGITS) for f in self.tool.fibres(self.store)}
         except (ValueError, KeyError, sqlite3.Error):  # it is being written: next time
             return None
+        ours = self.live.about.get("volume")
+        for f in some.values():  # traced in another volume of the same scan
+            of = f.get("coordinates") or {}
+            if self.live.about.get("again") and of.get("volume_uuid") and scan_of(of["volume_uuid"]) == ours:
+                f["coordinates"] = dict(of, volume_uuid=ours)
         signs = {k: hashlib.sha256(json.dumps(f, sort_keys=True).encode()).hexdigest() for k, f in some.items()}
         new = [k for k in some if self.known.get(k) != signs[k]]
         own = [k for k in new if mine(str(some[k].get("filename")), self.me)]
@@ -814,7 +845,7 @@ def more_parts():
 def part_at(volume, z=None):
     """The name of the page for a volume. Of a scroll in several parts: the one that goes furthest around the plane z of the scan, without z
     around the middle. And the names of all"""
-    own = {key: planes for key, (its, _, *planes) in PAGES.items() if its == volume}
+    own = {key: planes for key, (its, _, *planes) in PAGES.items() if its == scan_of(volume)}
     parts = {key: planes for key, planes in own.items() if planes}
     if not parts:
         return next(iter(own), None), list(own)

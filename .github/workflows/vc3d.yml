@@ -34,20 +34,38 @@ jobs:
           printf '#!/bin/sh\nexec google-chrome --headless=new --no-sandbox --disable-gpu --disable-dev-shm-usage --no-first-run --user-data-dir=/tmp/chrome "$1" > /tmp/chrome.log 2>&1\n' > /tmp/chrome.sh && chmod +x /tmp/chrome.sh
       - name: Which volume does VC3D open by itself
         if: always()
-        run: python -u tests/in_vc3d.py vc3d/squashfs-root/AppRun VC3D -- --first 2>&1 | grep -v "WARN\|lasagna"
+        run: |
+          set -o pipefail
+          python -u tests/in_vc3d.py vc3d/squashfs-root/AppRun VC3D -- --first 2>&1 | grep -v "WARN\|lasagna"
       - name: The first click and the first fibre
         if: always()
         env:
           BROWSER: "/tmp/chrome.sh %s &"
-        run: python -u tests/in_vc3d.py vc3d/squashfs-root/AppRun VC3D -- --sample PHerc0358 --page pherc0358 --at 3666,2471,7158 --at 3986,4391,7230 --fibre examples/prize_fibres/06_PHerc0358.json --out shots
+        run: |
+          set -o pipefail
+          timeout 900 python -u tests/in_vc3d.py vc3d/squashfs-root/AppRun VC3D -- --sample PHerc0358 --page pherc0358 --at 3666,2471,7158 --at 3986,4391,7230 --fibre examples/prize_fibres/06_PHerc0358.json --out shots 2>&1 | grep -v "WARN\|lasagna"
+      - name: The same in the copy that loads faster
+        if: always()
+        env:
+          BROWSER: "/tmp/chrome.sh %s &"
+        run: |
+          set -o pipefail; pkill chrome || true; rm -rf /tmp/chrome
+          timeout 900 python -u tests/in_vc3d.py vc3d/squashfs-root/AppRun VC3D -- --sample PHerc0358 --volume 20250821151737-9.362um-1.2m-113keV-masked-fast --at 3666,2471,7158 --at 3986,4391,7230 --fibre examples/prize_fibres/06_PHerc0358.json --out shots_fast 2>&1 | grep -v "WARN\|lasagna"
+      - name: The same in the reconstruction of 23 December
+        if: always()
+        env:
+          BROWSER: "/tmp/chrome.sh %s &"
+        run: |
+          set -o pipefail; pkill chrome || true; rm -rf /tmp/chrome
+          timeout 900 python -u tests/in_vc3d.py vc3d/squashfs-root/AppRun VC3D -- --sample PHerc0358 --volume 20261223203033 --at 3666,2471,7158 --at 3986,4391,7230 --fibre examples/prize_fibres/06_PHerc0358.json --out shots_again 2>&1 | grep -v "WARN\|lasagna"
       - name: What it looked like
         if: always()
         run: |
-          tail -n 5 /tmp/chrome.log || true; ls -l shots || true
+          tail -n 5 /tmp/chrome.log || true; ls -l shots* || true
           python - <<'END'
           import base64, glob, io
           from PIL import Image
-          for f in sorted(glob.glob("shots/*.png")):
+          for f in sorted(glob.glob("shots*/*.png")):
               i = Image.open(f).convert("RGB"); i.thumbnail((1500, 1500)); b = io.BytesIO(); i.save(b, "JPEG", quality=70)
               s = base64.b64encode(b.getvalue()).decode(); print("PICTURE", f, i.size, len(s)); print("\n".join(s[k:k + 4000] for k in range(0, len(s), 4000))); print("END OF PICTURE")
           END

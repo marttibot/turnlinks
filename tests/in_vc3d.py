@@ -115,8 +115,9 @@ def main():
     print("viewers:", json.dumps(state.get("viewers"))[:1500], "focus", state.get("focusPoi"), flush=True)
     shot = lambda name: bridge.ask("screenshot.capture", filePath=os.path.abspath(f"{a.out}/{name}.png"))
     if a.volume:
-        bridge.ask("volume.select", volumeId=a.volume)
-        print("chosen:", bridge.ask("state.get")["volume"], flush=True)
+        one = next(v for v in state["volume"]["volumeIds"] if a.volume in v)
+        bridge.ask("volume.select", volumeId=one)
+        print("chosen:", bridge.ask("state.get")["volume"]["id"], flush=True)
 
     def click(x, y, z):
         """With Ctrl in the upright slice, which brings the level one to this height, and then on the sheet in that one"""
@@ -153,8 +154,13 @@ def main():
     if a.fibre:
         with open(a.fibre) as f:
             fibre = json.load(f)
-        r = bridge.wait(bridge.ask("objects.import", kind="fiber", path=os.path.abspath(a.fibre), tags=[])["jobId"])
+        with open(home + "/fibre.json", "w") as f:  # it is bound to the volume that is open, as if it had been traced there
+            json.dump({k: v for k, v in fibre.items() if k != "coordinates"}, f)
+        r = bridge.wait(bridge.ask("objects.import", kind="fiber", path=home + "/fibre.json", tags=[], bind=dict(scale=1.0))["jobId"])
         print("the fibre came in:", json.dumps(r)[:300], flush=True)
+        bridge.wait(bridge.ask("objects.export", uuid=fibre["uuid"], path=home + "/out.json")["jobId"])
+        with open(home + "/out.json") as f:
+            print("VC3D has bound it to", json.load(f).get("coordinates"), flush=True)
         line = ours.wait("winding", "cm2 of it", "after")
         shot("fibre")
         far = shown(points=[q["position"] for q in fibre["control_points"]])
