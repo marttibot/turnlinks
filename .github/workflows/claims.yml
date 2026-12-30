@@ -33,8 +33,8 @@ jobs:
       fail-fast: false
       max-parallel: 5
       matrix:
-        who: [VOLUTA]
-        round: [1]
+        who: [scrollturns, VOLUTA]
+        round: [1, 2, 3, 4, 5]
     env:
       WHO: ${{ matrix.who }}
       ROUND: ${{ matrix.round }}
@@ -93,7 +93,18 @@ jobs:
       max-parallel: 6
       matrix:
         one:  # the planes of the surface level between the lowest and the highest winding, and the files
+          - {scroll: PHerc0125, low: 870, high: 10360, ours: PHerc0125_best_windings_1 PHerc0125_best_windings_2}
+          - {scroll: PHerc0191, low: 1056, high: 9432, ours: PHerc0191_best_windings_1 PHerc0191_best_windings_2}
+          - {scroll: PHerc0211, low: 510, high: 9500, ours: PHerc0211_best_windings}
+          - {scroll: PHerc0257, low: 970, high: 8860, ours: PHerc0257_best_windings}
+          - {scroll: PHerc0358, low: 570, high: 7030, ours: PHerc0358_best_windings}
+          - {scroll: PHerc0800, low: 1000, high: 11200, ours: PHerc0800_best_windings_1 PHerc0800_best_windings_2}
+          - {scroll: PHerc0813, low: 990, high: 8360, ours: PHerc0813_best_windings}
           - {scroll: PHerc0826, low: 700, high: 8450, ours: PHerc0826_best_windings}
+          - {scroll: PHerc1203, low: 510, high: 9240, ours: PHerc1203_best_windings}
+          - {scroll: PHerc1218, low: 760, high: 11070, ours: PHerc1218_best_windings}
+          - {scroll: PHerc1447, low: 960, high: 11480, ours: PHerc1447_best_windings}
+          - {scroll: PHerc1545, low: 510, high: 10380, ours: PHerc1545_best_windings}
     env:
       S: ${{ matrix.one.scroll }}
       LOW: ${{ matrix.one.low }}
@@ -158,6 +169,8 @@ jobs:
       matrix:
         one:  # the three scrolls that can be downloaded solved, before any fibre
           - {scroll: PHerc0332, files: 3}
+          - {scroll: PHerc1451, files: 9}
+          - {scroll: PHercParis4, files: 16}
     env:
       S: ${{ matrix.one.scroll }}
       FILES: ${{ matrix.one.files }}

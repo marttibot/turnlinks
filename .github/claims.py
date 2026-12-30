@@ -66,13 +66,16 @@ for start, what, page in ("all ", "all", "91.4 % of 8,156"), ("trust 90", "where
     m = re.search(rf"(?m)^{start}.*?([\d,]+) pairs +(\d+) % +right ([\d.]+) %", text)
     row(f"Pairs of human marks in Scroll 1 that are counted right, from the scan alone: {what}", page, (f"{m[3]} % of {m[1]}" if start == "all " else f"{m[3]} %, {m[2]} % of them") if m else "–")
 
-page = dict(PHerc0332=("306", "113 → 2, with the links 1", "0.05"), PHerc1451=("759", "187 → 0", "0.10"), PHercParis4=("910", "182 → 4", "0.39"))
+page = dict(PHerc0332=("306", "113 → 2, with the links 1", "0.05, 9"), PHerc1451=("759", "187 → 0", "0.10, 44"), PHercParis4=("910", "182 → 4", "0.39, 47"))
 given = {name[6:-5]: q for name, q in read("given-*.json").items()}
-for s, (many, switches, median) in page.items():
-    q = given.get(s)
-    now = f"{q['before'][0]['changes']} → {q['after']['changes']}" + (f", with the links {q['after_links']['changes']}" if "after_links" in q else "") if q else "–"
-    row(f"{s}: sheet switches along the fibres of the team, before → after TurnLinks was given them one by one", f"{switches} ({many} fibres)", now + (f" ({q['fibres']} fibres)" if q else ""))
-    row("seconds for one of them: median, the slowest", f"{median}, {dict(PHerc0332=9, PHerc1451=44, PHercParis4=47)[s]}", f"{q['given']['all_median']:.2f}, {q['given']['all_longest']:.0f}" if q else "–")
+for s, (many, switches, seconds) in page.items():
+    q, now, took = given.get(s), "–", "–"
+    if q:
+        links = f", with the links {q['after_links']['changes']}" if "after_links" in q else ""
+        now = f"{q['before'][0]['changes']} → {q['after']['changes']}{links} ({q['fibres']} fibres)"
+        took = f"{q['given']['all_median']:.2f}, {q['given']['all_longest']:.0f}"
+    row(f"{s}: sheet switches along the fibres of the team, before → after TurnLinks was given them one by one", f"{switches} ({many} fibres)", now)
+    row("seconds for one of them: median, the slowest", seconds, took)
 
 print("| | on the pages (30 December 2026) | measured in this run |\n|---|---|---|\n" + "\n".join(rows))
 print("\n*The stores of the team's fibres grow, so there can be more fibres now. Seconds depend on the machine.*")
