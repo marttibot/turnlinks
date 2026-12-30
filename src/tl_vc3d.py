@@ -99,7 +99,7 @@ PAGES = {  # that can solve: the volume that has to be open in VC3D, where the p
     "pherc1545": ("20250821151648", SLABS + "pherc1545"),
 }
 AGAIN = {  # scans that were reconstructed anew ("vctomo"): that volume -> the one of the same scan in which our pages count, and where its planes lie
-    # in the new one: z there = stretch * z + start. x and y are the same, to within a voxel or two (docs/VCTOMO.md, src/two_scans.py)
+    # in the new one: z there = stretch * z + start. x and y are the same, to within a voxel or two (measured with src/two_scans.py)
     "20261223203033": ("20250821151737", 1.002667, -36.9),  # PHerc. 358
     "20261223203449": ("20250821151723", 1.002721, -2.5),  # PHerc. 813
     "20261223201356": ("20250820131727", 1.002659, -2.4),  # PHerc. 1203

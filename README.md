@@ -1,6 +1,6 @@
 # TurnLinks
 
-[![Checks](https://github.com/marttibot/turnlinks/actions/workflows/checks.yml/badge.svg)](https://github.com/marttibot/turnlinks/actions/workflows/checks.yml)
+[![Checks](https://github.com/marttibot/turnlinks/actions/workflows/checks.yml/badge.svg)](https://github.com/marttibot/turnlinks/actions/workflows/checks.yml) [![Inside the real VC3D](https://github.com/marttibot/turnlinks/actions/workflows/vc3d.yml/badge.svg)](https://github.com/marttibot/turnlinks/actions/workflows/vc3d.yml)
 
 **Save a fibre in VC3D, and seconds later see its corrected sheet: the winding numbers of the whole scroll have been solved again, on one CPU core.**
 
