@@ -481,7 +481,7 @@ def main():
         # a page in a browser solves instead of a session. The browser is played here: it asks for work and answers
         with open(folder + "/index.html", "w") as f:
             f.write("the page")
-        sheets, had, gone, tabs = tl_live.Sheets(live), [], set(), []
+        sheets, had, gone, tabs, tops = tl_live.Sheets(live), [], set(), [], {}
 
         def tab(address, name):
             head = {"X-TurnLinks": "live"}
@@ -495,7 +495,7 @@ def main():
                     continue
                 sent = q["sent"]
                 if q["what"] == "about":
-                    r = dict(unit=live.unit, volume=VOLUME, um=UM, z0=0, z1=199, scroll="a scroll", pieces=1234)
+                    r = dict(unit=live.unit, volume=VOLUME, um=UM, z0=0, z1=tops.get(name, 199), scroll="a scroll", pieces=1234)
                 elif q["what"] == "doubts":
                     r = live.doubts()
                 elif q["what"] == "reload":
@@ -596,7 +596,7 @@ def main():
         where, border = f"http://127.0.0.1:{more.server_port}/", scan(middle)[2] - 9
         PARTS = {"high.zip": zipped.getvalue(), "parts.json": json.dumps({VOLUME: [["high", border - 9, 9999, where + "high.zip"]]}).encode()}
         tl_vc3d.PAGES, tl_vc3d.MORE, tl_vc3d.KEPT = {"low": (VOLUME, folder, 0, border)}, where + "parts.json", folder + "/kept"
-        page.about["z1"], count = middle[0] - 1, len(had)  # what is loaded ends below this place
+        tops["fourth"], count = middle[0] - 1, len(had)  # what is loaded ends below this place
         vc3d.focus = dict(zip("xyz", scan(way[3])))
         threading.Thread(target=tab, args=(tabs[0], "fourth"), daemon=True).start()
         until(lambda: len(had) > count)
@@ -607,16 +607,25 @@ def main():
         check(f"a click in another part loads that one: {asked_for}, {had[count:]}", came and asked_for == ["/parts.json", "/high.zip"] and ("fourth", b"the other part") in had and had[-1][0] == "fourth_again" and had[-1][1])
         check("and it stays for the next time", tl_vc3d.at_hand(where + "high.zip") == os.path.join(folder, "kept", "high") and len(asked_for) == 2)
         check("a newer version is fetched again", tl_vc3d.at_hand(where + "high.zip#2") == os.path.join(folder, "kept", "high_2") and len(asked_for) == 3 and not [q for q in os.listdir(folder + "/kept") if q.startswith("tmp")])
+        os.makedirs(folder + "/scroll #1")
+        with open(folder + "/scroll #1/own.zip", "wb") as f:
+            f.write(zipped.getvalue())
+        check("and one on this computer, whatever its folder is called", os.path.exists(tl_vc3d.at_hand(folder + "/scroll #1/own.zip") + "/index.html"))
         PARTS["bad.zip"] = b"this is no zip file"
-        for bad in ("bad.zip", "none.zip"):
+        for bad in (where + "bad.zip", where + "none.zip", folder + "/none.zip"):
             try:
-                tl_vc3d.at_hand(where + bad)
+                tl_vc3d.at_hand(bad)
                 check(f"{bad} is refused", False)
             except tl_vc3d.Trouble as e:
                 check(f"{bad} is refused: {str(e)[:60]}", True)
         asked_for[2:] = []
         chosen = [tl_vc3d.part_at(VOLUME, z)[0] for z in (None, 5, border - 1, border + 99, -50, 99999)]
         check(f"the part with the most room around a place: {chosen}", chosen == ["high", "low", "high", "high", "low", "high"])
+        line, about = [[5, 5, z] for z in range(90, 111)], dict(z0=0, z1=99, um=1.0, unit=1.0, volume="a")  # it reaches into the page, but only by VC3D's guess
+        cases = [dict(line_points=line), dict(line_points=line, control_points=[dict(position=line[k]) for k in (12, 15, 18)])]
+        cases += [dict(cases[1], coordinates=dict(volume_uuid=v)) for v in "ab"] + [dict(cases[1], coordinates=dict(scale_factor=2)), {}]
+        far = [tl_vc3d.elsewhere(q, about) for q in cases]
+        check(f"a fibre lies elsewhere by the points that somebody has set: {far}", far == [None, [105, 5, 5], [105, 5, 5], None, None, None])
         # and a fibre that is traced in a third part, of which the page has nothing to say
         PARTS["third.zip"], tl_vc3d.PAGES["third"], count = zipped.getvalue(), (VOLUME, where + "third.zip", scan([5000, 0, 0])[2], scan([6000, 0, 0])[2]), len(had)
         there, far = own[:-1] + "9", [[x, y, scan([5500, 0, 0])[2] + i] for i, (x, y, _) in enumerate(scan(way))]

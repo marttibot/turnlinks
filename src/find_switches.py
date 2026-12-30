@@ -147,7 +147,7 @@ class Differences:
             sys.exit("there is no surface between these heights")
         number, radius = (np.array([q[k] for q in found], float) for k in ("w", "radius"))
         rises = np.corrcoef(number, radius)[0, 1] if len(set(number)) > 2 else 1.0
-        self.numbered = len(set(number)) == len(found) and abs(rises) > 0.9 and not any(q["long"] for q in found)  # one winding each, with its number
+        self.numbered = len(set(number)) == len(found) and abs(rises) > 0.9 and np.mean([q["long"] for q in found]) < 0.25  # one winding each, with its number; in a crushed core a few may go round twice
         like.seam = float(np.angle(np.exp(2j * np.pi * np.array([q["begins"] for q in found])).sum()) / (2 * np.pi))  # where they begin
         for q in found:
             turn = like.turns(0, np.where(q["there"][..., None], q["x"], 0), q["there"]) + (np.copysign(1, rises) * q["w"] if self.numbered else 0)

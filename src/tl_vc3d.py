@@ -232,10 +232,14 @@ class Server(http.server.ThreadingHTTPServer):
 def at_hand(source):
     """The folder or address of a page. One that is a zip file, on the web or on this computer, is unpacked first, and stays under KEPT. What
     stands behind a # says which version it is"""
-    source, _, version = source.partition("#")
+    web, version = "://" in source, ""
+    if web:
+        source, _, version = source.partition("#")
+    elif not os.path.exists(source):
+        raise Trouble(f"there is no {source}")
     if not source.lower().endswith(".zip"):
         return source.rstrip("/")
-    if "://" not in source:
+    if not web:
         version = f"{os.path.getsize(source)}_{int(os.path.getmtime(source))}"
     name = os.path.basename(source)[:-4]
     folder = os.path.join(KEPT, name + f"_{version}" * bool(version))
@@ -244,7 +248,7 @@ def at_hand(source):
     try:
         os.makedirs(KEPT, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=KEPT, ignore_cleanup_errors=True) as new:  # on Windows a virus scanner may still look into a file
-            file = fetched(source, name, os.path.join(new, "zip")) if "://" in source else source
+            file = fetched(source, name, os.path.join(new, "zip")) if web else source
             with zipfile.ZipFile(file) as z:
                 z.extractall(os.path.join(new, "page"))
             found = [root for root, _, files in os.walk(os.path.join(new, "page")) if "index.html" in files]
@@ -296,7 +300,7 @@ class Page:
         self.where, self.source, self.browser = source, at_hand(source), browser
         self.turn, self.work, self.out, self.answers = threading.Condition(), [], set(), {}
         self.count = self.asks = 0
-        self.seen, self.which, self.fresh, self.news = 0.0, None, False, dict(turn=0, came=0)
+        self.seen, self.which, self.met, self.fresh, self.news = 0.0, None, None, False, dict(turn=0, came=0)
         for port in range(port, port + 20):
             try:
                 server = Server(("127.0.0.1", port), self.answerer())
@@ -313,7 +317,9 @@ class Page:
         self.meet()
 
     def meet(self):
+        """What the page holds. It is asked again each time that it has been loaded again: then self.which is another one than self.met"""
         self.about = dict(self.ask("about", seconds=900, away=900), watch=None)
+        self.met = self.which
         if "z0" in self.about:
             low, high = (round(self.about[k] * self.about["unit"] / self.about["um"]) for k in ("z0", "z1"))
             print(f"the page is ready: {self.about['scroll']}, planes {low:,} to {high:,}, {self.about['pieces']:,} pieces of sheet", flush=True)
@@ -779,9 +785,15 @@ class Hand:
 
 
 def elsewhere(one, about):
-    """The middle of a fibre (z y x in voxels of the run) if all of it lies above or below what the page has solved, else nothing"""
-    points, per = (one or {}).get("line_points") or (), about.get("um", 1) / about["unit"]
-    if not points or "z0" not in about or any(about["z0"] <= (q[2] + 0.5) * per - 0.5 <= about["z1"] for q in points):
+    """The middle of a fibre (z y x in voxels of the run) if all points that somebody has set lie above or below what the page has solved, else
+    nothing. Beyond these points VC3D goes on by itself for some millimetres; the page does not count that either"""
+    one = one or {}
+    of = one.get("coordinates") or {}
+    points = [q["position"] if isinstance(q, dict) else q for q in one.get("control_points") or one.get("line_points") or ()]
+    if not points or "z0" not in about or (of.get("volume_uuid") or about.get("volume")) != (about.get("volume") or of.get("volume_uuid")):
+        return None  # or it was traced in another scan
+    per = (one.get("voxel_size_um") or about["um"] / float(of.get("scale_factor") or 1)) / about["unit"]
+    if any(about["z0"] <= (q[2] + 0.5) * per - 0.5 <= about["z1"] for q in points):
         return None
     return [(v + 0.5) * per - 0.5 for v in reversed(points[len(points) // 2])]
 
@@ -857,7 +869,7 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
     live, bridge = address if isinstance(address, Page) else Session(address), Bridge(place)
     points = bool(dots or next_)
     desk, turn, told, again, left = Desk(bridge, live.about, folder, points=points), live.ask("news")["turn"], None, 0, ""
-    focus = away = project = beyond = None  # beyond: the middle of a fibre in another part of the scroll, and its name
+    focus = away = project = beyond = came_in = None  # beyond: the middle of a fibre in another part of the scroll, and its name
     store, me = fibres_from(bridge)
     hand = Hand(live, store, me) if live.about.get("watch") in (None, "vc3d") else None
     say = lambda text: print("  VC3D: " + text, flush=True)
@@ -867,6 +879,8 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
         while True:
             time.sleep(seconds)
             try:
+                if isinstance(live, Page) and live.met != live.which:  # the page has been loaded again, perhaps with another part than before
+                    live.meet()
                 one = hand.over() if hand else None
                 if middle := elsewhere(one, live.about):  # the page has nothing to say of it
                     beyond = middle, str(one.get("filename")).removesuffix(".json")
@@ -880,9 +894,6 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
                 return  # the session has ended
             if away:
                 away = say("the page is there again")
-                if isinstance(live, Page):  # perhaps with another part than before
-                    with contextlib.suppress(Trouble):
-                        live.meet()
             if not desk:
                 if time.time() > again:
                     again = time.time() + 2
@@ -910,6 +921,8 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
                 if last:  # and what has been clicked meanwhile the next time
                     at, name = news.get("at") or last["at"], last["name"].removesuffix(".json")
                     what = f" after {name}: {news['changed']:,} pieces of sheet have another number"
+                    if news["turn"] == came_in:  # all fibres of the project came in at once
+                        what = f" at {name}. All fibres together: {news['changed']:,} pieces of sheet have another number here"
                 elif beyond:
                     (at, name), beyond = beyond, None
                     what = f" at {name}"
@@ -940,6 +953,7 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
                                 live.turn_to(PAGES[best][1])
                                 hand.over()
                                 news, desk.places = live.ask("news"), None
+                                came_in = news["turn"]
                                 if str((news.get("last") or {}).get("name")).removesuffix(".json") != name:
                                     turn = news["turn"]  # none of them is news: what counts is this place
                                     focus, beyond = (at, beyond) if name == "focus" else (focus, (at, name))

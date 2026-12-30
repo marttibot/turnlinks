@@ -26,13 +26,13 @@ Closed windings of eleven scrolls of the 2027 Grand Prize, from the lowest to th
 
 | Scroll | File | Scan | Planes, from the lowest to the highest winding | Height | Closed windings | Surface | On a detected sheet | Trust 90 % or more |
 |---|---|---|---|---|---|---|---|---|
-| PHerc0125 | `PHerc0125_best_windings_1.zip` and `_2.zip`, `..._trust.zip` (107 MB) | `20250821151825` | 1,740 to 20,720 | 178 mm | 101 | 14,934 cm² | 74 % | 46 % |
+| PHerc0125 | `PHerc0125_best_windings_1.zip` and `_2.zip`, `..._trust.zip` (111 MB) | `20250821151825` | 1,740 to 20,720 | 178 mm | 101 | 14,934 cm² | 74 % | 46 % |
 | PHerc0211 | `PHerc0211_best_windings.zip` (66 MB) | `20250821151803` | 1,020 to 19,000 | 168 mm | 86 | 10,255 cm² | 71 % | 36 % |
 | PHerc0257 | `PHerc0257_best_windings.zip` (73 MB) | `20250821151750` | 1,940 to 17,720 | 148 mm | 92 | 10,481 cm² | 62 % | 19 % |
 | PHerc0358 | `PHerc0358_best_windings.zip` (74 MB) | `20250821151737` | 1,140 to 14,060 | 121 mm | 117 | 10,977 cm² | 65 % | 26 % |
 | PHerc0800 | `PHerc0800_best_windings_1.zip` and `_2.zip` (169 MB) | `20250521135224` | 2,000 to 22,400 | 176 mm | 133 | 21,387 cm² | 67 % | 37 % |
 | PHerc0813 | `PHerc0813_best_windings.zip` (75 MB) | `20250821151723` | 1,980 to 16,720 | 138 mm | 96 | 10,913 cm² | 70 % | 27 % |
-| PHerc0826 | `PHerc0826_best_windings.zip`, `..._trust.zip` (51 MB) | `20250821151701` | 1,400 to 16,900 | 145 mm | 79 | 7,019 cm² | 73 % | 44 % |
+| PHerc0826 | `PHerc0826_best_windings.zip`, `..._trust.zip` (53 MB) | `20250821151701` | 1,400 to 16,900 | 145 mm | 79 | 7,019 cm² | 73 % | 44 % |
 | PHerc1203 | `PHerc1203_best_windings.zip` (74 MB) | `20250820131727` | 1,020 to 18,480 | 163 mm | 92 | 10,905 cm² | 72 % | 36 % |
 | PHerc1218 | `PHerc1218_best_windings.zip` (69 MB) | `20250521120456` | 1,520 to 22,140 | 178 mm | 76 | 8,811 cm² | 72 % | 34 % |
 | PHerc1447 | `PHerc1447_best_windings.zip` (91 MB) | `20250521151220` | 1,920 to 22,960 | 182 mm | 109 | 12,339 cm² | 77 % | 55 % |
