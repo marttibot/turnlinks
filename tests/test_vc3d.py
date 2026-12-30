@@ -508,7 +508,7 @@ def main():
                     if at[0] > 999:  # it lies in another part of the scroll: the page finds no sheet under it
                         r = dict(came=0, went=0, changed=0, at=None, last=None)
                 else:
-                    r = None if name == "fourth" and sent["point"][0] > page.about["z1"] or name == "fourth_again" and sent["point"][0] > 999 else sheets.make(**(dict(sent, point=way[3].tolist(), wide=4) if sent["point"][0] > 999 else sent))
+                    r = None if name == "fourth" and sent["point"][0] > page.about["z1"] + 20 or name == "fourth_again" and sent["point"][0] > 999 else sheets.make(**(dict(sent, point=way[3].tolist(), wide=4) if sent["point"][0] > 999 else sent))
                 urllib.request.urlopen(urllib.request.Request(address + "/vc3d/answer", json.dumps(dict(id=q["id"], answer=r)).encode(), head)).close()
                 if q["what"] == "reload":
                     with urllib.request.urlopen(address + "/") as r:
@@ -566,13 +566,23 @@ def main():
                 return True
 
         check("it is noticed when the page is closed", until(closed))
+        tl_vc3d.AWAY, tl_vc3d.SHUT = always, 0.5
+        with socket.create_connection(("127.0.0.1", int(tabs[0].rsplit(":", 1)[1]))) as killed:  # a browser that is killed while it waits for work
+            killed.sendall(b"GET /vc3d/next?killed HTTP/1.1\r\nHost: 127.0.0.1\r\nX-TurnLinks: live\r\n\r\n")
+            waits = until(lambda: page.which == "killed" and page.shut is None)
         vc3d.focus = dict(zip("xyz", scan(way[len(way) // 2])))  # a click meanwhile
+        noticed = until(closed, 6)
         time.sleep(1.5)
         before = ours()[0]["name"]
-        tl_vc3d.AWAY = always
+        check("a browser that is killed while it waits is noticed at once", waits and noticed)
         threading.Thread(target=tab, args=(tabs[0], "third"), daemon=True).start()
         check(f"and the click counts when it is open again: {before}", until(lambda: shown("focus")) and "focus" not in before)
+        met = page.which, len(had)
+        check("a tab from before, which has not heard of the new one, gets no work and does not take over", page.next("first", seconds=1) == {} and (page.which, len(had)) == met and not closed())
         gone.add("third")
+        lines = tl_vc3d.known()
+        check(f"a line for every volume that has a page: {lines[-1]}", len(lines) == len({q[0] for q in tl_vc3d.PAGES.values()}) and any("pherc0332, pherc0332_best" in q for q in lines))
+        check("the highest and the lowest plane of a part belong to it", [tl_vc3d.within(z, dict(z0=10, z1=19)) for z in (9.4, 9.5, 19.4, 19.6)] == [False, True, True, False] and tl_vc3d.within(5, {}))
 
         class Parts(http.server.BaseHTTPRequestHandler):  # a list of further parts, and one of them as a zip file
             def log_message(self, *_):
