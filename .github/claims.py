@@ -1,6 +1,7 @@
 """What the pages say, and what has come out this time: the table at the end of the workflow "The main numbers, measured again".
 
-    python3 claims.py FOLDER      FOLDER: the results of its jobs; one that is missing gets a dash"""
+    python3 claims.py FOLDER              FOLDER: the results of its jobs; one that is missing gets a dash
+    python3 claims.py --fetch URL FOLDER  windings that lie open on the team's server, one tifxyz folder each"""
 
 import glob
 import json
@@ -8,6 +9,31 @@ import os
 import re
 import statistics
 import sys
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+
+if sys.argv[1] == "--fetch":
+    source, folder = sys.argv[2:4]
+
+    def page(address):
+        for left in range(7, -1, -1):
+            try:
+                with urllib.request.urlopen(address, timeout=60) as r:
+                    return r.read()
+            except OSError:
+                if not left:
+                    raise
+
+    def one(name):
+        os.makedirs(f"{folder}/{name}", exist_ok=True)
+        for file in "x.tif", "y.tif", "z.tif", "meta.json":
+            with open(f"{folder}/{name}/{file}", "wb") as f:
+                f.write(page(f"{source}{name}/{file}"))
+
+    names = [n for n in re.findall(r'href="([^"/?]+)/"', page(source).decode()) if n not in ("..", ".")]
+    with ThreadPoolExecutor(8) as pool:
+        list(pool.map(one, names))
+    sys.exit(print(len(names), "windings from", source))
 
 got, rows = sys.argv[1], []
 
@@ -25,7 +51,8 @@ def row(what, page, now):
 
 
 # A fifth of the 172 numbered training fibres of PHerc. 332 is held back, five times: [points on a wrong winding, all] of every fibre
-for who, mostly, points in ("scrollturns", "19 → 2", "18.9 → 12.2 %"), ("VOLUTA", "95 → 37", "61.7 → 30.1 %"):
+for who, mostly, points in ("scrollturns", "19 → 2", "18.9 → 12.2 %"), ("max-unroll-24", "109 → 18", "64.9 → 21.5 %"), ("max-unroll-29", "131 → 43", "78.9 → 35.1 %"), \
+        ("VOLUTA", "95 → 37", "61.7 → 30.1 %"):
     rounds = read(f"held-{who}-*.json")
     share = {side: [w / n for q in rounds.values() for w, n in q[side].values()] for side in (who, "corrected")} if rounds else {}
     note = "" if len(rounds) == 5 else f" ({len(rounds)} of 5 rounds)"

@@ -21,6 +21,7 @@ env:
   DATA: https://github.com/marttibot/turnlinks-data/raw/main
   SCROLLTURNS: https://github.com/NikhilGogu/scrollturns/releases/download/v0.1.0/pherc332_surfaces.zip
   VOLUTA: https://github.com/AndreasHad04/voluta-pherc0332/releases/latest/download/PHerc0332_turns_fine.zip
+  MAX: https://dl.ash2txt.org/community-uploads/forrest/volcomp/PHerc0332/segments
   SHEETWALK: https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0
   SHEETVOTE: https://github.com/samvsnvsn/sheetvote/releases/download/patches-v1
 
@@ -31,9 +32,9 @@ jobs:
     timeout-minutes: 180
     strategy:
       fail-fast: false
-      max-parallel: 5
+      max-parallel: 10
       matrix:
-        who: [scrollturns, VOLUTA]
+        who: [scrollturns, max-unroll-24, max-unroll-29, VOLUTA]
         round: [1, 2, 3, 4, 5]
     env:
       WHO: ${{ matrix.who }}
@@ -49,12 +50,19 @@ jobs:
       - run: pip install -r requirements.txt && make -j4
       - name: PHerc. 332, numbered from the scan alone, and the unrolling that is corrected
         run: |
-          python turnlinks.py unpack PHerc0332 $DATA/PHerc0332_solved_{1,2,3}.zip
-          if [ "$WHO" = scrollturns ]; then from=$SCROLLTURNS; else from=$VOLUTA; fi
-          mkdir other && curl -sSfL --retry 8 -o other.zip "$from" && unzip -q other.zip -d other && rm other.zip
-          folder=$(dirname "$(dirname "$(find other -name x.tif | head -n 1)")"); echo "FOLDER=$folder" | tee -a "$GITHUB_ENV"; ls "$folder" | wc -l
+          python turnlinks.py unpack PHerc0332 $DATA/PHerc0332_solved_{1,2,3}.zip; mkdir other
+          case "$WHO" in
+            scrollturns) curl -sSfL --retry 8 -o other.zip "$SCROLLTURNS" && unzip -q other.zip -d other; folder=other/pherc332_surfaces/surfaces;;
+            VOLUTA) curl -sSfL --retry 8 -o other.zip "$VOLUTA" && unzip -q other.zip -d other; folder=other/turns;;  # beside it lie second_layers
+            max-unroll-24) python .github/claims.py --fetch "$MAX/max-unroll-20261224/segments/" other/windings; folder=other/windings;;
+            max-unroll-29) python src/eval/max_unroll.py configs/PHerc0332.json "$MAX/max-unroll-20261229/" other --every 1 --least 1 | tail -n 3; folder=other/windings;;
+          esac
+          rm -f other.zip; [ "$(ls "$folder" | wc -l)" -gt 40 ]; echo "FOLDER=$folder" | tee -a "$GITHUB_ENV"; ls "$folder" | wc -l
       - name: Corrected from the start with four fifths of the fibres, and asked at the others
-        run: python src/eval/remake_0332.py PHerc0332 "$WHO=$FOLDER" out --part $((ROUND - 1)) --threads 4 --mem 11
+        run: |
+          python src/eval/remake_0332.py PHerc0332 "$WHO=$FOLDER" out --part $((ROUND - 1)) --threads 4 --mem 11
+          python -c "import json; print({k: [sum(2 * w > n for w, n in q.values()), len(q)] for k, q in json.load(open('out/part.json')).items()}, 'fibres mostly on a wrong winding, of all')"
+          python -c "import json; print('EACH', json.dumps(json.load(open('out/part.json'))))"
       - run: mkdir got && cp out/part.json "got/held-$WHO-$ROUND.json"
       - uses: actions/upload-artifact@v7
         with:
@@ -90,7 +98,7 @@ jobs:
     timeout-minutes: 180
     strategy:
       fail-fast: false
-      max-parallel: 6
+      max-parallel: 8
       matrix:
         one:  # the planes of the surface level between the lowest and the highest winding, and the files
           - {scroll: PHerc0125, low: 870, high: 10360, ours: PHerc0125_best_windings_1 PHerc0125_best_windings_2}
