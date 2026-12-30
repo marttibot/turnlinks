@@ -1,0 +1,98 @@
+name: Pictures of whole scrolls
+
+# A whole scroll that the workflow "Unroll a whole scroll" has numbered, laid flat with the papyrus of the scan on it, and a cut through it with
+# all its windings: the pictures of docs/figures/prize_whole_all.jpg and of prize/ in turnlinks-data.
+on:
+  push:
+    branches: [pictures]
+    paths: [.github/pictures.json, .github/workflows/pictures.yml, .github/pictures/**]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  list:
+    runs-on: ubuntu-24.04
+    outputs:
+      scrolls: ${{ steps.s.outputs.scrolls }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: s
+        run: echo "scrolls=$(jq -c . .github/pictures.json)" >> "$GITHUB_OUTPUT"
+
+  picture:
+    name: ${{ matrix.s.name }}
+    needs: list
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    permissions:
+      contents: write  # for the last step, into the release of whole scrolls
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        s: ${{ fromJSON(needs.list.outputs.scrolls) }}
+    env:
+      NAME: ${{ matrix.s.name }}
+      CONFIG: configs/${{ matrix.s.name }}.json
+      THIN: "3"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt && make -j4 && sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc && sudo apt-get install -y -q fonts-inter > /dev/null && fc-list | grep -c Inter && df -h .
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: pieces-*
+          path: out
+          merge-multiple: true
+          run-id: ${{ matrix.s.from }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ matrix.s.numbers }}
+          path: out
+          run-id: ${{ matrix.s.numbers_from || matrix.s.from }}
+          github-token: ${{ github.token }}
+      - name: The surfaces
+        run: |
+          python turnlinks.py run "$CONFIG" out --threads 4 --mem 11 --stages surfaces
+          rm -f out/c*.nd out/c*.rel out/c*.wrel; du -sh out; ls out/surfaces; ls out/surfaces/strips | wc -l
+      - name: Laid flat, with the papyrus of the scan on it
+        run: |
+          export PICS=$PWD/pics T=$PWD/src S=$PWD/.github/pictures RUN=$PWD/out; F=$PICS/${NAME}_w; mkdir -p "$F"
+          export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 NUMBA_NUM_THREADS=1
+          eval $(python - "$RUN" "$T" <<'Q'
+          import json, sys; sys.path[:0] = [sys.argv[2]]; import vesdata as V
+          r = json.load(open(sys.argv[1] + '/run.json')); print(f"CT={r['ct']} UM={V.voxel_um(r)} TOP={r.get('page') or {1: 'high', -1: 'low'}[r['chirality']]}")
+          Q
+          )
+          echo "ct $CT, voxel $UM, top $TOP"
+          python "$S/prune.py" "$RUN" "$F/in"
+          python - "$F/in/strips" > "$F/todo" <<'Q'
+          import json, os, sys
+          d = sys.argv[1]; q = [(sum(json.load(open(f'{d}/{n}/meta.json'))['area_cm2_by_support'].values()), int(n[1:5])) for n in os.listdir(d)]; print('\n'.join(str(b) for a, b in sorted(q, reverse=True)))
+          Q
+          date -u +%T; export F
+          xargs -a "$F/todo" -P 4 -I{} bash -c 'python "$T/flatten.py" "$F/in" "$F/flat" --strips --turns={}:$(({}+1)) >> "$F/flat.log" 2>&1' || true
+          python "$S/petals.py" "$RUN" "$F/flat" "$T" "$F/todo" || true
+          echo "flat: $(ls "$F/flat/strips" | wc -l) strips of $(wc -l < "$F/todo")"; tail -n 3 "$F/flat.log"; date -u +%T
+          python "$S/grab.py" "$CT/3" "$F/l3" "$T"; date -u +%T
+          export UM8=$(python -c "print($UM*8)") TOP OPENCV_FOR_THREADS_NUM=1
+          xargs -a "$F/todo" -P 4 -I{} bash -c 'python "$T/unroll_volume.py" "$F/flat" "$F/l3" "$F/ct" --px 0.1 --um $UM8 --depth=-5:35 --mean --strips --page $TOP --turns={}:$(({}+1)) >> "$F/ct.log" 2>&1' || true
+          tail -n 3 "$F/ct.log"; echo "scan read: $(ls "$F"/ct/*.mask.png | wc -l) pictures"; date -u +%T
+          export OPENCV_FOR_THREADS_NUM=4 OMP_NUM_THREADS=4
+          python "$S/roll3.py" "$T" "$F/flat" "$F/page" --px 0.1 --ct "$F/ct" --page $TOP --title "$NAME" --note "" --quality 85 | tail -n 3; date -u +%T
+          python "$S/hero2.py" "$F" "$RUN" "$T"; date -u +%T
+          python "$S/clean.py" "$F" "$RUN" "$T" > "$F/clean.log" 2>&1 || true
+          python "$S/compose2.py" one "$F" "$NAME.jpg"
+          cd "$PICS" && python "$S/small.py" "${NAME}_w" && cp "$OLDPWD/$NAME.jpg" "small/${NAME}_w/" && cd "small/${NAME}_w" && ls -l && zip -q "$OLDPWD/../${NAME}_picture.zip" *
+      - name: Into the release of whole scrolls
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ls -l "${NAME}_picture.zip"; gh release upload whole "${NAME}_picture.zip" --clobber
