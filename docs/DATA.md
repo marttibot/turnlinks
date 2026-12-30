@@ -38,6 +38,10 @@ Closed windings of eleven scrolls of the 2027 Grand Prize, from the lowest to th
 | PHerc1447 | `PHerc1447_best_windings.zip` (91 MB) | `20250521151220` | 1,920 to 22,960 | 182 mm | 109 | 12,339 cm² | 77 % | 55 % |
 | PHerc1545 | `PHerc1545_best_windings.zip` (66 MB) | `20250821151648` | 1,020 to 20,760 | 185 mm | 94 | 9,885 cm² | 74 % | 38 % |
 
+**Laid flat, to look at and to look for ink.** In the files above a row is one plane of the scan, so where a scroll was squeezed, lengths are wrong: by 8 to 20 % (the median of every scroll). [The release `flat`](https://github.com/marttibot/turnlinks/releases/tag/flat) holds each of these 1,075 windings once more on flat paper, with lengths right to 1 or 2 %, and without the slits that go across a winding where its columns begin anew ([what was done](SURFACES.md#flat)): `https://github.com/marttibot/turnlinks/releases/download/flat/PHerc0125_flat.zip` and so on, 75 to 273 MB each, 1.4 GB in all. They are the same `tifxyz` folders, for VC3D, for `vc_render_tifxyz` or for an ink model. The sheets are the same, too, so they are followed no better than in the files above. GitHub's machines have made them, and [do it for your own windings](SURFACES.md#flat), too.
+
+*If you train an ink model:* in the [3D Ink Detection Prize](https://scrollprize.org/prizes) the highest third of every scan is reserved, and nothing from it may be used for training. `z.tif` says how high a place lies.
+
 ## A solved scroll in the browser
 
 [The whole of PHerc0332](https://marttibot.github.io/turnlinks-data/pherc0332/), 1.4 million pieces of sheet, with the solver in the page: place marks, lay any sheet flat, save it for VC3D ([five minutes with it](WALKTHROUGH.md)). A second page holds [18 mm of Scroll 1](https://marttibot.github.io/turnlinks-data/scroll1_slab/) with the writing and six other unrollings. The files of these pages are in the branch `gh-pages` of the data repository: the solved problem (`graph.bin`, `pieces.bin`), what other unrollings say about it (`said.bin`), and pictures of the scan. Any web server can serve them.
