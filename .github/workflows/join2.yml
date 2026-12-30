@@ -1,0 +1,113 @@
+name: Join the parts of PHerc. 268, second way
+
+# In PHerc. 268 neighbouring parts agree about few of the sheets that they share, and half of all pieces lie at a conflict. As long as each of
+# these stays on its own (FREE=8), one machine does not get through in five hours. Here they move in groups, too, except next to a border, and
+# the result is then improved in ever finer groups that are shifted each time; the cost never rises.
+on:
+  push:
+    branches: [join2]
+    paths: [.github/workflows/join2.yml]
+
+permissions:
+  contents: read
+  actions: read  # the parts lie under another run
+
+env:
+  CONFIG: configs/PHerc0268.json
+  NAME: PHerc0268
+  FROM: "52729833977"
+  PART: "2"
+
+jobs:
+  join:
+    name: Groups of ${{ matrix.v.cube }} windows a side, alone up to ${{ matrix.v.free }} from a border
+    runs-on: ubuntu-24.04
+    timeout-minutes: 358
+    strategy:
+      fail-fast: false
+      matrix:
+        v:
+          - {cube: 4, free: 0, then: "4:2 3:0 3:1 3:2 2:0 2:1", minutes: 240}
+          - {cube: 6, free: 0, then: "6:3 5:0 4:1 4:3 3:0 3:1 2:0 2:1", minutes: 200}
+    steps:
+      - run: echo "BEGIN=$(date +%s)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt && make -j4 && sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc && df -h .
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: pieces-*
+          path: out
+          merge-multiple: true
+          run-id: ${{ env.FROM }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: ready
+          path: out
+          run-id: ${{ env.FROM }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: solved-*
+          path: solved
+          merge-multiple: true
+          run-id: ${{ env.FROM }}
+          github-token: ${{ github.token }}
+      - name: The parts are joined
+        env:
+          CUBE: ${{ matrix.v.cube }}
+          FREE: ${{ matrix.v.free }}
+          TALK: "1"
+        run: |
+          timeout -s TERM ${{ matrix.v.minutes }}m python turnlinks.py run "$CONFIG" out --threads 4 --stages label --mem 0 --jobs 2 --part-chunks "$PART" --solved solved
+          mkdir best && cp out/*.lab out/solve.json best && cat best/solve.json
+      - name: And improved, as long as there is time
+        env:
+          TALK: "1"
+        run: |
+          cat > again.py <<'P'
+          import json, os, shutil, subprocess, sys, time
+          begin, limit = float(os.environ["BEGIN"]), 60 * float(sys.argv[1])
+          run = json.load(open("out/run.json")); env = dict(os.environ, OMP_NUM_THREADS="4", FREE="0")
+          for k, v in run.get("settings", {}).items(): env.setdefault(k, str(v))
+          for step in sys.argv[2:]:
+              left = limit - (time.time() - begin)
+              if left < 300: break
+              cube, shift = step.split(":")
+              shutil.rmtree("again", ignore_errors=True); os.makedirs("again")
+              for c in run["chunks"]:
+                  for x in ".sl .rel .wrel .ori .den .pri .wit".split():
+                      if os.path.exists(f"out/{c}{x}"): os.symlink(os.path.abspath(f"out/{c}{x}"), f"again/{c}{x}")
+                  shutil.copyfile(f"best/{c}.lab", f"again/{c}.lab")
+              os.makedirs("new", exist_ok=True)
+              code = subprocess.run(["timeout", "-s", "TERM", str(int(left)), "src/tl_join", "out/solve.cfg", "new", *(f"again/{c}" for c in run["chunks"])], env=dict(env, CUBE=cube, SHIFT=shift, CHECKPOINT=os.path.abspath("again.checkpoint"))).returncode
+              if os.path.exists("again.checkpoint"): os.remove("again.checkpoint")
+              print(step, "code", code, flush=True)
+              if code: break
+              old, now = (json.load(open(f + "/solve.json"))["cost"] for f in ("best", "new"))
+              print(f"cost {old:.0f} -> {now:.0f} after {(time.time() - begin) / 60:.0f} minutes", flush=True)
+              for c in run["chunks"]: shutil.copyfile(f"new/{c}.lab", f"best/{c}.lab")
+              shutil.copyfile("new/solve.json", "best/solve.json")
+          P
+          python again.py 340 ${{ matrix.v.then }}
+          cat best/solve.json
+      - name: What was reached, if there was not time enough
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: unfinished-${{ matrix.v.cube }}
+          path: out/parts/join_*.checkpoint
+          compression-level: 1
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        with:
+          name: joined-${{ matrix.v.cube }}
+          path: best
+          compression-level: 1
+          retention-days: 14
