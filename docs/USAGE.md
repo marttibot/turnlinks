@@ -312,7 +312,23 @@ python3 turnlinks.py at PHercParis4 pairs.csv --pairs --level 2 --out answer.csv
 
 With `--pairs` a line holds two places, and `apart` says how many windings the second one lies further out, seen from one side of the roll.
 
-**How often is it right?** In Scroll 1 people have marked rows of sheets, and how many windings lie between them. There are 8,156 pairs of such marks up to six windings apart. `apart` is right for 91.4 % of them (93.5 % of those that get an answer), and for 98.3 % where `trust` is 90 or more at both places, which is so for 55 % of the pairs. This is with `--alone`: our windings from the scan alone, which know nothing of these marks. So take this option for a fair test; the best windings, which are taken without it, have such marks in them. It took half a minute, with the download.
+**How often is it right?** In Scroll 1 people have marked rows of sheets, one number for every sheet. We take all pairs of marks in a row that lie one to six windings apart, and ask how many windings lie between them:
+
+| | pairs | `apart` is right (95 % interval) |
+|---|---:|---:|
+| all | 8,156 | 91.4 % (88.1 to 94.1) |
+| with an answer | 98 % of them | 93.5 % (90.9 to 95.6) |
+| **`trust` of 90 or more at both places** | 55 % | **98.3 %** (97.0 to 99.3) |
+| 80 to 89 at the lower one | 36 % | 91.9 % (88.3 to 95.0) |
+| below 80 | 6 % | about 60 % |
+
+This is with `--alone`: our windings from the scan alone, which know nothing of these marks. So take this option for a fair test; the best windings, which are taken without it, have such marks in them. To repeat it, in about a minute:
+
+```
+python3 src/eval/marked_pairs.py make pairs.csv
+python3 turnlinks.py at PHercParis4 pairs.csv --pairs --level 2 --alone --out answer.csv
+python3 src/eval/marked_pairs.py score answer.csv
+```
 
 In a program of your own:
 

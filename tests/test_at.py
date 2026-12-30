@@ -14,7 +14,8 @@ import numpy as np
 import tifffile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path[:0] = [os.path.join(HERE, "..", "src")]
+sys.path[:0] = [os.path.join(HERE, "..", "src"), os.path.join(HERE, "..", "src", "eval")]
+import marked_pairs  # noqa: E402
 import tifxyz  # noqa: E402
 import tl_at  # noqa: E402
 import tl_vc3d  # noqa: E402
@@ -84,6 +85,20 @@ def main():
         assert out[0][:4] == ["x", "y", "z", "winding"] and [r[3] for r in out[1:]] == ["61", "63"], out
         out = asked(",".join(map(str, [*p, *q])) + "\n" + ",".join(map(str, [*q, *p])) + "\n", "--pairs")
         assert out[0][6:9] == ["apart", "winding_1", "um_1"] and [r[6] for r in out[1:]] == ["2", "-2"] and out[1][7] == "61", out
+        # rows of marks as people set them in VC3D: pairs of them, the answers, and how many are right
+        row = lambda b: {str(k): dict(p=list(place(b + k, 100.0)), wind_a=float(k)) for k in range(8)}  # noqa: E731
+        with open(t + "/marks.json", "w") as f:
+            json.dump(dict(collections={str(n): dict(name=f"row {n}", points=row(FIRST + 0.5 + n / 3)) for n in range(6)}), f)
+        sys.argv = ["marked_pairs.py", "make", t + "/pairs.csv", "--marks", t + "/marks.json", "--most", "3"]
+        marked_pairs.main()
+        with open(t + "/pairs.csv") as f:
+            answer = asked(f.read(), "--pairs", "--out", t + "/answer.csv")
+        assert answer == []
+        said, sys.argv = io.StringIO(), ["marked_pairs.py", "score", t + "/answer.csv"]
+        keep, sys.stdout = sys.stdout, said
+        marked_pairs.main()
+        sys.stdout = keep
+        assert "108 pairs   100 %   right 100.0 %" in said.getvalue(), said.getvalue()
     # the windings that are fetched: the files whose names the program makes up have to be the ones in the data repository
     listed = subprocess.run([sys.executable, os.path.join(HERE, "..", "turnlinks.py"), "at", "--help"], capture_output=True, text=True, check=True).stdout
     assert "PLACES.csv" in listed and json.dumps(sorted(tl_at.BEST))
