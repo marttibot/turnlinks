@@ -90,19 +90,22 @@ class Unrolling:
         if len(radius) > 2 and np.corrcoef(np.array(radius).T)[0, 1] < 0:
             self.sign = -1
 
-    def read(self, folder):
-        """positions and which of them are there"""
-        x = np.stack([tifffile.imread(f"{folder}/{c}.tif").astype(np.float32) for c in "zyx"], -1)
-        ok = np.isfinite(x).all(-1) & (x[..., 0] > 0) & (x[..., 2] > 0)
-        if os.path.exists(folder + "/support.tif"):
-            ok &= tifffile.imread(folder + "/support.tif") > 0
-        um = self.um
-        if um is None and os.path.exists(folder + "/meta.json"):
+    def read(self, folder, finest=0):
+        """positions and which of them are there. finest: um, a grid with less than half of this from one vertex to the next is thinned"""
+        um, meta = self.um, {}
+        if os.path.exists(folder + "/meta.json"):
             with open(folder + "/meta.json") as f:
                 meta = json.load(f)
+        if um is None:
             factor = meta.get("scale_factor") or (meta.get("coordinates") or {}).get("scale_factor")
             um = meta.get("voxel_size_um") or (self.scan / float(factor) if factor else None)
         self.size = um or self.other or self.scan
+        each = max(1, int(finest * float(np.min(meta.get("scale") or 0)) / self.size))
+        thin = slice(None, None, each), slice(None, None, each)
+        x = np.stack([tifffile.imread(f"{folder}/{c}.tif")[thin].astype(np.float32) for c in "zyx"], -1)
+        ok = np.isfinite(x).all(-1) & (x[..., 0] > 0) & (x[..., 2] > 0)
+        if os.path.exists(folder + "/support.tif"):
+            ok &= tifffile.imread(folder + "/support.tif")[thin] > 0
         return (x + 0.5) * (self.size / self.unit) - 0.5, ok
 
     def from_core(self, p):
