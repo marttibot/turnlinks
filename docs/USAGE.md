@@ -254,6 +254,34 @@ python3 turnlinks.py onto OUT scrollturns
 
 `OUT/surfaces_onto_scrollturns/windings/` then holds a tifxyz folder per winding, twice as fine as `OUT/surfaces`. In PHerc0332 this takes about three minutes on two cores, and [on the team's own benchmark](RESULTS.md#the-teams-benchmark-for-every-unrolling) the result is ahead of scrollturns and of the team's best published fit on all four measures, and of our own surfaces on three (on the patches our own are better). [How it works, and when it does not help](SURFACES.md#on-the-surfaces-of-another-unrolling-tl_ontopy).
 
+## Where does your own unrolling switch sheets?
+
+You have unrolled a scroll yourself, or a part of it, as `tifxyz`: one surface for every winding, or a long strip. Lay it beside one of ours, and you get every place where the two part, with its coordinates. In PHerc. 139:
+
+```
+git clone --depth 1 --filter=blob:none --sparse https://github.com/marttibot/turnlinks && cd turnlinks && git sparse-checkout set src configs
+pip install numpy scipy tifffile imagecodecs requests matplotlib
+curl -LO https://github.com/marttibot/turnlinks-data/raw/main/PHerc0139_best_windings.zip && unzip -q PHerc0139_best_windings.zip
+python3 src/find_switches.py configs/PHerc0139_2um.json mine=MY_FOLDER TurnLinks=PHerc0139_best/windings --csv places.csv --points places.json --picture map.png
+```
+
+It needs neither the scan nor a graphics card, and nothing is compiled. Both must lie in the same scan: `PHerc0139_best` in the one of 2.4 µm (20260102150214). Your surfaces may be in voxels of one of its smaller levels, if `meta.json` says so (`scale_factor` 0.25 or `voxel_size_um` 9.596), or if you write it behind the folder: `mine=MY_FOLDER@9.596`. `--z 14848:36348` looks only between two heights.
+
+**What it does.** It follows each of your sheets and asks at every place on which of our windings it lies. As long as both keep to their sheets, the two counts differ by the same number. Where the difference changes, one of the two has slipped onto the next sheet. The list begins with the places that put the most papyrus onto other windings. `places.json` puts them into VC3D as points (`vc_object_ingest --db project.vcobj --author YOU --point-collections places.json`), and a double click on one takes you there.
+
+![Map of the differences between two counts of PHerc. 139: grey for the first 65 windings, then one, two, up to five windings apart](figures/find_switches_0139.png)
+
+*An example: the published windings of [sheetwalk](https://github.com/musicowololo-source/sheetwalk) in 52 mm of PHerc. 139 (planes 14,848 to 36,348), beside `PHerc0139_best`. 28 places in two minutes on one core. The first 65 windings agree nearly everywhere, and further out sheetwalk counts up to six more. Its author [reports nearly the same](https://github.com/musicowololo-source/sheetwalk/blob/main/docs/drift.md) (up to five) against a count that was joined from four projects.*
+
+| `sheetwalk` | on our windings | through | x, y, z | border | papyrus at stake |
+|---:|---:|---:|---:|---:|---:|
+| 73 | 19, then 20 | 16 windings | 7831, 10755, 33620 | 51 mm | 207 cm² |
+| 108 | 51, then 52 | 16 | 5143, 18934, 32976 | 43 mm | 102 cm² |
+| 63 | 10, then 11 | 9 | 17815, 9992, 30529 | 61 mm | 94 cm² |
+| 98 | 42, then 43 | 14 | 9380, 20427, 29484 | 62 mm | 87 cm² |
+
+**What it does not say** is which of the two is wrong. Where people have traced fibres (`PHerc0139_best`, `PHerc0332_best`, `PHerc1451_best`, `PHercMANB_best`, `PHercParis4_best`), it is mostly the other one: along those of the team's fibres that go round PHerc. 139, [2 % of the way lies on another winding in ours, and 6 to 10 % in two others](RESULTS.md#fibres-that-people-trace), but ours was given these fibres. In the prize scrolls nobody has traced any, and there [it is open](PRIZE_SCROLLS.md#a-blind-test-in-the-scan). So look at the place in the scan. If you trace a fibre across it, [TurnLinks solves the whole scroll again](INSIDE_VC3D.md), and with your unrolling as a [witness](#other-unrollings-as-witnesses) it starts from yours.
+
 ## A new scroll
 
 You need three things:

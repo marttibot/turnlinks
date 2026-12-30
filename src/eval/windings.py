@@ -1,7 +1,7 @@
 """The closed windings of an unrolling, asked for the winding at any place of the scan.  Part of TurnLinks, MIT licence.
 
 Between two surfaces the winding of a point is read off by its distances to both, along the normal of the sheet. Used by
-benchmark_0332.py and along.py."""
+benchmark_0332.py and along.py; turns_at, which asks only for the nearest surface, by by_patches.py and find_switches.py."""
 
 import os
 import sys
@@ -18,6 +18,7 @@ import vesdata
 REACH, BESIDE, APART = 14.0, 3.0, 6.4  # voxels of 19.2 um: how far sheets are looked for, how far beside a point, from sheet to sheet
 SLAB, FINE = 120.0, 3.4  # planes at a time; how close to each other a surface is sampled, voxels
 CELL = 8.0
+HIGH, SIDE = 63.36, 14.0  # um, voxels: how near a surface must be along its normal, and a sample of it beside the place (if there is a hole)
 
 
 def beside(points):
@@ -35,6 +36,32 @@ def beside(points):
         return ok & there[tuple(np.moveaxis(i, -1, 0))]
 
     return ask
+
+
+def turns_at(w, points, high):
+    """The turns from the first winding to the surface on which a place lies, counted along the sheet; NaN: no surface. And whether a second
+    winding is within the distance, too"""
+    out, two, z = np.full(len(points), np.nan), np.zeros(len(points), bool), points[:, 0]
+    for low in np.arange(z.min(), z.max() + 1, SLAB):
+        some = np.flatnonzero((z >= low) & (z < low + SLAB))
+        w.close = beside(points[some]) if len(some) else None
+        sheets = w.near(low - 8, low + SLAB + 8) if len(some) else None
+        if sheets is None:
+            continue
+        at, normal, number = sheets
+        tree, begin = cKDTree(at), w.way(at.astype(float))
+        for q in np.array_split(some, len(some) // 100000 + 1):
+            d, k = tree.query(points[q], k=min(24, len(at)), distance_upper_bound=np.hypot(SIDE, high) + 1.5)
+            there, k, way = np.isfinite(d), np.where(np.isfinite(d), k, 0), w.way(points[q].astype(float))
+            to = points[q][:, None] - at[k]
+            h = np.abs((to * normal[k]).sum(2))
+            side = np.sqrt(np.maximum((to * to).sum(2) - h * h, 0))
+            cost = np.where(there & (side < SIDE) & (h < high), h + 0.05 * side, np.inf)
+            turns = number[k] + np.round(begin[k] - way[:, None]) + way[:, None]  # beside the seam the sheet may lie on its other side
+            row, best = np.arange(len(q)), cost.argmin(1)
+            out[q] = np.where(np.isfinite(cost[row, best]), turns[row, best], np.nan)
+            two[q] = (np.isfinite(cost) & (np.abs(turns - turns[row, best][:, None]) > 0.5)).any(1)
+    return out, two
 
 
 def unit_of(about):
