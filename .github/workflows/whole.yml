@@ -233,6 +233,10 @@ jobs:
       NAME: ${{ fromJSON(needs.plan.outputs.one).config }}
       OTHER: ${{ fromJSON(needs.plan.outputs.one).other }}
       CALLED: ${{ fromJSON(needs.plan.outputs.one).called }}
+      STRIPS: ${{ fromJSON(needs.plan.outputs.one).strips }}
+      OURS: ${{ fromJSON(needs.plan.outputs.one).ours }}
+      LOW: ${{ fromJSON(needs.plan.outputs.one).low }}
+      HIGH: ${{ fromJSON(needs.plan.outputs.one).high }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -266,6 +270,31 @@ jobs:
           folder=$(dirname "$(find other -name meta.json -path '*/w*' | head -n 1)"); folder=$(dirname "$folder")
           python src/find_switches.py "$CONFIG" "$CALLED=$folder" "TurnLinks=$NAME/windings" --csv places/places.csv --points places/places.json --picture places/map.png --look places --places 16 | tee places/places.txt
           zip -qr "${NAME}_places.zip" places
+      - name: Beside the others, at the patches of sheetvote
+        if: env.STRIPS != ''
+        continue-on-error: true
+        run: |
+          rm -rf other places && mkdir old sw b && for one in $OURS; do curl -sSfL --retry 8 -o o.zip "https://github.com/marttibot/turnlinks-data/raw/main/$one" && unzip -q -o o.zip -d old && rm o.zip; done
+          curl -sSfL --retry 8 -o sw.tar.xz "$OTHER" && tar -xf sw.tar.xz -C sw && rm sw.tar.xz
+          curl -sSfL --retry 8 -o sheetvote.zip "https://github.com/samvsnvsn/sheetvote/releases/download/patches-v1/${NAME}_s2.zip"
+          pip install -q pillow; python src/eval/max_unroll.py "$CONFIG" "$STRIPS" max | tail -n 1; rm -rf max/patches
+          O=$(dirname "$(dirname "$(find old -name z.tif | head -1)")"); W=$(dirname "$(dirname "$(find sw -name z.tif | head -1)")"); q=$(( (HIGH - LOW + 3) / 4 ))
+          for k in 0 1 2 3; do
+            python src/eval/by_patches.py "$CONFIG" sheetvote.zip "with-both=$NAME/windings" "TurnLinks=$O" "sheetwalk=$W" max-unroll=max/windings --planes "$((LOW + k * q)):$((LOW + (k + 1) * q))" --json b/$k.json > b/$k.txt 2>&1 || echo "$k did not come through"
+          done
+          tail -n 30 b/*.txt
+          python - <<'END' | tee -a "$GITHUB_STEP_SUMMARY"
+          import glob, json
+          rows = [json.load(open(f)) for f in sorted(glob.glob("b/*.json"))]
+          W = [q["cm2"] * q["all_have_a_surface"] for q in rows]
+          print(f"```\n{len(rows)} ranges, {sum(q['patches'] for q in rows)} patches, {sum(q['cm2'] for q in rows):.0f} cm2, all have a surface at {100 * sum(W) / sum(q['cm2'] for q in rows):.1f} %")
+          for name in rows[0]["unrollings"]:
+              u = [q["unrollings"][name] for q in rows]
+              t = sum(v["touching"]["pairs"] for v in u if v["touching"])
+              print(f"  {name:12s} one winding {100 * sum(w * v['one_winding'][0] for w, v in zip(W, u)) / sum(W):.2f}  touching {100 * sum(v['touching']['one_apart'] * v['touching']['pairs'] for v in u if v['touching']) / max(t, 1):.2f} ({t} pairs)"
+                    f"  far {100 * sum(w * v['far']['same'] for w, v in zip(W, u) if v['far']) / sum(w for w, v in zip(W, u) if v['far']):.2f}   by range " + " ".join(f"{100 * v['one_winding'][0]:.1f}" for v in u))
+          print("```")
+          END
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ fromJSON(needs.plan.outputs.one).config }}_windings

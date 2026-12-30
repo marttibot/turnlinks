@@ -3,8 +3,11 @@
  "other": "https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc1545-windings.tar.xz",
  "called": "sheetwalk",
  "strips": "https://dl.ash2txt.org/community-uploads/forrest/volcomp/PHerc1545/segments/max-unroll-20261229-RESERVED/",
+ "ours": "PHerc1545_best_windings.zip",
+ "low": 510,
+ "high": 10380,
  "machines": 12,
- "solve": "exact",
+ "solve": "in parts",
  "part_chunks": 8,
  "release": false
 }
