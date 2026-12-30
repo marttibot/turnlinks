@@ -526,7 +526,7 @@ def main():
         check(f"the page for the volume that is open: {chosen[0]}", chosen == [tl_vc3d.PAGES["pherc0332"][1], tl_vc3d.PAGES["pherc1447"][1], folder] and not opens.has)
         parts = [dict(volume=dict(id="20260102150214"), focusPoi=z and dict(position=dict(x=1, y=2, z=z))) for z in (None, 20000, 29100, 36000, 5000)]
         chosen = [tl_vc3d.page_for("", Asked(q)).rsplit("/", 1)[1] for q in parts]
-        check(f"of a scroll in parts the one at the focus point: {chosen}", chosen == [f"pherc0139_{q}" for q in ("best", "z14784", "z21888", "best", "z14784")])
+        check(f"of a scroll in parts the one at the focus point: {chosen}", chosen == [f"pherc0139_{q}" for q in ("z21888", "z14784", "z21888", "best", "z14784")])
         tl_vc3d.webbrowser.open, vc3d.open_fibre, vc3d.shared = opened, False, "me"  # and others work in the same store
         page = tl_vc3d.Page(folder)
         with urllib.request.urlopen(tabs[0] + "/?vc3d") as r:
@@ -579,8 +579,10 @@ def main():
                 pass
 
             def do_GET(self):
-                data = PARTS[self.path.strip("/")]
                 asked_for.append(self.path)
+                if self.path.strip("/") not in PARTS:
+                    return self.send_error(404)
+                data = PARTS[self.path.strip("/")]
                 self.send_response(200)
                 self.send_header("Content-Length", str(len(data)))
                 self.end_headers()
@@ -604,8 +606,17 @@ def main():
         came = until(lambda: "focus" in ours()[0]["name"])
         check(f"a click in another part loads that one: {asked_for}, {had[count:]}", came and asked_for == ["/parts.json", "/high.zip"] and ("fourth", b"the other part") in had and had[-1][0] == "fourth_again" and had[-1][1])
         check("and it stays for the next time", tl_vc3d.at_hand(where + "high.zip") == os.path.join(folder, "kept", "high") and len(asked_for) == 2)
+        check("a newer version is fetched again", tl_vc3d.at_hand(where + "high.zip#2") == os.path.join(folder, "kept", "high_2") and len(asked_for) == 3 and not [q for q in os.listdir(folder + "/kept") if q.startswith("tmp")])
+        PARTS["bad.zip"] = b"this is no zip file"
+        for bad in ("bad.zip", "none.zip"):
+            try:
+                tl_vc3d.at_hand(where + bad)
+                check(f"{bad} is refused", False)
+            except tl_vc3d.Trouble as e:
+                check(f"{bad} is refused: {str(e)[:60]}", True)
+        asked_for[2:] = []
         chosen = [tl_vc3d.part_at(VOLUME, z)[0] for z in (None, 5, border - 1, border + 99, -50, 99999)]
-        check(f"the part with the most room around a place: {chosen}", chosen == ["low", "low", "high", "high", "low", "high"])
+        check(f"the part with the most room around a place: {chosen}", chosen == ["high", "low", "high", "high", "low", "high"])
         # and a fibre that is traced in a third part, of which the page has nothing to say
         PARTS["third.zip"], tl_vc3d.PAGES["third"], count = zipped.getvalue(), (VOLUME, where + "third.zip", scan([5000, 0, 0])[2], scan([6000, 0, 0])[2]), len(had)
         there, far = own[:-1] + "9", [[x, y, scan([5500, 0, 0])[2] + i] for i, (x, y, _) in enumerate(scan(way))]

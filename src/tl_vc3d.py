@@ -37,10 +37,10 @@ import base64
 import contextlib
 import glob
 import hashlib
+import http.client
 import http.server
 import io
 import json
-import math
 import os
 import pathlib
 import re
@@ -56,6 +56,7 @@ import urllib.request
 import uuid
 import webbrowser
 import zipfile
+import zlib
 
 HOME = os.path.join(os.path.expanduser("~"), ".vc3d")
 RECORDS, BEFORE = os.path.join(HOME, "agent_bridge"), os.path.join(HOME, "turnlinks.json")  # every VC3D with a bridge leaves a note in the
@@ -229,55 +230,61 @@ class Server(http.server.ThreadingHTTPServer):
 
 
 def at_hand(source):
-    """The folder or address of a page. One that is a zip file, on the web or on this computer, is unpacked first, and stays under KEPT"""
+    """The folder or address of a page. One that is a zip file, on the web or on this computer, is unpacked first, and stays under KEPT. What
+    stands behind a # says which version it is"""
+    source, _, version = source.partition("#")
     if not source.lower().endswith(".zip"):
         return source.rstrip("/")
-    name = os.path.basename(source)[:-4]
     if "://" not in source:
-        name += f"_{os.path.getsize(source)}_{int(os.path.getmtime(source))}"
-    folder = os.path.join(KEPT, name)
+        version = f"{os.path.getsize(source)}_{int(os.path.getmtime(source))}"
+    name = os.path.basename(source)[:-4]
+    folder = os.path.join(KEPT, name + f"_{version}" * bool(version))
     if os.path.exists(os.path.join(folder, "index.html")):
         return folder
-    os.makedirs(KEPT, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=KEPT) as new:
-        if "://" in source:
-            file = os.path.join(new, "zip")
-            for wait in (*PATIENCE, None):
+    try:
+        os.makedirs(KEPT, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=KEPT, ignore_cleanup_errors=True) as new:  # on Windows a virus scanner may still look into a file
+            file = fetched(source, name, os.path.join(new, "zip")) if "://" in source else source
+            with zipfile.ZipFile(file) as z:
+                z.extractall(os.path.join(new, "page"))
+            found = [root for root, _, files in os.walk(os.path.join(new, "page")) if "index.html" in files]
+            if not found:
+                raise Trouble(f"{source} holds no page")
+            for wait in (0.5, 1, 2, 4, None):
                 try:
-                    with urllib.request.urlopen(source, timeout=30) as r, open(file, "wb") as f:
-                        whole, had, told = int(r.headers.get("Content-Length") or 0), 0, 0
-                        while part := r.read(1 << 20):
-                            f.write(part)
-                            had += len(part)
-                            if had == whole or time.time() > told + 2:
-                                told = time.time()
-                                print(f"\r{name} comes from the web, once: {had / 1e6:.0f}" + f" of {whole / 1e6:.0f}" * bool(whole) + " MB", end="", flush=True)
-                    print(flush=True)
-                    if whole and had < whole:
-                        raise OSError(f"it broke off after {had / 1e6:.0f} MB")
+                    shutil.rmtree(folder, ignore_errors=True)
+                    os.replace(found[0], folder)
                     break
-                except OSError as e:
-                    if wait is None or getattr(e, "code", 429) not in (429, 500, 502, 503, 504):
-                        raise Trouble(f"{source} does not come: {e}") from None
+                except PermissionError:
+                    if wait is None:
+                        raise
                     time.sleep(wait)
-        else:
-            file = source
-        with zipfile.ZipFile(file) as z:
-            z.extractall(os.path.join(new, "page"))
-        found = [root for root, _, files in os.walk(os.path.join(new, "page")) if "index.html" in files]
-        if not found:
-            raise Trouble(f"{source} holds no page")
-        shutil.rmtree(folder, ignore_errors=True)
-        for wait in (0.5, 1, 2, 4, None):
-            try:
-                os.replace(found[0], folder)
-                break
-            except PermissionError:  # Windows, while a virus scanner still looks into the new files
-                if wait is None:
-                    raise Trouble(f"{found[0]} cannot be moved to {folder}. Is a page from there still open?") from None
-                time.sleep(wait)
+    except (OSError, EOFError, zipfile.BadZipFile, zlib.error) as e:
+        raise Trouble(f"{name} cannot be unpacked to {folder}: {e}") from None
     print(f"it stays in {folder}", flush=True)
     return folder
+
+
+def fetched(source, name, file):
+    """A file from the web, with a line that says how much of it is here"""
+    for wait in (*PATIENCE, None):
+        try:
+            with urllib.request.urlopen(source, timeout=30) as r, open(file, "wb") as f:
+                whole, had, told = int(r.headers.get("Content-Length") or 0), 0, 0
+                while part := r.read(1 << 20):
+                    f.write(part)
+                    had += len(part)
+                    if had == whole or time.time() > told + 2:
+                        told = time.time()
+                        print(f"\r{name} comes from the web, once: {had / 1e6:.0f}" + f" of {whole / 1e6:.0f}" * bool(whole) + " MB", end="", flush=True)
+            print(flush=True)
+            if had < whole:
+                raise OSError(f"it broke off after {had / 1e6:.0f} MB")
+            return file
+        except (OSError, http.client.HTTPException) as e:
+            if wait is None or getattr(e, "code", 429) not in (429, 500, 502, 503, 504):
+                raise Trouble(f"{source} does not come: {e}") from None
+            time.sleep(wait)
 
 
 class Page:
@@ -286,7 +293,7 @@ class Page:
     folder, or we pass them on from the web"""
 
     def __init__(self, source, port=8772, browser=True):
-        self.source, self.browser = at_hand(source), browser
+        self.where, self.source, self.browser = source, at_hand(source), browser
         self.turn, self.work, self.out, self.answers = threading.Condition(), [], set(), {}
         self.count = self.asks = 0
         self.seen, self.which, self.fresh, self.news = 0.0, None, False, dict(turn=0, came=0)
@@ -313,14 +320,17 @@ class Page:
 
     def turn_to(self, source):
         """The same address shows another part of the scroll. The page loads itself again; if it is too old to know how, a new one opens"""
-        was, self.source = self.which, at_hand(source)
+        there = at_hand(source)
+        was, self.where, self.source = self.which, source, there
         try:
             self.ask("reload")
         except Trouble:
             if self.browser:
                 webbrowser.open(self.address)
         end = time.time() + 900
-        while self.which == was and time.time() < end:
+        while self.which == was:
+            if time.time() > end:
+                raise Gone(f"the page does not load itself again. This goes on as soon as it is open: {self.address}")
             time.sleep(0.2)
         self.meet()
 
@@ -777,22 +787,28 @@ def elsewhere(one, about):
 
 
 def more_parts():
-    """Puts the parts of the list on the web under PAGES, once. Without the web those stay that are written there"""
+    """Puts the parts of the list on the web under PAGES, once. Without the web those have to do that are written there"""
     global MORE
     if MORE:
-        with contextlib.suppress(OSError, ValueError), urllib.request.urlopen(MORE, timeout=15) as r:
-            for volume, parts in json.load(r).items():
-                PAGES.update({name: (volume, where, low, high) for name, low, high, where in parts})
-        MORE = None
+        try:
+            with urllib.request.urlopen(MORE, timeout=15) as r:
+                for volume, parts in json.load(r).items():
+                    PAGES.update({name: (volume, where, low, high) for name, low, high, where in parts})
+            MORE = None
+        except (OSError, http.client.HTTPException, ValueError) as e:
+            MORE = None if getattr(e, "code", 0) == 404 else MORE  # else it is asked for again the next time
 
 
 def part_at(volume, z=None):
-    """The name of the page for a volume. Of a scroll in several parts: the one that goes furthest around the plane z of the scan, else the
-    first. And the names of all"""
+    """The name of the page for a volume. Of a scroll in several parts: the one that goes furthest around the plane z of the scan, without z
+    around the middle. And the names of all"""
     own = {key: planes for key, (its, _, *planes) in PAGES.items() if its == volume}
-    room = lambda key: 0 if z is None else min(z - own[key][0], own[key][1] - z) if own[key] else -math.inf
-    best = max(own, key=room, default=None)  # of equals the first
-    return best, list(own)
+    parts = {key: planes for key, planes in own.items() if planes}
+    if not parts:
+        return next(iter(own), None), list(own)
+    if z is None:
+        z = (min(low for low, _ in parts.values()) + max(high for _, high in parts.values())) / 2
+    return max(parts, key=lambda key: min(z - parts[key][0], parts[key][1] - z)), list(own)
 
 
 def page_for(name, bridge):
@@ -841,7 +857,7 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
     live, bridge = address if isinstance(address, Page) else Session(address), Bridge(place)
     points = bool(dots or next_)
     desk, turn, told, again, left = Desk(bridge, live.about, folder, points=points), live.ask("news")["turn"], None, 0, ""
-    focus = away = project = tried = named = None  # tried: the part of the scroll that has just been loaded for a place. named: the fibre there
+    focus = away = project = beyond = None  # beyond: the middle of a fibre in another part of the scroll, and its name
     store, me = fibres_from(bridge)
     hand = Hand(live, store, me) if live.about.get("watch") in (None, "vc3d") else None
     say = lambda text: print("  VC3D: " + text, flush=True)
@@ -852,8 +868,8 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
             time.sleep(seconds)
             try:
                 one = hand.over() if hand else None
-                if beyond := elsewhere(one, live.about):  # the page has nothing to say of a fibre in another part of the scroll
-                    focus, named = beyond, str(one.get("filename")).removesuffix(".json")
+                if middle := elsewhere(one, live.about):  # the page has nothing to say of it
+                    beyond = middle, str(one.get("filename")).removesuffix(".json")
                 news = live.ask("news")
             except Trouble as e:
                 if str(e) != told:
@@ -864,6 +880,9 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
                 return  # the session has ended
             if away:
                 away = say("the page is there again")
+                if isinstance(live, Page):  # perhaps with another part than before
+                    with contextlib.suppress(Trouble):
+                        live.meet()
             if not desk:
                 if time.time() > again:
                     again = time.time() + 2
@@ -884,18 +903,18 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
                     desk.points(NEXT, [desk.scan(q[:3]) for q in places[:next_]])
                     desk.places = True
                     say(f"{len(places[:next_])} places where a fibre helps most are in the list of points, the first one first: {NEXT[0]}")
-                if moved := desk.moved():
-                    focus, named = moved, None
-                last, what = news.get("last") if new and news.get("came") else None, ""
+                focus, last, what = desk.moved() or focus, news.get("last") if new and news.get("came") else None, ""
                 if last and not mine(last["name"], me):  # his view does not jump when somebody else saves something
                     say(f"{last['name'].removesuffix('.json')}, by another annotator: {news['changed']:,} pieces of sheet have another number")
                     last = None
                 if last:  # and what has been clicked meanwhile the next time
                     at, name = news.get("at") or last["at"], last["name"].removesuffix(".json")
                     what = f" after {name}: {news['changed']:,} pieces of sheet have another number"
+                elif beyond:
+                    (at, name), beyond = beyond, None
+                    what = f" at {name}"
                 elif focus:
-                    at, name, focus, named = focus, named or "focus", None, None
-                    what = f" at {name}" * (name != "focus")
+                    (at, name), focus = (focus, "focus"), None
                 else:
                     continue
                 t = time.time()
@@ -915,18 +934,19 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
                         more_parts()
                         z = desk.scan(at)[2]
                         best = next((part_at(q[0], z)[0] for q in PAGES.values() if q[0] in str(live.about.get("volume"))), None)
-                        if best and PAGES[best][2:] and PAGES[best][2] <= z <= PAGES[best][3]:
-                            if isinstance(live, Page) and best != tried:
+                        if best and PAGES[best][2:] and PAGES[best][2] <= z <= PAGES[best][3] and PAGES[best][1] != getattr(live, "where", None):
+                            if isinstance(live, Page):
                                 say("this place lies in another part, planes {:,} to {:,}. It is loaded now, and the fibres come in again".format(*PAGES[best][2:]))
-                                tried, focus, named, desk.places = best, at, name, None
                                 live.turn_to(PAGES[best][1])
-                                hand.over()  # all of them, and none is news: what counts is this place
-                                turn = live.ask("news")["turn"]
+                                hand.over()
+                                news, desk.places = live.ask("news"), None
+                                if str((news.get("last") or {}).get("name")).removesuffix(".json") != name:
+                                    turn = news["turn"]  # none of them is news: what counts is this place
+                                    focus, beyond = (at, beyond) if name == "focus" else (focus, (at, name))
                                 continue
                             why += f" here. Another part has it: --page {best}"
                     say(why + "; the one before stays" * bool(desk.same))
                     continue
-                tried = None
                 far = sheet.get("aside") or 0  # where a number lies on two sheets, the surface can follow only one. A page from before 30 December 2026 does not say how far
                 apart = sheet.get("apart") or 0  # so far away it would run without this place, with most of the pieces
                 more, note = left_it(sheet.get("leaves") or ())  # now is the best moment to look at a trace again
