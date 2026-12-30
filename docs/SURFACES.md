@@ -167,7 +167,7 @@ A patch is about 24 mm wide and high, with a strip of 1.5 mm that it shares with
 1. **The slits are closed.** Where all columns begin anew from one plane to the next (6 above), every column is carried on to the place beside it in the next row. All columns are matched at once, as the chain that costs least: a place far away costs much, and so does a column that skips others or stands still. In three windings of PHerc. 358, the most crushed one, 83 to 95 % of the columns find their place like this, in 14 slits; beside a fold some do not, and there the slit stays open.
 2. **It is laid flat** as rigidly as possible (Sorkine and Alexa 2007; Liu et al. 2008). In the same three windings the lengths are wrong by 12 to 14 % before (one in twenty by 45 % or more), and by 1.1 to 1.3 % afterwards (one in twenty by 6 to 9 %).
 
-The first is new since 30 December. Before, the parts above and below a slit lay beside each other as their columns happened to fall, up to 8 mm out of step, and the slit gaped.
+The first is new since 30 December. Before, the parts above and below a slit lay beside each other as their columns happened to fall, up to 8 mm out of step, and the slit gaped. Where a sheet is torn, a part may have nothing beside it; then its direction from the core says where it belongs. (The first files of 30 December threw such parts 3 to 9 cm aside or lost them, in 14 of the 94 windings of PHerc. 1545, all in its inner half. An AI agent, Neon, found this while it checked them, and they have been made again.) `flattened.area_kept` in `meta.json` says how much of the papyrus is on the paper now.
 
 ![A winding of PHerc. 358: as in the files, laid flat before, and laid flat with the slits closed](figures/flat_slits.jpg)
 
