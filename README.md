@@ -1,6 +1,6 @@
 # TurnLinks
 
-[![Checks](https://github.com/marttibot/turnlinks/actions/workflows/checks.yml/badge.svg)](https://github.com/marttibot/turnlinks/actions/workflows/checks.yml)
+[![Checks](https://github.com/marttibot/turnlinks/actions/workflows/checks.yml/badge.svg)](https://github.com/marttibot/turnlinks/actions/workflows/checks.yml) [![Inside the real VC3D](https://github.com/marttibot/turnlinks/actions/workflows/vc3d.yml/badge.svg)](https://github.com/marttibot/turnlinks/actions/workflows/vc3d.yml)
 
 **Save a fibre in VC3D, and seconds later see its corrected sheet: the winding numbers of the whole scroll have been solved again, on one CPU core.**
 
@@ -10,11 +10,20 @@ Automatic unrollers still slip onto the neighbouring layer of papyrus, a **sheet
 
 *PHerc. 332 in the real VC3D, nothing else on the screen. Winding 56, numbered from the scan alone, hops to the next sheet (white rings): the orange line leaves its layer, and the flat papyrus is full of swirls. Three clicks trace a fibre across the jump, the whole scroll is solved again, and two seconds later the line stays on its layer and the papyrus is flat. Then Ctrl + click on two other sheets. Traced and filmed by an AI agent in one take; faster than real time only where it says ×4, and “Before” is shown a second time.*
 
-**Do it yourself:** start VC3D with `--agent-bridge`, take [two Python files](docs/INSIDE_VC3D.md#start), and run `python tl_vc3d.py --page`. A page in your browser does the solving for the scroll that is open, so there is nothing to install but Python. Ready now: PHerc. 332, 68 mm of PHerc. 139, 18 mm each of Scroll 1, PHerc. 1451 and MANB, and 9 mm of each of the 13 scrolls of the 2027 Grand Prize. **Or without VC3D:** [the whole of PHerc. 332 in the browser](https://marttibot.github.io/turnlinks-data/pherc0332/) (45 MB: press **Take in an example fibre**, click on sheets, or drop a fibre that VC3D has exported), or [18 mm of Scroll 1](https://marttibot.github.io/turnlinks-data/scroll1_slab/) (66 MB: press **7**, then **T**, and a torn sheet closes).
+**Do it yourself.** Two Python files, nothing else to install or compile (on a Mac or Linux `curl` and `python3`, [the steps in full](docs/INSIDE_VC3D.md#start)):
 
-**To download:** the closed windings of [eleven whole scrolls of the 2027 Grand Prize](docs/DATA.md#whole-prize-scrolls), unrolled automatically, and of [five scrolls](docs/DATA.md) in which people have traced fibres.
+```
+curl.exe -O https://raw.githubusercontent.com/marttibot/turnlinks/main/src/tl_vc3d.py -O https://raw.githubusercontent.com/marttibot/turnlinks/main/src/tl_store.py
+python tl_vc3d.py --page
+```
 
-In Scroll 1 even the best unrolling switches sheets about once in every wrap, and from there on the text comes from another place. TurnLinks gives every detected piece of papyrus its **winding** (which wrap of the scroll it lies on). A fibre closes the sheet that it follows; fibres with winding numbers at several places, or one count that holds all the way round, also restore a wrap that the count had missed. The slowest of the 3,304 fibres took 107 seconds; in a browser tab everything takes half as long again. And it lists the places most in doubt: 100 fibres traced there first remove nearly as many sheet switches as 180 in the order in which the annotators traced ([PHerc. 332; in PHerc. MANB 180 as many as 300](docs/RESULTS.md#which-fibre-first)).
+It says how to start VC3D, and opens a page in your browser that does the solving for the scroll that is open there. Then trace as always, or Ctrl + click on a sheet. Ready now, from end to end: the five scrolls in which people have traced fibres (Scroll 1, PHerc. 139, 332, 1451 and MANB) and twelve of the 13 scrolls of the 2027 Grand Prize (of PHerc. 268 9 mm).
+
+**Or without VC3D:** [the whole of PHerc. 332 in the browser](https://marttibot.github.io/turnlinks-data/pherc0332/) (45 MB: press **Take in an example fibre**, click on sheets, or drop a fibre that VC3D has exported), or [18 mm of Scroll 1](https://marttibot.github.io/turnlinks-data/scroll1_slab/) (66 MB: press **7**, then **T**, and a torn sheet closes).
+
+**To download:** the closed windings of [twelve whole scrolls of the 2027 Grand Prize](docs/DATA.md#whole-prize-scrolls), unrolled automatically, as they lie in the scan and laid flat for an ink model, and of [five scrolls](docs/DATA.md) in which people have traced fibres.
+
+In Scroll 1 even the best unrolling switches sheets about once in every wrap, and from there on the text comes from another place. TurnLinks gives every detected piece of papyrus its **winding** (which wrap of the scroll it lies on). A fibre closes the sheet that it follows; fibres with winding numbers at several places, or one count that holds all the way round, also restore a wrap that the count had missed. The slowest of the 3,304 fibres took 107 seconds; in a browser tab everything takes about 1.5 times as long. And it lists the places most in doubt: 100 fibres traced there first remove nearly as many sheet switches as 180 in the order in which the annotators traced ([PHerc. 332; in PHerc. MANB 180 as many as 300](docs/RESULTS.md#which-fibre-first)).
 
 ![The same papyrus in two published unrollings and after TurnLinks: a cut across the scan, and the sheet laid flat](docs/figures/hero.jpg)
 
@@ -52,17 +61,17 @@ Most of the gain is the work of `scrollturns`. Its winding numbers as released c
 
 ![Whole prize scrolls, each cut across and laid flat](docs/figures/prize_whole_all.jpg)
 
-*The eleven that are unrolled whole.*
+*Eleven of the twelve that are unrolled whole.*
 
-**Eleven of the 13 are unrolled whole and evaluated, without human work** (an AI model placed the umbilici), on 20 to 24 CPU threads in 2.2 to 7.6 hours each (PHerc. 800, the largest, in eight parts), without a GPU. `sheetwalk` had published windings of all 13 before (and since 30 December [max-unroll](docs/OTHERS.md) has them, too; we have not compared these). With these as a second opinion (a *witness*, 1.2 to 2.2 hours more), TurnLinks keeps more of a patch of sheet on one winding than `sheetwalk` itself, in all eleven:
+**Twelve of the 13 are unrolled whole and evaluated, without human work** (an AI model placed the umbilici), on 20 to 24 CPU threads in 2.2 to 7.6 hours each (PHerc. 800, the largest, in eight parts; PHerc. 191 on GitHub's free machines, [as you can, too](docs/USAGE.md#a-whole-scroll-without-a-computer-of-your-own)), without a GPU. `sheetwalk` had published windings of all 13 before (and since 30 December [max-unroll](docs/PRIZE_SCROLLS.md#a-third-unrolling-from-another-network) has them, too). With these as a second opinion (a *witness*, 1.2 to 2.2 hours more), TurnLinks keeps more of a patch of sheet on one winding than `sheetwalk` itself, in all twelve:
 
-| medians of the eleven whole scrolls | the published windings of [`sheetwalk`](https://github.com/musicowololo-source/sheetwalk) | TurnLinks with `sheetwalk` as a witness |
+| medians of the twelve whole scrolls | the published windings of [`sheetwalk`](https://github.com/musicowololo-source/sheetwalk) | TurnLinks with `sheetwalk` as a witness |
 |---|---:|---:|
-| area of a patch of sheet that lies on one winding | 86.1 % | **89.7 %** |
-| patches that touch and lie one winding apart | 94.9 % | 95.3 % |
-| places 10 to 15 mm apart on a patch that lie on one winding | 74.7 % | **78.0 %** |
+| area of a patch of sheet that lies on one winding | 86.0 % | **89.7 %** |
+| patches that touch and lie one winding apart | 94.7 % | 95.2 % |
+| places 10 to 15 mm apart on a patch that lie on one winding | 73.2 % | **76.0 %** |
 
-*Evaluated on 153,490 patches of [sheetvote](https://github.com/samvsnvsn/sheetvote), made by neither of the two, where all three have a winding. (The same kind of patches, moved by 0.1 to 0.6 mm, still score 53 to 66 % in the first row.) So these numbers hold together better. Whether they are right more often is open: at 120 places where the two part, two blind AI readers of the scan found [no difference](docs/PRIZE_SCROLLS.md#a-blind-test-in-the-scan), and nobody has checked the patches or the windings. For touching patches neither is ahead: six scrolls to five. A second program, written by another AI agent that had not seen ours, [finds the same lead](docs/PRIZE_SCROLLS.md#an-independent-check) in the first row of four scrolls, 3.0 to 3.5 points. A part of it comes from places where `sheetwalk` has two windings close together; if either of them may count there, 1.3 to 2.3 points are left. [Every scroll, what is hard in it, and what goes wrong](docs/PRIZE_SCROLLS.md).*
+*Evaluated on 166,976 patches of [sheetvote](https://github.com/samvsnvsn/sheetvote), made by neither of the two, where both have a winding. (The same kind of patches, moved by 0.1 to 0.6 mm, still score 53 to 66 % in the first row.) So these numbers hold together better. Whether they are right more often is open: at 120 places where the two part, two blind AI readers of the scan found [no difference](docs/PRIZE_SCROLLS.md#a-blind-test-in-the-scan), and nobody has checked the patches or the windings. For touching patches neither is ahead: seven scrolls to five. A second program, written by another AI agent that had not seen ours, [finds the same lead](docs/PRIZE_SCROLLS.md#an-independent-check) in the first row of four scrolls, 3.0 to 3.5 points. A part of it comes from places where `sheetwalk` has two windings close together; if either of them may count there, 1.3 to 2.3 points are left. The sheets of max-unroll, which come from another network, [also put TurnLinks ahead of `sheetwalk`](docs/PRIZE_SCROLLS.md#a-third-unrolling-from-another-network) in nine of eleven scrolls, by 0.9 to 3.5 points. [Every scroll, what is hard in it, and what goes wrong](docs/PRIZE_SCROLLS.md).*
 
 **Does a traced fibre repair a prize scroll, too?** A blind test: one AI agent chose twelve places in the middle 9 mm of these scrolls, another (Astra) traced there in the real VC3D without knowing where our numbers were in doubt. At three places it could not tell where the sheet goes. At the six others in doubt every fibre changed the numbers, and the sheet follows the fibre now. At the three controls next to nothing changed. For the papyrus around them it is a draw: 44 patches that TurnLinks had not been given hold together better afterwards and 39 worse, because a fibre without a winding number speaks for its own sheet alone. [The table, and the nine fibres to repeat it](docs/PRIZE_SCROLLS.md#the-first-fibres-that-change-something).
 
@@ -70,13 +79,13 @@ Most of the gain is the work of `scrollturns`. Its winding numbers as released c
 
 *PHerc. 191, a prize scroll, in VC3D. Left: the sheet (orange) leaves its layer twice and jumps across the gap. Right: after one fibre (blue) it follows the lip of the gap.*
 
-**All 13 are ready to trace in:** open the scroll in VC3D, run `python tl_vc3d.py --page` as above, and the middle 9 mm follow every fibre that you save. [The closed windings](docs/DATA.md#whole-prize-scrolls) of the whole ones are ready to download (12.8 m², `tifxyz` for VC3D). Scroll along [PHerc. 125](https://marttibot.github.io/turnlinks-data/p0125/), [211](https://marttibot.github.io/turnlinks-data/p0211/), [1203](https://marttibot.github.io/turnlinks-data/p1203/) or [1545](https://marttibot.github.io/turnlinks-data/p1545/) in the browser, or roll them open.
+**All twelve are ready to trace in, from end to end:** open the scroll in VC3D, run `python tl_vc3d.py --page` as above, and trace where you like. Each is cut into 10 to 20 parts of 11 to 17 mm, and the one in which you click or trace is loaded in some seconds ([how](docs/INSIDE_VC3D.md#start)). Of PHerc. 268 it is the middle 9 mm. [The closed windings](docs/DATA.md#whole-prize-scrolls) of the whole ones are ready to download (14.3 m², `tifxyz` for VC3D), and once more laid flat, with lengths right to 1 or 2 %. Scroll along [PHerc. 125](https://marttibot.github.io/turnlinks-data/p0125/), [211](https://marttibot.github.io/turnlinks-data/p0211/), [1203](https://marttibot.github.io/turnlinks-data/p1203/) or [1545](https://marttibot.github.io/turnlinks-data/p1545/) in the browser, or roll them open.
 
 ## For people who trace in VC3D
 
 - **The sheet comes to you.** Whenever you save or change a fibre, or link two, VC3D shows the sheet it belongs to under the current numbers: laid flat in the main window, as a line in the slices, and with `--dots` across your fibre in the fibre tab. Ctrl + click on a sheet in a slice shows that one, with its winding number. Your fibres are only read, and nothing in VC3D has to be changed ([what it touches](docs/INSIDE_VC3D.md#what-it-touches)).
 - **It watches, you trace.** It reads the store in which VC3D keeps your fibres and links, on your disk or on the team's server (`--watch`), and changes none of them. We played the team's 3,304 fibres of five scrolls (180 m) and their links through it in about an hour: sheet switches along them fell from 822 to 4 (28 are left in the closed windings to download). So it follows its annotators; how right it is elsewhere is tested above.
-- **It tells you where to trace next.** 84 % of these fibres agreed with the numbers already and changed nothing. `live --places` writes the places most in doubt as points for VC3D; [five scrolls are ready](https://github.com/marttibot/turnlinks-data/tree/main/places).
+- **It tells you where to trace next.** 84 % of these fibres agreed with the numbers already and changed nothing. `live --places` writes the places most in doubt as points for VC3D; [lists for 14 scrolls are ready](https://github.com/marttibot/turnlinks-data/tree/main/places).
 - **It finds the sheet switches of your own unrolling.** Lay it (`tifxyz`, one surface per winding or a long strip) beside one of ours, and [`find_switches.py`](docs/USAGE.md#where-does-your-own-unrolling-switch-sheets) lists every place where the two part, as x, y, z and as points for VC3D: 52 mm of PHerc. 139 in two minutes on one core, without the scan.
 - **It checks links.** [31 of 2,736 links in the public stores](docs/LINKS.md) look odd, 18 of them with a picture of the scan.
 - **It gives surfaces back.** One sheet as `tifxyz` in a few seconds; closed windings of the whole scroll in 17 minutes for PHerc. 332 (two cores) or two hours for Scroll 1, on the surfaces of your preferred unroller where those follow the sheet better ([`onto`](docs/SURFACES.md#on-the-surfaces-of-another-unrolling-tl_ontopy)).
@@ -116,11 +125,13 @@ python3 turnlinks.py live PHerc0332 --vc3d                # VC3D started with --
 
 This is PHerc. 332 with its solved state (283 MB), ready after 6.0 s. A store on the team's server: `--watch ssh://YOUR_USER@dl.ash2txt.org:PORT`, the address that you paste in VC3D. PHerc1451 and Scroll 1 [are available as well](docs/DATA.md#solved-scrolls). Any other scroll begins with [a slab of it](docs/USAGE.md), a few minutes of CPU time.
 
+**On GitHub's machines, free of charge:** fork this repository, press a button, and some hours later [a whole scroll is unrolled](docs/USAGE.md#a-whole-scroll-without-a-computer-of-your-own). PHerc. 191, one of the prize scrolls, took 5.3 hours.
+
 ## Limits
 
 - **No person has worked with it yet, only AI agents.** One of them (Astra) has traced fibres in the real VC3D: in PHerc. 332, where most of them agreed with the numbers and changed nothing (for the film we chose a place where one does), and in nine prize scrolls ([the blind test above, and eight earlier ones](docs/PRIZE_SCROLLS.md#the-first-fibres-that-change-something)). Shared stores were tested with the team's own server program (`vc_object_server`) on one computer, not on the team's live server.
 - **By itself it is not the best unroller.** Without marks or a witness it switches sheets every 4 to 8 cm, and in pressed papyrus its own surfaces are up to half a sheet off. So start from the best unrolling there is, and use its surfaces (`onto`).
-- **PHerc. 332 was in view while we built this:** its lines and numbered training fibres for the settings, the five rounds above for the last step (`onto`). The unrollings that we start from read a network that learned from cubes of this scan.
+- **We chose the settings with PHerc. 332 before our eyes:** its lines and numbered training fibres for the defaults, the five rounds above for the last step (`onto`). The unrollings that we start from read a network that learned from cubes of this scan.
 - **Where an unrolling was right already, a correction can harm.** In the five rounds, the fibres that lay mostly right before stay as they were with `scrollturns` (153 fibres, 10.1 → 10.4 %) and get worse with `VOLUTA` (77, 15.7 → 20.7 %), and so do its held patches (82.4 → 76.4 %) and those of the new `max-unroll` (86.2 → 78.7 %). On the benchmark the whole gain with `scrollturns` at the 22 held fibres is the one near the core.
 - **A fibre without a winding number repairs its own sheet, not its neighbours** (the switches along others: PHerc. 332 113 → 106, MANB 144 → 147). A fibre with a number, or a count that holds all the way round, carries [across the sheets](docs/RESULTS.md#a-count-that-holds-all-the-way-round).
 - **Pressed sheets, crushed zones, gaps.** 16 % of the annotators' links do not fit the numbers in the end; at half of them (in the three scrolls where we looked) two pressed sheets were detected as one. In the crushed part of Scroll 1 67 % of the pairs of human marks are counted correctly (others: 37 to 63 %). `support.tif` marks where a closed winding only bridges a gap.
@@ -139,7 +150,7 @@ The solver is [one C++ header without dependencies](docs/SOLVER.md), also for Py
 
 ## Data and licence
 
-[turnlinks-data](https://github.com/marttibot/turnlinks-data): the closed windings of the five scrolls with traced fibres and of PHerc. 1447 (5.2 m², of which 3.9 m² on detected sheets) and of eleven whole prize scrolls (12.8 m²; PHerc. 1447 is in both) as `tifxyz` with support and trust, the number of every piece of sheet, solved states, and inputs for the spiral fit ([what is in the files](docs/DATA.md)).
+[turnlinks-data](https://github.com/marttibot/turnlinks-data): the closed windings of the five scrolls with traced fibres and of PHerc. 1447 (5.3 m², of which 4.0 m² on detected sheets) and of twelve whole prize scrolls (14.3 m²; PHerc. 1447 is in both) as `tifxyz` with support and trust, the number of every piece of sheet, solved states, and inputs for the spiral fit ([what is in the files](docs/DATA.md)).
 
 Scroll 1 is under a [publication notice](https://scrollprize.org/data_browser/PHercParis4) until 25 June 2027: its text is reserved for the teams named by the Vesuvius Challenge and the Institut de France. What we show is a technical test of the unrolling, without any reading of the text. Please use it the same way.
 

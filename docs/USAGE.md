@@ -141,7 +141,7 @@ This writes the 200 most doubtful places as points for VC3D, the heaviest first 
 vc_object_ingest --db project.vcobj --author YOU --point-collections places.json
 ```
 
-Or without any file: **N** on the page goes to the next of these places, and **C** copies it for VC3D (below). Trace a fibre across the place, and the numbers follow. [What this order saves in two scrolls](RESULTS.md#which-fibre-first). (Such lists for five scrolls are [in the data repository](https://github.com/marttibot/turnlinks-data/tree/main/places), with the fibres of the team already used.)
+Or without any file: **N** on the page goes to the next of these places, and **C** copies it for VC3D (below). Trace a fibre across the place, and the numbers follow. [What this order saves in two scrolls](RESULTS.md#which-fibre-first). (Such lists for 14 scrolls are [in the data repository](https://github.com/marttibot/turnlinks-data/tree/main/places), in the five with traced fibres after all of these were used.)
 
 **From one window to the other.** C on the page copies the place under the mouse as VC3D writes it, `x, y, z` in voxels of the full scan. In VC3D paste it into the field *Focus* and press Enter. The button next to this field copies a place there, and Ctrl + V on the page goes to it. This also works in the page that needs no installation.
 
@@ -292,7 +292,7 @@ It needs no graphics card, and nothing is compiled. `MY_FOLDER` holds your `tifx
 
 ## A new scroll
 
-*Only a part of a scroll that has a [configuration](../configs)? [GitHub can make it](INSIDE_VC3D.md#start), without a computer of your own.*
+*Only a part of a scroll that has a [configuration](../configs)? [GitHub can make it](INSIDE_VC3D.md#start), or [the whole of it](#a-whole-scroll-without-a-computer-of-your-own), without a computer of your own.*
 
 You need three things:
 
@@ -328,6 +328,16 @@ python3 turnlinks.py sense OUT --curve         # for a run folder that exists
 
 A few chunks are numbered with both directions, and the right one costs less. The answer can also be "not decided". Then few links hold whole windings together
 ([docs/METHOD.md](METHOD.md)), and you have to read the direction from a cross-section.
+
+## A whole scroll without a computer of your own
+
+GitHub lends its machines (four cores, 16 GB, no graphics card) free of charge to public repositories, and that is enough for a whole prize scroll. PHerc. 191 went from the public files to 108 closed windings there in 5.3 hours, with nobody watching, and nothing had to be installed.
+
+1. **Fork this repository** on github.com; a free account will do. Leave the copy public (in a private one the machines are not free). Open *Actions* in it, and press the green button that allows its workflows.
+2. Choose ***Unroll a whole scroll*** in the list on the left. *Run workflow* on the right opens a small form. Give the name of a [configuration](../configs), for example `PHerc0191`, and press the green button in the form; a few seconds later the run stands in the list. For a second opinion give the address of another unrolling as well, one `tifxyz` folder per winding in a `.zip` or `.tar.xz`. [sheetwalk](https://github.com/musicowololo-source/sheetwalk)'s of this scroll is `https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc0191-windings.tar.xz`, and those of the other scrolls are called alike.
+3. **Some hours later** the page of the run has files at its bottom, for everybody who is signed in to GitHub. `PHerc0191_windings` holds the closed windings as `tifxyz` in a zip file of their own, and, if you gave another unrolling, a second one with a list and pictures of the places where the two part; it stays for 90 days. `pieces-0`, `pieces-1` ... and `numbers` stay for a week: unpacked into one folder, these are the solved run, for [`turnlinks.py live`](#one-after-the-other-live). (`ready` and `solved-0` ... are only steps in between.)
+
+Up to 18 machines share the pieces of sheet (of PHerc. 191 the slowest needed 15 minutes), then the numbers are solved in parts, joined, and carried on from there to the exact minimum for the whole scroll. GitHub ends every job after six hours. If that is not enough for the last step, the numbers of the joined parts are kept, which are close to it; for a badly crushed scroll choose *in parts* at once. The result is the same as on a computer of your own: the same programs with the same settings.
 
 ## Requirements
 

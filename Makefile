@@ -44,6 +44,7 @@ check: all tests/test_tension
 	$(PYTHON) tests/test_collect.py
 	$(PYTHON) tests/test_live.py
 	$(PYTHON) tests/test_store.py
+	$(PYTHON) tests/test_same_scan.py
 	$(PYTHON) tests/test_fetch.py
 	$(PYTHON) tests/test_witness.py
 	$(PYTHON) tests/test_join.py
@@ -63,6 +64,8 @@ check: all tests/test_tension
 	$(PYTHON) tests/test_windings.py
 	$(PYTHON) tests/test_no_solver.py
 	$(PYTHON) tests/test_by_patches.py
+	$(PYTHON) tests/test_torn_patches.py
+	$(PYTHON) tests/test_max_unroll.py
 	$(PYTHON) tests/test_find_switches.py
 	$(PYTHON) tests/test_look.py
 	$(PYTHON) tests/test_touching.py

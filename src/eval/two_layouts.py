@@ -31,7 +31,8 @@ def surface(folder):
     if os.path.exists(folder + "/support.tif"):
         there &= tifffile.imread(folder + "/support.tif") > 0
     with open(folder + "/meta.json") as f:
-        return x, there, 1 / json.load(f)["scale"][0]
+        meta = json.load(f)
+    return x, there, 1 / meta["scale"][0], meta.get("voxel_size_um")
 
 
 def main():
@@ -40,13 +41,16 @@ def main():
     ap.add_argument("other")
     ap.add_argument("--window", default="40x20", metavar="MMxMM")
     ap.add_argument("--near", type=float, default=63, metavar="UM")
-    ap.add_argument("--um", type=float, default=9.362, help="size of a voxel of the scan")
+    ap.add_argument("--um", type=float, help="size of a voxel of the scan, if the files do not say it (else 9.362)")
     a = ap.parse_args()
-    mm, (wide, high) = a.um / 1000, map(float, a.window.split("x"))
+    wide, high = map(float, a.window.split("x"))
     at, normal, right, down, place, sheet = [], [], [], [], [], []
     others = sorted(os.path.dirname(f) for f in glob.glob(a.other + "/*/meta.json"))
+    mines = sorted(os.path.dirname(f) for f in glob.glob(a.mine + "/*/meta.json"))
+    um = a.um or next((q for q in (surface(f[0])[3] for f in (mines, others) if f) if q), 9.362)
+    mm = um / 1000
     for k, folder in enumerate(others):
-        x, there, step = surface(folder)
+        x, there, step, _ = surface(folder)
         x = np.where(there[..., None], x, np.nan)
         dv, du = np.gradient(x, axis=0), np.gradient(x, axis=1)
         n = np.cross(dv, du)
@@ -56,19 +60,19 @@ def main():
         for q, v in zip((at, normal, right, down, place, sheet), (x[ok], n[ok], du[ok], dv[ok], np.stack([c, r], 1) * step * mm, np.full(len(r), k))):
             q.append(v)
     at, normal, right, down, place, sheet = map(np.concatenate, (at, normal, right, down, place, sheet))
-    tree, all_ = cKDTree(at), []
-    for folder in sorted(os.path.dirname(f) for f in glob.glob(a.mine + "/*/meta.json")):
-        x, there, step = surface(folder)
+    tree, all_, step2 = cKDTree(at), [], step
+    for folder in mines:
+        x, there, step, _ = surface(folder)
         r, c = np.nonzero(there)
-        far, i = tree.query(x[there], distance_upper_bound=step)
+        far, i = tree.query(x[there], distance_upper_bound=step2)
         ok = np.isfinite(far)
         mine, p, i = np.stack([c, r], 1)[ok] * step * mm, x[there][ok], i[ok]
         off = ((p - at[i]) * normal[i]).sum(-1)
         rest, u, v = p - at[i] - off[:, None] * normal[i], right[i], down[i]  # what is left lies in the sheet: in steps of its grid
         uu, uv, vv, ru, rv = ((s * t).sum(-1) for s, t in ((u, u), (u, v), (v, v), (rest, u), (rest, v)))
         det = np.maximum(uu * vv - uv**2, 1e-9)
-        to = place[i] + np.stack([(vv * ru - uv * rv) / det, (uu * rv - uv * ru) / det], 1) * (step * mm)
-        same, found = np.abs(off) * a.um < a.near, []
+        to = place[i] + np.stack([(vv * ru - uv * rv) / det, (uu * rv - uv * ru) / det], 1) * (step2 * mm)
+        same, found = np.abs(off) * um < a.near, []
         for k in np.unique(sheet[i[same]]):
             here = same & (sheet[i] == k)
             m, q = mine[here], to[here]

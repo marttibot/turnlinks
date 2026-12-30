@@ -52,6 +52,7 @@ from scipy.spatial import cKDTree
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, HERE + "/eval"]
 import tl_store
+import tl_vc3d
 import vesdata
 
 HEIGHT = 2.2  # voxels: so far from the middle of a piece of sheet a mark still lies on it
@@ -272,6 +273,8 @@ def fibres(file, about=None):
     scan = re.search(r"\d{14}", os.path.basename((about or {}).get("ct") or ""))
     found = [dict(f, line_points=set_by_people(f)) for f in found if f.get("line_points") is not None]
     there = [f for f in found if len(f["line_points"]) > 1]
+    if scan:
+        tl_vc3d.brought({called(f): f for f in there}, scan.group())  # from another volume of the same scroll, if we know how it lies
     mine = [f for f in there if not scan or (f.get("coordinates") or {}).get("volume_uuid") in (None, "", scan.group())]
     if len(mine) < len(there):
         print(f"  {os.path.basename(file)}: {len(there) - len(mine)} of {len(there)} fibres were traced in another scan and are left out", flush=True)

@@ -1,0 +1,89 @@
+name: Inside the real VC3D
+
+# Starts the VC3D that the team has published last, without a screen, opens a prize scroll from the open-data catalogue, clicks on sheets, lets a
+# fibre come in, and looks at what VC3D shows after TurnLinks (tl_vc3d.py --page) has solved the scroll again in a real browser: tests/in_vc3d.py.
+# Every Monday, too, for VC3D changes as well.
+on:
+  push:
+    branches: [main, vc3d]
+    paths: ["src/tl_vc3d.py", "src/tl_store.py", "web/**", "tests/in_vc3d.py", ".github/workflows/vc3d.yml"]
+  schedule:
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vc3d-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: VC3D under Linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BROWSER: "/tmp/chrome.sh %s &"
+      VC3D: vc3d/squashfs-root/AppRun VC3D
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: For the test alone, tl_vc3d.py needs nothing but Python
+        run: pip install -q numpy tifffile imagecodecs pillow
+      - name: VC3D, as the team has published it last
+        run: |
+          tag=$(gh api "repos/ScrollPrize/villa/releases?per_page=100" --jq '[.[] | select(any(.assets[]; .name | test("^VC3D-.*linux-x86_64.AppImage$")))][0].tag_name')
+          mkdir vc3d && gh release download "$tag" -R ScrollPrize/villa --pattern 'VC3D-*linux-x86_64.AppImage' -D vc3d && ls -l vc3d
+          cd vc3d && chmod +x *.AppImage && ./*.AppImage --appimage-extract > /dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq libegl1 libopengl0 libgl1 libxkbcommon0 libdbus-1-3 libfontconfig1 > /dev/null; google-chrome --version
+          printf '#!/bin/sh\npkill -f /tmp/chrome_profile; rm -rf /tmp/chrome_profile\nexec google-chrome --headless=new --no-sandbox --disable-gpu --disable-dev-shm-usage --no-first-run --user-data-dir=/tmp/chrome_profile "$1" > /tmp/chrome.log 2>&1\n' > /tmp/chrome.sh && chmod +x /tmp/chrome.sh
+      - name: For every prize scroll there is a page for the volume that VC3D opens by itself
+        run: python -u tests/in_vc3d.py $VC3D -- --first 2>&1 | grep -v "WARN\|\[lasagna\|avahi" ; exit ${PIPESTATUS[0]}
+        shell: bash
+      - name: Two clicks and a fibre, on the page with the middle of PHerc. 358
+        if: always()
+        run: timeout 1200 python -u tests/in_vc3d.py $VC3D -- --sample PHerc0358 --page pherc0358 --at 3666,2471,7158 --at 3986,4391,7230 --fibre examples/prize_fibres/06_PHerc0358.json --pieces 259145 --out shots/page 2>&1 | grep -v "WARN\|\[lasagna\|avahi" ; exit ${PIPESTATUS[0]}
+        shell: bash
+      - name: The whole scroll in the copy that loads faster, clicks in two of its parts, and the fibre brings the first one back
+        if: always()
+        run: timeout 1200 python -u tests/in_vc3d.py $VC3D -- --sample PHerc0358 --volume 20250821151737-9.362um-1.2m-113keV-masked-fast --at 3986,4391,7230 --at 2234,2632,9720 --fibre examples/prize_fibres/06_PHerc0358.json --out shots/fast 2>&1 | grep -v "WARN\|\[lasagna\|avahi" ; exit ${PIPESTATUS[0]}
+        shell: bash
+      - name: The same in the reconstruction of 23 December, in which the planes lie elsewhere
+        if: always()
+        run: timeout 1200 python -u tests/in_vc3d.py $VC3D -- --sample PHerc0358 --volume 20261223203033 --at 3986,4391,7230 --at 2234,2632,9720 --fibre examples/prize_fibres/06_PHerc0358.json --out shots/again 2>&1 | grep -v "WARN\|\[lasagna\|avahi" ; exit ${PIPESTATUS[0]}
+        shell: bash
+      - name: PHerc. 332 as the catalogue opens it, in a scan with voxels of 7.91 um that lies upside down to ours
+        if: always()
+        run: timeout 1200 python -u tests/in_vc3d.py $VC3D -- --sample PHerc0332 --at 5014,7323,10483 --fibre tests/fibres/along_winding_332.json --out shots/p332 2>&1 | grep -v "WARN\|\[lasagna\|avahi" ; exit ${PIPESTATUS[0]}
+        shell: bash
+      - name: PHerc. 139 in its scan with voxels of 9.362 um
+        if: always()
+        run: timeout 1200 python -u tests/in_vc3d.py $VC3D -- --sample PHerc0139 --volume 20250728140407 --at 16924,13278,22084 --fibre tests/fibres/along_winding_139.json --out shots/p139 2>&1 | grep -v "WARN\|\[lasagna\|avahi" ; exit ${PIPESTATUS[0]}
+        shell: bash
+      - name: PHerc. 1203 in its finer scan, with voxels of 2.403 um
+        if: always()
+        run: timeout 1200 python -u tests/in_vc3d.py $VC3D -- --sample PHerc1203 --volume 20260319130212 --at 3418,3440,9521 --fibre examples/prize_fibres/09_PHerc1203.json --out shots/p1203 2>&1 | grep -v "WARN\|\[lasagna\|avahi" ; exit ${PIPESTATUS[0]}
+        shell: bash
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: what VC3D showed
+          path: shots
+          retention-days: 30
+      - name: The pictures in the log
+        if: failure() || github.ref == 'refs/heads/vc3d'
+        run: |
+          tail -n 5 /tmp/chrome.log || true
+          python - <<'END'
+          import base64, glob, io
+          from PIL import Image
+          for f in sorted(glob.glob("shots/*/*.png")):
+              i = Image.open(f).convert("RGB"); i.thumbnail((1500, 1500)); b = io.BytesIO(); i.save(b, "JPEG", quality=70)
+              s = base64.b64encode(b.getvalue()).decode(); print("PICTURE", f, i.size, len(s)); print("\n".join(s[k:k + 4000] for k in range(0, len(s), 4000))); print("END OF PICTURE")
+          END
