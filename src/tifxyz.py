@@ -24,6 +24,23 @@ def areas(x, y, z, there):
     return np.where(whole, np.nan_to_num(size), 0) / 2
 
 
+def of_vertices(cell):
+    """The area that belongs to every vertex: each corner of a cell has a quarter of it"""
+    out = np.zeros((cell.shape[0] + 1, cell.shape[1] + 1))
+    for r in (0, 1):
+        for c in (0, 1):
+            out[r : r + len(cell), c : c + cell.shape[1]] += cell / 4
+    return out
+
+
+def by_trust(own, trust):
+    return {k: round(float(own[(trust >= a) & (trust <= b)].sum()), 4) for k, (a, b) in STEPS.items()}
+
+
+def write(file, v):
+    tifffile.imwrite(file, v.astype(np.uint8), compression="zlib", photometric="minisblack")
+
+
 def save(folder, x, y, z, support, kinds, step, um, more, trust=None, parts=8):
     """support: 0 = no surface. kinds: the other values and their names, for the areas in meta.json: every corner of a cell counts
     for a quarter of it. With one kind only there is no support.tif. step: voxels of the full scan between two vertices; um: size
@@ -36,15 +53,12 @@ def save(folder, x, y, z, support, kinds, step, um, more, trust=None, parts=8):
         tifffile.imwrite(f"{folder}/{name}.tif", v, compression="zlib", predictor=3, photometric="minisblack")
     for name, v in ("support", support if len(kinds) > 1 else None), ("trust", trust):
         if v is not None:
-            tifffile.imwrite(f"{folder}/{name}.tif", v.astype(np.uint8), compression="zlib", photometric="minisblack")
+            write(f"{folder}/{name}.tif", v)
     cell = areas(x, y, z, there) * (um * 1e-4) ** 2
-    own = np.zeros(there.shape)  # the area that belongs to a vertex
-    for r in (0, 1):
-        for c in (0, 1):
-            own[r : r + len(cell), c : c + cell.shape[1]] += cell / 4
+    own = of_vertices(cell)
     by = {name: round(float(own[support == value].sum()), 4) for value, name in kinds.items()}
     if trust is not None:
-        more = dict(area_cm2_by_trust={k: round(float(own[(trust >= a) & (trust <= b)].sum()), 4) for k, (a, b) in STEPS.items()}, **more)
+        more = dict(area_cm2_by_trust=by_trust(own, trust), **more)
     name, box = os.path.basename(folder.rstrip("/")), [[float(f(v[there])) for v in (x, y, z)] for f in (np.min, np.max)]
     meta = dict(
         format="tifxyz",
@@ -75,3 +89,13 @@ def load(folder):
         support = tifffile.imread(folder + "/support.tif")
         there &= support > 0
     return np.where(there[..., None], grid, np.nan), support, meta
+
+
+def put_trust(folder, grid, support, trust, meta, note):
+    """Writes trust.tif of a finished surface (as load gives it) anew, and in its meta.json the areas by trust, which it returns"""
+    z, y, x = np.moveaxis(grid, -1, 0)
+    write(folder + "/trust.tif", trust)
+    meta.update(area_cm2_by_trust=by_trust(of_vertices(areas(x, y, z, support > 0) * (meta["voxel_size_um"] * 1e-4) ** 2), trust), trust_note=note)
+    with open(folder + "/meta.json", "w") as f:
+        json.dump(meta, f, indent=1)
+    return meta["area_cm2_by_trust"]

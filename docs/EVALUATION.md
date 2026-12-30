@@ -70,6 +70,7 @@ python3 held_back.py RUN FIBRES --json held_back.json                  # PHerc03
 python3 along.py RUN FIBRES ours=OUT/surfaces/windings theirs=FOLDER    # millimetres of all fibres on the right closed winding, on another one
 python3 benchmark_0332.py ours=OUT/surfaces/windings theirs=FOLDER      # PHerc0332: what the team asks its spiral fits
 python3 remake_0332.py PHerc0332 scrollturns=FOLDER OUT                 # scrollturns, corrected with the team's training fibres, from the start
+python3 no_solver.py scrollturns=FOLDER                                 # how far the same fibres carry by simple rules, without a solver
 python3 ../tl_links.py RUN FIBRES --out links.json                      # links between fibres that somebody should look at again
 python3 eval_patches.py RUN --json patches.json
 python3 eval_segments.py RUN --json segments.json

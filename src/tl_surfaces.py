@@ -27,6 +27,7 @@ support.tif says what a vertex rests on:
 
 trust.tif says how likely it is, in percent, that the turn has kept to its sheet at a vertex. This is estimated from how well
 the numbers of the detected sheets within a quarter of a millimetre agree with the field, and from how tight the sheets lie.
+If the run has a witness (tl_witness.py), tl_trust.py estimates it instead: it asks the witness as well, and looks further around.
 """
 
 import argparse
@@ -46,6 +47,7 @@ from scipy import ndimage as ndi
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import tifxyz
+import tl_trust
 import vesdata
 from tl_marks import STRIP
 
@@ -63,6 +65,7 @@ PITCH = 8.0  # voxels between two turns where nothing else is known
 MOST_STEPS = 60000  # of 2 voxels: longer curves are lost
 SLIP, LATE = 10.0, 6  # voxels that a column may be drawn along the sheet from one plane to the next; planes for which it remembers its place
 CLOSE, LEAP = 0.5, 50.0  # of the usual distance: columns nearer to each other than this have lost their hold; voxels: a jump of the cut
+NARROW, WIDE, EASE = 0.7, 1.5, 100  # steps between two columns, at least and at most; how often in every plane they are moved towards that
 LONG = 3  # steps: a cell with a longer side is not papyrus
 SCRAP = 0.01  # of a turn: if less of it is inside the roll, it is not written
 TRUST = 4.3, -6.9, -1.0  # logistic: the share of points around that fit, turns per voxel, constant. Fitted on 51 lines of PHerc0332
@@ -93,6 +96,7 @@ def library(threads):
     lib.surf_chain.argtypes = [*grid, F64, F64, Q, F64, F64, F64, D, D, D, Q, Q, U8, Q, Q, F64, Q, F32]
     lib.surf_follow.argtypes = [Q, F32, F64, Q, F32, F64, F64]
     lib.surf_apart.argtypes, lib.surf_apart.restype = [Q, F64, U8, D, I64], Q
+    lib.surf_ease.argtypes = [Q, F64, D, D, Q]
     lib.surf_snap.argtypes = [Q, F32, F32, F32, I32, F32, F32, I32, I64, Q, Q, Q, F64, D, D, F32, F32, F32]
     lib.omp_set_num_threads(max(1, threads))
 
@@ -560,8 +564,9 @@ class Turns:
         """The curves as a grid. In the middle plane the columns are evenly spaced. From there up and down a column goes on to
         the nearest place of the next curve (surf_follow), and is drawn a little towards even spacing. Where a curve leaves the
         course of those before, or leaves a part of the sheet out, the columns lose their hold: they lie evenly between their
-        neighbours that have one, and remember for LATE planes where they have been. Where the cut itself jumps, because the
-        core ends elsewhere, or where most columns lose their hold, all begin anew."""
+        neighbours that have one, and remember for LATE planes where they have been. Columns that come too far apart, or too near
+        to each other, are eased back (surf_ease), or the sheet between them would be lost (LONG). Where the cut itself jumps,
+        because the core ends elsewhere, or where most columns lose their hold, all begin anew."""
         grid, rows, index = np.full((len(curves), count, 2), np.nan, np.float32), np.flatnonzero(good), np.arange(count)
         even, middle = index / (count - 1), len(rows) // 2
         ramp = np.minimum(1, np.minimum(index, index[::-1]) / 20)
@@ -585,7 +590,8 @@ class Turns:
                 at = spread + 0.95 * ndi.gaussian_filter1d(ramp * (near - spread), 2.0, mode="nearest")  # the ends stay on the cut
                 at = np.clip(at, near - SLIP, near + SLIP)
                 at[[0, -1]] = 0, along[-1]
-                at = np.interp(index, hold, at[hold])
+                at, usual = np.interp(index, hold, at[hold]), along[-1] / (count - 1)
+                lib.surf_ease(count, at, min(NARROW * STEP, 0.6 * usual), max(WIDE * STEP, 1.2 * usual), EASE)
                 where, grid[i] = at / along[-1], place(at)
                 held = np.isin(index, hold) | (late >= LATE)
                 sure[held], seen[held] = grid[i][held], i
@@ -675,7 +681,7 @@ class Turns:
 class Writer:
     """Writes turns, and joins every few of them to a strip. The outermost end of the sheet always comes first."""
 
-    def __init__(self, out, roll, z, together):
+    def __init__(self, out, roll, z, together, witnesses=()):
         self.out, self.roll, self.z, self.together, self.waiting, self.report = out, roll, z, together, [], {}
         level = z[::10]
         self.shared = dict(
@@ -687,7 +693,7 @@ class Writer:
             normal_outward_sign=-1 if roll.sense > 0 else 1,
             normal_note="sign * cross(dP/dcolumn, dP/drow) in (x, y, z) points away from the scroll core",
             support_note="2 detected sheet with this number, 3 detected sheet with another number of its own, 1 no detected sheet, only the field, 0 outside",
-            trust_note="how likely it is, in percent, that the turn has kept to its sheet here (an estimate)",
+            trust_note=tl_trust.note(witnesses),
             numbering=dict(
                 cut_deg=float(np.degrees(roll.cut)),
                 chirality=roll.sense,
@@ -777,10 +783,13 @@ def main():
             turns.meet_sheets(slice(rows[0], rows[-1] + 1), *points.load(i)[:3])
     say("moved onto the detected sheets")
 
-    writer = Writer(a.out, roll, z, a.strip)
+    new = tl_trust.Trust(a.run, a.threads) if os.path.exists(f"{a.run}/{roll.chunks[0]}.wit") else None
+    writer = Writer(a.out, roll, z, a.strip, new.names if new else ())
     for k in range(first, last + 1):
         grid, support, trust = turns.surface(k) if k in turns.grid else (None, np.zeros(1), None)
         if grid is not None and (support > 0).mean() >= SCRAP and (support > 1).sum() >= a.least * (support > 0).sum():
+            if new:
+                trust = new.percent(k, grid, support, STEP * roll.ratio * roll.um / 1000)
             writer.turn(k, grid, support, trust)
         else:
             writer.strip()

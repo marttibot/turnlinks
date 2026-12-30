@@ -139,6 +139,36 @@ def check(sense, rng):
     return {s: f"{limit[s]:.2f}" for s in (2, 3, 1)}
 
 
+def check_columns():
+    """A turn in which five pleats open quickly on one side: there its columns must follow the sheet, on the other side they must stay"""
+    import tl_surfaces as S
+
+    S.library(1)
+    angle, curves = np.linspace(0, 2 * np.pi, 8000), []
+    for row in range(120):
+        deep = min(120, max(0, row - 40) * 4) * sum(np.exp(-((((angle - c) * 30)) ** 2) / 2) for c in np.linspace(1, 2.6, 5))
+        curves.append(((300 - deep)[:, None] * np.c_[np.sin(angle), np.cos(angle)] + 500).astype(np.float32))
+    length = np.array([S.lengths(c)[-1] for c in curves])
+    grid = S.Turns.columns(None, curves, np.ones(len(curves), bool), round(np.median(length) / S.STEP) + 1)
+    longest = np.hypot(*np.moveaxis(np.diff(grid, axis=1), -1, 0)).max() / S.STEP
+    smooth = np.arctan2(grid[..., 0] - 500, grid[..., 1] - 500) < 0  # the half beyond pi has no pleats
+    slip = np.hypot(*np.moveaxis(np.diff(grid, axis=0), -1, 0))[smooth[1:] & smooth[:-1]].max() / S.STEP
+    p = np.concatenate([np.broadcast_to(np.arange(len(grid))[:, None, None] * float(S.STEP), (*grid.shape[:2], 1)), grid], -1)
+    there = np.ones(grid.shape[:2], np.uint8)
+    S.cut_long(p, there, there.copy())
+    left = np.nansum(np.linalg.norm(np.diff(p, axis=1), axis=-1)) / length.sum()
+    assert length[-1] > 1.4 * length[0] and slip < 1 and longest < S.WIDE + 0.05 and left > 0.985, (length[-1] / length[0], slip, longest, left)
+
+    at = np.r_[0, np.cumsum(np.r_[np.full(40, 10.0), 80, np.full(20, 1.0), np.full(40, 10.0)])]  # one wide gap, and columns that have run into each other
+    eased = at.copy()
+    S.lib.surf_ease(len(eased), eased, S.NARROW * S.STEP, S.WIDE * S.STEP, 2000)
+    apart = np.diff(eased)
+    assert eased[0] == 0 and eased[-1] == at[-1] and apart.min() > 0.95 * S.NARROW * S.STEP and apart.max() < 1.05 * S.WIDE * S.STEP, (apart.min(), apart.max())
+    print(f"columns: {100 * left:.1f} % of the sheet stays, no two columns more than {longest:.1f} steps apart; beside the pleats they move by {slip:.1f} at most")
+
+
 if __name__ == "__main__":
+    sys.path.insert(0, os.path.join(HERE, "..", "src"))
+    check_columns()
     print("test_surfaces: ok, 98 % of the vertices are closer to the true sheet than this (voxels; found, other number, only the field):",
           *(check(s, np.random.default_rng(3)) for s in (1, -1)))  # fmt: skip

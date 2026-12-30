@@ -42,7 +42,7 @@ How all this was chosen: [CHOICES.md](CHOICES.md).
 | `WREL` | 1 | 0 = ignore the fibre evidence (`.wrel`) and use the plain links (`.rel`) |
 | `VOICES` | 0 | number of other unrollings that `turnlinks.py witness` has looked up (`.wit`). It writes this into `run.json`; 0 = ignore them |
 | `SAY` | 0.5 | most that one of them can add to a link along a sheet; `turnlinks.py witness OUT NAME=FOLDER --say 4` stores a different weight with the run |
-| `ACROSS` | as `SAY` | the same for a step from one sheet to the next, `--across`. An unrolling follows its sheets over a long distance, but may have lost one between two others: with `--say 4 --across 0` it is used only for what it is good at ([what that gains](CHOICES.md#one-unrolling-in-the-place-of-the-scan)) |
+| `ACROSS` | as `SAY` | the same for a step from one sheet to the next, `--across`. An unrolling follows its sheets over a long distance, but may have lost one between two others: with `--say 4 --across 0` it is used only for what it is good at ([what that gains](CHOICES.md#one-unrolling-in-place-of-the-scan)) |
 | `DEN` | 1 | 0 = ignore the sheet count (`.den`) and use distances |
 | `UH` | 0.03 | how firmly the hint of `tl_orient.py` holds the outward side of a sheetlet, against the links |
 | `SC` | 512 | weights are rounded to 1 / `SC` |

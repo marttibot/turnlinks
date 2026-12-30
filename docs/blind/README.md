@@ -1,6 +1,6 @@
 # Which one keeps to its sheet? A blind test in the scan
 
-Where TurnLinks (with sheetwalk as a witness) and sheetwalk part, in PHerc. 211, 1203 and 1545: 120 places drawn at random, and 60 controls where the two agree. The result: [a tie](../PRIZE_SCROLLS.md#a-blind-test-in-the-scan). Everything here was made by AI agents; no person has looked at the places.
+Where TurnLinks (with sheetwalk as a witness) and sheetwalk part, in PHerc. 211, 1203 and 1545: 120 places drawn at random, and 60 controls where the two agree. The result: [no difference found](../PRIZE_SCROLLS.md#a-blind-test-in-the-scan). Everything here was made by AI agents; no person has looked at the places.
 
 | | |
 |---|---|

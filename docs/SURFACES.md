@@ -12,7 +12,7 @@ The numbers say which winding every detected piece of sheet lies on. But sheets 
 
 | in `OUT/surfaces/` | |
 |---|---|
-| `windings/w+012/` | one winding, from cut to cut: `x.tif y.tif z.tif support.tif trust.tif meta.json` (tifxyz, for VC3D). A vertex every 10 voxels of the surface level, 0.17 to 0.19 mm. A row is a plane of the scan, the first column is the outer end of the winding |
+| `windings/w+012/` | one winding, from cut to cut: `x.tif y.tif z.tif support.tif trust.tif meta.json` (tifxyz, for VC3D). A vertex every 10 voxels of the surface level, 0.17 to 0.19 mm. A row is a plane of the scan, the first column is the outer end of the winding. Scraps are left out: windings of which less than 1 % lies in the roll |
 | `strips/w+012_w+015/` | four windings joined to one sheet |
 | `field.npz` | the field itself. `tl_surfaces.Field.load(file).turn(points)` gives the winding, with its fraction, of any place in the scroll (points: z, y, x in voxels of the surface level) |
 | `surfaces.json` | area of every winding, and what it rests on |
@@ -28,6 +28,16 @@ The numbers say which winding every detected piece of sheet lies on. But sheets 
 
 `trust.tif` says how likely it is, in percent, that the winding is still on its sheet at a vertex. The estimate rests on two things: whether the numbers of the detected sheets close by (within a quarter of a millimetre) agree with the field, and how tightly the sheets are packed. The weights of the two were fitted on the 51 hand-traced lines of PHerc0332.
 
+**With a [witness](USAGE.md#other-unrollings-as-witnesses)** `trust.tif` is estimated from more (`src/tl_trust.py`, since 30 December; so far in the files of the whole prize scrolls). How much of the winding within 1 and 5 mm rests on a detected sheet with its number? How many neighbouring pieces of one sheet have different numbers? And does the witness count as here all around? Where the difference between the two counts changes, one of them has slipped. The weights were fitted on patches of PHerc. 125 that neither program has seen, and tested on four other scrolls:
+
+| half of the area that is trusted most: share of a patch on one winding, % | 211 | 1203 | 1545 | 826 |
+|---|---:|---:|---:|---:|
+| the estimate before | 96.7 | 96.7 | 94.9 | 94.4 |
+| **now** | **98.7** | **98.8** | **97.8** | **97.5** |
+| sheetwalk's windings, by its own confidence | 98.1 | 98.0 | 97.3 | 96.6 |
+
+*One of the four questions (the torn sheets) was added after we had looked at our slips in PHerc. 211. Right at a slip it still says 76 on average, so it marks regions, not single jumps. For a finished run: `python3 src/tl_trust.py OUT OUT/surfaces`.*
+
 There is no `mask.tif`, because the official readers take a file of that name to mean "invalid here". `normal_outward_sign` in `meta.json`: sign · (dP/dcolumn × dP/drow) points away from the core.
 
 ## How it works
@@ -36,11 +46,11 @@ There is no `mask.tif`, because the official readers take a file of that name to
 2. **Wrong numbers.** After a first round, a point that does not fit those around it loses its weight, and so does a piece of sheet that is off as a whole (Geman and McClure 1987). The tolerance goes from nine windings down to 0.4 of a winding.
 3. **Order.** Where numbers contradict each other, or where there are none, the field could fall for a stretch on the way outward, or have a hill. So it is made to rise outward throughout the roll: where it rises by less than a winding in 100 voxels (2 mm), it is made to rise by at least one in 25.
 4. **Torn edges.** Outside the roll there is nothing to fit. There U continues from the edge of the roll, and rises further out. So a winding that is torn off on one side finds its way round to the place where its sheet begins again. Such a stretch is not written into the files (support 0).
-5. **The windings.** Winding k is where U has the value of winding k. In every plane this curve is followed from the cut once round the core back to the cut, and the next winding begins where it arrives. **So every winding is closed, neighbouring windings stay apart, and none ends inside the roll.** It cannot be otherwise, because U has one value at every place. In a few planes the curve can still lose its way, mostly where the roll is torn and U has hardly any slope. Where it is far from its own value over a long stretch inside the roll, that stretch is discarded and taken from the planes above and below.
-6. **The columns.** A row of the file is the curve in one plane, with a vertex every 10 voxels. From plane to plane a column carries on at the nearest place of the next curve. Where the sheet is folded, several places are near, so the chain of places is chosen that goes forward along the curve and keeps the distances. Where a curve makes a detour that the one before did not make, only the columns beside it have to move. Where the numbering cut itself jumps, because the core ends elsewhere from this height on, all columns begin anew, and a slit goes across the winding. And no cell keeps a side longer than three steps (about 0.55 mm): where a winding has to go over from one sheet to another, the surface has a slit, not a wall.
+5. **The windings.** Winding k is where U has the value of winding k. In every plane this curve is followed from the cut once round the core back to the cut, and the next winding begins where it arrives. **So every such curve is closed, neighbouring windings stay apart, and none ends inside the roll.** It cannot be otherwise, because U has one value at every place. (Between two planes the files leave slits where the surface would have to cross from one sheet to another, see 6.) In a few planes the curve can still lose its way, mostly where the roll is torn and U has hardly any slope. Where it is far from its own value over a long stretch inside the roll, that stretch is discarded and taken from the planes above and below.
+6. **The columns of the grid.** A row of the file is the curve in one plane, with a vertex every 10 voxels. From plane to plane a column carries on at the nearest place of the next curve. Where the sheet is folded, several places are near, so the chain of places is chosen that goes forward along the curve and keeps the distances. Where a curve makes a detour that the one before did not make, only the columns beside it have to move. Where the numbering cut itself jumps, because the core ends elsewhere from this height on, all columns begin anew, and a slit goes across the winding. Where the sheet gets longer in a fold, columns drift apart; they are eased back until they are at most one and a half steps apart again. And no cell keeps a side longer than three steps (about 0.55 mm): where a winding has to go over from one sheet to another, the surface has a slit, not a wall. In such a slit `support.tif` is 0, as outside the roll. The slits cost about 1 % of the sheet in an even roll like PHerc. 125 and 4 % in the crumpled PHerc. 211 (in the worst 9 mm of its height 16 %).
 7. **Onto the papyrus.** Every vertex moves along its normal onto the detected sheet, if there is one closer than 0.45 of the way to the next winding; one with the number of this winding takes priority. A fibre that somebody has traced goes in as a narrow strip of its sheet, which weighs four times as much as a detected one. (Both only since 28 December, so in the files named `_best`, not in the older ones.) Over a hole this shift fades out within about 2 mm.
 
-**What was wrong with the columns until 30 December.** They could slip along the sheet: in PHerc. 211 and 1203 at every fifth or sixth row, mostly by about a millimetre, now and then by more than a centimetre. Every vertex lay on its sheet, but the cells between two such rows stood across the scroll. So flat pictures were torn sideways there, and the areas that we gave were too large (for PHerc. 211, 16,593 cm² instead of 9,860).
+**What was wrong with the columns until 30 December.** They could slip along the sheet: in PHerc. 211 and 1203 at every fifth or sixth row, mostly by about a millimetre, now and then by more than a centimetre. Every vertex lay on its sheet, but the cells between two such rows stood across the scroll. So flat pictures were torn sideways there, and the areas that we gave were too large (for PHerc. 211, 16,593 cm² instead of 10,255).
 
 ![The same place of PHerc. 1203 laid flat, before and after](figures/slipped_columns.jpg)
 
@@ -90,7 +100,7 @@ The finest grid is solved in slabs of up to 1,200 planes, so the memory does not
 | 60 to 79 % | 28 % | 23 % | 15 % |
 | below 60 % | 18 % | 8 % | 11 % |
 
-*Measured before the columns were mended (see [above](#how-it-works)): torn cells make these areas about 5, 0.5 and 13 % too large.*
+*Measured before the columns were mended (see [above](#how-it-works)): torn cells make these areas about 5, 0.5 and 15 % too large.*
 
 ## On the surfaces of another unrolling (`tl_onto.py`)
 
@@ -107,7 +117,7 @@ Our closed windings rest on the public surface prediction, and in pressed papyru
 4. A new vertex is added between any two, so there is now one every 0.1 mm, and all of them are laid onto the surface once more; those without one move with their neighbours.
 5. Where the other unrolling has lost a winding, one of ours has no surface to lie on. It keeps its own place, but makes way for the windings inside and outside it that do lie on one: two voxels from each, or halfway if there is no room for that.
 
-PHerc0332 takes three minutes on two cores. `support.tif` then says 4 where a vertex lies on a surface of the other unrolling and no sheet with this number was detected; its other values and `trust.tif` are those of the vertex before it moved. What it gains: [the team's benchmark, and five rounds with other fibres held back](RESULTS.md#the-teams-benchmark-for-every-unrolling); why it works this way: [CHOICES.md](CHOICES.md#one-unrolling-in-the-place-of-the-scan). `tests/test_onto.py` tests it on an artificial scroll whose other unrolling has lost a winding in one sector, and every single step on small flat sheets.
+PHerc0332 takes three minutes on two cores. `support.tif` then says 4 where a vertex lies on a surface of the other unrolling and no sheet with this number was detected; its other values and `trust.tif` are those of the vertex before it moved. What it gains: [the team's benchmark, and five rounds with other fibres held back](RESULTS.md#the-teams-benchmark-for-every-unrolling); why it works this way: [CHOICES.md](CHOICES.md#one-unrolling-in-place-of-the-scan). `tests/test_onto.py` tests it on an artificial scroll whose other unrolling has lost a winding in one sector, and every single step on small flat sheets.
 
 All this dates from 29 December. Before that, every place consulted the 24 pieces around it, gaps stayed open, and a winding could stop the next one from reaching its sheet. A reviewer, the AI agent Astra, found ten bugs, among them that a mark could be outvoted in its own cell, and that smoothing could push a winding past its neighbour where two surfaces come close. The last two were fixed after the tables and files had been made: in the 22 runs behind the tables this moves 10 to 1,330 of 18.6 million vertices, 16 in all by more than 0.1 mm, and no figure changes.
 

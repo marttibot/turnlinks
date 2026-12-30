@@ -55,11 +55,13 @@ check: all tests/test_tension
 	$(PYTHON) tests/test_left_out.py
 	$(PYTHON) tests/test_who_is_right.py
 	$(PYTHON) tests/test_surfaces.py
+	$(PYTHON) tests/test_trust.py
 	$(PYTHON) tests/test_strip.py
 	$(PYTHON) tests/test_links.py
 	$(PYTHON) tests/test_serve_marks.py
 	$(PYTHON) tests/test_onto.py
 	$(PYTHON) tests/test_windings.py
+	$(PYTHON) tests/test_no_solver.py
 	$(PYTHON) tests/test_by_patches.py
 	$(PYTHON) tests/test_touching.py
 	$(PYTHON) tests/test_run.py

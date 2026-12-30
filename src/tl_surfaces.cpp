@@ -545,6 +545,16 @@ i64 surf_apart(i64 count, const double* at, const uint8_t* stays, double apart, 
   return n + 1;
 }
 
+// Draws columns further apart than `wide` together and pushes those nearer than `narrow` apart, and so on to their neighbours:
+// `times` times a quarter of what is too much. The first and the last column stay.
+void surf_ease(i64 count, double* at, double narrow, double wide, i64 times) {
+  vector<double> more(count - 1);
+  for (i64 t = 0; t < times; t++) {
+    for (i64 v = 0; v + 1 < count; v++) more[v] = std::max(at[v + 1] - at[v] - wide, 0.0) - std::max(narrow - at[v + 1] + at[v], 0.0);
+    for (i64 v = 1; v + 1 < count; v++) at[v] += (more[v] - more[v - 1]) / 4;
+  }
+}
+
 // Moves vertices onto the points of the sheet. The points are sorted into boxes of `box` voxels: first_in_box. For every
 // vertex the offset along its normal to the points of a sheet closer than reach[v] (0.45 of the way to the next turn),
 // the weight of these points, and the part of the weight of points that carry the number of this turn themselves.
