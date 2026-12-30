@@ -155,30 +155,34 @@ Open the scroll in VC3D (the first volume that the catalogue offers), take two P
 
 Does a traced fibre repair a sheet in a prize scroll, too? A blind test, in the 9 mm slabs. One AI agent (Claude) chose twelve places. At nine of them a patch of sheetvote lies on two of our numbers, and the sheet can be followed in the scan across the jump; at the other three, the controls, everything agrees already. Another AI agent (Astra) got the twelve positions, but not which was which. In the real VC3D on Windows it traced the sheet that it saw there in the raw scan, with a point every half millimetre over about 11 mm, and looked at our answer only when its course was fixed.
 
-![A cut across PHerc. 358 in VC3D: before, the line of a winding hops to the next sheets; after one traced fibre it follows the sheet](figures/prize_fibre.jpg)
+![PHerc. 191 in VC3D: before, the line of the sheet leaves its layer and jumps across the gap; after one traced fibre it follows the lip of the gap](figures/prize_fibre_0191.jpg)
 
-*PHerc. 358, place 6, in VC3D. Top, with the numbers as they are online: the sheet through the crosshair at the right, in orange, hops to the next sheets further left. Bottom, the same view after Astra's fibre (blue) has been taken in: 259,145 pieces of sheet, about 288 cm², have another number, and the sheet follows the fibre. Of its 22 points in this view 21 lie within 0.1 mm of the sheet (before: 9). At the crest the sheet is still 0.16 mm off. Scan: Vesuvius Challenge, CC BY-NC 4.0. [The film](https://github.com/marttibot/turnlinks-data/raw/main/prize/PHerc0358_fibre.mp4): 30 seconds, real time, no cuts; the fibre is imported there, not traced.*
+*PHerc. 191, place 7, in VC3D. Left, with the numbers as they are online: the sheet through the crosshair, in orange, leaves its layer twice and jumps across the gap. Right, after Astra's fibre (blue) has been taken in: 1,751 pieces of sheet have another number, and the sheet follows the lip of the gap, where Astra was sure of its course. 18 of the 19 points of the fibre lie within 0.1 mm of the sheet (before: 15), the first one is 0.19 mm off. Scan: Vesuvius Challenge, CC BY-NC 4.0.*
 
-| place | scroll | Astra was | pieces of sheet with another number | jumps of the number along the fibre | **other** patches within 5 mm: area on one winding | touching ones that lie one winding apart |
+| place | scroll | Astra was | pieces of sheet with another number | jumps of the number along the fibre | **other** patches in the whole slab that hold together better / worse afterwards | their area on one winding |
 |---|---|---|---:|---:|---:|---:|
-| *in doubt:* 6 | PHerc. 358 | fairly sure | **259,145** (288 cm²) | 8 → 2 | 87.7 → **90.3 %** | 89.9 → **90.8 %** |
-| 3 | PHerc. 268 | guessing | **10,020** (9.3 cm²) | 5 → 3 | 81.4 → **84.7 %** | **82.5** → 78.8 % |
-| 7 | PHerc. 191 | sure | **1,751** (2.0 cm²) | 2 → 1 | 79.4 → 79.7 % | **76.6** → 69.3 % |
-| 8 | PHerc. 826 | fairly sure | **1,658** (1.9 cm²) | 1 → 0 | 82.5 → **84.2 %** | **93.9** → 87.9 % |
-| 10 | PHerc. 268 | fairly sure | **832** (0.8 cm²) | 3 → 1 | 82.8 → 83.0 % | 88.6 → 89.1 % |
-| 12 | PHerc. 358 | guessing | **284** (0.3 cm²) | 2 → 1 | 89.8 → 89.8 % | 95.4 → 95.4 % |
+| *in doubt:* 6 | PHerc. 358 | fairly sure | **259,145** (288 cm²) | 8 → 2 | 21 / 29 | 86.3 → 86.2 % |
+| 3 | PHerc. 268 | guessing | **10,020** (9.3 cm²) | 5 → 3 | **12** / 1 | 65.5 → **69.9 %** |
+| 7 | PHerc. 191 | sure | **1,751** (2.0 cm²) | 2 → 1 | 4 / 3 | 78.5 → **79.8 %** |
+| 8 | PHerc. 826 | fairly sure | **1,658** (1.9 cm²) | 1 → 0 | 2 / **6** | **96.5** → 87.6 % |
+| 10 | PHerc. 268 | fairly sure | **832** (0.8 cm²) | 3 → 1 | **5** / 0 | 54.9 → **56.7 %** |
+| 12 | PHerc. 358 | guessing | **284** (0.3 cm²) | 2 → 1 | no other patch there | |
 | 1, 4, 11 | PHerc. 813, 800, 800 | unable to tell, so not traced | | | | |
 | *controls:* 2 | PHerc. 800 | fairly sure | 0 | 4 → 4 | | |
 | 5 | PHerc. 211 | fairly sure | 16 | 2 → 2 | | |
 | 9 | PHerc. 1203 | fairly sure | 50 | 3 → 2 | | |
 
-*Every fibre alone, on the pages that are online. A jump: two points of the fibre, half a millimetre apart, whose nearest pieces of sheet have different numbers. The last two columns were evaluated with a line that the first agent had drawn at the same place. It moves the same pieces as Astra's fibre at places 7 and 8 and all but 85 of them at 6; at 10 97 % of them, at 3 all of them and 5 % more, at 12 twice as many. The patch by which the place was chosen is left out.*
+*Every fibre alone, on the pages that are online. The real VC3D gave the same number of pieces for places 3, 6, 7 and 10 when the fibres were opened there again. A jump: two points of the fibre, half a millimetre apart, whose nearest pieces of sheet have different numbers. Other patches: all those of sheetvote with a renumbered piece within 63 µm, without the ones that run through the place itself, for they are the reason why it was chosen.*
 
-- **All six fibres at places in doubt changed the numbers, and the three controls next to nothing.** Along the six, the number jumps 21 times before and 8 times after.
-- **Patches that TurnLinks was not given agree better afterwards** near four of the six (3, 6, 8 and slightly 7), and about as well as before near the other two.
-- **Touching patches get worse near three of them** (3, 7 and 8). A fibre without a winding number moves its own sheet, but not the neighbour that lies on it, so the two can end up with the same number. Where a whole region moves with the fibre (6), they get better. A fibre on the neighbour, or a winding number, helps there.
+- **At all six places in doubt the fibre changed the numbers, and the sheet follows it now. At the three controls next to nothing changed.** Along the six, the number jumps 21 times before and 8 times after.
+- **For the papyrus around them it is a draw.** 44 other patches hold together better afterwards and 39 worse (0.66 cm² won, 0.55 cm² lost). Near place 3 it is clearly better, near place 8 worse. Over the 288 cm² of place 6 it is even: the tear has left the fibre and now runs where the scan speaks against it least. A fibre without a winding number speaks for its own sheet alone. So where a tear has gone, trace the next one, or give a winding number.
 - **It took a change in the program.** Until 30 December only 6, 8 and 12 had an effect: the program expected every fibre at one fixed height in its sheet. Now [each finds its own](CHOICES.md).
 - **What this does not show.** Six places are few, and they were chosen because something was wrong there. No person has checked the traces.
+- **Corrected.** In its first hour online this section said that other patches agree better afterwards, or as well as before. That had been asked within 5 mm only, and with lines that the first agent had drawn in place of Astra's. Another AI agent of ours objected, and we asked again as above.
+
+![A cut across PHerc. 358 in VC3D: before, the line of a winding hops to the next sheets; after one traced fibre it follows the sheet](figures/prize_fibre.jpg)
+
+*PHerc. 358, place 6, before and after. 259,145 pieces of sheet have another number, and of the 22 points of the fibre in this view 21 lie within 0.1 mm of the sheet (before: 9). At the crest it is still 0.16 mm off. [The film](https://github.com/marttibot/turnlinks-data/raw/main/prize/PHerc0358_fibre.mp4): 30 seconds, real time, no cuts; the fibre is imported there, not traced.*
 
 Repeat it: open the scroll in VC3D, start `python tl_vc3d.py --page` ([how](INSIDE_VC3D.md)), and import one of [the nine fibres](../examples/prize_fibres).
 
