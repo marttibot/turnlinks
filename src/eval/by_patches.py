@@ -49,7 +49,7 @@ END = 12  # planes at either end of a run that are left out
 
 
 def patches(source, low, high, um):
-    """Of every patch that reaches into these planes (voxels of the full scan): its positions z y x, NaN where it has no vertex, and its cm2"""
+    """Of every patch that reaches into these planes (voxels of the full scan): its positions z y x, NaN where it has no vertex, its cm2 and its name"""
     if os.path.isdir(source):
         names, read = glob.glob(source + "/**/z.tif", recursive=True), lambda n: open(n, "rb").read() if os.path.exists(n) else b"{}"
     else:
@@ -62,13 +62,14 @@ def patches(source, low, high, um):
             y, x = (tifffile.imread(io.BytesIO(read(n[:-5] + c + ".tif"))) for c in "yx")
             there = (z > 0) & (y > 0) & (x > 0)
             cm2 = json.loads(read(n[:-5] + "meta.json")).get("area_cm2") or areas(x, y, z, there).sum() * (um / 1e4) ** 2
-            yield np.where(there[..., None], np.stack([z, y, x], -1).astype(float), np.nan), cm2
+            yield np.where(there[..., None], np.stack([z, y, x], -1).astype(float), np.nan), cm2, os.path.basename(os.path.dirname(n))
 
 
-def vertices(sources, about, low, high):
-    """The vertices of all patches between two planes of the run: position z y x, normal (0: not known), patch, row, column, cm2"""
+def vertices(sources, about, low, high, names=None):
+    """The vertices of all patches between two planes of the run: position z y x, normal (0: not known), patch, row, column, cm2.
+    names: a list to which the names of these patches are added"""
     per, um, out = 2 ** vesdata.ct_level(about), vesdata.voxel_um(about), []
-    for g, cm2 in (q for s in sources for q in patches(s, low * per, high * per, um)):
+    for g, cm2, name in (q for s in sources for q in patches(s, low * per, high * per, um)):
         there, normal = np.isfinite(g[..., 0]), np.zeros(g.shape)
         if min(there.shape) > 1:
             normal = np.cross(np.gradient(g, axis=0), np.gradient(g, axis=1))
@@ -77,6 +78,8 @@ def vertices(sources, about, low, high):
         i, j = np.nonzero(there & (p[..., 0] >= low) & (p[..., 0] < high))
         if len(i) >= 5 and cm2 > 0:
             out.append([*(v[i, j].astype(np.float32) for v in (p, normal)), *(np.broadcast_to(np.int32(v), len(i)) for v in (len(out), i, j)), np.full(len(i), cm2 / there.sum())])
+            if names is not None:
+                names.append(name)
     if not out:
         sys.exit("no patch reaches into these planes")
     return [np.concatenate(v) for v in zip(*out)]
