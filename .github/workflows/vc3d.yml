@@ -32,7 +32,11 @@ jobs:
           cd vc3d && chmod +x *.AppImage && ./*.AppImage --appimage-extract > /dev/null && ls squashfs-root | head -20 && ls squashfs-root/usr/bin 2>/dev/null | head -40
           sudo apt-get update -qq && sudo apt-get install -y -qq libegl1 libopengl0 libgl1 libxkbcommon0 libdbus-1-3 libfontconfig1 > /dev/null; google-chrome --version
           printf '#!/bin/sh\nexec google-chrome --headless=new --no-sandbox --disable-gpu --disable-dev-shm-usage --no-first-run --user-data-dir=/tmp/chrome "$1" > /tmp/chrome.log 2>&1\n' > /tmp/chrome.sh && chmod +x /tmp/chrome.sh
+      - name: Which volume does VC3D open by itself
+        if: always()
+        run: python -u tests/in_vc3d.py vc3d/squashfs-root/AppRun VC3D -- --first 2>&1 | grep -v "WARN\|lasagna"
       - name: The first click and the first fibre
+        if: always()
         env:
           BROWSER: "/tmp/chrome.sh %s &"
         run: python -u tests/in_vc3d.py vc3d/squashfs-root/AppRun VC3D -- --sample PHerc0358 --page pherc0358 --at 3666,2471,7158 --at 3986,4391,7230 --fibre examples/prize_fibres/06_PHerc0358.json --out shots

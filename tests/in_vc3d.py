@@ -84,7 +84,7 @@ def main():
     ap.add_argument("--fibre")
     ap.add_argument("--pieces", type=int, help="so many pieces of sheet have another number after the fibre")
     ap.add_argument("--parts", help="a list of parts (slabs/parts.json) in place of the one on the web")
-    ap.add_argument("--look", action="store_true", help="only say what VC3D offers, and what it does with surfaces in the other volumes")
+    ap.add_argument("--first", action="store_true", help="only this: open every prize scroll. Is there a page for the volume that VC3D chooses by itself?")
     ap.add_argument("--out", default="in_vc3d")
     a = ap.parse_args(sys.argv[cut + 1 :])
     os.makedirs(a.out, exist_ok=True)
@@ -97,6 +97,16 @@ def main():
     bridge, begun = tl_vc3d.Bridge(), time.time()
     print("VC3D", bridge.about, flush=True)
     bridge.ask("catalog.list_samples", refresh=True)  # as the window of the catalogue does it
+    if a.first:
+        wrong = []
+        for name in sorted(n for n in tl_vc3d.PAGES if n[5:].isdigit() and n[5:] not in ("0332",)):
+            bridge.wait(bridge.ask("catalog.open_sample", sampleId="PH" + name[2:])["jobId"], 900)
+            state = bridge.ask("state.get")
+            ok = state["volume"]["id"] == tl_vc3d.PAGES[name][0]
+            print(f"{'ok  ' if ok else 'FAIL'}  PH{name[2:]}: VC3D opens {state['volume']['id']}; the others {[v for v in state['volume']['volumeIds'] if v[:14].isdigit() and len(v) == 14 and v != state['volume']['id']]}", flush=True)
+            wrong += [] if ok else [name]
+        program.run.terminate()
+        sys.exit(f"no page for {wrong}" if wrong else 0)
     print("the catalogue says:", json.dumps(bridge.ask("catalog.describe_sample", sampleId=a.sample))[:200], flush=True)
     bridge.wait(bridge.ask("catalog.open_sample", sampleId=a.sample)["jobId"], 900)
     state = bridge.ask("state.get")
