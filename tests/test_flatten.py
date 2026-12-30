@@ -1,6 +1,6 @@
 """flatten.py on a sheet whose flat shape is known: paper rolled on a cone. Its rows of constant height are arcs on the paper, so
 the grid of the surfaces stage is wrong by several percent; after flattening every length must be right again, also
-around a hole. A strip of three turns must then come out straight."""
+around a hole, and where all columns begin anew from one row on. A strip of three turns must then come out straight."""
 
 import os
 import sys
@@ -39,8 +39,36 @@ def strip():
     assert np.ptp(flat[:, 100, 0]) < 0.3, "columns are not at right angles"
 
 
+def jump():
+    """From one row on all columns begin 37 further on, with an empty row in between, as where the numbering cut jumps. The two parts must lie side by side again"""
+    wide, paper = cone(60, 300, np.radians(12), 25)
+    begins = np.where(np.arange(60) < 33, 0, 37)[:, None] + np.arange(240)
+    grid, paper = (np.take_along_axis(q, begins[..., None], 1) for q in (wide, paper))
+    there = np.ones(grid.shape[:2], bool)
+    there[32], there[10:20, 90:120] = False, False
+    layers = np.stack([np.full(there.shape, 7), np.where(there, 2, 0)], -1).astype(np.float32)
+    flat, tri, real, _, before, after, under, closed = flatten.lay_whole(np.where(there[..., None], grid, -1), there, there, layers, STEP, 10)
+    old = flatten.lay_flat(grid, there, there, STEP, 10)[0]
+    error = []
+    for q in (flat, old):
+        a, b = q[there.ravel()], paper.reshape(-1, 2)[there.ravel()]
+        a, b = a - a.mean(0), b - b.mean(0)
+        u, _, v = np.linalg.svd(a.T @ b)
+        error.append(np.linalg.norm(a @ (u @ v) - b, axis=1).max())
+    print(f"a jump of 37 columns: {closed} slit closed, largest position error {error[0]:.2f} grid steps (without: {error[1]:.2f}), lengths wrong by {after.round(4)}")
+    assert closed == 1 and error[0] < 6 and error[1] > 20 and after[1] < 0.015, "the parts do not lie side by side"
+    low = np.concatenate([flat, under[0][0]]).min(0) - 2
+    out = np.full((110, 330, 5), np.nan, np.float32)
+    for q, w, ok, x, more in (*under, (flat, tri, real, grid, layers)):
+        flatten.raster(q - low, w, ok, np.concatenate([x.reshape(-1, 3), more.reshape(-1, 2)], 1).astype(np.float32), out)
+    share = np.isfinite(out[..., 0]).sum() / (there.sum() + 203)
+    print(f"pixels per vertex {share:.3f}, {(out[..., 4] == 1).sum()} of them where the slit was")
+    assert 0.93 < share < 1.07 and 150 < (out[..., 4] == 1).sum() < 500 and set(np.unique(out[np.isfinite(out[..., 3]), 3])) == {7}, "the slit is not filled"
+
+
 def main():
     strip()
+    jump()
     grid, paper = cone(60, 240, np.radians(12), 25)
     there = np.ones(grid.shape[:2], bool)
     there[20:35, 90:120] = False

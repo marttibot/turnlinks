@@ -12,8 +12,11 @@ The surfaces stage keeps one scan plane per row. That is good for comparing and 
 its sheets are bent up and down, and a straight line on the sheet then runs through many planes. Papyrus hardly
 stretches. So the flat position of every vertex is moved until all distances on the grid are as in the scan ("as rigid
 as possible", Sorkine and Alexa 2007, Liu et al. 2008): every triangle turns freely, and one linear system joins them,
-again and again. Holes hold their edges together with a weak force only. Prints how much lengths were wrong before
-and after.
+again and again. Holes hold their edges together with a weak force only.
+
+Where the numbering cut jumps from one plane to the next, all columns begin anew, and a slit goes across the winding. It is
+in the files, not in the papyrus. So every column is first carried on to the place beside it in the next row (carry_on),
+and the slit closes. Prints how much lengths were wrong before and after.
 """
 
 import argparse
@@ -30,6 +33,9 @@ from scipy.sparse.linalg import splu
 HOLE = 0.02  # weight of a triangle without surface, against 1 on a detected sheet
 GUESS = 0.1  # weight of a triangle that only follows its neighbours (support 1)
 SMALL = 60000  # vertices: larger grids are solved step by step
+ROWS = 4  # a slit is at most so many rows high
+FINE, STEPS = 3, np.array([1, 2, 3, 4, 5, 6, 9])  # across a slit the next column lies so many thirds of a column further on
+REACH, AWAY = 160, 0.9  # columns: how far aside a column may go on; the price of a column that finds nothing beside it
 
 
 def triangles(rows, cols):
@@ -334,6 +340,121 @@ def straighten(flat, turn, z):
     return np.stack([along + middle, across + centre[1]], -1), tuple(np.degrees(np.interp([-half, half], s, way)))
 
 
+def slits(grid, there, step):
+    """Pairs of rows, the last one above and the first one below, between which all columns begin anew"""
+    full = there.sum(1).astype(float)
+    usual = np.array([np.median(full[max(0, r - 6) : r + 7]) for r in range(len(full))])
+    rows, out = np.flatnonzero((full >= 0.5 * usual) & (full > 20)), []
+    for a, b in zip(rows[:-1], rows[1:]):
+        both = there[a] & there[b]
+        if b - a <= ROWS and (both.sum() < 20 or np.median(np.linalg.norm(grid[b, both] - grid[a, both], axis=1)) > 2.5 * step * (b - a)):
+            out.append((a, b))
+    return out
+
+
+@numba.njit
+def chain(cost, price):
+    """For every column the place in the other row, so that all together cost least: cost[column, place], and price for every one of STEPS"""
+    columns, places = cost.shape
+    best, back = cost[0].copy(), np.zeros((columns, places), np.int8)
+    for c in range(1, columns):
+        new = np.full(places, 1e18)
+        for s in range(places):
+            for k in range(len(STEPS)):
+                q = s - STEPS[k]
+                if q >= 0 and best[q] + price[k] < new[s]:
+                    new[s], back[c, s] = best[q] + price[k], k
+            new[s] += cost[c, s]
+        best = new
+    out = np.zeros(columns, np.int64)
+    s = int(np.argmin(best))
+    for c in range(columns - 1, -1, -1):
+        out[c] = s
+        if c:
+            s -= STEPS[back[c, s]]
+    return out
+
+
+def beside(above, there, below, there2, far):
+    """For every column of one row the place beside it in the next one, in columns. far: what counts as near, in the unit of the points"""
+    cols = len(above)
+    at = np.arange(-REACH * FINE, (cols + REACH) * FINE) / FINE
+    k = np.clip(np.floor(at).astype(int), 0, cols - 2)
+    t = at - k
+    line = below[k] * (1 - t[:, None]) + below[k + 1] * t[:, None]
+    ok = (at >= 0) & (at <= cols - 1) & (there2[k] | (t > 0.99)) & (there2[k + 1] | (t < 0.01))
+    way, way2 = np.zeros((cols, 3)), np.zeros((cols, 3))  # in which direction the two rows run
+    way[1:-1] = np.where((there[2:] & there[:-2])[:, None], above[2:] - above[:-2], 0)
+    way2[1:-1] = np.where((there2[2:] & there2[:-2])[:, None], below[2:] - below[:-2], 0)
+    way2 = way2[np.clip(np.round(at).astype(int), 0, cols - 1)]
+    cost = np.full((cols, len(at)), AWAY)
+    for c in np.flatnonzero(there):
+        cost[c] = np.where(ok, np.minimum(np.linalg.norm(line - above[c], axis=1) / far, 1.5) + 0.5 * (way2 @ way[c] < 0), AWAY)
+    return at[chain(cost, 0.5 * np.abs(STEPS / FINE - 1))]
+
+
+def carry_on(grid, there, layers, step):
+    """The same winding with columns that run on across its slits, or None if it has none: positions, where there is a surface, the layers
+    (rows x columns x n, the last one the support), and for every old vertex its column there. Beside a fold a column may skip others or
+    stand still for a while"""
+    broken, (rows, cols) = slits(grid, there, step), there.shape
+    if not broken:
+        return None
+    blocks = list(zip([0, *(b for _, b in broken)], [*(a + 1 for a, _ in broken), rows]))
+    first, wide = int(np.argmax([there[a:b].sum() for a, b in blocks])), np.arange(-3 * cols, 4 * cols, dtype=float)
+    place = {first: wide}  # of every new column its place in the old columns of a block
+    for way in (1, -1):
+        for i in range(first + way, len(blocks) if way > 0 else -1, way):
+            a, b = broken[i - 1] if way > 0 else broken[i][::-1]
+            to, c = beside(grid[a], there[a], grid[b], there[b], 2 * step * abs(b - a)), place[i - way]
+            place[i] = np.interp(c, np.arange(cols), to) + np.minimum(c, 0) + np.maximum(c - cols + 1, 0)
+    seen = np.zeros(len(wide), bool)
+    for i, (a, b) in enumerate(blocks):
+        c = np.round(place[i]).astype(int)
+        inside = (c >= 0) & (c < cols)
+        seen[inside] |= there[a:b].any(0)[c[inside]]
+    use = slice(np.flatnonzero(seen)[0], np.flatnonzero(seen)[-1] + 1)
+    n = use.stop - use.start
+    new, there2, layers2, column = np.zeros((rows, n, 3)), np.zeros((rows, n), bool), np.zeros((rows, n, layers.shape[2]), layers.dtype), np.zeros((rows, cols))
+    for i, (a, b) in enumerate(blocks):
+        c = place[i][use]
+        k = np.clip(np.floor(c).astype(int), 0, cols - 2)
+        t = c - k
+        ok = (c >= 0) & (c <= cols - 1) & (there[a:b][:, k] | (t > 0.99)) & (there[a:b][:, k + 1] | (t < 0.01))
+        new[a:b] = np.where(ok[..., None], grid[a:b][:, k] * (1 - t)[:, None] + grid[a:b][:, k + 1] * t[:, None], 0)
+        there2[a:b], layers2[a:b] = ok, np.where(ok[..., None], layers[a:b][:, np.where(t < 0.5, k, k + 1)], 0)
+        column[a:b] = np.interp(np.arange(cols), c, np.arange(n))
+    for a, b in broken:
+        both = there2[a] & there2[b] & (np.linalg.norm(new[b] - new[a], axis=1) < 1.8 * step * (b - a))
+        for r in range(a + 1, b):
+            t = (r - a) / (b - a)
+            new[r], there2[r] = np.where(both[:, None], new[a] * (1 - t) + new[b] * t, 0), both
+            layers2[r] = np.where(both[:, None], np.minimum(layers2[a], layers2[b]), 0)
+            layers2[r, both, -1] = 1  # no sheet was detected in between
+            column[r] = column[a]
+    return new, there2, layers2, column
+
+
+def lay_whole(grid, there, sure, layers, step, rounds):
+    """lay_flat, with the slits closed. Further answers what has to be drawn below the winding, so that nothing shows through where the
+    slits were (flat positions, triangles, which of them are surface, positions in the scan, layers), and how many slits there were"""
+    whole = carry_on(grid, there, layers, step)
+    if whole is None:
+        return *lay_flat(grid, there, sure, step, rounds), [], 0
+    grid2, there2, layers2, column = whole
+    flat2, tri2, real2, *_ = lay_flat(grid2, there2, there2 & (layers2[..., -1] > 1), step, rounds)
+    # every old vertex: none is lost where columns were skipped
+    k, rows, two = np.minimum(column.astype(int), there2.shape[1] - 2), np.arange(len(there))[:, None], flat2.reshape(*there2.shape, 2)
+    t = (column - k)[..., None]
+    flat, tri = (two[rows, k] * (1 - t) + two[rows, k + 1] * t).reshape(-1, 2), triangles(*there.shape)
+    real, row, broken = there.ravel()[tri].all(1), tri // there.shape[1], slits(grid, there, step)
+    for a, b in broken:
+        real &= (row.max(1) <= a) | (row.min(1) >= b)
+    firm = real & sure.ravel()[tri].all(1)
+    points, start = np.where(there[..., None], grid, 0).reshape(-1, 3) / step, np.stack(np.indices(there.shape)[::-1], -1).reshape(-1, 2).astype(float)
+    return flat, tri, real, firm, stretch(points, start, tri, firm), stretch(points, flat, tri, firm), [(flat2, tri2, real2, grid2, layers2)], len(broken)
+
+
 def main():
     import tifffile
 
@@ -371,19 +492,20 @@ def main():
             continue
         sure = there & (support > 1)
         sure = sure if sure.sum() > 50 else there
-        flat, tri, real, firm, before, after = lay_flat(grid, there, sure, step, a.rounds)
+        layers = np.stack([*([] if trust is None else [trust]), support], -1).astype(np.float32)
+        flat, tri, real, firm, before, after, under, closed = lay_whole(grid, there, sure, layers, step, a.rounds)
         bent = (0.0, 0.0)
         if len(meta.get("component_winding_ids", [])) > 1 and "numbering" in meta:
             use = there.ravel()
             flat[use], bent = straighten(flat[use], turn_coordinate(grid, there, meta)[there], grid[..., 2][there])
             after = stretch(np.where(there[..., None], grid, 0).reshape(-1, 3) / step, flat, tri, firm)
-        used = np.unique(tri[real])
-        lo = np.floor(flat[used].min(0)).astype(int) - 1
-        size = np.ceil(flat[used].max(0)).astype(int) + 2 - lo
-        layers = [grid.reshape(-1, 3), *([] if trust is None else [trust.reshape(-1, 1)]), support.reshape(-1, 1)]
-        values = np.concatenate(layers, 1).astype(np.float32)
-        out = np.full((size[1], size[0], values.shape[1]), np.nan, np.float32)
-        raster(flat - lo, tri, real, values, out)
+            under = []  # it would have to be bent, too
+        used = np.concatenate([q[np.unique(w[ok])] for q, w, ok, *_ in ((flat, tri, real), *under)])
+        lo = np.floor(used.min(0)).astype(int) - 1
+        size = np.ceil(used.max(0)).astype(int) + 2 - lo
+        out = np.full((size[1], size[0], 3 + layers.shape[2]), np.nan, np.float32)
+        for q, w, ok, x, more in (*under, (flat, tri, real, grid, layers)):
+            raster(q - lo, w, ok, np.concatenate([x.reshape(-1, 3), more.reshape(-1, layers.shape[2])], 1).astype(np.float32), out)
         good = np.isfinite(out[..., 0])
         folder = f"{a.out}/{'strips' if a.strips else 'windings'}/{name}"
         os.makedirs(folder, exist_ok=True)
@@ -396,12 +518,13 @@ def main():
         for k in ("winding_column_ranges", "seams"):  # columns of the grid before
             meta.pop(k, None)
         meta["flattened"] = dict(length_error_before=before.round(4).tolist(), length_error_after=after.round(4).tolist(),
-                                 straightened_deg=np.round(bent, 2).tolist())
+                                 straightened_deg=np.round(bent, 2).tolist(), slits_closed=closed)
         with open(folder + "/meta.json", "w") as g:
             json.dump(meta, g, indent=1)
         print(
             f"{name}: {there.shape[1]} x {there.shape[0]} -> {size[0]} x {size[1]}, lengths wrong by {before[0]:.1%} "
             f"(5 % of the edges by more than {before[1]:.1%}) -> {after[0]:.1%} ({after[1]:.1%})"
+            + f", {closed} slit{'s' * (closed > 1)} closed" * bool(closed)
             + (f", ends bent straight by {bent[0]:.0f} and {bent[1]:.0f} degrees" if any(bent) else ""),
             flush=True,
         )
