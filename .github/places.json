@@ -1,11 +1,12 @@
 {
- "name": "PHerc0139_sheetwalk_places",
- "config": "PHerc0139_2um",
- "mine": "https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc0139-windings.tar.xz",
- "mine_called": "sheetwalk",
- "other": "https://github.com/marttibot/turnlinks-data/raw/main/PHerc0139_best_windings.zip",
+ "name": "PHerc0332_line05_places",
+ "config": "PHerc0332",
+ "mine": "https://huggingface.co/datasets/zappazappa/PHerc0332-line05-closeup/resolve/main/segments/pherc0332_20251211183505_cu20261205T070731Z_d64e85_p000_airgap_v1.2.1/",
+ "mine_called": "line05",
+ "um": "9.596",
+ "other": "https://github.com/marttibot/turnlinks-data/raw/main/PHerc0332_best_windings.zip",
  "other_called": "TurnLinks",
- "z": "14848:36348",
- "places": 28,
+ "z": "",
+ "places": 24,
  "release": true
 }

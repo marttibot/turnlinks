@@ -63,6 +63,15 @@ def main():
             with open(f"{t}/small/{name}/meta.json", "w") as f:
                 json.dump(dict(coordinates=dict(scale_factor=0.25)), f)
         ask = [sys.executable, f"{HERE}/../src/find_switches.py", t + "/run.json"]
+        # and once more on a grid eight times as fine, as some write them (one vertex for every voxel): it is thinned, and the place is the same
+        os.makedirs(t + "/fine/long")
+        rows, columns = (np.linspace(0, k - 1, 8 * (k - 1) + 1) for k in tifffile.imread(t + "/strip/long/x.tif").shape)
+        for c in "xyz":
+            p = tifffile.imread(f"{t}/strip/long/{c}.tif")
+            p = p[np.floor(rows).astype(int)] * (1 - rows % 1)[:, None] + p[np.ceil(rows).astype(int)] * (rows % 1)[:, None]
+            tifffile.imwrite(f"{t}/fine/long/{c}.tif", (p[:, np.floor(columns).astype(int)] * (1 - columns % 1) + p[:, np.ceil(columns).astype(int)] * (columns % 1)).astype(np.float32))
+        with open(t + "/fine/long/meta.json", "w") as f:
+            json.dump(dict(scale=[8 / (9 * UNIT)] * 2, voxel_size_um=2.4), f)
         os.makedirs(t + "/x-2.400um-y.zarr/2")  # a scan without a single voxel: for the pictures it only has to be there
         with open(t + "/x-2.400um-y.zarr/2/.zarray", "w") as f:
             json.dump(dict(zarr_format=2, shape=[4000] * 3, chunks=[128] * 3, dtype="|u1", compressor=None, fill_value=0, order="C", filters=None, dimension_separator="/"), f)
@@ -73,16 +82,18 @@ def main():
             assert said.returncode == 0 and os.path.getsize(f"{t}/look_{one}/place_01.jpg") > 20000, said.stdout + said.stderr
             if len(sys.argv) > 1:
                 shutil.copy(f"{t}/look_{one}/place_01.jpg", f"{sys.argv[1]}_{one}.jpg")
-        subprocess.run([*ask, f"slips={t}/small", f"right2={t}/right", "--csv", t + "/small.csv"], check=True, capture_output=True)
+        for one, name in (("small", "slips"), ("fine", "strip")):
+            subprocess.run([*ask, f"{name}={t}/{one}", f"right2={t}/right", "--csv", f"{t}/{one}.csv", "--least", "0.2"], check=True, capture_output=True)
         lost = subprocess.run([*ask, f"slips={t}/elsewhere", f"right2={t}/right"], capture_output=True, text=True)
         assert lost.returncode and "the same scan" in lost.stderr, lost.stdout + lost.stderr
         same = [[*csv.DictReader(open(f"{t}/{k}.csv"))] for k in ("slips", "small")]
         assert len(same[0]) == len(same[1]) == 1 and all(abs(float(same[0][0][k]) - float(same[1][0][k])) <= 9 for k in same[0][0]), same
-        table, none, long = ([*csv.DictReader(open(f"{t}/{k}.csv"))] for k in ("slips", "right", "strip"))
+        table, none, long, fine = ([*csv.DictReader(open(f"{t}/{k}.csv"))] for k in ("slips", "right", "strip", "fine"))
         with open(t + "/slips.json") as f:
             points = json.load(f)
     assert not none, none
     assert len(long) == 1 and long[0]["surface_of_strip"] in ("long+7", "long+8") and int(long[0]["through_windings"]) in (7, 8, 9), long
+    assert len(fine) == 1 and all(abs(float(fine[0][k]) / float(long[0][k]) - 1) < 0.1 for k in ("border_mm", "cm2_at_stake")) and fine[0]["through_windings"] in ("7", "8", "9"), (long, fine)
     assert len(table) == 1, table
     q = {k: float(v) for k, v in table[0].items()}
     assert q["surface_of_slips"] == 166 and q["through_windings"] in (8, 9) and (q["winding_of_right2"], q["and_beyond_the_border"]) == (66, 67), q  # the last one may have nothing beside it
