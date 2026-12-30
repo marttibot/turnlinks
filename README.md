@@ -10,7 +10,16 @@ Automatic unrollers still slip onto the neighbouring layer of papyrus, a **sheet
 
 *PHerc. 332 in the real VC3D, nothing else on the screen. Winding 56, numbered from the scan alone, hops to the next sheet (white rings): the orange line leaves its layer, and the flat papyrus is full of swirls. Three clicks trace a fibre across the jump, the whole scroll is solved again, and two seconds later the line stays on its layer and the papyrus is flat. Then Ctrl + click on two other sheets. Traced and filmed by an AI agent in one take; faster than real time only where it says ×4, and “Before” is shown a second time.*
 
-**Do it yourself:** start VC3D with `--agent-bridge`, take [two Python files](docs/INSIDE_VC3D.md#start), and run `python tl_vc3d.py --page`. A page in your browser does the solving for the scroll that is open, so there is nothing to install but Python. Ready now, from end to end: PHerc. 332 and twelve of the 13 scrolls of the 2027 Grand Prize (of PHerc. 268 9 mm). Also 68 mm of PHerc. 139, and 18 mm each of Scroll 1, PHerc. 1451 and MANB. **Or without VC3D:** [the whole of PHerc. 332 in the browser](https://marttibot.github.io/turnlinks-data/pherc0332/) (45 MB: press **Take in an example fibre**, click on sheets, or drop a fibre that VC3D has exported), or [18 mm of Scroll 1](https://marttibot.github.io/turnlinks-data/scroll1_slab/) (66 MB: press **7**, then **T**, and a torn sheet closes).
+**Do it yourself.** Two Python files, nothing else to install or compile (on a Mac or Linux `curl` and `python3`, [the steps in full](docs/INSIDE_VC3D.md#start)):
+
+```
+curl.exe -O https://raw.githubusercontent.com/marttibot/turnlinks/main/src/tl_vc3d.py -O https://raw.githubusercontent.com/marttibot/turnlinks/main/src/tl_store.py
+python tl_vc3d.py --page
+```
+
+It says how to start VC3D, and opens a page in your browser that does the solving for the scroll that is open there. Then trace as always, or Ctrl + click on a sheet. Ready now, from end to end: PHerc. 332 and twelve of the 13 scrolls of the 2027 Grand Prize (of PHerc. 268 9 mm). Also 68 mm of PHerc. 139, and 18 mm each of Scroll 1, PHerc. 1451 and MANB.
+
+**Or without VC3D:** [the whole of PHerc. 332 in the browser](https://marttibot.github.io/turnlinks-data/pherc0332/) (45 MB: press **Take in an example fibre**, click on sheets, or drop a fibre that VC3D has exported), or [18 mm of Scroll 1](https://marttibot.github.io/turnlinks-data/scroll1_slab/) (66 MB: press **7**, then **T**, and a torn sheet closes).
 
 **To download:** the closed windings of [twelve whole scrolls of the 2027 Grand Prize](docs/DATA.md#whole-prize-scrolls), unrolled automatically, as they lie in the scan and laid flat for an ink model, and of [five scrolls](docs/DATA.md) in which people have traced fibres.
 
