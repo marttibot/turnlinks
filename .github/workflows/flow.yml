@@ -1,0 +1,45 @@
+name: The same winding problem for LEMON and for TurnLinks
+# villa solves windings exactly with the two minimum-cost-flow solvers of LEMON (solve_winding_min_cost_flow, since 29 December 2026), "for small graphs".
+# Here both get the problem of PHerc. 332, 1.4 million pieces of sheet and 10 million relations, and parts of it, and so does src/tl_circulation.h.
+on:
+  workflow_dispatch:
+  push:
+    branches: [flow]
+    paths: [src/eval/flow/**, .github/workflows/flow.yml, src/tl_circulation.h]
+permissions:
+  contents: read
+concurrency:
+  group: flow
+  cancel-in-progress: true
+jobs:
+  problem:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.13", cache: pip}
+      - run: pip install -r requirements.txt && make -j4
+      - run: |
+          python turnlinks.py unpack run https://github.com/marttibot/turnlinks-data/raw/main/PHerc0332_solved_{1,2,3}.zip
+          python src/eval/flow/dump.py run problem.bin
+      - uses: actions/upload-artifact@v7
+        with: {name: problem, path: problem.bin, retention-days: 7}
+  solve:
+    name: One after the other, on one machine
+    needs: problem
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update -q && sudo apt-get install -y -q liblemon-dev | tail -1; dpkg -s liblemon-dev | grep Version; lscpu | grep "Model name"
+      - uses: actions/download-artifact@v8
+        with: {name: problem}
+      - run: |
+          g++ -std=c++17 -O3 -march=native -fopenmp -DWITH_LEMON -Isrc src/eval/flow/bench.cpp -o bench
+          for n in 5000 20000 100000 400000 1428713; do
+            ./bench cost_scaling problem.bin $n
+            OMP_NUM_THREADS=1 ./bench turnlinks problem.bin $n
+            ./bench turnlinks problem.bin $n 1000
+            timeout 30m ./bench network_simplex problem.bin $n || echo " | stopped after 1800 s"
+          done

@@ -18,6 +18,7 @@ usage: python3 turnlinks.py run CONFIG.json OUT [--z0 A] [--z1 B] [--threads N] 
        python3 turnlinks.py pack OUT NAME.zip [--planes A:B] [--no-points] [more options of src/tl_pack.py]
        python3 turnlinks.py unpack OUT NAME_1.zip [NAME_2.zip ...]      (files, or their addresses: https://...)
        python3 turnlinks.py collect OWNER/REPOSITORY MARKS.json [--scroll NAME]
+       python3 turnlinks.py at SCROLL PLACES.csv [--out OUT.csv] [--pairs] [more options of src/tl_at.py]
 
 Stages, in this order (LIST is separated by commas; default: all):
   sheets     surface prediction -> pieces of sheet ("sheetlets") and links       OUT/run.json, OUT/c*.sl .rel .nd .hg
@@ -62,6 +63,9 @@ numbers of this run, and so with every fibre and mark of people.
 one person can number a scroll, which takes hours, and others can correct it with "live" a few minutes later.
 
 "collect" gathers the marks that people have sent from a page in the browser, as issues of a repository on GitHub, in one file.
+
+"at" adds the winding to a list of places x, y, z in one of the scrolls whose closed windings are published, or says how many
+windings two places are apart. It needs no run: it fetches the windings once. For programs of your own (src/tl_at.py).
 
 "sense" finds out from the data whether the sheet runs clockwise or counter-clockwise on its way outward ("chirality" in
 the configuration). It needs a few chunks only; a later run in the same folder keeps them. "run" does this by itself
@@ -388,13 +392,15 @@ def main():
         return live(sys.argv[2], sys.argv[3:])
     if len(sys.argv) > 3 and sys.argv[1] == "unpack":
         sys.exit(subprocess.call([sys.executable, f"{SRC}/tl_pack.py", *sys.argv[2:], "--open"]))
+    if len(sys.argv) > 2 and sys.argv[1] == "at":
+        sys.exit(subprocess.call([sys.executable, f"{SRC}/tl_at.py", *sys.argv[2:]]))
     if len(sys.argv) > 3 and sys.argv[1] == "collect":
         sys.exit(subprocess.call([sys.executable, f"{SRC}/tl_collect.py", *sys.argv[2:]]))
     if len(sys.argv) > 2 and sys.argv[1] in ("sense", "onto", "constraints", "rays", "fit-inputs", "page", "pack", "segment") and os.path.isdir(sys.argv[2]):  # a run folder
         tool = "make_page.py" if sys.argv[1] == "page" else f"tl_{sys.argv[1].replace('-', '_')}.py"
         sys.exit(subprocess.call([sys.executable, f"{SRC}/{tool}", *sys.argv[2:]]))
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("what", choices=["run", "page", "sense", "live", "marks", "witness", "onto", "constraints", "rays", "fit-inputs", "segment", "pack", "unpack", "collect"])
+    ap.add_argument("what", choices=["run", "page", "sense", "live", "marks", "witness", "onto", "constraints", "rays", "fit-inputs", "segment", "pack", "unpack", "collect", "at"])
     ap.add_argument("config")
     ap.add_argument("out")
     ap.add_argument("--z0", type=int, help="first plane, voxels of the surface level (default: the whole scroll, or what the configuration names as papyrus_planes)")

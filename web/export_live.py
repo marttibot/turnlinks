@@ -206,6 +206,9 @@ def main():
         q = live.chunk(c)
         place[q["node"]], normal[q["node"]], layer[q["node"]] = q["place"], q["normal"], q["layer"]
     first = layer.min()
+    if np.abs(label).max() > 127:  # one byte for each number, and only differences count: they are moved to the middle of what fits
+        middle = (int(label.min()) + int(label.max())) // 2
+        label, live.number = label - middle, live.number - middle
     assert np.abs(label).max() < 128 and np.abs(t["r"]).max() < 128
     parts = [column(np.round(place[:, 2] * 8), "<u2"), column(np.round(place[:, 1] * 8), "<u2")]
     parts += [column(np.clip(np.round((place[:, 0] - layer * tl_live.LAYER) * 8), 0, 255), "u1")]
