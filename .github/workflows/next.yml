@@ -26,7 +26,8 @@ jobs:
         run: |
           mkdir -p out && gh run download "$FROM" --pattern 'pieces-*' --dir got && for d in got/*; do mv "$d"/* out/; done; rm -r got
           gh run download "$FROM" --name numbers --dir numbers && mv -f numbers/* out/ && rm -r numbers out/state*
-          if [ -n "$BEST" ]; then gh run download "$BEST" --name best --dir best && mv -f best/out/* out/ && rm -r best; fi; ls out | head -40; du -sh out
+          if [ -n "$BEST" ]; then gh run download "$BEST" --name best --dir best && mv -f best/out/* out/ && rm -r best; fi; du -sh out
+          python -c "import json; q = json.load(open('out/run.json')); q.pop('beside', None); json.dump(q, open('out/run.json', 'w'))"  # what was only looked at there
       - name: The places
         run: |
           python turnlinks.py live out --places "$NAME.json" --most "$MOST"
