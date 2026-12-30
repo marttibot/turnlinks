@@ -268,7 +268,14 @@ def at_hand(source):
         if not found:
             raise Trouble(f"{source} holds no page")
         shutil.rmtree(folder, ignore_errors=True)
-        os.replace(found[0], folder)
+        for wait in (0.5, 1, 2, 4, None):
+            try:
+                os.replace(found[0], folder)
+                break
+            except PermissionError:  # Windows, while a virus scanner still looks into the new files
+                if wait is None:
+                    raise Trouble(f"{found[0]} cannot be moved to {folder}. Is a page from there still open?") from None
+                time.sleep(wait)
     print(f"it stays in {folder}", flush=True)
     return folder
 
@@ -738,16 +745,16 @@ class Hand:
         tl_store.check(store)
 
     def over(self):
-        """What is new or changed since the last time"""
+        """What is new or changed since the last time. Answers the last of his own among it, but not when all of them are new here"""
         if getattr(self.live, "fresh", False):  # the page has been loaded again
             self.stamp, self.known, self.live.fresh = None, {}, False
-        now = self.tool.stamp(self.store)
+        now, all_ = self.tool.stamp(self.store), self.stamp is None
         if now == self.stamp:
-            return
+            return None
         try:
             some = {f["uuid"]: self.tool.plain(f, DIGITS) for f in self.tool.fibres(self.store)}
         except (ValueError, KeyError, sqlite3.Error):  # it is being written: next time
-            return
+            return None
         signs = {k: hashlib.sha256(json.dumps(f, sort_keys=True).encode()).hexdigest() for k, f in some.items()}
         new = [k for k in some if self.known.get(k) != signs[k]]
         own = [k for k in new if mine(str(some[k].get("filename")), self.me)]
@@ -758,6 +765,15 @@ class Hand:
                 print(f"  {sum(map(len, parts[:i])):,} of {len(new):,} fibres of the project are in", flush=True)
             self.live.ask("fibres", dict(fibres=[some[k] for k in part], there=list(some)))
         self.stamp, self.known = now, signs
+        return some[own[-1]] if own and not all_ else None
+
+
+def elsewhere(one, about):
+    """The middle of a fibre (z y x in voxels of the run) if all of it lies above or below what the page has solved, else nothing"""
+    points, per = (one or {}).get("line_points") or (), about.get("um", 1) / about["unit"]
+    if not points or "z0" not in about or any(about["z0"] <= (q[2] + 0.5) * per - 0.5 <= about["z1"] for q in points):
+        return None
+    return [(v + 0.5) * per - 0.5 for v in reversed(points[len(points) // 2])]
 
 
 def more_parts():
@@ -825,7 +841,7 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
     live, bridge = address if isinstance(address, Page) else Session(address), Bridge(place)
     points = bool(dots or next_)
     desk, turn, told, again, left = Desk(bridge, live.about, folder, points=points), live.ask("news")["turn"], None, 0, ""
-    focus = away = project = tried = None  # tried: the part of the scroll that has just been loaded for a place
+    focus = away = project = tried = named = None  # tried: the part of the scroll that has just been loaded for a place. named: the fibre there
     store, me = fibres_from(bridge)
     hand = Hand(live, store, me) if live.about.get("watch") in (None, "vc3d") else None
     say = lambda text: print("  VC3D: " + text, flush=True)
@@ -835,8 +851,9 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
         while True:
             time.sleep(seconds)
             try:
-                if hand:
-                    hand.over()
+                one = hand.over() if hand else None
+                if beyond := elsewhere(one, live.about):  # the page has nothing to say of a fibre in another part of the scroll
+                    focus, named = beyond, str(one.get("filename")).removesuffix(".json")
                 news = live.ask("news")
             except Trouble as e:
                 if str(e) != told:
@@ -867,7 +884,9 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
                     desk.points(NEXT, [desk.scan(q[:3]) for q in places[:next_]])
                     desk.places = True
                     say(f"{len(places[:next_])} places where a fibre helps most are in the list of points, the first one first: {NEXT[0]}")
-                focus, last, what = desk.moved() or focus, news.get("last") if new and news.get("came") else None, ""
+                if moved := desk.moved():
+                    focus, named = moved, None
+                last, what = news.get("last") if new and news.get("came") else None, ""
                 if last and not mine(last["name"], me):  # his view does not jump when somebody else saves something
                     say(f"{last['name'].removesuffix('.json')}, by another annotator: {news['changed']:,} pieces of sheet have another number")
                     last = None
@@ -875,7 +894,8 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
                     at, name = news.get("at") or last["at"], last["name"].removesuffix(".json")
                     what = f" after {name}: {news['changed']:,} pieces of sheet have another number"
                 elif focus:
-                    (at, name), focus = (focus, "focus"), None
+                    at, name, focus, named = focus, named or "focus", None, None
+                    what = f" at {name}" * (name != "focus")
                 else:
                     continue
                 t = time.time()
@@ -898,7 +918,7 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
                         if best and PAGES[best][2:] and PAGES[best][2] <= z <= PAGES[best][3]:
                             if isinstance(live, Page) and best != tried:
                                 say("this place lies in another part, planes {:,} to {:,}. It is loaded now, and the fibres come in again".format(*PAGES[best][2:]))
-                                tried, focus, desk.places = best, at, None
+                                tried, focus, named, desk.places = best, at, name, None
                                 live.turn_to(PAGES[best][1])
                                 hand.over()  # all of them, and none is news: what counts is this place
                                 turn = live.ask("news")["turn"]

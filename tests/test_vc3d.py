@@ -505,8 +505,10 @@ def main():
                     some = sent["fibres"] or [dict(line_points=[[0, 0, 0]] * 4, filename="")]
                     at = [(v + 0.5) * UM / live.unit - 0.5 for v in reversed(some[-1]["line_points"][3])]
                     r = dict(came=len(sent["fibres"]), went=0, changed=5, at=None, last=dict(name=some[-1]["filename"], at=at, changed=5, cuts=[]))
+                    if at[0] > 999:  # it lies in another part of the scroll: the page finds no sheet under it
+                        r = dict(came=0, went=0, changed=0, at=None, last=None)
                 else:
-                    r = None if name == "fourth" and sent["point"][0] > page.about["z1"] else sheets.make(**sent)
+                    r = None if name == "fourth" and sent["point"][0] > page.about["z1"] or name == "fourth_again" and sent["point"][0] > 999 else sheets.make(**(dict(sent, point=way[3].tolist(), wide=4) if sent["point"][0] > 999 else sent))
                 urllib.request.urlopen(urllib.request.Request(address + "/vc3d/answer", json.dumps(dict(id=q["id"], answer=r)).encode(), head)).close()
                 if q["what"] == "reload":
                     with urllib.request.urlopen(address + "/") as r:
@@ -604,7 +606,13 @@ def main():
         check("and it stays for the next time", tl_vc3d.at_hand(where + "high.zip") == os.path.join(folder, "kept", "high") and len(asked_for) == 2)
         chosen = [tl_vc3d.part_at(VOLUME, z)[0] for z in (None, 5, border - 1, border + 99, -50, 99999)]
         check(f"the part with the most room around a place: {chosen}", chosen == ["low", "low", "high", "high", "low", "high"])
-        gone.add("fourth_again")
+        # and a fibre that is traced in a third part, of which the page has nothing to say
+        PARTS["third.zip"], tl_vc3d.PAGES["third"], count = zipped.getvalue(), (VOLUME, where + "third.zip", scan([5000, 0, 0])[2], scan([6000, 0, 0])[2]), len(had)
+        there, far = own[:-1] + "9", [[x, y, scan([5500, 0, 0])[2] + i] for i, (x, y, _) in enumerate(scan(way))]
+        keep(store, dict(old, **{there: dict(fibre(way), line_points=far, control_points=[far[i] for i in (0, len(far) // 2, len(far) - 1)])}))
+        came = until(lambda: shown(there))
+        check(f"a fibre in another part loads that one, and its sheet is shown: {asked_for[2:]}", came and asked_for[2:] == ["/third.zip"] and had[-1][0] == "fourth_again_again" and there + ".json" in had[-1][1])
+        gone.update(("fourth_again", "fourth_again_again"))
         more.shutdown()
         more.server_close()
 
