@@ -1,16 +1,16 @@
 [
  {
-  "scroll": "PHerc0125",
-  "strips": "max-unroll-20261229-vctomo-RESERVED",
-  "low": 870,
-  "high": 10360,
-  "ours": "PHerc0125_best_windings_1.zip PHerc0125_best_windings_2.zip"
+  "scroll": "PHerc0211",
+  "strips": "max-unroll-20261227-vctomo-RESERVED",
+  "low": 510,
+  "high": 9500,
+  "ours": "PHerc0211_best_windings.zip"
  },
  {
-  "scroll": "PHerc1218",
-  "strips": "max-unroll-20261228b-vctomo-RESERVED",
-  "low": 760,
-  "high": 11070,
-  "ours": "PHerc1218_best_windings.zip"
+  "scroll": "PHerc1447",
+  "strips": "max-unroll-20261227-vctomo-RESERVED",
+  "low": 960,
+  "high": 11480,
+  "ours": "PHerc1447_best_windings.zip"
  }
 ]
