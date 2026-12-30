@@ -14,7 +14,7 @@ You trace fibres in VC3D as usual. Whenever VC3D saves one, the winding numbers 
 
 You need a VC3D from December 2026 (one whose fibre store has schema 22). Open a project first, for example *File, Open Data catalog, PHerc0332*, and work in [whichever of its volumes](#which-volume) you like.
 
-**The quick way, on Windows, Mac or Linux: a page in your browser does the solving.** There is nothing to install or compile except Python 3.10 or newer. Download two files from this repository:
+**The quick way, on Windows, Mac or Linux: a page in your browser does the solving.** There is nothing to install or compile except Python 3.9 or newer (`python3` on a Mac will do). Download two files from this repository:
 
 ```
 curl.exe -O https://raw.githubusercontent.com/marttibot/turnlinks/main/src/tl_vc3d.py -O https://raw.githubusercontent.com/marttibot/turnlinks/main/src/tl_store.py
@@ -32,10 +32,11 @@ python tl_vc3d.py --page
 | PHerc0139 | 20260102150214 | **the whole scroll,** in 10 parts of 19 mm, planes 3,264 to 76,991: our best version, with the fibres of the team in its numbers | 18 to 62 MB each |
 | PHerc1451 | 20260319101107 | **the whole scroll** but its lowest 17 mm, in 5 parts of 27 mm, planes 6,912 to 59,903: likewise | 26 to 32 MB each |
 | PHercMANB | 20260323091048 | **the whole scroll** but 5 mm at its upper end, in 7 parts of 25 mm, planes 3,840 to 70,655: likewise | 16 to 23 MB each |
+| PHerc0814 | 20260309142202 | **the whole scroll,** in 7 parts of 26 mm, planes 3,072 to 74,303: solved on 30 December, with sheetwalk as a second opinion and the fibres of the team in its numbers | 30 to 52 MB each |
 | twelve [scrolls of the 2027 Grand Prize](PRIZE_SCROLLS.md) | the one of 2025 | **the whole scroll,** in 10 to 20 parts of 11 to 17 mm: our published windings, numbered from the scan with sheetwalk as a second opinion, without any fibre | 18 to 70 MB each |
 | the other one, PHerc. 268 | the one of 2025 | 9 mm from its middle | 71 MB |
 
-**A scroll in several parts:** TurnLinks takes the one in which VC3D's focus point lies. Click or trace in another one, and that one is loaded: the page loads itself again, your fibres come in again, and after some seconds VC3D shows the sheet there. Every part comes from the web once and then stays on your computer; the terminal says where. The windings of all parts of a scroll are counted alike, from the innermost one of the whole scroll outward. But near its two ends a part knows less: of the pieces of sheet that two neighbouring parts share, a median of 92 % have the same number in both (59 to 100 % at the 136 borders of the prize scrolls, the lowest in the tangle of PHerc. 813; 93 to 100 % in the scrolls with traced fibres). So a number can change when the next part comes. (Tried in the real VC3D 583a11a: by an AI agent on Windows with the parts of PHerc. 139, where another part was there in 5 to 9 seconds, and under Linux with those of PHerc. 358, [after every change of the program](../tests/in_vc3d.py).)
+**A scroll in several parts:** TurnLinks takes the one in which VC3D's focus point lies. Click or trace in another one, and that one is loaded: the page loads itself again, your fibres come in again, and after some seconds VC3D shows the sheet there. Every part comes from the web once and then stays on your computer; the terminal says where. The windings of all parts of a scroll are counted alike, from the innermost one of the whole scroll outward. But near its two ends a part knows less: of the pieces of sheet that two neighbouring parts share, a median of 92 % have the same number in both (59 to 100 % at the 136 borders of the prize scrolls, the lowest in the tangle of PHerc. 813; 93 to 100 % in Scroll 1, PHerc. 139, 1451 and MANB, 82 to 95 % in PHerc. 814). So a number can change when the next part comes. (Tried in the real VC3D 583a11a: by an AI agent on Windows with the parts of PHerc. 139, where another part was there in 5 to 9 seconds, and under Linux with those of PHerc. 358, [after every change of the program](../tests/in_vc3d.py).)
 
 <details>
 <summary>Volume and planes of each prize scroll</summary>

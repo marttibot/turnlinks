@@ -73,8 +73,14 @@ The team's annotators trace individual fibres in VC3D, over centimetres and some
 |  | turncount | 49 % | 24 mm | 164 of 189 | 77 of 99 |
 |  | TurnLinks with the four others as its witnesses | 62 % | 60 mm | 212 of 230 | 100 of 128 |
 |  | **TurnLinks with four others as witnesses, given the lines and patches and these fibres and links** | 65 % | 10,306 mm | 226 of 240 | 99 of 126 |
+| PHerc0814: 74 fibres, 2.2 m, 65 links (as of 30 December) | max-unroll | 36 % | 47 mm | 24 of 26 | 4 of 10 |
+|  | TurnLinks with sheetwalk as its witness (0.5) | 52 % | 22 mm | 30 of 35 | 10 of 17 |
+|  | sheetwalk | 28 % | 21 mm | 16 of 19 | 6 of 8 |
+|  | **TurnLinks with sheetwalk as its witness, given these fibres and links** | 59 % | none in 1.3 m | 32 of 39 | 6 of 19 |
 
-Along a fibre, the best other unrolling of each scroll stays on its sheet much longer than TurnLinks alone: in PHerc0332 scrollturns nearly seven times as long, in PHerc0139 and PHerc1451 VOLUTA three times. (This is not because they have numbers for fewer points: in Scroll 1, counting only the points where both have one, TurnLinks alone switches as often as it does at all points.) At the links, too, the others are ahead in four of the five scrolls.
+**PHerc. 814 came last, and nothing of ours was chosen with it.** Its fibres are short, and it is the hardest of the six: without them our numbers change sheets as often as sheetwalk's, every 2 cm, but they cover nearly twice as many of the points; max-unroll stays on its sheets twice as long. With the 74 fibres in the solve no switch is left along them, but a third of the links do not fit in the end (20 of 58; before 12 of 52), more than in any other scroll. So this one needs its annotators most: [200 places](https://github.com/marttibot/turnlinks-data/tree/main/places) are listed where the next fibre says the most. (max-unroll in its version of 28 December, led back from the new reconstruction with the registration of scroll-relink.)
+
+Along a fibre, the best other unrolling of each scroll stays on its sheet much longer than TurnLinks alone: in PHerc0332 scrollturns nearly seven times as long, in PHerc0139 and PHerc1451 VOLUTA three times. (This is not because they have numbers for fewer points: in Scroll 1, counting only the points where both have one, TurnLinks alone switches as often as it does at all points.) At the links, too, the others are ahead in four of these five scrolls.
 
 So we let TurnLinks [use the best of them as a witness](USAGE.md#other-unrollings-as-witnesses), with a high weight (`SAY` 4; in Scroll 1 it uses four, each with 0.5). Then most of this difference disappears (not in Scroll 1), still without any human mark, and TurnLinks has a number for more points of the fibres than its witness.
 

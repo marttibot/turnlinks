@@ -35,6 +35,7 @@ import tl_segment
 import tl_vc3d
 from test_live import Picture, keep
 
+LEFT = dict(ignore_cleanup_errors=True) if sys.version_info >= (3, 10) else {}  # the program itself runs with 3.9 as well, the Python of a Mac
 VOLUME, UM = "20250101000000", 2.4
 
 
@@ -270,7 +271,7 @@ def main():
             time.sleep(0.05)
         return bool(what())
 
-    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+    with tempfile.TemporaryDirectory(**LEFT) as folder:
         tl_vc3d.HOME, tl_vc3d.RECORDS, tl_vc3d.BEFORE = folder, folder + "/notes", folder + "/before.json"
         T.artificial_scroll(folder, seed=5, slip=(1.3, 2.7, 130, 200))
         chunks = T.chunks_of(folder)

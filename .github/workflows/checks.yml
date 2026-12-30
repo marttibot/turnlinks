@@ -49,3 +49,16 @@ jobs:
         run: python src/tl_vc3d.py --help
       - name: They say so if VC3D does not answer
         run: python src/tl_vc3d.py --check || true
+
+  old:
+    name: The program for VC3D with the oldest Python that it takes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.9"
+          cache: pip
+      - run: pip install -r requirements.txt && make -j4  # for the tests alone
+      - run: python tests/test_vc3d.py && python tests/test_store.py && python tests/test_same_scan.py
