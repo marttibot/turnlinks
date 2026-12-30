@@ -320,19 +320,24 @@ def packed(t, env, chunks):
     assert said.returncode != 0 and "missing" in said.stderr, "a part of the pack is not there"
 
 
-def main():
+def artificial(t):
+    """A scroll of one sheet with fibres: its surface prediction and its scan in this folder, and the configuration"""
     rng = np.random.default_rng(0)
     turn, out = turn_of(*np.mgrid[0:SIZE, 0:SIZE])
     on = (turn >= 0) & (turn < TURNS)
     surface = np.broadcast_to(np.where(on & (abs(out + 1.5) < 1), 255, 0), (HEIGHT, SIZE, SIZE)).astype(np.uint8)  # the inner side, as in m7
     fibres = 20 * np.sin(np.arange(HEIGHT) / 3)[:, None, None] + 12 * np.sin(2 * np.pi * (CORE * turn + PITCH * turn**2 / 2) / 5)
     ct = np.clip(np.where(on & (abs(out) < 2.5), 125 + fibres, 30) + rng.normal(0, 4, surface.shape), 1, 255).astype(np.uint8)
+    volume(t + "/surface.zarr/0", surface)
+    volume(t + "/scan-19.2um.zarr/0", ct)
+    volume(t + "/scan-19.2um.zarr/1", ct[::2, ::2, ::2])
+    core = [[z, SIZE / 2, SIZE / 2] for z in (0, HEIGHT)]
+    return dict(scroll="artificial", surface=t + "/surface.zarr", ct=t + "/scan-19.2um.zarr", level=0, ct_mask_level=1, ct_mask_ratio=2, air=65, cut=0, core=core)
+
+
+def main():
     with tempfile.TemporaryDirectory() as t:
-        volume(t + "/surface.zarr/0", surface)
-        volume(t + "/scan-19.2um.zarr/0", ct)
-        volume(t + "/scan-19.2um.zarr/1", ct[::2, ::2, ::2])
-        core = [[z, SIZE / 2, SIZE / 2] for z in (0, HEIGHT)]
-        config = dict(scroll="artificial", surface=t + "/surface.zarr", ct=t + "/scan-19.2um.zarr", level=0, ct_mask_level=1, ct_mask_ratio=2, air=65, cut=0, core=core)
+        config = artificial(t)
         with open(t + "/config.json", "w") as f:
             json.dump(config, f)
         env = dict(os.environ, VZ_CACHE=t + "/cache")

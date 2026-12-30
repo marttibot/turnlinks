@@ -67,6 +67,7 @@ check: all tests/test_tension
 	$(PYTHON) tests/test_touching.py
 	$(PYTHON) tests/test_how_far.py
 	$(PYTHON) tests/test_run.py
+	$(PYTHON) tests/test_share.py
 
 test: check
 	$(PYTHON) tests/test_sense.py
