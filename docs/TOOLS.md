@@ -1,6 +1,6 @@
 # What to do with a finished run
 
-All commands take the run folder (`OUT`, with `solve.json` and the `.lab` files) or the surfaces made from it (`OUT/surfaces`).
+Most commands take the run folder (`OUT`, with `solve.json` and the `.lab` files) or the surfaces made from it (`OUT/surfaces`).
 
 | I want to ... | Command |
 |---|---|

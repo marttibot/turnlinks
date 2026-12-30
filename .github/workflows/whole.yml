@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       config:
-        description: The scroll, a file of configs/
+        description: The scroll, one of the files in configs/, for example PHerc1545
         default: PHerc1545
       other:
         description: "Closed windings of another unrolling that shall have a say (address of a .zip or .tar.xz with one tifxyz folder per winding), or nothing"
@@ -53,7 +53,7 @@ jobs:
           ONE: ${{ toJSON(inputs) }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = push ]; then ONE=$(cat .github/whole.json); fi
-          ONE=$(jq -c '.machines |= tonumber | .part_chunks //= 8 | .called //= "other"' <<< "$ONE")
+          ONE=$(jq -c '.config |= (split("/") | last | rtrimstr(".json")) | .machines |= tonumber | .part_chunks //= 8 | .called //= "other"' <<< "$ONE")
           parts=$(python src/tl_share.py "configs/$(jq -r .config <<< "$ONE").json" "$(jq -r .machines <<< "$ONE")")
           solvers=$(jq -c --argjson one "$ONE" '[range([([.[].chunks] | add) / $one.part_chunks | ceil, $one.machines] | min)]' <<< "$parts")
           printf 'one=%s\nparts=%s\nsolvers=%s\n' "$ONE" "$parts" "$solvers" | tee -a "$GITHUB_OUTPUT"
@@ -116,8 +116,8 @@ jobs:
         if: env.OTHER != ''
         run: |
           mkdir other && cd other && curl -sSL --retry 5 -o file "$OTHER"
-          case "$OTHER" in *.zip) unzip -q file;; *) tar -xf file;; esac; rm file; cd ..
-          folder=$(dirname "$(find other -name meta.json -path '*/w*' | head -n 1)"); folder=$(dirname "$folder")
+          if unzip -tq file > /dev/null 2>&1; then unzip -q file; else tar -xf file; fi; rm file; cd ..
+          folder=$(dirname "$(find other -name x.tif | head -n 1)"); folder=$(dirname "$folder")
           python src/tl_witness.py out "$CALLED=$folder"
       - uses: actions/upload-artifact@v7
         with:
@@ -261,8 +261,8 @@ jobs:
         continue-on-error: true
         run: |
           rm -f out/c*.nd && mkdir -p other places && cd other && curl -sSL --retry 5 -o file "$OTHER"
-          case "$OTHER" in *.zip) unzip -q file;; *) tar -xf file;; esac; rm file; cd ..
-          folder=$(dirname "$(find other -name meta.json -path '*/w*' | head -n 1)"); folder=$(dirname "$folder")
+          if unzip -tq file > /dev/null 2>&1; then unzip -q file; else tar -xf file; fi; rm file; cd ..
+          folder=$(dirname "$(find other -name x.tif | head -n 1)"); folder=$(dirname "$folder")
           python src/find_switches.py "$CONFIG" "$CALLED=$folder" "TurnLinks=$NAME/windings" --csv places/places.csv --points places/places.json --picture places/map.png --look places --places 16 | tee places/places.txt
           zip -qr "${NAME}_places.zip" places
       - uses: actions/upload-artifact@v7
@@ -270,6 +270,7 @@ jobs:
           name: ${{ fromJSON(needs.plan.outputs.one).config }}_windings
           path: ${{ fromJSON(needs.plan.outputs.one).config }}_*.zip
           compression-level: 0
+          retention-days: 90
       - name: Into the release of whole scrolls
         if: github.event_name == 'push' && fromJSON(needs.plan.outputs.one).release
         env:

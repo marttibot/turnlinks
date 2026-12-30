@@ -43,19 +43,19 @@ python tl_vc3d.py --page
 
 | in VC3D | solved in volume | the whole scroll | its middle alone, with `--page` and the name in small letters | to load for the middle |
 |---|---|---|---|---:|
-| PHerc0125 | 20250821151825 | 14 parts, planes 1,728 to 20,735 | 10,128 to 11,086 | 24 MB |
-| PHerc0191 | 20250821151635 | 14 parts, planes 2,112 to 18,863 | 9,216 to 10,174 | 31 MB |
-| PHerc0211 | 20250821151803 | 11 parts, planes 1,008 to 19,007 | 9,408 to 10,366 | 18 MB |
-| PHerc0257 | 20250821151750 | 10 parts, planes 1,920 to 17,759 | 9,168 to 10,126 | 22 MB |
-| PHerc0268 | 20251110183117 | – | 6,912 to 7,966 | 71 MB |
-| PHerc0358 | 20250821151737 | 10 parts, planes 1,104 to 14,063 | 6,912 to 7,870 | 29 MB |
-| PHerc0800 | 20250521135224 | 20 parts, planes 1,968 to 22,415 | 11,616 to 12,670 | 40 MB |
-| PHerc0813 | 20250821151723 | 10 parts, planes 1,968 to 16,751 | 8,592 to 9,550 | 25 MB |
-| PHerc0826 | 20250821151701 | 10 parts, planes 1,392 to 16,943 | 7,968 to 8,926 | 18 MB |
-| PHerc1203 | 20250820131727 | 11 parts, planes 1,008 to 18,527 | 9,216 to 10,174 | 19 MB |
-| PHerc1218 | 20250521120456 | 13 parts, planes 1,488 to 22,175 | 11,088 to 12,142 | 18 MB |
-| PHerc1447 | 20250521151220 | 13 parts, planes 1,920 to 22,991 | 11,616 to 12,670 | 23 MB |
-| PHerc1545 | 20250821151648 | 12 parts, planes 1,008 to 20,783 | 10,176 to 11,134 | 14 MB |
+| PHerc0125 | 20250821151825 | 14 parts, planes 1,728 to 20,735 | 10,128 to 11,087 | 24 MB |
+| PHerc0191 | 20250821151635 | 14 parts, planes 2,112 to 18,863 | 9,216 to 10,175 | 31 MB |
+| PHerc0211 | 20250821151803 | 11 parts, planes 1,008 to 19,007 | 9,408 to 10,367 | 18 MB |
+| PHerc0257 | 20250821151750 | 10 parts, planes 1,920 to 17,759 | 9,168 to 10,127 | 22 MB |
+| PHerc0268 | 20251110183117 | – | 6,912 to 7,967 | 71 MB |
+| PHerc0358 | 20250821151737 | 10 parts, planes 1,104 to 14,063 | 6,912 to 7,871 | 29 MB |
+| PHerc0800 | 20250521135224 | 20 parts, planes 1,968 to 22,415 | 11,616 to 12,671 | 40 MB |
+| PHerc0813 | 20250821151723 | 10 parts, planes 1,968 to 16,751 | 8,592 to 9,551 | 25 MB |
+| PHerc0826 | 20250821151701 | 10 parts, planes 1,392 to 16,943 | 7,968 to 8,927 | 18 MB |
+| PHerc1203 | 20250820131727 | 11 parts, planes 1,008 to 18,527 | 9,216 to 10,175 | 19 MB |
+| PHerc1218 | 20250521120456 | 13 parts, planes 1,488 to 22,175 | 11,088 to 12,143 | 18 MB |
+| PHerc1447 | 20250521151220 | 13 parts, planes 1,920 to 22,991 | 11,616 to 12,671 | 23 MB |
+| PHerc1545 | 20250821151648 | 12 parts, planes 1,008 to 20,783 | 10,176 to 11,135 | 14 MB |
 
 </details>
 
@@ -76,7 +76,7 @@ Most scrolls have been scanned or reconstructed more than once, and a sheet does
 
 - **The new reconstructions of 23 December** (`vctomo`), which the Grand Prize allows as well since 25 December, have no registration in the open data yet. In them everything lies up to 0.6 mm further up or down. TurnLinks takes the matrices of [HARMOS](https://github.com/AndreasHad04/vctomo-align) (MIT licence), one for each scroll; we have measured them again and found the same, to within 0.6 voxels. To move files between the old and the new volumes use HARMOS itself, or [scroll-relink](https://github.com/milosontheGIT/scroll-relink) or [carryover](https://github.com/vidigoat/carryover): they also correct what no single matrix can.
 - **Not yet:** PHerc. 1451 in 20250521151225 (the one that VC3D opens first, so please choose 20260319101107), PHerc. 1447 in 20261223111419, and two old volumes of Scroll 1 (20230206171837 and 20260310173927). One matrix does not fit there, or nobody has published one.
-- VC3D versions later than 583a11a count in the voxels of the finest volume of a project, whichever is shown. TurnLinks follows them, but only a program that plays VC3D has tried this so far: no such version is published.
+- VC3D versions later than 583a11a count in the voxels of the finest volume of a project, whichever is shown. TurnLinks follows them, but so far we could try this only with a stand-in for VC3D: no such version is published.
 
 **Another part, or another scroll? GitHub makes it for you,** on its own machines, free of charge and without a GPU, from the public files alone. Fork this repository on github.com, open *Actions* in your copy, choose *Make a part of a scroll ready to trace in*, press *Run workflow*, and give the name of a [configuration](../configs) and the planes, as VC3D counts them. When the run is done, its page has a zip file at the bottom. Unpack it, and run `python tl_vc3d.py --page FOLDER`. The three further parts of PHerc. 139 in the table were made this way, in 9 to 14 minutes each.
 

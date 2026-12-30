@@ -1051,7 +1051,7 @@ def once_there(place=None):
             return Bridge(place)
         except Nobody:
             if not told:
-                how = '& "C:\\...\\VC3D.exe" --agent-bridge' if WINDOWS else "open -a VC3D --args --agent-bridge" if sys.platform == "darwin" else "./VC3D-...-linux-x86_64.AppImage VC3D --agent-bridge"
+                how = '& "C:\\...\\VC3D.exe" --agent-bridge     (in PowerShell)' if WINDOWS else "open -a VC3D --args --agent-bridge" if sys.platform == "darwin" else "./VC3D-...-linux-x86_64.AppImage VC3D --agent-bridge"
                 print(f"No VC3D with a bridge is running yet. Start it like this, and this goes on by itself (if it is open without --agent-bridge, close it first):\n  {how}", flush=True)
             told = True
             time.sleep(1)
@@ -1285,7 +1285,9 @@ def main():
             print(why or desk.end() or "the project is as it was before. Only our store is still in its list of stores, empty")
             return
         bridge = once_there(a.bridge)
-        follow(a.live if a.page is None else Page(page_for(a.page, bridge)), a.bridge, a.wide, a.high, not a.lines, a.folder, a.dots, a.next)
+        page = a.live if a.page is None else Page(page_for(a.page, bridge))
+        bridge.line.close()  # follow() opens one of its own
+        follow(page, a.bridge, a.wide, a.high, not a.lines, a.folder, a.dots, a.next)
     except Trouble as e:
         sys.exit(str(e))
     except KeyboardInterrupt:
