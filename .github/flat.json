@@ -1,6 +1,6 @@
 [
   {
-    "name": "PHerc0800_flat",
+    "name": "PHerc0800_flat" ,
     "windings": "https://github.com/marttibot/turnlinks-data/raw/main/PHerc0800_best_windings_1.zip https://github.com/marttibot/turnlinks-data/raw/main/PHerc0800_best_windings_2.zip",
     "about": "The closed windings of PHerc. 800, a scroll of the 2027 Grand Prize, laid flat. Numbered from the scan by TurnLinks, with the published windings of sheetwalk (https://github.com/musicowololo-source/sheetwalk) as a second opinion. Scans and surface predictions: Vesuvius Challenge. Licence of these files: CC BY-NC 4.0, with credit to the Vesuvius Challenge, sheetwalk and TurnLinks."
   },
