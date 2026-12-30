@@ -1,0 +1,30 @@
+[
+ {
+  "scroll": "PHerc1545",
+  "strips": "max-unroll-20261229-RESERVED",
+  "low": 510,
+  "high": 10380,
+  "ours": "PHerc1545_best_windings.zip"
+ },
+ {
+  "scroll": "PHerc0826",
+  "strips": "max-unroll-20261229-v2-RESERVED",
+  "low": 700,
+  "high": 8450,
+  "ours": "PHerc0826_best_windings.zip"
+ },
+ {
+  "scroll": "PHerc0358",
+  "strips": "max-unroll-20261227-RESERVED",
+  "low": 570,
+  "high": 7030,
+  "ours": "PHerc0358_best_windings.zip"
+ },
+ {
+  "scroll": "PHerc0800",
+  "strips": "max-unroll-20261230-RESERVED",
+  "low": 1000,
+  "high": 11200,
+  "ours": "PHerc0800_best_windings_1.zip PHerc0800_best_windings_2.zip"
+ }
+]

@@ -1,0 +1,85 @@
+name: Whose windings hold the sheets of max-unroll together?
+
+# The patches of sheetvote, by which docs/PRIZE_SCROLLS.md compares TurnLinks and sheetwalk, come from the same surface prediction as both. The
+# sheets of max-unroll come from another network. This asks both unrollings at its sheets, and max-unroll at the patches of sheetvote.
+on:
+  push:
+    branches: [judge]
+    paths: [.github/judge.json]
+
+permissions:
+  contents: read
+
+jobs:
+  list:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      all: ${{ steps.list.outputs.all }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: list
+        run: printf 'all=%s\n' "$(jq -c . .github/judge.json)" | tee -a "$GITHUB_OUTPUT"
+
+  judge:
+    name: ${{ matrix.one.scroll }}
+    needs: list
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        one: ${{ fromJSON(needs.list.outputs.all) }}
+    env:
+      S: ${{ matrix.one.scroll }}
+      LOW: ${{ matrix.one.low }}
+      HIGH: ${{ matrix.one.high }}
+      STRIPS: https://dl.ash2txt.org/community-uploads/forrest/volcomp/${{ matrix.one.scroll }}/segments/${{ matrix.one.strips }}/
+      OURS: ${{ matrix.one.ours }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt pillow
+      - name: The three unrollings, and the patches of sheetvote
+        run: |
+          mkdir ours sw && for one in $OURS; do curl -sSfL --retry 8 -o o.zip "https://github.com/marttibot/turnlinks-data/raw/main/$one" && unzip -q -o o.zip -d ours && rm o.zip; done
+          curl -sSfL --retry 8 -o sw.tar.xz "https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/$S-windings.tar.xz" && tar -xf sw.tar.xz -C sw && rm sw.tar.xz
+          curl -sSfL --retry 8 -o sheetvote.zip "https://github.com/samvsnvsn/sheetvote/releases/download/patches-v1/${S}_s2.zip"
+          python src/eval/max_unroll.py "configs/$S.json" "$STRIPS" max | tee max.txt
+          df -h . | tail -1
+      - name: The three measures
+        run: |
+          O=$(dirname "$(dirname "$(find ours -name z.tif | head -1)")"); W=$(dirname "$(dirname "$(find sw -name z.tif | head -1)")"); mkdir a b
+          q=$(( (HIGH - LOW + 3) / 4 ))
+          for k in 0 1 2 3; do
+            r="$((LOW + k * q)):$((LOW + (k + 1) * q))"
+            python src/eval/by_patches.py "configs/$S.json" max/patches "TurnLinks=$O" "sheetwalk=$W" --planes "$r" --json a/$k.json > a/$k.txt 2>&1 &
+            python src/eval/by_patches.py "configs/$S.json" sheetvote.zip "TurnLinks=$O" "sheetwalk=$W" max-unroll=max/windings --planes "$r" --json b/$k.json > b/$k.txt 2>&1 &
+            wait; free -m | sed -n 2p
+          done
+          tail -n 30 a/*.txt b/*.txt
+      - name: Added up
+        run: |
+          python - <<'END' | tee -a "$GITHUB_STEP_SUMMARY"
+          import glob, json, os
+          print("```\n" + os.environ["S"], open("max.txt").read().strip().split("\n")[-1])
+          for folder, what in (("a", "sheets of max-unroll"), ("b", "patches of sheetvote")):
+              rows = [json.load(open(f)) for f in sorted(glob.glob(folder + "/*.json"))]
+              if not rows:
+                  print(what, "nothing"); continue
+              W = [q["cm2"] * q["all_have_a_surface"] for q in rows]
+              print(f"{what}: {len(rows)} ranges, {sum(q['patches'] for q in rows)} patches, {sum(q['cm2'] for q in rows):.0f} cm2, all have a surface at {100 * sum(W) / sum(q['cm2'] for q in rows):.1f} %")
+              for name in rows[0]["unrollings"]:
+                  u = [q["unrollings"][name] for q in rows]
+                  t = sum(v["touching"]["pairs"] for v in u if v["touching"])
+                  print(f"  {name:12s} one winding {100 * sum(w * v['one_winding'][0] for w, v in zip(W, u)) / sum(W):.2f}  touching {100 * sum(v['touching']['one_apart'] * v['touching']['pairs'] for v in u if v['touching']) / max(t, 1):.2f} ({t} pairs)"
+                        f"  far {100 * sum(w * v['far']['same'] for w, v in zip(W, u) if v['far']) / sum(w for w, v in zip(W, u) if v['far']):.2f}   by range " + " ".join(f"{100 * v['one_winding'][0]:.1f}" for v in u))
+          print("```")
+          END
