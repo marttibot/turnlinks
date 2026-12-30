@@ -1,4 +1,4 @@
-name: How far do the new reconstructions lie from the old ones?
+name: Registrations of the new reconstructions
 
 on:
   push:
@@ -8,25 +8,36 @@ permissions:
   contents: read
 
 jobs:
-  compare:
-    name: ${{ matrix.one[0] }}
+  register:
+    name: ${{ matrix.one[0] }} ${{ matrix.one[2] }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 180
     strategy:
       fail-fast: false
       matrix:
         one:
+          - [PHerc0009B, 20250521125136-8.640um-1.2m-116keV-masked.zarr, 20261223152530-8.640um-1.2m-116keV-vctomo-pag1000-masked.zarr]
           - [PHerc0125, 20250821151825-9.362um-1.2m-113keV-masked.zarr, 20261223220532-9.362um-1.2m-113keV-vctomo-pag1000-masked.zarr]
+          - [PHerc0139, 20250728140407-9.362um-1.2m-113keV-masked.zarr, 20261223220525-9.362um-1.2m-113keV-vctomo-pag1000-masked.zarr]
+          - [PHerc0175B, 20250521125822-8.640um-1.2m-116keV-masked.zarr, 20261223152650-8.640um-1.2m-116keV-vctomo-pag1000-masked.zarr]
           - [PHerc0191, 20250821151635-9.362um-1.2m-113keV-masked.zarr, 20261223220531-9.362um-1.2m-113keV-vctomo-pag1000-masked.zarr]
           - [PHerc0211, 20250821151803-9.362um-1.2m-113keV-masked.zarr, 20261223201402-9.362um-1.2m-113keV-vctomo-pag1000-masked.zarr]
           - [PHerc0257, 20250821151750-9.362um-1.2m-113keV-masked.zarr, 20261223202814-9.362um-1.2m-113keV-vctomo-pag1000-masked.zarr]
           - [PHerc0268, 20251110183117-8.640um-1.2m-116keV-masked.zarr, 20261223214137-8.640um-1.2m-116keV-vctomo-pag1000-masked.zarr]
+          - [PHerc0343, 20250521140437-8.640um-1.2m-116keV-masked.zarr, 20261223155043-8.640um-1.2m-116keV-vctomo-pag1000-masked.zarr]
+          - [PHerc0343P, 20250521134555-8.640um-1.2m-116keV-masked.zarr, 20261223151716-8.640um-1.2m-116keV-vctomo-pag1000-masked.zarr]
           - [PHerc0358, 20250821151737-9.362um-1.2m-113keV-masked.zarr, 20261223203033-9.362um-1.2m-113keV-vctomo-pag1000-masked.zarr]
+          - [PHerc0483A, 20250521140913-8.640um-1.2m-116keV-masked.zarr, 20261223153213-8.640um-1.2m-116keV-vctomo-pag1000-masked.zarr]
+          - [PHerc0490A, 20250521151210-8.640um-1.2m-116keV-masked.zarr, 20261223153121-8.640um-1.2m-116keV-vctomo-pag1000-masked.zarr]
+          - [PHerc0490B, 20250521151215-8.640um-1.2m-116keV-masked.zarr, 20261223160523-8.640um-1.2m-116keV-vctomo-pag1000-masked.zarr]
           - [PHerc0813, 20250821151723-9.362um-1.2m-113keV-masked.zarr, 20261223203449-9.362um-1.2m-113keV-vctomo-pag1000-masked.zarr]
+          - [PHerc0814, 20250804134230-9.362um-1.2m-113keV-masked.zarr, 20261223201937-9.362um-1.2m-113keV-vctomo-pag1000-masked.zarr]
           - [PHerc1203, 20250820131727-9.362um-1.2m-113keV-masked.zarr, 20261223201356-9.362um-1.2m-113keV-vctomo-pag1000-masked.zarr]
           - [PHerc1218, 20250521120456-8.640um-1.2m-116keV-masked.zarr, 20261223210333-8.640um-1.2m-116keV-vctomo-pag1000-masked.zarr]
           - [PHerc1447, 20250521151220-8.640um-1.2m-116keV-masked.zarr, 20261223155235-8.640um-1.2m-116keV-vctomo-pag1000-masked.zarr]
-          - [PHerc0125b, 20250821151825-9.362um-1.2m-113keV-masked.zarr, 20261202110721-9.362um-1.2m-113keV-vctomo-pag1000-masked.zarr]
+          - [PHerc0125, 20250821151825-9.362um-1.2m-113keV-masked.zarr, 20261202110721-9.362um-1.2m-113keV-vctomo-pag1000-masked.zarr]
+          - [PHerc0306B, 20250521133212-8.640um-1.2m-116keV-masked.zarr, 20261202112005-8.640um-1.2m-116keV-vctomo-pag1000-masked.zarr]
+          - [PHerc0172, 20241024131839-7.910um-53keV-masked.zarr, 20261206143101-7.910um-53keV-vctomo-pag80-masked.zarr]
     env:
       S: ${{ matrix.one[0] }}
       A: ${{ matrix.one[1] }}
@@ -41,5 +52,6 @@ jobs:
           cache: pip
       - run: pip install -q -r requirements.txt && make -j4 src/libvolcomp.so
       - run: |
-          V=https://dl.ash2txt.org/community-uploads/forrest/volcomp/${S%b}/volumes
-          python -u src/two_scans.py compare "$V/$A" "$V/$B" "$S.json" --every 400 --blocks 16 && echo "TABLE $(python -c "import json; print(json.dumps(json.load(open('$S.json'))))")"
+          V=https://dl.ash2txt.org/community-uploads/forrest/volcomp/$S/volumes
+          python -u src/two_scans.py register "$V/$A" "$V/$B" t.json
+          echo "BEGIN $S $B"; gzip -9 < t.json | base64 -w 3000; echo "END $S"
