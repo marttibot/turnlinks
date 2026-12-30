@@ -97,24 +97,23 @@ def main():
     bridge, begun = tl_vc3d.Bridge(), time.time()
     print("VC3D", bridge.about, flush=True)
     bridge.ask("catalog.list_samples", refresh=True)  # as the window of the catalogue does it
-    print("the catalogue says:", json.dumps(bridge.ask("catalog.describe_sample", sampleId=a.sample))[:2500], flush=True)
+    print("the catalogue says:", json.dumps(bridge.ask("catalog.describe_sample", sampleId=a.sample))[:200], flush=True)
     bridge.wait(bridge.ask("catalog.open_sample", sampleId=a.sample)["jobId"], 900)
     state = bridge.ask("state.get")
-    print(f"{a.sample} is open after {time.time() - begun:.0f} s: volume {state['volume']}, project {state['project']}, routes {state['routes']}", flush=True)
+    print(f"{a.sample} is open after {time.time() - begun:.0f} s: volume {state['volume']}, routes {state['routes']}", flush=True)
     print("volumes:", json.dumps(bridge.ask("volume.list"))[:1500], flush=True)
     print("viewers:", json.dumps(state.get("viewers"))[:1500], "focus", state.get("focusPoi"), flush=True)
     shot = lambda name: bridge.ask("screenshot.capture", filePath=os.path.abspath(f"{a.out}/{name}.png"))
     if a.volume:
         bridge.ask("volume.select", volumeId=a.volume)
         print("chosen:", bridge.ask("state.get")["volume"], flush=True)
-    slices = next((v["surfName"] for v in state["viewers"] if "xy" in v["surfName"]), None)
 
     def click(x, y, z):
-        """As with Ctrl on a sheet in the XY slice"""
-        p = dict(x=x, y=y, z=z)
-        bridge.ask("viewer.center_on_point", viewer=slices, point=p)
-        r = bridge.ask("canvas.click", viewer=slices, position=p, modifiers=["ctrl"])
-        print("click", p, json.dumps(r)[:300], "focus", bridge.ask("state.get").get("focusPoi"), flush=True)
+        """With Ctrl in the upright slice, which brings the level one to this height, and then on the sheet in that one"""
+        for viewer, p in ("seg xz", dict(x=x, y=bridge.ask("state.get")["focusPoi"]["position"]["y"], z=z)), ("xy plane", dict(x=x, y=y, z=z)):
+            bridge.ask("viewer.center_on_point", viewer=viewer, point=p)
+            r = bridge.ask("canvas.click", viewer=viewer, position=p, modifiers=["ctrl"])
+            print("click", viewer, p, json.dumps(r)[:300], "focus", (bridge.ask("state.get").get("focusPoi") or {}).get("position"), flush=True)
 
     first = [tuple(map(float, q.split(","))) for q in a.at]
     if first:
