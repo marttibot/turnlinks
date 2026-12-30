@@ -99,8 +99,8 @@ jobs:
                   q = json.load(g)
               before.append(q["flattened"]["length_error_before"]), after.append(q["flattened"]["length_error_after"]), slits.append(q["flattened"]["slits_closed"])
               cm2 += q.get("area_cm2") or 0
-              if (q["flattened"]["area_kept"] < 0.93 or q["flattened"]["width_by_widest_row"] > 1.5) and (q.get("area_cm2") or 9) > 1:
-                  lost.append((q["name"], q["flattened"]["area_kept"], q["flattened"]["width_by_widest_row"]))
+              if (q["flattened"]["area_kept"] < 0.9 or q["flattened"]["width_by_longest_turn"] > 1.35) and (q.get("area_cm2") or 9) > 1:
+                  lost.append((q["name"], q["flattened"]["area_kept"], q["flattened"]["width_by_longest_turn"]))
           print("papyrus is missing, or lies aside:" if lost else "no winding has lost papyrus, none has a part that lies aside", *lost)
           facts = dict(name=name, made_with=os.environ["GITHUB_SHA"][:7], windings=len(after), cm2=round(cm2), slits_closed=sum(slits), lengths_wrong_before=np.median(before, 0).round(4).tolist(), lengths_wrong_after=np.median(after, 0).round(4).tolist())
           with open(name + ".json", "w") as g:

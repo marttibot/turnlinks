@@ -96,8 +96,9 @@ class Windings:
                 x, more = (v[max(0, r[0] - 1) : r[-1] + 2].copy() for v in (x, more))
             self.sheets.append((w * u.sign, x, more))
             self.height.append((np.nanmin(x[..., 0]), np.nanmax(x[..., 0])))
-        apart = [np.nanmedian(np.linalg.norm(x[1:] - x[:-1], axis=-1)) for _, x, _ in self.sheets[:: max(1, len(self.sheets) // 8)]]
-        self.steps = max(1, int(round(float(np.median(apart)) / FINE)))  # samples along a cell
+        apart = [np.linalg.norm(x[1:] - x[:-1], axis=-1) for _, x, _ in self.sheets[:: max(1, len(self.sheets) // 8)]]
+        apart = [np.median(d[np.isfinite(d)]) for d in apart if np.isfinite(d).any()]  # of a scrap there may be single rows only
+        self.steps = max(1, int(round(float(np.median(apart)) / FINE))) if apart else 1  # samples along a cell
 
     def way(self, p):
         """Part of a turn since the cut at which this unrolling begins to count anew, growing outward along the sheet"""

@@ -8,6 +8,7 @@ import sys
 import tempfile
 
 import numpy as np
+import tifffile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(HERE, "..", "src"), os.path.join(HERE, "..", "src", "eval")]
@@ -49,6 +50,15 @@ def main():
             ok = np.array_equal(*here) and sum(x.size for _, x, _ in part.sheets) < 0.8 * sum(x.size for _, x, _ in w.sheets)
             print(f"{'ok  ' if ok else 'FAIL'}  and the same for a few planes, with only what lies near them in memory", flush=True)
             failed += [] if ok else [what + ", a few planes"]
+    with tempfile.TemporaryDirectory() as folder:  # one winding is a scrap: every other row of it is empty
+        unrolling(folder, 0.0, 1.0, False)
+        x, y, z = (tifffile.imread(f"{folder}/w+006/{c}.tif") for c in "xyz")
+        for c, v in zip("xyz", (x, y, z)):
+            v[::2] = -1
+            tifffile.imwrite(f"{folder}/w+006/{c}.tif", v)
+        ok = Windings(folder, ABOUT).steps == w.steps
+        print(f"{'ok  ' if ok else 'FAIL'}  a winding of single rows does no harm", flush=True)
+        failed += [] if ok else ["a scrap"]
     sys.exit(f"{len(failed)} failed" if failed else 0)
 
 
