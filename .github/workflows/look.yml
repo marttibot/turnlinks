@@ -10,6 +10,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
+      fail-fast: false
       matrix:
         part: ["2600:27000:900", "27000:51000:900", "51000:75000:900"]
     steps:

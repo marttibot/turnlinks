@@ -1,10 +1,11 @@
 """look.py SCROLL CT WINDINGS HEIGHTS HALF : cuts through the scan around the innermost windings of another unrolling, into the log: where is the axis?
 WINDINGS: tifxyz folders w001 ... in voxels of the scan / 4. HEIGHTS: first:last:step in voxels of the scan. HALF: half the width of a picture, mm"""
 import base64, glob, json, os, sys, numpy as np, tifffile, cv2
-sys.path[:0] = ['src']
+sys.path[:0] = ['src', 'src/eval']
 import vesdata as V
+from vz import address
 ct, folder, heights, half = sys.argv[1], sys.argv[2], range(*map(int, sys.argv[3].split(':'))), float(sys.argv[4])
-L, F = 3, 4; a = V.level(ct, L); q = 2 ** L; um = 2.399 * q; r = int(half * 1000 / um); print('level', L, a.shape, um, 'um')
+L, F = 3, 4; a = V.level(address(ct), L); q = 2 ** L; um = 2.399 * q; r = int(half * 1000 / um); print('level', L, a.shape, um, 'um')
 W = {}
 for d in sorted(glob.glob(folder + '/w*')):
     k = int(d[-3:]); m = json.load(open(d + '/meta.json')); f = 1 / m.get('scale_factor', 1)
