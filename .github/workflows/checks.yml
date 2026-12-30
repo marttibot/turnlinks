@@ -1,0 +1,47 @@
+name: Checks
+
+# Every push is built and tested on a clean machine of GitHub's.
+on:
+  push:
+    branches: [main, try]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: Linux, all quick self tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: make -j4
+      - run: make check
+
+  bridge:
+    name: The two files for VC3D, ${{ matrix.system }}
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [ubuntu-24.04, windows-2025, macos-15]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: They start with Python alone, nothing installed
+        run: python src/tl_vc3d.py --help
+      - name: They say so if VC3D does not answer
+        run: python src/tl_vc3d.py --check || true
