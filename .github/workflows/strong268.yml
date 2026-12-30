@@ -1,0 +1,171 @@
+name: PHerc. 268, with the other unrolling as a strong witness
+
+# PHerc. 268 is a tangle: neighbouring parts, each solved by itself with sheetwalk as a second opinion (weight 0.5), agree about few of the sheets
+# that they share, so joining them takes days. Here sheetwalk has a weight of 4, as the best other unrolling has in PHerc. 139, 1451 and MANB:
+# then the parts count alike. The pieces of sheet and what sheetwalk says about each come from an earlier run.
+on:
+  push:
+    branches: [strong268]
+    paths: [.github/workflows/strong268.yml]
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  FROM: "52729833977"
+  CONFIG: configs/PHerc0268.json
+  NAME: PHerc0268
+  PART: "2"
+  SAY: "4"
+  ACROSS: "4"
+  OTHER: https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc0268-windings.tar.xz
+  CALLED: sheetwalk
+  PATCHES: https://github.com/samvsnvsn/sheetvote/releases/download/patches-v1/PHerc0268_s2.zip
+
+jobs:
+  solve:
+    name: Winding numbers, every 10th part from ${{ matrix.k }} on
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        k: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt && make -j4 && sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc && df -h .
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: pieces-*
+          path: out
+          merge-multiple: true
+          run-id: ${{ env.FROM }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: ready
+          path: out
+          run-id: ${{ env.FROM }}
+          github-token: ${{ github.token }}
+      - run: python src/tl_parts.py out --mem 0 --threads 4 --jobs 1 --part-chunks "$PART" --only ${{ matrix.k }}/10
+      - run: for d in out/parts/part_*; do mkdir -p "solved/$(basename "$d")"; cp "$d"/*.lab "$d/solve.json" "solved/$(basename "$d")"; done; du -sh solved
+      - uses: actions/upload-artifact@v7
+        with:
+          name: strong-${{ matrix.k }}
+          path: solved
+          compression-level: 1
+          retention-days: 14
+
+  numbers:
+    name: One number for every piece
+    needs: solve
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    env:
+      TALK: "1"
+    steps:
+      - run: echo "BEGIN=$(date +%s)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt && make -j4 && sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc && df -h .
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: pieces-*
+          path: out
+          merge-multiple: true
+          run-id: ${{ env.FROM }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: ready
+          path: out
+          run-id: ${{ env.FROM }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: strong-*
+          path: solved
+          merge-multiple: true
+      - name: The parts are joined
+        run: python turnlinks.py run "$CONFIG" out --threads 4 --stages label --mem 0 --jobs 2 --part-chunks "$PART" --solved solved
+      - name: From there to the exact minimum of all together, as long as there is time
+        run: |
+          mkdir joined && cp out/*.lab out/solve.json joined && cat out/solve.json
+          if INIT=$PWD/joined timeout -s TERM $((330 - ($(date +%s) - BEGIN) / 60))m python src/tl_parts.py out --mem 12 --threads 4; then echo "in one piece"; else cp joined/* out && echo "::notice::six hours were not enough for the exact minimum, so these are the joined parts"; fi
+      - run: rm -rf out/parts && cat out/solve.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: numbers
+          path: |
+            out/*.lab
+            out/*.ori
+            out/*.wit
+            out/*.json
+            out/afield.npz
+            out/solve.cfg
+          compression-level: 1
+          retention-days: 14
+
+  surfaces:
+    name: Every winding as a closed surface, and how good they are
+    needs: numbers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    permissions:
+      contents: write  # only for the step that puts them into the release of whole scrolls
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt && make -j4 && sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc && df -h .
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: pieces-*
+          path: out
+          merge-multiple: true
+          run-id: ${{ env.FROM }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: numbers
+          path: out
+      - run: python turnlinks.py run "$CONFIG" out --threads 4 --mem 11 --stages surfaces
+      - name: Into one file
+        run: |
+          mkdir "$NAME" && mv out/surfaces/windings out/surfaces/surfaces.json "$NAME" && zip -qr -1 "${NAME}_windings.zip" "$NAME" && ls -l "${NAME}_windings.zip"
+          python -c "import json; q = json.load(open('$NAME/surfaces.json')); print({k: v for k, v in q.items() if not isinstance(v, (list, dict))})" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Into the release of whole scrolls
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload whole "${NAME}_windings.zip" --clobber
+      - name: On how many windings does a patch lie, beside the other unrolling
+        run: |
+          mkdir other && curl -sSfL --retry 8 -o o.tar.xz "$OTHER" && tar -xf o.tar.xz -C other && curl -sSfL --retry 8 -o patches.zip "$PATCHES"
+          sw=$(dirname "$(dirname "$(find other -name z.tif | head -n 1)")")
+          for k in 0 1 2 3; do python src/eval/by_patches.py "$CONFIG" patches.zip "TurnLinks=$NAME/windings" "sheetwalk=$sw" --planes "$((820 + k * 3490)):$((820 + (k + 1) * 3490))" --json "by_$k.json" || true; done
+          for k in 0 1 2 3; do echo "PART $k $(cat "by_$k.json")"; done
+      - name: Where it parts from the other unrolling
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rm -f out/c*.nd && mkdir -p places && sw=$(dirname "$(dirname "$(find other -name z.tif | head -n 1)")")
+          python src/find_switches.py "$CONFIG" "$CALLED=$sw" "TurnLinks=$NAME/windings" --csv places/places.csv --points places/places.json --picture places/map.png --look places --places 16 | tee places/places.txt
+          zip -qr "${NAME}_places.zip" places && gh release upload whole "${NAME}_places.zip" --clobber
