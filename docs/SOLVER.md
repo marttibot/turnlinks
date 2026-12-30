@@ -13,7 +13,7 @@ from tl_solver import solve_winding_min_cost_flow
 q = solve_winding_min_cost_flow(nodes, a, b, target, weight, side=side)     # q["winding"], q["flow"], q["objective"], ...
 ```
 
-Both solvers got the problem of PHerc. 332, pieces of sheet and the relations between them, and parts of it, on machines of GitHub's with four cores:
+Both solvers got the problem of PHerc. 332, pieces of sheet and the relations between them, and parts of it, on machines of GitHub's with four cores (not all of the same model, so take the times as rough; a run of everything on one machine is under way):
 
 | nodes | arcs | LEMON, cost scaling | here, one thread | here, four threads | one arc more afterwards: median, slowest of 1,000 |
 |---:|---:|---:|---:|---:|---:|
@@ -23,10 +23,10 @@ Both solvers got the problem of PHerc. 332, pieces of sheet and the relations be
 | 400,000 | 2,838,056 | 57.5 s, 0.6 GB | 38.0 s, 0.2 GB | 27.8 s, 0.3 GB | 0.08 ms, 86 ms |
 | 1,428,713 | 9,992,583 | 4.4 min, 2.1 GB | 4.0 min, 0.7 GB | 2.6 min, 0.9 GB | 0.10 ms, 152 ms |
 
-**Both find the same minimum, to the last digit** (221,742,803 in the last row), so each program confirms the other. What is different:
+**Both find the same minimum, to the last digit** (221,742,803 in the last row), so each program confirms the other. (Where several solutions cost the same, the two may give different ones of them.) What is different:
 
 - **After the solve a change costs next to nothing.** When an annotator links two fibres, one `attach()` and one `settle()` give the new minimum of the whole graph, in a tenth of a millisecond instead of a new solve, and `back()` undoes it. (`Solver` below; in C++ `tl::Circulation`.)
-- **No library is needed.** villa leaves its solver out where LEMON is not packaged, on a Mac and with MSYS2 on Windows, and there [VC3D's fibre map cannot solve](VILLA.md#vc3ds-fibre-map-will-not-solve-on-a-mac-or-on-windows). Here it is two headers under the MIT licence, [`tl_circulation.h`](../src/tl_circulation.h) and [`tl_tension.h`](../src/tl_tension.h).
+- **No library is needed.** Where LEMON is missing, villa is built without its solver, and VC3D's fibre map with it: [on a Mac, as we read the source, and perhaps on Windows](VILLA.md#on-a-mac-and-perhaps-on-windows-vc3ds-fibre-map-is-built-without-its-solver). Here it is two headers under the MIT licence, [`tl_circulation.h`](../src/tl_circulation.h) and [`tl_tension.h`](../src/tl_tension.h).
 - **Large graphs are within reach of both.** Ten million arcs are no small graph any more, and an exact answer takes minutes on one core. The team's own example, 3.5 million fibres with 135 million relations, is larger; we do not have it and have not tried it.
 
 *To repeat this: the workflow [flow.yml](../.github/workflows/flow.yml) in a fork, or [bench.cpp](../src/eval/flow/bench.cpp). It calls LEMON 1.3.1 in the way in which villa does; villa itself was neither built nor changed for it. The graph is one of pieces of sheet, not of fibres. If you give the positions of the nodes as well (`place`, below), the first solve is quicker.*

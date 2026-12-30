@@ -1028,6 +1028,32 @@ So on this scroll the correction alone scores higher than a new fit with the sam
 
 </details>
 
+### In somebody else's fits of Scroll 1
+
+[PatchTies](https://github.com/mikulrai/PatchTies) by mikulrai, published on 30 December 2026, ties two verified patches together with the number of windings between them, as an input for the team's spiral fit. We had no part in it. At the same 2,474 places it also tried the counts of others, in full fits of 30,000 steps (planes 8,500 to 9,000 of the 9.6 µm level, 4.8 mm, seed 101):
+
+| where the counts come from | of 1,244 hand-marked pairs, right after the fit | gain (95 % interval) |
+|---|---:|---:|
+| no such ties | 937 (75.3 %) | |
+| PatchTies, its own count | 1,034 (83.1 %) | +7.8 (4.2 to 12.3) |
+| the team's neural winding model v3 | 1,026 (82.5 %) | +7.2 (3.7 to 11.3) |
+| **TurnLinks** | **1,026 (82.5 %)** | **+7.2 (3.7 to 11.3)** |
+| the plain winding density | 968 (77.8 %) | +2.5 (−3.1 to 9.3) |
+
+*Counted again by us from [its table of all pairs](https://github.com/mikulrai/PatchTies/blob/main/results/other_counts/pairs.csv); whole groups of marks are resampled (its own page has 3.7 to 11.2 for the last interval but one). The same fit run twice differs by 0.5 points, so the three good counts are level. TurnLinks gave no answer at 49 of the places; there the count of PatchTies was used.*
+
+The counts by themselves, at 7,450 hand-marked pairs ([its page](https://github.com/mikulrai/PatchTies/blob/main/docs/OTHER_TOOLS.md)):
+
+| | answers | right | right where there is an answer |
+|---|---:|---:|---:|
+| the team's neural winding model v3 | 7,450 | 6,962 | 93.4 % |
+| **TurnLinks** | 7,273 | 6,847 | 94.1 % |
+| PatchTies | 7,450 | 6,739 | 90.5 % |
+| sheetwalk | 6,768 | 6,432 | 95.0 % |
+| turncount | 5,911 | 5,598 | 94.7 % |
+
+*Its page does not say which of our files it took. The share of right ones fits the numbers that were made without any human marks (94.9 % in [our own test](#all-unrollings-of-scroll-1)); our best files of Scroll 1 have such marks in them.*
+
 ### And for the writing?
 
 ![Windings 30 and 29 of PHerc. 332 laid flat, with rows of ink, the ink alone, and a control](figures/ink_0332.jpg)

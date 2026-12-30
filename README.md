@@ -6,6 +6,8 @@
 
 Automatic unrollers still slip onto the neighbouring layer of papyrus, a **sheet switch**, every 10 to 50 cm, and feeding traced fibres back in has meant a spiral fit on a GPU. TurnLinks comes after any unroller. Through VC3D's own agent bridge (two Python files, VC3D stays as it is) it reads each fibre as you save it, gives every detected piece of sheet in the scroll its winding again, to the exact minimum of one cost (median under 0.4 seconds over the team's 3,304 fibres), and shows you the new sheet. On PHerc. 332, with a fifth of the fibres held back in turn, 2 instead of 19 of 172 held-back fibres lie mostly on a wrong winding when it corrects `scrollturns`, and 18 instead of 109 when it corrects `max-unroll`. And the inputs of `scrollturns` for the team's spiral fit pass the team's own `promote.py` only after this correction.
 
+**Others have put it to the test.** [PatchTies](https://github.com/mikulrai/PatchTies), another project of this month, used our winding numbers in its own full runs of the team's spiral fit of Scroll 1: 82.5 instead of 75.3 % of 1,244 hand-marked pairs came out right, exactly as many as with the counts of the team's neural winding model ([what others did with TurnLinks](#used-and-checked-by-others)).
+
 ![VC3D: the line of a winding hops to the next sheet, a fibre is traced across the jump, and two seconds later the line stays on its sheet and the flat papyrus is intact](docs/figures/inside_vc3d.webp)
 
 *PHerc. 332 in the real VC3D, nothing else on the screen. Winding 56, numbered from the scan alone, hops to the next sheet (white rings): the orange line leaves its layer, and the flat papyrus is full of swirls. Three clicks trace a fibre across the jump, the whole scroll is solved again, and two seconds later the line stays on its layer and the papyrus is flat. Then Ctrl + click on two other sheets. Traced and filmed by an AI agent in one take; faster than real time only where it says ×4, and “Before” is shown a second time.*
@@ -63,7 +65,7 @@ Without any fit, the closed windings of `scrollturns`, corrected in 25 minutes o
 
 ![Whole prize scrolls, each cut across and laid flat](docs/figures/prize_whole_all.jpg)
 
-*Eleven of the twelve that are unrolled whole.*
+*All twelve that are unrolled whole.*
 
 **Twelve of the 13 are unrolled whole and evaluated, without human work** (an AI model placed the umbilici), on 20 to 24 CPU threads in 2.2 to 7.6 hours each (PHerc. 800, the largest, in eight parts; PHerc. 191 on GitHub's free machines, [as you can, too](docs/USAGE.md#a-whole-scroll-without-a-computer-of-your-own)), without a GPU. `sheetwalk` had published windings of all 13 before (and since 30 December [max-unroll](docs/PRIZE_SCROLLS.md#a-third-unrolling-from-another-network) has them, too). With these as a second opinion (a *witness*, 1.2 to 2.2 hours more), TurnLinks keeps more of a patch of sheet on one winding than `sheetwalk` itself, in all twelve:
 
@@ -83,6 +85,15 @@ Without any fit, the closed windings of `scrollturns`, corrected in 25 minutes o
 
 **All twelve are ready to trace in, from end to end:** open the scroll in VC3D, run `python tl_vc3d.py --page` as above, and trace where you like. Each is cut into 10 to 20 parts of 11 to 17 mm, and the one in which you click or trace is loaded in some seconds ([how](docs/INSIDE_VC3D.md#start)). Of PHerc. 268 it is the middle 9 mm. [The closed windings](docs/DATA.md#whole-prize-scrolls) of the whole ones are ready to download (14.3 m², `tifxyz` for VC3D), and once more laid flat, with lengths right to 1 or 2 %. Scroll along [PHerc. 125](https://marttibot.github.io/turnlinks-data/p0125/), [211](https://marttibot.github.io/turnlinks-data/p0211/), [1203](https://marttibot.github.io/turnlinks-data/p1203/) or [1545](https://marttibot.github.io/turnlinks-data/p1545/) in the browser, or roll them open.
 
+## Used and checked by others
+
+None of this was arranged with us. We found it in their repositories on 30 December 2026.
+
+- **[PatchTies](https://github.com/mikulrai/PatchTies)** (mikulrai) ties verified patches of Scroll 1 together for the team's spiral fit, and tried our winding numbers at its 2,474 places in a full fit of 30,000 steps. Of 1,244 hand-marked pairs 82.5 % came out right instead of 75.3 % (+7.2 points, 95 % interval 3.7 to 11.2, one seed): as many as with the team's neural winding model v3 (82.5 %), and about as many as with its own counts (83.1 %). Pair by pair, v3 is right for 6,962 of 7,450, TurnLinks for 6,847, PatchTies for 6,739 and `sheetwalk` for 6,432 ([more](docs/RESULTS.md#in-somebody-elses-fits-of-scroll-1)).
+- **[VOLUTA](https://github.com/AndreasHad04/voluta-pherc0332)** (AndreasHad) has published a table that corrects its winding numbers of PHerc. 332 from winding 44 outwards, and says that TurnLinks had measured the error before.
+- **[turnfield](https://github.com/CarlQLange/vesuvius-turnfield)** (CarlQLange) is evaluated on three published windings of PHerc. 1447 that go round against the sheet, as [we had found](docs/DIRECTIONS.md#published-surfaces-that-go-the-other-way). Its own check agrees, and it now gives its scores without the wrong part, too.
+- **[scrollturns](https://github.com/NikhilGogu/scrollturns)** (Nikhil Gogu) measured our automatic surfaces of PHerc. 332, as of 27 December, beside seven other unrollings: 72.1 % of the points of 51 lines lie on the right winding, with its own 88.9 %. So on this scroll begin with `scrollturns`, and let TurnLinks correct it with fibres (the first table above).
+
 ## For people who trace in VC3D
 
 - **The sheet comes to you.** Whenever you save or change a fibre, or link two, VC3D shows the sheet it belongs to under the current numbers: laid flat in the main window, as a line in the slices, and with `--dots` across your fibre in the fibre tab. Ctrl + click on a sheet in a slice shows that one, with its winding number. Your fibres are only read, and nothing in VC3D has to be changed ([what it touches](docs/INSIDE_VC3D.md#what-it-touches)).
@@ -95,7 +106,7 @@ Without any fit, the closed windings of `scrollturns`, corrected in 25 minutes o
 ## For people who work on VC3D and villa
 
 - **VC3D can lose an annotator's points** when somebody else saves into the same store while a fibre is open: in 0 of 15 trials the new point was saved, with [our fix of 64 lines](docs/VILLA.md) in 15 of 15. On the same page: a crash when a store is detached, and a scorer that loses its 51 lines.
-- **An exact winding solver without a library, also for large graphs and for live use.** Since 29 December `villa` solves windings exactly with LEMON, for small graphs, and not on a Mac or on Windows, where LEMON is not packaged. [Our two headers](docs/SOLVER.md#in-the-place-of-lemon-in-villa) take the same arcs and reach the same minimum, to the last digit, on the ten million relations of PHerc. 332, in 2.6 to 4 minutes (LEMON: 4.4). One more link afterwards takes 0.1 ms instead of a new solve.
+- **An exact winding solver without a library, also for large graphs and for live use.** Since 29 December `villa` solves windings exactly with the library LEMON, for small graphs, and is built without this solver where LEMON is missing ([on a Mac, as we read its source](docs/VILLA.md#on-a-mac-and-perhaps-on-windows-vc3ds-fibre-map-is-built-without-its-solver)). [Our two headers](docs/SOLVER.md#in-the-place-of-lemon-in-villa) take the same arcs and reach the same minimum, to the last digit, on the ten million relations of PHerc. 332, in 2.6 to 4 minutes (LEMON: about as long). One more link afterwards takes 0.1 ms instead of a new solve.
 - **Rays for the spiral fit from the scan alone,** in the format of `villa`: 1.3 million for Scroll 1, [as accurate as those of the team's neural winding model](docs/RESULTS.md#3-rays-for-the-spiral-fit-next-to-two-neural-winding-models), which took 7 GPUs for 11 hours.
 
 ## Try it
@@ -115,11 +126,11 @@ python3 turnlinks.py live PHerc0332 --vc3d                # VC3D started with --
 
 This is PHerc. 332 with its solved state (283 MB), ready after 6.0 s. A store on the team's server: `--watch ssh://YOUR_USER@dl.ash2txt.org:PORT`, the address that you paste in VC3D. PHerc1451 and Scroll 1 [are available as well](docs/DATA.md#solved-scrolls). Any other scroll begins with [a slab of it](docs/USAGE.md), a few minutes of CPU time.
 
-**On GitHub's machines, free of charge:** fork this repository, press a button, and some hours later [a whole scroll is unrolled](docs/USAGE.md#a-whole-scroll-without-a-computer-of-your-own).
+**On GitHub's machines, free of charge:** fork this repository, press a button, and [a whole scroll is unrolled](docs/USAGE.md#a-whole-scroll-without-a-computer-of-your-own), PHerc. 826 in 1 hour 55 minutes, PHerc. 191 in 5.3 hours.
 
 ## Limits
 
-- **No person has worked with it yet, only AI agents.** One of them (Astra) has traced fibres in the real VC3D: in PHerc. 332, where most of them agreed with the numbers and changed nothing (for the film we chose a place where one does), and in nine prize scrolls ([the blind test above, and eight earlier ones](docs/PRIZE_SCROLLS.md#the-first-fibres-that-change-something)). Shared stores were tested with the team's own server program (`vc_object_server`) on one computer, not on the team's live server.
+- **No person has traced with it yet, only AI agents.** One of them (Astra) has done so in the real VC3D: in PHerc. 332, where most of them agreed with the numbers and changed nothing (for the film we chose a place where one does), and in nine prize scrolls ([the blind test above, and eight earlier ones](docs/PRIZE_SCROLLS.md#the-first-fibres-that-change-something)). Shared stores were tested with the team's own server program (`vc_object_server`) on one computer, not on the team's live server.
 - **By itself it is not the best unroller.** Without marks or a witness it switches sheets every 4 to 8 cm, and in pressed papyrus its own surfaces are up to half a sheet off. So start from the best unrolling there is, and use its surfaces (`onto`). On nine windings of the prize scroll PHerc. 125, rows of ink stood out [at fewer places than on `sheetwalk`'s](docs/RESULTS.md#and-for-the-writing) (37 against 59 of 100); the layout has been mended since, the ink not read again.
 - **We chose the settings while looking at PHerc. 332:** its lines and numbered training fibres for the defaults, the five rounds above for the last step (`onto`). The unrollings that we start from read a network that learned from cubes of this scan.
 - **Where an unrolling was right already, a correction can harm.** In the five rounds, the fibres that lay mostly right before stay as they were with `scrollturns` (153 fibres, 10.1 → 10.4 %) and get worse with `VOLUTA` (77, 15.7 → 20.7 %), and so do its held patches (82.4 → 76.4 %) and those of the new `max-unroll` (86.2 → 78.7 %). On the benchmark the whole gain with `scrollturns` at the 22 held fibres is the one near the core.
