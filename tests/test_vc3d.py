@@ -514,6 +514,9 @@ def main():
         chosen = [tl_vc3d.page_for(name, opens) for name in ("", "pherc1447", folder)]
         tl_vc3d.time.sleep = wait
         check(f"the page for the volume that is open: {chosen[0]}", chosen == [tl_vc3d.PAGES["pherc0332"][1], tl_vc3d.PAGES["pherc1447"][1], folder] and not opens.has)
+        parts = [dict(volume=dict(id="20260102150214"), focusPoi=z and dict(position=dict(x=1, y=2, z=z))) for z in (None, 20000, 29100, 36000, 5000)]
+        chosen = [tl_vc3d.page_for("", Asked(q)).rsplit("/", 1)[1] for q in parts]
+        check(f"of a scroll in parts the one at the focus point: {chosen}", chosen == [f"pherc0139_{q}" for q in ("best", "z14784", "z21888", "best", "z14784")])
         tl_vc3d.webbrowser.open, vc3d.open_fibre, vc3d.shared = opened, False, "me"  # and others work in the same store
         page = tl_vc3d.Page(folder)
         with urllib.request.urlopen(tabs[0] + "/?vc3d") as r:

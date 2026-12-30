@@ -43,6 +43,12 @@ def main():
             ok = right > 0.998 and there.mean() > 0.97
             print(f"{'ok  ' if ok else 'FAIL'}  windings of {what}: {100 * there.mean():.1f} % of the places lie between surfaces, {100 * right:.1f} % of these have the right count", flush=True)
             failed += [] if ok else [what]
+            some = p[(p[:, 0] > 100) & (p[:, 0] < 104)]
+            part = Windings(folder, ABOUT, (100, 104))
+            here = [np.nan_to_num(v.ask(some)[0], nan=-1) for v in (w, part)]
+            ok = np.array_equal(*here) and sum(x.size for _, x, _ in part.sheets) < 0.8 * sum(x.size for _, x, _ in w.sheets)
+            print(f"{'ok  ' if ok else 'FAIL'}  and the same for a few planes, with only what lies near them in memory", flush=True)
+            failed += [] if ok else [what + ", a few planes"]
     sys.exit(f"{len(failed)} failed" if failed else 0)
 
 

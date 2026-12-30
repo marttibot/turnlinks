@@ -162,6 +162,14 @@ def extent(hit, ratio, size, multiple):
     return max(0, int(k[0]) * ratio - 12) // multiple * multiple, min(size, (int(k[-1]) + 1) * ratio + 12)
 
 
+def band(mask, surface, z0=None, z1=None):
+    """First plane and end plane of a run: those that are asked for, else where the papyrus begins and ends; and the window layers"""
+    papyrus = mask.zrange()
+    z0 = z0 if z0 is not None else papyrus[0] * mask.ratio
+    z1 = z1 if z1 is not None else min(surface.shape[0], papyrus[1] * mask.ratio)
+    return z0, z1, z0 // LAYER, -(-z1 // LAYER)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("config")
@@ -181,9 +189,7 @@ def main():
     surface = Z(cfg["surface"], cfg["level"], cache=False, workers=16)
     mask = Mask(cfg, a.out)
     ratio, papyrus = mask.ratio, mask.zrange()
-    z0 = a.z0 if a.z0 is not None else papyrus[0] * ratio
-    z1 = a.z1 if a.z1 is not None else min(surface.shape[0], papyrus[1] * ratio)
-    first, last = z0 // LAYER, -(-z1 // LAYER)
+    z0, z1, first, last = band(mask, surface, a.z0, a.z1)
     chunks, kept = [], {}
     core = write_solve_cfg(cfg, os.path.join(a.out, "solve.cfg"))
     print(f"{cfg['scroll']}: level {cfg['level']} z {z0}-{z1}, window layers {first}-{last}", flush=True)

@@ -30,6 +30,7 @@ python tl_vc3d.py --page
 | with `--page pherc0332_best` | the same | our best version of the whole scroll, with the fibres of the team in it: along 306 of them no sheet switch is left (from the scan alone: 113). A new fibre changes less here, a median of about 90 pieces of sheet | 46 MB |
 | PHercParis4 (Scroll 1) | 20260411134726 | 18 mm, planes 33,792 to 41,664 | 66 MB |
 | PHerc0139 | 20260102150214 | 18 mm, planes 35,136 to 43,000, our best version: along 351 of the team's fibres 7 sheet switches are left (from the scan alone: 137) | 50 MB |
+| further down in it | the same | three more parts of 18 mm with the same numbers: planes 28,992 to 36,472, 21,888 to 29,368 and 14,784 to 22,264. TurnLinks takes the one in which VC3D's focus point lies when you start it, or `--page pherc0139_z28992`, `_z21888`, `_z14784` | 35 to 53 MB each |
 | PHerc1451 | 20260319101107 | 18 mm, planes 45,312 to 53,176, our best version, with the team's fibres in it: along 238 of them 5 sheet switches are left (from the scan alone: 59) | 19 MB |
 | PHercMANB | 20260323091048 | 18 mm, planes 33,024 to 40,888, our best version: along 127 of the team's fibres 2 sheet switches are left (from the scan alone: 28) | 15 MB |
 | the [scrolls of the 2027 Grand Prize](PRIZE_SCROLLS.md), all 13 | the first that VC3D opens | 9 mm from the middle of each | 14 to 71 MB |
@@ -66,6 +67,8 @@ For the prize scrolls they are [on their own page](PRIZE_SCROLLS.md#trace-in-one
 
 </details>
 
+**Another part, or another scroll? GitHub makes it for you,** on its own machines, free of charge and without a GPU, from the public files alone. Fork this repository on github.com, open *Actions* in your copy, choose *Make a part of a scroll ready to trace in*, press *Run workflow*, and give the name of a [configuration](../configs) and the planes, as VC3D counts them. When the run is done, its page has a zip file at the bottom. Unpack it, and run `python tl_vc3d.py --page FOLDER`. The three further parts of PHerc. 139 in the table were made this way, in 9 to 14 minutes each.
+
 **For your own scroll: the program does the solving,** in a third of the time, on Linux, on a Mac or in WSL ([installation](../README.md#try-it)). PHerc. 332, PHerc. 1451 and Scroll 1 [are ready to download](DATA.md#solved-scrolls); any other scroll starts with [a slab](USAGE.md#a-new-scroll).
 
 ```
@@ -76,7 +79,7 @@ python src\tl_vc3d.py                                       # and this on Window
 
 **Two more options**, whichever way you run it: `--dots` also draws the sheet in the fibre tab, and `--next 50` puts the 50 most doubtful places into the list of points. Both show our points instead of your own while TurnLinks runs.
 
-`python tl_vc3d.py --check` tells you whether VC3D answers and what it has open. (Tried on Linux, and by an AI agent (Astra) on Windows 11, with the page as well as with the program in WSL; not on a Mac.) VC3D listens to other programs only if it was started with `--agent-bridge`. To make this permanent on Windows, right-click its shortcut, choose *Properties*, and add ` --agent-bridge` at the end of *Target*, after the last quotation mark.
+`python tl_vc3d.py --check` tells you whether VC3D answers and what it has open. (Tried on Linux, and by an AI agent (Astra) on Windows 11, with the page as well as with the program in WSL; not with VC3D on a Mac, where the two files start, though.) VC3D listens to other programs only if it was started with `--agent-bridge`. To make this permanent on Windows, right-click its shortcut, choose *Properties*, and add ` --agent-bridge` at the end of *Target*, after the last quotation mark.
 
 ## While you trace
 

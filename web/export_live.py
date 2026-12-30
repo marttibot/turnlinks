@@ -3,7 +3,7 @@
 
 usage: SC=32 python3 web/export_live.py RUN OUT [--tiles 2,0,-1] [--fine PLANE ...] [--example MARKS.json:NAME[@POINT] ...]
            [--take NAME@Z,Y,X ...] [--um 9.6] [--flat 4] [--about TEXT]
-       SC=32 python3 web/export_live.py RUN OUT --whole [--tiles 2,0] [--start Z,Y,X[@NAME]] [--about TEXT] [--credit TEXT]
+       SC=32 python3 web/export_live.py RUN OUT --whole [--tiles 2,0] [--start Z,Y,X[@NAME]] [--about TEXT] [--credit TEXT] [--one NAME=N]
        SC=32 python3 web/export_live.py RUN OUT --whole --tiles none [--about TEXT] [--credit TEXT]
 
 RUN is a run (up to a few million pieces of sheet) whose label stage was done with SC=32: whole weights of 1/32, which makes
@@ -185,6 +185,7 @@ def main():
     ap.add_argument("--near", default="2.6,1.6", help="so many mm wide and high are these pictures. For a coarse scan take more: 5.6,3.8 fills the window")
     ap.add_argument("--credit", default="", help="a line beside the buttons of the other unrollings: who has made them, and their licence, HTML")
     ap.add_argument("--shows", default="", help="the words above the buttons of --example and --take")
+    ap.add_argument("--one", metavar="NAME=N", help="which winding the page calls 1: the one that this other unrolling has as number N (in its own way of counting, growing outward). So the parts of a scroll count alike. Without it: the innermost one of the run")
     ap.add_argument("--send", help="with --whole: the page gets a button that opens this form with the marks in it, for example https://github.com/OWNER/REPOSITORY/issues/new")
     ap.add_argument("--flat", type=int, default=4, help="so many sheets on either side of the examples can be laid flat; -1 = none")
     a = ap.parse_args()
@@ -222,6 +223,11 @@ def main():
         sure = np.where(said[..., 1] > 0, np.maximum(np.round(said[..., 1] / 1000 * 15), 1), 0)
         parts = [column(v, k) for j in range(len(live.names)) for v, k in ((np.where(sure[:, j] > 0, label - said[:, j, 0], 0), "<i2"), (sure[:, j], "u1"))]
         bytes_["said.bin"] = pack(a.out + "/said.bin", parts)
+        if a.one:
+            name, _, one = a.one.rpartition("=")
+            j = live.names.index(name)
+            less, many = np.unique((label - said[:, j, 0])[sure[:, j] > 8], return_counts=True)
+            one = int(one) + int(less[many.argmax()])
         del said, sure, parts
     scan, levels = tl_live.Scan(live.about, live.folder), [] if bare else [int(v) for v in a.tiles.split(",")]
     planes = [int(k) * tl_live.LAYER + tl_live.LAYER // 2 for k in np.unique(layer)]
@@ -259,7 +265,7 @@ def main():
     if a.whole or examples and a.flat >= 0:
         about["small"], *_, strips = all_pictures(live, label, layer, a.out, bare) if a.whole else small_pictures(live, examples, a.flat, a.out)
         about.update(down=bool(strips.down), outward=strips.outward)
-    about["first"], about["witnesses"], about["link"] = int(np.percentile(label, 0.1)), live.names, heaviest_link(live.run)
+    about["first"], about["witnesses"], about["link"] = one if a.one else int(np.percentile(label, 0.1)), live.names, heaviest_link(live.run)
     if a.whole:
         about.update(ratio=2 ** vesdata.ct_level(live.about), um=vesdata.voxel_um(live.about), volume=live.about["ct"], start=a.start and [float(v) for v in a.start.partition("@")[0].split(",")], send=a.send)
         about.update(show=live.names.index(a.start.partition("@")[2]) if "@" in (a.start or "") else 0)
