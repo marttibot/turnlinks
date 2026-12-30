@@ -8,7 +8,7 @@ Automatic unrollers still slip onto the neighbouring layer of papyrus, a **sheet
 
 - **Fibres that it was not given:** 2 instead of 19 of 172 lie mostly on a wrong winding when it corrects `scrollturns`, 18 instead of 109 when it corrects `max-unroll` (PHerc. 332, a fifth of the fibres held back in turn).
 - **The team's spiral fit:** with the inputs that `scrollturns` offers for it, a fit passes the team's own `promote.py`, against its present recipe, only after TurnLinks has corrected them.
-- **Somebody else's test:** [PatchTies](https://github.com/mikulrai/PatchTies), another project of this month, used our winding numbers in its own full runs of the team's spiral fit of Scroll 1. 82.5 instead of 75.3 % of 1,244 hand-marked pairs came out right, exactly as many as with the counts of the team's neural winding model (one seed; [what others did with TurnLinks](#used-and-checked-by-others)).
+- **Somebody else's test:** [PatchTies](https://github.com/mikulrai/PatchTies), another project of this month, used our winding numbers in a full run of the team's spiral fit of Scroll 1. 82.5 instead of 75.3 % of 1,244 hand-marked pairs came out right, exactly as many as with the counts of the team's neural winding model (one seed; [what others did with TurnLinks](#used-and-checked-by-others)).
 
 ![VC3D: the line of a winding hops to the next sheet, a fibre is traced across the jump, and two seconds later the line stays on its sheet and the flat papyrus is intact](docs/figures/inside_vc3d.webp)
 
