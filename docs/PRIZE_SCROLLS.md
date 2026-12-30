@@ -116,6 +116,31 @@ Another AI agent (Claude, too), which had written none of our programs, made its
 - **sheetwalk knew better where to trust itself.** On the surest half of the places, by each one's own confidence, it was ahead by 1 to 2.4 points in all four scrolls. So we have a [new estimate of trust](SURFACES.md#what-it-writes) since; with it the order is reversed, in the same measure.
 - It also found that the areas of our first windings were too large, and that the first repair had lost good sheet ([what was wrong](SURFACES.md#how-it-works)). The files are made again since.
 
+### A third unrolling, from another network
+
+TurnLinks, sheetwalk and the patches of sheetvote all begin with one surface prediction, so where it is wrong they may be wrong together. On 29 and 30 December SuperOptimizer published [max-unroll](https://dl.ash2txt.org/community-uploads/forrest/) of all 13 scrolls, which follows the papyrus with a network of its own. We asked it about eleven of the whole scrolls:
+
+| | on the sheets of **max-unroll**, area on one winding: TurnLinks / sheetwalk (difference, 95 % interval) | on the patches of **sheetvote**, area on one winding: TurnLinks / max-unroll / sheetwalk | touching patches one apart | the same number at 10 to 15 mm |
+|---|---|---|---|---|
+| PHerc.&nbsp;125 | **66.2** / 62.7 (+3.5; +3.1 to +3.9) | 92.1 / **92.5** / 88.3 | 95.4 / 94.6 / **96.0** | 84.4 / **87.2** / 78.8 |
+| PHerc.&nbsp;211 | **47.4** / 46.1 (+1.4; +0.8 to +2.0) | **92.5** / 90.2 / 89.0 | **95.9** / 90.3 / 95.4 | **84.0** / 83.0 / 80.0 |
+| PHerc.&nbsp;257 | **45.4** / 43.3 (+2.0; +1.6 to +2.4) | 87.6 / **88.9** / 83.2 | **96.0** / 89.7 / 94.8 | 59.3 / **72.1** / 61.4 |
+| PHerc.&nbsp;358 | **50.7** / 47.8 (+2.9; +2.4 to +3.4) | **88.8** / 85.1 / 83.2 | **90.8** / 81.0 / 88.6 | **73.8** / 67.1 / 64.7 |
+| PHerc.&nbsp;800 | 66.2 / **67.2** (−1.0; −1.2 to −0.7) | 92.8 / **93.2** / 91.0 | 95.5 / 93.7 / **95.9** | 86.7 / **90.3** / 85.5 |
+| PHerc.&nbsp;813 | **57.7** / 56.8 (+0.9; +0.5 to +1.3) | 90.0 / **91.6** / 86.3 | **93.0** / 90.8 / 86.0 | 74.3 / **84.4** / 76.0 |
+| PHerc.&nbsp;826 | **64.8** / 63.5 (+1.3; +0.7 to +1.9) | 89.7 / **91.3** / 86.6 | **94.9** / 92.7 / 94.0 | 78.3 / **81.8** / 71.8 |
+| PHerc.&nbsp;1203 | **62.7** / 60.7 (+2.0; +1.6 to +2.4) | 91.6 / 91.6 / 88.0 | 92.8 / 93.0 / **93.4** | 82.6 / **83.8** / 78.2 |
+| PHerc.&nbsp;1218 | **49.9** / 47.2 (+2.7; +2.2 to +3.1) | **89.8** / 83.7 / 85.1 | 93.7 / 74.9 / **93.8** | **72.7** / 60.4 / 69.3 |
+| PHerc.&nbsp;1447 | 61.8 / 61.7 (+0.0; −0.3 to +0.4) | **94.8** / 92.6 / 92.2 | 95.7 / 90.7 / **96.3** | **91.4** / 89.0 / 87.6 |
+| PHerc.&nbsp;1545 | **57.9** / 56.6 (+1.3; +0.8 to +1.8) | 90.3 / **90.6** / 86.8 | **95.3** / 94.2 / 94.8 | 73.3 / **76.9** / 72.3 |
+| *median* | **57.9** / 56.8 | 90.3 / **91.3** / 86.8 | **95.3** / 90.8 / 94.8 | 78.3 / **83.0** / 76.0 |
+
+*In %, where all have a winding. TurnLinks: with sheetwalk as a witness, as in the table above. Bold: the best of them. The sheets of max-unroll are its strips where it grades them as trusted or most likely, in 58,337 tiles of up to 20 x 20 mm (127,824 cm²). Where a strip lies in a new reconstruction of 23 December, it was first led back into the volume of the others. ([The program](../src/eval/max_unroll.py); max-unroll's own windings may not be passed on, so only what was measured on them is here.)*
+
+- **Our lead over sheetwalk does not come from the prediction that both share.** The sheets of another network, too, lie more on one winding with TurnLinks than with sheetwalk, in nine of eleven scrolls, by 0.9 to 3.5 points; in PHerc. 800 it is the other way round; in PHerc. 1447 they are level. (These numbers are lower than on the patches of sheetvote, because the tiles are far larger, and max-unroll changes sheets within them, too.)
+- **max-unroll is about as good as TurnLinks, in another way.** It has a little more of a patch on one winding in six of eleven scrolls, and more often the same number 10 to 15 mm further on (in seven). TurnLinks keeps touching sheets apart better in ten. In PHerc. 1218 max-unroll is behind both others in everything. So start from the one that is better in your scroll: TurnLinks takes either [as a witness](USAGE.md#other-unrollings-as-witnesses), and [corrects](RESULTS.md#the-teams-benchmark-for-every-unrolling) either with fibres. As a second witness beside sheetwalk, tried in half of PHerc. 1545, it changed next to nothing (one winding +0.2 points, touching +0.8, far −0.5).
+- **The patches are a fair yardstick.** All three unrollings part a patch at the same place, by the same number of windings, on only 0.2 to 0.6 % of the area (1,011 patches in all). There it is most likely the patch itself that changes sheets ([torn_patches.py](../src/eval/torn_patches.py) lists them).
+
 ### A blind test in the scan
 
 Patches say whether numbers hold together, not who follows the papyrus. So we asked the scan itself, at the places where TurnLinks (with sheetwalk as a witness) and sheetwalk part: which one keeps to its sheet? We drew 120 such places at random in PHerc. 211, 1203 and 1545, by [a plan](blind/PLAN.md) written before any of them was seen. Two AI readers followed the sheet by eye, 3 to 5 mm far, without knowing which mark belonged to which program.
