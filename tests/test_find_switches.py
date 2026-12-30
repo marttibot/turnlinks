@@ -63,6 +63,16 @@ def main():
             with open(f"{t}/small/{name}/meta.json", "w") as f:
                 json.dump(dict(coordinates=dict(scale_factor=0.25)), f)
         ask = [sys.executable, f"{HERE}/../src/find_switches.py", t + "/run.json"]
+        os.makedirs(t + "/x-2.400um-y.zarr/2")  # a scan without a single voxel: for the pictures it only has to be there
+        with open(t + "/x-2.400um-y.zarr/2/.zarray", "w") as f:
+            json.dump(dict(zarr_format=2, shape=[4000] * 3, chunks=[128] * 3, dtype="|u1", compressor=None, fill_value=0, order="C", filters=None, dimension_separator="/"), f)
+        with open(t + "/look.json", "w") as f:
+            json.dump(dict(ABOUT, ct=t + "/x-2.400um-y.zarr"), f)
+        for one in ("slips", "strip"):
+            said = subprocess.run([*ask[:2], t + "/look.json", f"{one}={t}/{one}", f"right2={t}/right", "--look", f"{t}/look_{one}"], env=dict(os.environ, VZ_CACHE=t + "/cache"), capture_output=True, text=True)
+            assert said.returncode == 0 and os.path.getsize(f"{t}/look_{one}/place_01.jpg") > 20000, said.stdout + said.stderr
+            if len(sys.argv) > 1:
+                shutil.copy(f"{t}/look_{one}/place_01.jpg", f"{sys.argv[1]}_{one}.jpg")
         subprocess.run([*ask, f"slips={t}/small", f"right2={t}/right", "--csv", t + "/small.csv"], check=True, capture_output=True)
         lost = subprocess.run([*ask, f"slips={t}/elsewhere", f"right2={t}/right"], capture_output=True, text=True)
         assert lost.returncode and "the same scan" in lost.stderr, lost.stdout + lost.stderr

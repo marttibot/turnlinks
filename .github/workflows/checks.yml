@@ -1,9 +1,10 @@
 name: Checks
 
-# Every push is built and tested on a clean machine of GitHub's.
+# What changes the programs is built and tested on a clean machine of GitHub's. On a Mac, too: mac.yml, for a free one is not always there.
 on:
   push:
     branches: [main, try]
+    paths-ignore: ["docs/**", "*.md", ".github/parts.json", ".github/whole.json"]
   pull_request:
 
 permissions:
@@ -11,25 +12,19 @@ permissions:
 
 concurrency:
   group: checks-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false  # the one that is running ends, and then the newest one comes
 
 jobs:
-  all:
-    name: All quick self tests, ${{ matrix.system }}
-    runs-on: ${{ matrix.system }}
+  linux:
+    name: All quick self tests, Linux
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        system: [ubuntu-24.04, macos-15]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
           cache: pip
-      - if: runner.os == 'macOS'
-        run: brew install libomp
       - run: pip install -r requirements.txt
       - run: make -j4
       - name: make check
@@ -44,7 +39,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        system: [ubuntu-24.04, windows-2025, macos-15]
+        system: [ubuntu-24.04, windows-2025]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
