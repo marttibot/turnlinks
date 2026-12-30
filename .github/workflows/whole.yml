@@ -1,0 +1,283 @@
+name: Unroll a whole scroll
+
+# Started by hand under "Actions", in a fork of yours, this unrolls a whole scroll on GitHub's own machines (four cores each, no GPU, free
+# for public repositories), from the public files alone. Several machines make the pieces of sheet and the evidence between them, which
+# takes the longest (src/tl_share.py); several solve the winding numbers in parts; one joins them, and goes on from there to the exact
+# minimum of the whole scroll, as long as there is time; one makes a closed surface of every winding. Under the finished run lie the
+# windings as tifxyz, for 90 days, and what turnlinks.py live needs to go on with the numbers by hand, for a week. With another
+# unrolling as a second opinion there is also a list of the places where the two part, each with a picture (src/find_switches.py).
+on:
+  workflow_dispatch:
+    inputs:
+      config:
+        description: The scroll, a file of configs/
+        default: PHerc1545
+      other:
+        description: "Closed windings of another unrolling that shall have a say (address of a .zip or .tar.xz with one tifxyz folder per winding), or nothing"
+        default: ""
+      machines:
+        description: So many machines share the work, at most 18
+        default: "12"
+      solve:
+        description: "The numbers: exact (from the joined parts to the minimum of the whole, if six hours are enough for it), or only in parts, for a crushed scroll"
+        type: choice
+        options: [exact, in parts]
+  push:
+    branches: [both]
+    paths: [.github/whole.json]
+
+permissions:
+  contents: read
+
+env:
+  THIN: "3"
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      one: ${{ steps.plan.outputs.one }}
+      parts: ${{ steps.plan.outputs.parts }}
+      solvers: ${{ steps.plan.outputs.solvers }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - id: plan
+        env:
+          ONE: ${{ toJSON(inputs) }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then ONE=$(cat .github/whole.json); fi
+          ONE=$(jq -c '.machines |= tonumber | .part_chunks //= 8 | .called //= "other"' <<< "$ONE")
+          parts=$(python src/tl_share.py "configs/$(jq -r .config <<< "$ONE").json" "$(jq -r .machines <<< "$ONE")")
+          solvers=$(jq -c --argjson one "$ONE" '[range([([.[].chunks] | add) / $one.part_chunks | ceil, $one.machines] | min)]' <<< "$parts")
+          printf 'one=%s\nparts=%s\nsolvers=%s\n' "$ONE" "$parts" "$solvers" | tee -a "$GITHUB_OUTPUT"
+
+  pieces:
+    name: Pieces of sheet, planes ${{ matrix.part.z0 }} to ${{ matrix.part.z1 }}
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(needs.plan.outputs.parts) }}
+    env:
+      CONFIG: configs/${{ fromJSON(needs.plan.outputs.one).config }}.json
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt && make -j4
+      - name: Pieces of sheet, and the evidence between them
+        run: python turnlinks.py run "$CONFIG" out --z0 ${{ matrix.part.z0 }} --z1 ${{ matrix.part.z1 }} --threads 4 --mem 11 --stages sheets,orient,evidence
+      - name: Only the chunks are handed on
+        run: |
+          cd out && rm -f run.json stages.json afield.npz solve.cfg c*.ori
+          [ ${{ matrix.part.part }} = 0 ] || rm -f mask.npz
+          du -sh . && df -h .
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pieces-${{ matrix.part.part }}
+          path: out
+          compression-level: 1
+          retention-days: 7
+
+  ready:
+    name: The chunks as one run, and what the other unrolling says
+    needs: [plan, pieces]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    env:
+      STRIPS: ${{ fromJSON(needs.plan.outputs.one).strips }}
+      CONFIG: configs/${{ fromJSON(needs.plan.outputs.one).config }}.json
+      OTHER: ${{ fromJSON(needs.plan.outputs.one).other }}
+      CALLED: ${{ fromJSON(needs.plan.outputs.one).called }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt && make -j4 && sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc && df -h .
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: pieces-*
+          path: out
+          merge-multiple: true
+      - run: python turnlinks.py run "$CONFIG" out --threads 4 --mem 11 --stages sheets,orient,evidence
+      - name: What the other unrolling says
+        if: env.OTHER != ''
+        run: |
+          mkdir other && cd other && curl -sSL --retry 5 -o file "$OTHER"
+          case "$OTHER" in *.zip) unzip -q file;; *) tar -xf file;; esac; rm file; cd ..
+          folder=$(dirname "$(find other -name meta.json -path '*/w*' | head -n 1)"); folder=$(dirname "$folder")
+          if [ -n "$STRIPS" ]; then pip install -q pillow; python src/eval/max_unroll.py "$CONFIG" "$STRIPS" max | tee -a "$GITHUB_STEP_SUMMARY"; rm -rf max/patches; two=max-unroll=max/windings; fi
+          python src/tl_witness.py out "$CALLED=$folder" $two
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ready
+          path: |
+            out/*.ori
+            out/*.wit
+            out/*.json
+            out/afield.npz
+            out/solve.cfg
+          compression-level: 1
+          retention-days: 7
+
+  solve:
+    name: Winding numbers, every ${{ strategy.job-total }}th part from ${{ matrix.k }} on
+    needs: [plan, ready]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        k: ${{ fromJSON(needs.plan.outputs.solvers) }}
+    env:
+      PART: ${{ fromJSON(needs.plan.outputs.one).part_chunks }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt && make -j4 && sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: pieces-*
+          path: out
+          merge-multiple: true
+      - uses: actions/download-artifact@v8
+        with:
+          name: ready
+          path: out
+      - run: python src/tl_parts.py out --mem 0 --threads 4 --jobs 1 --part-chunks "$PART" --only ${{ matrix.k }}/${{ strategy.job-total }}
+      - run: for d in out/parts/part_*; do mkdir -p "solved/$(basename "$d")"; cp "$d"/*.lab "$d/solve.json" "solved/$(basename "$d")"; done; du -sh solved
+      - uses: actions/upload-artifact@v7
+        with:
+          name: solved-${{ matrix.k }}
+          path: solved
+          compression-level: 1
+          retention-days: 7
+
+  numbers:
+    name: One number for every piece
+    needs: [plan, solve]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    env:
+      CONFIG: configs/${{ fromJSON(needs.plan.outputs.one).config }}.json
+      SOLVE: ${{ fromJSON(needs.plan.outputs.one).solve }}
+      PART: ${{ fromJSON(needs.plan.outputs.one).part_chunks }}
+    steps:
+      - run: echo "BEGIN=$(date +%s)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt && make -j4 && sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc && df -h .
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: pieces-*
+          path: out
+          merge-multiple: true
+      - uses: actions/download-artifact@v8
+        with:
+          name: ready
+          path: out
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: solved-*
+          path: solved
+          merge-multiple: true
+      - name: The parts are joined
+        run: python turnlinks.py run "$CONFIG" out --threads 4 --stages label --mem 0 --jobs 2 --part-chunks "$PART" --solved solved
+      - name: From there to the exact minimum of all together, as long as there is time
+        if: env.SOLVE != 'in parts'
+        run: |
+          mkdir joined && cp out/*.lab out/solve.json joined
+          if INIT=$PWD/joined timeout -s TERM $((335 - ($(date +%s) - BEGIN) / 60))m python src/tl_parts.py out --mem 12 --threads 4; then echo "in one piece"; else cp joined/* out && echo "::notice::six hours were not enough for one piece: these are the numbers of the joined parts"; fi
+      - run: rm -rf out/parts && cat out/solve.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: numbers
+          path: |
+            out/*.lab
+            out/*.ori
+            out/*.wit
+            out/*.json
+            out/afield.npz
+            out/solve.cfg
+            out/state*
+          compression-level: 1
+          retention-days: 7
+
+  surfaces:
+    name: Every winding as a closed surface
+    needs: [plan, numbers]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    permissions:
+      contents: write  # only for the step that puts the scrolls we publish into a release
+    env:
+      CONFIG: configs/${{ fromJSON(needs.plan.outputs.one).config }}.json
+      NAME: ${{ fromJSON(needs.plan.outputs.one).config }}
+      OTHER: ${{ fromJSON(needs.plan.outputs.one).other }}
+      CALLED: ${{ fromJSON(needs.plan.outputs.one).called }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt && make -j4 && sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc && df -h .
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: pieces-*
+          path: out
+          merge-multiple: true
+      - uses: actions/download-artifact@v8
+        with:
+          name: numbers
+          path: out
+      - name: The surfaces
+        run: python turnlinks.py run "$CONFIG" out --threads 4 --mem 11 --stages surfaces
+      - name: Into one file
+        run: |
+          mkdir "$NAME" && mv out/surfaces/windings out/surfaces/surfaces.json "$NAME" && zip -qr -1 "${NAME}_windings.zip" "$NAME" && ls -l "${NAME}_windings.zip"
+          python -c "import json; q = json.load(open('$NAME/surfaces.json')); print({k: v for k, v in q.items() if not isinstance(v, (list, dict))})" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Where it parts from the other unrolling
+        if: env.OTHER != ''
+        continue-on-error: true
+        run: |
+          rm -f out/c*.nd && mkdir -p other places && cd other && curl -sSL --retry 5 -o file "$OTHER"
+          case "$OTHER" in *.zip) unzip -q file;; *) tar -xf file;; esac; rm file; cd ..
+          folder=$(dirname "$(find other -name meta.json -path '*/w*' | head -n 1)"); folder=$(dirname "$folder")
+          python src/find_switches.py "$CONFIG" "$CALLED=$folder" "TurnLinks=$NAME/windings" --csv places/places.csv --points places/places.json --picture places/map.png --look places --places 16 | tee places/places.txt
+          zip -qr "${NAME}_places.zip" places
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ fromJSON(needs.plan.outputs.one).config }}_windings
+          path: ${{ fromJSON(needs.plan.outputs.one).config }}_*.zip
+          compression-level: 0
+      - name: Into the release of whole scrolls
+        if: github.event_name == 'push' && fromJSON(needs.plan.outputs.one).release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view whole > /dev/null 2>&1 || gh release create whole --prerelease --title "Whole scrolls, unrolled on GitHub's own machines" --notes "Closed windings (tifxyz) as the workflow \"Unroll a whole scroll\" makes them from the public files. Data: CC BY-NC 4.0, from the open data of the Vesuvius Challenge." || true
+          gh release upload whole "${NAME}"_*.zip --clobber
+      - name: How long it took
+        if: always()
+        run: python -c "import json; q = json.load(open('out/stages.json')); print(', '.join(f'{k} {v[\"seconds\"]:.0f} s' for k, v in q.items() if isinstance(v, dict) and 'seconds' in v))" | tee -a "$GITHUB_STEP_SUMMARY" || true
