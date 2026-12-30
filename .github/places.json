@@ -1,0 +1,11 @@
+{
+ "name": "PHerc0139_sheetwalk_places",
+ "config": "PHerc0139_2um",
+ "mine": "https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc0139-windings.tar.xz",
+ "mine_called": "sheetwalk",
+ "other": "https://github.com/marttibot/turnlinks-data/raw/main/PHerc0139_best_windings.zip",
+ "other_called": "TurnLinks",
+ "z": "14848:36348",
+ "places": 28,
+ "release": true
+}
