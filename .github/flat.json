@@ -1,12 +1,7 @@
 [
   {
-    "name": "PHerc0813_flat",
-    "windings": "https://github.com/marttibot/turnlinks-data/raw/main/PHerc0813_best_windings.zip",
-    "about": "The closed windings of PHerc. 813, a scroll of the 2027 Grand Prize, laid flat. Numbered from the scan by TurnLinks, with the published windings of sheetwalk (https://github.com/musicowololo-source/sheetwalk) as a second opinion. Scans and surface predictions: Vesuvius Challenge. Licence of these files: CC BY-NC 4.0, with credit to the Vesuvius Challenge, sheetwalk and TurnLinks."
-  },
-  {
-    "name": "PHerc1203_flat",
-    "windings": "https://github.com/marttibot/turnlinks-data/raw/main/PHerc1203_best_windings.zip",
-    "about": "The closed windings of PHerc. 1203, a scroll of the 2027 Grand Prize, laid flat. Numbered from the scan by TurnLinks, with the published windings of sheetwalk (https://github.com/musicowololo-source/sheetwalk) as a second opinion. Scans and surface predictions: Vesuvius Challenge. Licence of these files: CC BY-NC 4.0, with credit to the Vesuvius Challenge, sheetwalk and TurnLinks."
+    "name": "PHerc0191_flat",
+    "windings": "https://github.com/marttibot/turnlinks-data/raw/main/PHerc0191_best_windings_1.zip https://github.com/marttibot/turnlinks-data/raw/main/PHerc0191_best_windings_2.zip https://github.com/marttibot/turnlinks-data/raw/main/PHerc0191_best_windings_trust.zip",
+    "about": "The closed windings of PHerc. 191, a scroll of the 2027 Grand Prize, laid flat. Numbered from the scan by TurnLinks, with the published windings of sheetwalk (https://github.com/musicowololo-source/sheetwalk) as a second opinion. Scans and surface predictions: Vesuvius Challenge. Licence of these files: CC BY-NC 4.0, with credit to the Vesuvius Challenge, sheetwalk and TurnLinks."
   }
 ]
