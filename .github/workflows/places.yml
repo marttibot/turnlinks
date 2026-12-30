@@ -11,8 +11,11 @@ on:
         description: The scroll and its scan, a file of configs/
         default: PHerc0139_2um
       mine:
-        description: "Your unrolling: address of a .zip or .tar.xz with tifxyz surfaces, one folder for every winding, or long strips"
+        description: "Your unrolling: address of a .zip or .tar.xz with tifxyz surfaces, one folder for every winding, or long strips. Or of a single surface: the folder with x.tif, y.tif, z.tif and meta.json, with / at the end"
         required: true
+      um:
+        description: "The size of a voxel of its positions in um, if meta.json does not say it (9.596 for level 2 of a scan at 2.399), or nothing"
+        default: ""
       other:
         description: "The other one: the same, one folder for every winding"
         default: https://github.com/marttibot/turnlinks-data/raw/main/PHerc0139_best_windings.zip
@@ -56,7 +59,12 @@ jobs:
         run: |
           for k in mine other; do
             [ $k = mine ] && from=$MINE || from=$OTHER
-            mkdir $k && curl -sSL --retry 5 -o file "$from" && case "$from" in *.zip) unzip -q file -d $k;; *) tar -xf file -C $k;; esac && rm file
+            mkdir $k
+            case "$from" in
+              */) mkdir "$k/$(basename "$from")" && for f in x.tif y.tif z.tif meta.json; do curl -sSfL --retry 5 -o "$k/$(basename "$from")/$f" "$from$f"; done;;
+              *.zip) curl -sSfL --retry 5 -o file "$from" && unzip -q file -d $k && rm file;;
+              *) curl -sSfL --retry 5 -o file "$from" && tar -xf file -C $k && rm file;;
+            esac
             one=$(find $k -name z.tif | head -n 1); echo "$k=$(dirname "$(dirname "$one")")" | tee -a "$GITHUB_ENV"
           done
       - name: Where they part
@@ -64,8 +72,8 @@ jobs:
           ONE: ${{ steps.what.outputs.one }}
         run: |
           get() { jq -r ".$1 // empty" <<< "$ONE"; }
-          z=$(get z); name=$(get name); mkdir "$name"
-          python src/find_switches.py "configs/$(get config).json" "$(get mine_called)=$mine" "$(get other_called)=$other" ${z:+--z "$z"} --csv "$name/places.csv" --points "$name/places.json" --picture "$name/map.png" --look "$name" --places "$(get places)" | tee "$name/places.txt"
+          z=$(get z); um=$(get um); name=$(get name); mkdir "$name"
+          python src/find_switches.py "configs/$(get config).json" "$(get mine_called)=$mine${um:+@$um}" "$(get other_called)=$other" ${z:+--z "$z"} --csv "$name/places.csv" --points "$name/places.json" --picture "$name/map.png" --look "$name" --places "$(get places)" | tee "$name/places.txt"
           zip -qr "$name.zip" "$name" && ls -l "$name.zip"
           echo "NAME=$name" >> "$GITHUB_ENV"; { echo '```'; cat "$name/places.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7

@@ -265,7 +265,7 @@ curl -LO https://github.com/marttibot/turnlinks-data/raw/main/PHerc0139_best_win
 python3 src/find_switches.py configs/PHerc0139_2um.json mine=MY_FOLDER TurnLinks=PHerc0139_best/windings --csv places.csv --points places.json --picture map.png --look places
 ```
 
-It needs no graphics card, and nothing is compiled. `MY_FOLDER` holds your `tifxyz` surfaces, one for every winding or long strips; the other unrolling needs one folder for every winding. For another scroll, [DATA.md](DATA.md) lists the files of our windings (some are in two parts), and each scroll has its file in [`configs/`](../configs).
+It needs no graphics card, and nothing is compiled. `MY_FOLDER` holds your `tifxyz` surfaces, one for every winding or long strips, however fine their grid is; the other unrolling needs one folder for every winding. **Or GitHub does it for you:** fork this repository on github.com, open *Actions* in your copy, choose *Where do two unrollings part?*, press *Run workflow*, and give the address where your surfaces lie. The list below took it five and a half minutes, with a picture of every place. For another scroll, [DATA.md](DATA.md) lists the files of our windings (some are in two parts), and each scroll has its file in [`configs/`](../configs).
 
 **Both must lie in the same scan.** VC3D and [DATA.md](DATA.md) name it by its number: for `PHerc0139_best` 20260102150214, at 2.4 µm. If your surfaces are in voxels of one of its smaller levels, write their size behind the folder, `mine=MY_FOLDER@9.596`, unless `meta.json` says it (`voxel_size_um`, or VC3D's `scale_factor`). `--z 14848:36348` looks only between two heights.
 
