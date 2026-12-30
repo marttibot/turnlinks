@@ -30,29 +30,32 @@ python tl_vc3d.py --page
 | with `--page pherc0332_best` | the same | our best version of the whole scroll, with the fibres of the team in it: along 306 of them no sheet switch is left (from the scan alone: 113). A new fibre changes less here, a median of about 90 pieces of sheet | 46 MB |
 | PHercParis4 (Scroll 1) | 20260411134726 | 18 mm, planes 33,792 to 41,664 | 66 MB |
 | PHerc0139 | 20260102150214 | 18 mm, planes 35,136 to 43,000, our best version: along 351 of the team's fibres 7 sheet switches are left (from the scan alone: 137) | 50 MB |
-| further down in it | the same | three more parts of 18 mm with the same numbers: planes 28,992 to 36,472, 21,888 to 29,368 and 14,784 to 22,264. TurnLinks takes the one in which VC3D's focus point lies when you start it, or `--page pherc0139_z28992`, `_z21888`, `_z14784` | 35 to 53 MB each |
+| further down in it | the same | three more parts of 18 mm with the same numbers: planes 28,992 to 36,472, 21,888 to 29,368 and 14,784 to 22,264 | 35 to 53 MB each |
 | PHerc1451 | 20260319101107 | 18 mm, planes 45,312 to 53,176, our best version, with the team's fibres in it: along 238 of them 5 sheet switches are left (from the scan alone: 59) | 19 MB |
 | PHercMANB | 20260323091048 | 18 mm, planes 33,024 to 40,888, our best version: along 127 of the team's fibres 2 sheet switches are left (from the scan alone: 28) | 15 MB |
-| the [scrolls of the 2027 Grand Prize](PRIZE_SCROLLS.md), all 13 | the first that VC3D opens | 9 mm from the middle of each | 14 to 71 MB |
+| eleven [scrolls of the 2027 Grand Prize](PRIZE_SCROLLS.md) | the first that VC3D opens | **the whole scroll,** in 10 to 20 parts of 11 to 17 mm: our published windings, numbered from the scan with sheetwalk as a second opinion, without any fibre | 18 to 70 MB each |
+| the other two, PHerc. 191 and 268 | the first that VC3D opens | 9 mm from the middle of each | 31 and 71 MB |
+
+**A scroll in several parts:** TurnLinks takes the one in which VC3D's focus point lies. Click or trace in another one, and that one is loaded: the page loads itself again, your fibres come in again, and after some seconds VC3D shows the sheet there. Every part comes from the web once and then stays on your computer; the terminal says where. The windings of all parts of a scroll are counted alike, from the innermost one of the whole scroll outward. But near its two ends a part knows less: of the pieces of sheet that two neighbouring parts share, a median of 93 % have the same number in both (59 to 100 % at the 123 borders, the lowest in the tangle of PHerc. 813). So a number can change when the next part comes. (Tried in the real VC3D 583a11a: by an AI agent on Windows with the parts of PHerc. 139, where another part was there in 5 to 9 seconds, and under Linux with those of PHerc. 358, [after every change of the program](../tests/in_vc3d.py).)
 
 <details>
 <summary>Volume and planes of each prize scroll</summary>
 
-| in VC3D | volume | planes | to load |
-|---|---|---|---:|
-| PHerc0125 | 20250821151825 | 10,128 to 11,086 | 24 MB |
-| PHerc0191 | 20250821151635 | 9,216 to 10,174 | 31 MB |
-| PHerc0211 | 20250821151803 | 9,408 to 10,366 | 18 MB |
-| PHerc0257 | 20250821151750 | 9,168 to 10,126 | 22 MB |
-| PHerc0268 | 20251110183117 | 6,912 to 7,966 | 71 MB |
-| PHerc0358 | 20250821151737 | 6,912 to 7,870 | 29 MB |
-| PHerc0800 | 20250521135224 | 11,616 to 12,670 | 40 MB |
-| PHerc0813 | 20250821151723 | 8,592 to 9,550 | 25 MB |
-| PHerc0826 | 20250821151701 | 7,968 to 8,926 | 18 MB |
-| PHerc1203 | 20250820131727 | 9,216 to 10,174 | 19 MB |
-| PHerc1218 | 20250521120456 | 11,088 to 12,142 | 18 MB |
-| PHerc1447 | 20250521151220 | 11,616 to 12,670 | 23 MB |
-| PHerc1545 | 20250821151648 | 10,176 to 11,134 | 14 MB |
+| in VC3D | volume | the whole scroll | its middle alone, with `--page` and the name in small letters | to load for the middle |
+|---|---|---|---|---:|
+| PHerc0125 | 20250821151825 | 14 parts, planes 1,728 to 20,735 | 10,128 to 11,086 | 24 MB |
+| PHerc0191 | 20250821151635 | – | 9,216 to 10,174 | 31 MB |
+| PHerc0211 | 20250821151803 | 11 parts, planes 1,008 to 19,007 | 9,408 to 10,366 | 18 MB |
+| PHerc0257 | 20250821151750 | 10 parts, planes 1,920 to 17,759 | 9,168 to 10,126 | 22 MB |
+| PHerc0268 | 20251110183117 | – | 6,912 to 7,966 | 71 MB |
+| PHerc0358 | 20250821151737 | 10 parts, planes 1,104 to 14,063 | 6,912 to 7,870 | 29 MB |
+| PHerc0800 | 20250521135224 | 20 parts, planes 1,968 to 22,415 | 11,616 to 12,670 | 40 MB |
+| PHerc0813 | 20250821151723 | 10 parts, planes 1,968 to 16,751 | 8,592 to 9,550 | 25 MB |
+| PHerc0826 | 20250821151701 | 10 parts, planes 1,392 to 16,943 | 7,968 to 8,926 | 18 MB |
+| PHerc1203 | 20250820131727 | 11 parts, planes 1,008 to 18,527 | 9,216 to 10,174 | 19 MB |
+| PHerc1218 | 20250521120456 | 13 parts, planes 1,488 to 22,175 | 11,088 to 12,142 | 18 MB |
+| PHerc1447 | 20250521151220 | 13 parts, planes 1,920 to 22,991 | 11,616 to 12,670 | 23 MB |
+| PHerc1545 | 20250821151648 | 12 parts, planes 1,008 to 20,783 | 10,176 to 11,134 | 14 MB |
 
 </details>
 
