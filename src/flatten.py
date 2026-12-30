@@ -401,54 +401,25 @@ def between(place, there):
     return k, np.clip(t, 0, 1), inside & (left | (t >= 1)) & (right | (t <= 0))
 
 
-def turned(row, there, plane, numbering):
-    """For every column with a surface the part of the turn since the cut, without a jump from 1 to 0, however wide the holes are"""
-    core, c = np.array(sorted(numbering["core_end"]), float), np.flatnonzero(there)
-    part = np.arctan2(row[c, 1] - np.interp(plane, core[:, 0], core[:, 2]), row[c, 0] - np.interp(plane, core[:, 0], core[:, 1])) / (2 * np.pi)
-    part = ((-1 if numbering["chirality"] < 0 else 1) * (part - numbering["cut_deg"] / 360)) % 1
-    step = np.diff(part)[np.diff(c) == 1]
-    even = np.median(step - np.round(step)) * c if len(step) else 0.0 * c  # an even advance along the row
-    line = even + np.angle(np.exp(2j * np.pi * (part - even)).mean()) / (2 * np.pi)
-    line -= np.floor(np.median(line))
-    return c, part - np.round(part - line)
-
-
-def expected(above, there, below, there2, plane, plane2, numbering):
-    """For every column of one row the one of the next row that lies in the same direction from the core. It is where to go on if there is nothing
-    beside it: where a sheet is torn, the piece below may begin somewhere else. Without a numbering in meta.json: the same column"""
-    cols = np.arange(len(above), dtype=float)
-    if not numbering or min(there.sum(), there2.sum()) < 5:
-        return cols
-    (c, turn), (c2, turn2) = turned(above, there, plane, numbering), turned(below, there2, plane2, numbering)
-    slope, middle = np.polyfit(c2, turn2, 1)
-    if abs(slope) < 0.2 / len(cols):  # a scrap, or no row of a winding
-        return cols
-    order = np.argsort(turn2, kind="stable")
-    first, last = turn2[order[0]], turn2[order[-1]]
-    know = np.interp(turn, turn2[order], c2[order].astype(float))
-    know += np.minimum(turn - first, 0) / slope + np.maximum(turn - last, 0) / slope
-    return np.interp(cols, c, know) + np.minimum(cols - c[0], 0) + np.maximum(cols - c[-1], 0)
-
-
-def beside(above, there, below, there2, far, usual):
+def beside(above, there, below, there2, far):
     """For every column of one row the place beside it in the next one, in columns. far: what counts as near, in the unit of the points.
-    usual: where to go on if there is nothing"""
+    Where there is nothing beside it, it goes on in the same column: in every row that is the same part of the way round"""
     cols = len(above)
-    at = np.arange(np.floor(min(0, usual.min()) - REACH) * FINE, np.ceil(max(cols, usual.max()) + REACH) * FINE) / FINE
+    at = np.arange(-REACH * FINE, (cols + REACH) * FINE) / FINE
     k, t, ok = between(at, there2)
     line = below[k] * (1 - t[:, None]) + below[k + 1] * t[:, None]
     way, way2 = np.zeros((cols, 3)), np.zeros((cols, 3))  # in which direction the two rows run
     way[1:-1] = np.where((there[2:] & there[:-2])[:, None], above[2:] - above[:-2], 0)
     way2[1:-1] = np.where((there2[2:] & there2[:-2])[:, None], below[2:] - below[:-2], 0)
     way2 = way2[np.clip(np.round(at).astype(int), 0, cols - 1)]
-    cost = AWAY + 0.5 * np.minimum(np.abs(at - usual[:, None]) / 50, 1)
+    cost = AWAY + 0.5 * np.minimum(np.abs(at - np.arange(cols)[:, None]) / 50, 1)
     for c in np.flatnonzero(there):
         near = np.minimum(np.linalg.norm(line - above[c], axis=1) / far, 1.5) + 0.5 * (way2 @ way[c] < 0)
         cost[c] = np.where(ok, np.minimum(near, cost[c]), cost[c])
     return at[chain(cost, 0.5 * np.abs(STEPS / FINE - 1))]
 
 
-def carry_on(grid, there, layers, step, numbering=None):
+def carry_on(grid, there, layers, step):
     """The same winding with columns that run on across its slits, or None if it has none: positions, where there is a surface, the layers
     (rows x columns x n, the last one the support), for every old vertex its column there, and the vertices below which a slit stays open.
     Beside a fold a column may skip others or stand still for a while"""
@@ -462,8 +433,7 @@ def carry_on(grid, there, layers, step, numbering=None):
     for way in (1, -1):
         for i in range(first + way, len(blocks) if way > 0 else -1, way):
             a, b = broken[i - 1] if way > 0 else broken[i][::-1]
-            usual = expected(grid[a], there[a], grid[b], there[b], *(np.median(grid[r, there[r], 2]) for r in (a, b)), numbering)
-            to, c = beside(grid[a], there[a], grid[b], there[b], 2 * step * abs(b - a), usual), place[i - way]
+            to, c = beside(grid[a], there[a], grid[b], there[b], 2 * step * abs(b - a)), place[i - way]
             place[i] = np.interp(c, np.arange(cols), to) + np.minimum(c, 0) + np.maximum(c - cols + 1, 0)
     seen = np.zeros(len(wide), bool)  # there is something in it
     for i, (a, b) in enumerate(blocks):
@@ -492,10 +462,10 @@ def carry_on(grid, there, layers, step, numbering=None):
     return new, there2, layers2, column, cut
 
 
-def lay_whole(grid, there, sure, layers, step, rounds, numbering=None):
+def lay_whole(grid, there, sure, layers, step, rounds):
     """lay_flat, with the slits closed. Further answers what has to be drawn below the winding, so that nothing shows through where the
     slits were (flat positions, triangles, which of them are surface, positions in the scan, layers), and how many slits there were"""
-    whole = carry_on(grid, there, layers, step, numbering)
+    whole = carry_on(grid, there, layers, step)
     if whole is None:
         return *lay_flat(grid, there, sure, step, rounds), [], 0
     grid2, there2, layers2, column, cut = whole
@@ -573,7 +543,7 @@ def main():
         sure = there & (support > 1)
         sure = sure if sure.sum() > 50 else there
         layers = np.stack([*([] if trust is None else [trust]), support], -1).astype(np.float32)
-        flat, tri, real, firm, before, after, under, closed = lay_whole(grid, there, sure, layers, step, a.rounds, meta.get("numbering"))
+        flat, tri, real, firm, before, after, under, closed = lay_whole(grid, there, sure, layers, step, a.rounds)
         if not real.any():
             print(f"{name}: too small, left out", flush=True)
             continue
