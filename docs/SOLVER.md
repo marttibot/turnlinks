@@ -13,15 +13,17 @@ from tl_solver import solve_winding_min_cost_flow
 q = solve_winding_min_cost_flow(nodes, a, b, target, weight, side=side)     # q["winding"], q["flow"], q["objective"], ...
 ```
 
-Both solvers got the problem of PHerc. 332, pieces of sheet and the relations between them, and parts of it, on machines of GitHub's with four cores (not all of the same model, so take the times as rough; a run of everything on one machine is under way):
+Both solvers got the problem of PHerc. 332, pieces of sheet and the relations between them, and parts of it, one after the other on one machine of GitHub's (four cores, Intel Xeon Platinum 8573C). LEMON has two ways to solve it, and villa offers both: the network simplex is the default of this function and of [`vc_wgraph`](https://github.com/ScrollPrize/villa/blob/521da2e/vesuvius/docs/wgraph.md#lemon-backend), cost scaling that of [VC3D's scaffold solve](https://github.com/ScrollPrize/villa/blob/521da2e/volume-cartographer/docs/fiber_map_scaffold_solve.md).
 
-| nodes | arcs | LEMON, cost scaling | here, one thread | here, four threads | one arc more afterwards: median, slowest of 1,000 |
-|---:|---:|---:|---:|---:|---:|
-| 5,000 | 30,462 | 0.20 s | 0.07 s | 0.05 s | 0.03 ms, 1 ms |
-| 20,000 | 131,550 | 1.1 s | 0.40 s | 0.25 s | 0.05 ms, 4 ms |
-| 100,000 | 696,649 | 12.2 s | 4.3 s | 2.8 s | 0.07 ms, 8 ms |
-| 400,000 | 2,838,056 | 57.5 s, 0.6 GB | 38.0 s, 0.2 GB | 27.8 s, 0.3 GB | 0.08 ms, 86 ms |
-| 1,428,713 | 9,992,583 | 4.4 min, 2.1 GB | 4.0 min, 0.7 GB | 2.6 min, 0.9 GB | 0.10 ms, 152 ms |
+| nodes | arcs | LEMON, network simplex | LEMON, cost scaling | here, one thread | here, four threads | one arc more afterwards: median, slowest of 1,000 |
+|---:|---:|---:|---:|---:|---:|---:|
+| 5,000 | 30,462 | 0.26 s | 0.25 s | 0.11 s | 0.08 s | 0.05 ms, 2 ms |
+| 20,000 | 131,550 | 4.0 s | 1.3 s | 0.64 s | 0.40 s | 0.08 ms, 6 ms |
+| 100,000 | 696,649 | 3.3 min | 11.8 s | 6.3 s | 4.2 s | 0.10 ms, 12 ms |
+| 400,000 | 2,838,056 | no answer in 30 min | 57.8 s, 0.6 GB | 51.4 s, 0.2 GB | 34.9 s, 0.3 GB | 0.10 ms, 103 ms |
+| 1,428,713 | 9,992,583 | no answer in 30 min | 5.5 min, 2.1 GB | 5.5 min, 0.7 GB | 3.4 min, 0.9 GB | 0.12 ms, 198 ms |
+
+So whoever stays with LEMON should choose `cost_scaling` for anything above some ten thousand nodes: on this graph the default takes 17 times as long at 100,000.
 
 **Both find the same minimum, to the last digit** (221,742,803 in the last row), so each program confirms the other. (Where several solutions cost the same, the two may give different ones of them.) What is different:
 
