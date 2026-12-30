@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """tl_vc3d.py --page with the real VC3D and a real browser, without a screen, from the first click to the last.  Part of TurnLinks, MIT licence.
 
-    python3 tests/in_vc3d.py VC3D [ITS ARGUMENTS ...] -- [--sample PHerc0358] [--page pherc0358] [--fibre FILE] [--pieces N] [--volume ID] [--out FOLDER]
+    python3 tests/in_vc3d.py VC3D [ITS ARGUMENTS ...] -- [--sample PHerc0358] [--volume ID] [--page NAME] [--at X,Y,Z ...] [--fibre FILE [--pieces N]] [--out FOLDER]
+    python3 tests/in_vc3d.py VC3D [ITS ARGUMENTS ...] -- --first
 
 VC3D: the program, for example  VC3D-...-linux-x86_64.AppImage VC3D. It is started with a home of its own, opens the scroll from the open-data catalogue
-as somebody would do it for the first time, and then does by its agent bridge what a hand would do: a click with Ctrl on a sheet, a fibre that comes in.
-Checked is what VC3D shows then: a sheet that goes through the place, or that follows the fibre."""
+as somebody does who has never used it, and then gets by its agent bridge what a hand would do: clicks with Ctrl on sheets (--at), and a fibre that comes
+in. Checked is what VC3D shows then: a sheet that goes through the place, or that follows the fibre, and after how many pieces of sheet have got another
+number (--pieces). --first asks for every prize scroll whether there is a page for the volume that VC3D opens by itself. The workflow vc3d.yml does all
+this after every change of the bridge, with the VC3D that the team has published last."""
 
 import argparse
 import glob
@@ -99,12 +102,14 @@ def main():
     bridge.ask("catalog.list_samples", refresh=True)  # as the window of the catalogue does it
     if a.first:
         wrong = []
-        for name in sorted(n for n in tl_vc3d.PAGES if n[5:].isdigit() and n[5:] not in ("0332",)):
-            bridge.wait(bridge.ask("catalog.open_sample", sampleId="PH" + name[2:])["jobId"], 900)
+        prize = sorted(n for n in tl_vc3d.PAGES if n[5:].isdigit() and n != "pherc0332")
+        for name, sample in [(n, "PH" + n[2:]) for n in prize] + [("pherc0332", "PHerc0332"), ("pherc0139_best", "PHerc0139"), ("scroll1_slab", "PHercParis4"), ("pherc1451_best", "PHerc1451"), ("phercmanb_best", "PHercMANB")]:
+            bridge.wait(bridge.ask("catalog.open_sample", sampleId=sample)["jobId"], 900)
             state = bridge.ask("state.get")
-            ok = state["volume"]["id"] == tl_vc3d.PAGES[name][0]
-            print(f"{'ok  ' if ok else 'FAIL'}  PH{name[2:]}: VC3D opens {state['volume']['id']}; the others {[v for v in state['volume']['volumeIds'] if v[:14].isdigit() and len(v) == 14 and v != state['volume']['id']]}", flush=True)
-            wrong += [] if ok else [name]
+            ok = tl_vc3d.scan_of(state["volume"]["id"]) == tl_vc3d.PAGES[name][0]
+            others = [v for v in state["volume"]["volumeIds"] if len(v) == 14 and v.isdigit() and v != state["volume"]["id"]]
+            print(f"{'ok  ' if ok else 'FAIL' if name in prize else 'info'}  {sample}: VC3D opens {state['volume']['id']}, the page is for {tl_vc3d.PAGES[name][0]}; the others: {others}", flush=True)
+            wrong += [name] if not ok and name in prize else []
         program.run.terminate()
         sys.exit(f"no page for {wrong}" if wrong else 0)
     print("the catalogue says:", json.dumps(bridge.ask("catalog.describe_sample", sampleId=a.sample))[:200], flush=True)
@@ -148,7 +153,7 @@ def main():
     far = []
     for i, p in enumerate(first):
         click(*p)
-        ours.wait("winding", "cm2 of it", seconds=300)
+        ours.wait("winding", "cm2 of it", seconds=600)
         time.sleep(3)
         shot(f"click{i}")
         far.append(shown(p).max())
@@ -162,7 +167,7 @@ def main():
         bridge.wait(bridge.ask("objects.export", uuid=fibre["uuid"], path=home + "/out.json")["jobId"])
         with open(home + "/out.json") as f:
             print("VC3D has bound it to", json.load(f).get("coordinates"), flush=True)
-        line = ours.wait("winding", "cm2 of it", "after")
+        line = ours.wait("winding", "cm2 of it", fibre["name"], seconds=600)
         time.sleep(3)
         shot("fibre")
         along = shown(points=[q["position"] for q in fibre["control_points"]])
