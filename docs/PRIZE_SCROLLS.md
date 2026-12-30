@@ -74,6 +74,14 @@ On these patches the area on one winding is larger with TurnLinks alone than wit
 
 These tests show no more than that. Along the fibres that people have traced in other scrolls, TurnLinks alone slips to the next sheet more often than sheetwalk ([the test](RESULTS.md#fibres-that-people-trace)), and for these 13 no such fibres have been published. Nor can a patch say how many windings there are from the core to the rim: in PHerc. 125 we count 86 and sheetwalk 94, in PHerc. 358 it is 116 and 131, in PHerc. 268 it is 182 and 156, and nobody knows which is right.
 
+### A blind test in the scan
+
+Patches say whether numbers hold together, not who follows the papyrus. So we asked the scan itself, at the places where TurnLinks (with sheetwalk as a witness) and sheetwalk part: which one keeps to its sheet? We drew 120 such places at random in PHerc. 211, 1203 and 1545, by [a plan](blind/PLAN.md) written before any of them was seen. Two AI readers followed the sheet by eye, 3 to 5 mm far, without knowing which mark belonged to which program.
+
+**It is a tie.** Where the reader gave an answer, TurnLinks had kept to the sheet in 49 % (first reader; 95 % interval 39 to 60) and 57 % (second reader; 46 to 68). At 60 controls, where both programs agree, the readers were right in 83 and 86 %. Among the answers that they were surer of, TurnLinks is ahead (61 and 62 %), but the plan had named the number for all of them, and that one shows no difference. These are the worst places of all: pressed or folded papyrus, where a reader often cannot tell either.
+
+So the lead in the table above is one of numbers that hold together better, not a proof that they are right more often where the two disagree. [Pictures, key, answers and program](blind), to try it yourself.
+
 ## Trace in one of them, nothing to install
 
 Open the scroll in VC3D (the first volume that the catalogue offers), take two Python files, and run `python tl_vc3d.py --page`: a page in your browser then solves these 9 mm again with every fibre that you save ([how](INSIDE_VC3D.md)). It holds the windings that were made with sheetwalk as a witness. Places to start with, good and bad, as an AI agent saw them there in VC3D (x, y, z in voxels of the scan):

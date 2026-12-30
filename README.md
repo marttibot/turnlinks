@@ -58,7 +58,7 @@ Most of the gain is the work of `scrollturns`. Its winding numbers as released c
 | patches that touch and lie one winding apart | 94.9 % | 93.9 % | **95.2 %** |
 | places 10 to 15 mm apart on a patch that lie on one winding | 77.5 % | 77.0 % | **83.7 %** |
 
-*Evaluated on 65,599 patches of [sheetvote](https://github.com/samvsnvsn/sheetvote), made by neither of the two, where all three have a winding. A program made them, and nobody has checked them, nor these windings. [Every scroll, what is hard in it, and what goes wrong](docs/PRIZE_SCROLLS.md).*
+*Evaluated on 65,599 patches of [sheetvote](https://github.com/samvsnvsn/sheetvote), made by neither of the two, where all three have a winding. A program made them, and nobody has checked them, nor these windings. At 120 places where the two part, two blind AI readers of the scan found [a tie](docs/PRIZE_SCROLLS.md#a-blind-test-in-the-scan). [Every scroll, what is hard in it, and what goes wrong](docs/PRIZE_SCROLLS.md).*
 
 ## For people who trace in VC3D
 
