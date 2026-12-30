@@ -1,6 +1,6 @@
 # TurnLinks
 
-**Live repair of sheet switches, inside VC3D: trace a fibre, and two seconds later its sheet is mended, with the numbers of the whole scroll solved again.**
+**Live repair of sheet switches, inside VC3D: trace a fibre, and seconds later you see its sheet, with the numbers of the whole scroll solved again.**
 
 ![VC3D: the line of a winding hops to the next sheet, a fibre is traced across the jump, and two seconds later the line stays on its sheet and the flat papyrus is intact](docs/figures/inside_vc3d.webp)
 

@@ -229,10 +229,12 @@ def commands(folder, uuid, normals, patches):
     ]
     if normals:
         out += [
-            "# surface normals: the two arrays that the fit reads by default, in very many small files (PHerc1203: 6 GB in 254,000 files, 15 minutes with",
-            "# s5cmd, 40 with aws). What is there already is not fetched again",
+            "# surface normals: the two arrays that the fit reads by default, in very many small files (PHerc1203: 6 GB in 254,000 files, 20 minutes with",
+            "# s5cmd, 40 with aws; the last few files can take minutes). What is there already is not fetched again. The half files of a download that",
+            "# broke off have longer names, and the fit would stumble over them",
             "fetch() { # WHERE NAME LEVEL",
             '  local from="s3://vesuvius-challenge-open-data/$1" to="$HERE/lasagna/$2"',
+            '  [ ! -d "$to" ] || find "$to" -regextype posix-extended -type f ! -name ".z*" ! -regex ".*/[0-9]{1,5}" -delete',
             "  if command -v s5cmd > /dev/null; then",
             '    s5cmd --no-sign-request sync "$from/.z*" "$to/" > /dev/null',
             '    s5cmd --no-sign-request sync "$from/$3/*" "$to/$3/" > /dev/null',
