@@ -55,7 +55,7 @@ With sheetwalk as a witness, the area on one winding is larger than with sheetwa
 
 ### Where two unrollings of the same scroll part
 
-![Maps of eleven whole prize scrolls, all windings side by side, coloured by how much the counts of TurnLinks and sheetwalk differ: large areas in one colour near the core, more and more colours towards the rim](figures/prize_two_counts.png)
+![Maps of twelve whole prize scrolls, all windings side by side, coloured by how much the counts of TurnLinks and sheetwalk differ: large areas in one colour near the core, more and more colours towards the rim](figures/prize_two_counts.png)
 
 *Each panel is a whole scroll, unrolled: the windings of sheetwalk side by side, the core on the left, the height upward. The colour says by how many windings our count and sheetwalk's differ at this place, less the difference that is commonest in this scroll. (The narrow white stripes in PHerc. 800, 813 and 826 come from the drawing: a winding beside them is drawn over the next one there.)*
 
