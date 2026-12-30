@@ -14,16 +14,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  linux:
-    name: Linux, all quick self tests
-    runs-on: ubuntu-24.04
+  all:
+    name: All quick self tests, ${{ matrix.system }}
+    runs-on: ${{ matrix.system }}
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [ubuntu-24.04, macos-15]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
           cache: pip
+      - if: runner.os == 'macOS'
+        run: brew install libomp
       - run: pip install -r requirements.txt
       - run: make -j4
       - name: make check

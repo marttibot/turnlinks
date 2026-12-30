@@ -1,9 +1,9 @@
 name: Make a part of a scroll ready to trace in
 
-# Started by hand under "Actions", here or in a fork of yours, this numbers some planes of a scroll on one of GitHub's own machines (four
-# cores, no GPU, free for public repositories), from the public files alone. What comes out is a folder that solves for VC3D:
+# Started by hand under "Actions", in a fork of yours, this numbers some planes of a scroll on one of GitHub's own machines (four cores,
+# no GPU, free for public repositories), from the public files alone. What comes out is a folder that solves for VC3D:
 #   python tl_vc3d.py --page FOLDER
-# It stays under the run for 90 days. 17 mm of PHerc. 139 at 2.4 um take some hours.
+# It stays under the run for 90 days. 18 mm of PHerc. 139 at 2.4 um take 9 to 14 minutes.
 on:
   workflow_dispatch:
     inputs:
@@ -14,14 +14,17 @@ on:
         description: The scroll, a file of configs/
         default: PHerc0139_2um
       planes:
-        description: Planes of the run, first:end. One is 17 to 19 um high
-        default: "1856:2752"
+        description: The planes, first:end, as VC3D counts them
+        default: "14784:22272"
       other:
         description: "Closed windings of another unrolling that shall have a say (address of a .zip or .tar.xz with one tifxyz folder per winding), or nothing"
         default: ""
       say:
         description: Its weight. 0.5 is usual, 4 for one that follows its sheets better than TurnLinks alone
         default: "0.5"
+      one:
+        description: "The number of its winding that shall be called 1, so that all parts of a scroll count alike, or nothing"
+        default: ""
   push:
     branches: [parts]
     paths: [.github/parts.json]
@@ -65,6 +68,7 @@ jobs:
       OTHER: ${{ matrix.part.other }}
       CALLED: ${{ matrix.part.called || 'other' }}
       SAY: ${{ matrix.part.say || '0.5' }}
+      ONE: ${{ matrix.part.one }}
       ABOUT: ${{ matrix.part.about }}
       CREDIT: ${{ matrix.part.credit }}
       SC: "32"
@@ -78,7 +82,10 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt && make -j4
       - name: Pieces of sheet, the way out, and the evidence between them
-        run: python turnlinks.py run "$CONFIG" out --z0 "${PLANES%:*}" --z1 "${PLANES#*:}" --threads 4 --mem 11 --stages sheets,orient,evidence
+        run: |
+          read A B < <(python -c "import json, sys; sys.path[:0] = ['src']; import vesdata; q = 24 * 2 ** vesdata.ct_level(json.load(open(sys.argv[1]))); a, b = map(int, sys.argv[2].split(':')); print(a // q * 24, -(-b // q) * 24)" "$CONFIG" "$PLANES")
+          echo "planes $A to $B of the run"
+          python turnlinks.py run "$CONFIG" out --z0 "$A" --z1 "$B" --threads 4 --mem 11 --stages sheets,orient,evidence
       - name: What the other unrolling says
         if: matrix.part.other != ''
         run: |
@@ -90,7 +97,7 @@ jobs:
         run: python src/tl_parts.py out --mem 11
       - name: The page that solves
         run: |
-          python web/export_live.py out "$NAME" --whole --tiles none --about "$ABOUT" --credit "$CREDIT" --send https://github.com/marttibot/turnlinks-data/issues/new
+          python web/export_live.py out "$NAME" --whole --tiles none --about "$ABOUT" --credit "$CREDIT" ${ONE:+--one "$CALLED=$ONE"} --send https://github.com/marttibot/turnlinks-data/issues/new
           ls -l "$NAME"; node web/test_node.mjs "$NAME" || true
           zip -qr -1 "$NAME.zip" "$NAME"
           python -c "import json; a, s = (json.load(open('out/' + f)) for f in ('run.json', 'solve.json')); print('planes', a['z0'], a['z1'], s)" | cut -c1-900 | tee -a "$GITHUB_STEP_SUMMARY"
