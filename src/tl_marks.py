@@ -113,8 +113,8 @@ class Pieces:
     def beside(self, points, band=96.0, lift=0.0, raw=False, many=MANY, far=BESIDE + 2, high=HEIGHT):
         """The pieces of sheet at every point, for some points at a time: which points, the pieces next to each, how far the point lies
         from each (a little is added for what lies beside it, inf = it does not lie on it), and its height above the middle of the
-        piece, or above a place `lift` voxels further out (one number, or one for every point)"""
-        lift = np.broadcast_to(np.asarray(lift, np.float32), len(points))
+        piece, or above a place `lift` voxels further out (one number, or one for every point). high: how high at most, likewise"""
+        lift, high = (np.broadcast_to(np.asarray(v, np.float32), len(points)) for v in (lift, high))
         order = np.argsort(points[:, 0], kind="stable")
         zp = points[order, 0]
         for low in np.arange(zp[0], zp[-1] + 1e-3, band):
@@ -135,7 +135,7 @@ class Pieces:
                     yield q, k, np.where(ok, beside, np.inf), h
                     continue
                 h = np.abs(h - lift[q][:, None])
-                yield q, k, np.where(ok & (h < high), h + 0.05 * beside, np.inf), h
+                yield q, k, np.where(ok & (h < high[q][:, None]), h + 0.05 * beside, np.inf), h
 
     def under(self, points, lift=0.0):
         """The piece of sheet under every point, -1 = none, and how far the point lies from its middle, or from a place `lift` above it"""
@@ -146,15 +146,17 @@ class Pieces:
             found[q[good]], height[q[good]] = k[row, m][good], h[row, m][good]
         return found, height
 
-    def follow(self, points, line, turn):
-        """The same for fibres. line: which fibre every point belongs to; turn: the angle round the core, without jumps"""
+    def follow(self, points, line, turn, high=TRACED):
+        """The same for fibres. line: which fibre every point belongs to; turn: the angle round the core, without jumps; high: how far
+        from its height a piece still counts as one of the fibre, one number or one for every point"""
+        high = np.broadcast_to(np.asarray(high, np.float32), len(points))
         piece, cost, found = np.zeros((len(points), MANY), np.int64), np.full((len(points), MANY), np.inf), np.full(len(points), -1, np.int64)
-        for q, k, c, _ in self.beside(points, high=TRACED):
+        for q, k, c, _ in self.beside(points, high=high):
             piece[q, : k.shape[1]], cost[q, : k.shape[1]] = k, c
         off = self.angle[piece] - turn[:, None]
         level = self.number[piece] - self.steps(turn[:, None] + off - np.round(off))
         for some in np.split(np.arange(len(points)), np.flatnonzero(np.diff(line)) + 1):
-            way = one_sheet(level[some], cost[some], TRACED)
+            way = one_sheet(level[some], cost[some], float(high[some[0]]))
             found[some] = np.where(way >= 0, piece[some, way], -1)
         return found
 
@@ -624,7 +626,7 @@ def take_points(pieces, sources, um, unit, a, records):
     points, of, number, turn, line, above = points[ok], of[ok], number[ok], turn[ok], line[ok], above[ok]
     m, by_fibre, linked = pieces.under(points)[0], np.isin(of, list(traced.values())), []
     if some:
-        m[by_fibre] = pieces.follow(points[by_fibre], of[by_fibre], turn[by_fibre])
+        m[by_fibre] = pieces.follow(points[by_fibre], of[by_fibre], turn[by_fibre], np.where(np.isin(above[by_fibre], np.float32(LIFT)), HEIGHT, TRACED))
         there = links(some, scan, unit)
         for *both, more in there:  # each end is where the fibre runs, not where the nearest sheet is
             at = []

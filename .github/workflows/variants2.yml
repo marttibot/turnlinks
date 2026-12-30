@@ -1,0 +1,38 @@
+name: Pieces up to 3.0 only for a fibre with a height of its own
+
+# The third way: a fibre that runs at the usual height takes pieces up to 2.2 voxels from it, as until 29 December; one that has found a height
+# of its own takes them up to 3.0. (src/tl_marks.py on this branch.)
+on:
+  push:
+    branches: [variants]
+    paths: [.github/workflows/variants2.yml]
+permissions:
+  contents: read
+env:
+  DATA: https://github.com/marttibot/turnlinks-data/raw/main
+  SCROLLTURNS: https://github.com/NikhilGogu/scrollturns/releases/download/v0.1.0/pherc332_surfaces.zip
+jobs:
+  held:
+    name: ${{ matrix.what }}, round ${{ matrix.round }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 181
+    strategy:
+      fail-fast: false
+      matrix:
+        what: [each as it runs]
+        round: [1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt && make -j4
+      - run: |
+          python turnlinks.py unpack PHerc0332 $DATA/PHerc0332_solved_{1,2,3}.zip
+          curl -sSfL --retry 8 -o o.zip "$SCROLLTURNS" && unzip -q o.zip
+          python src/eval/remake_0332.py PHerc0332 scrollturns=pherc332_surfaces/surfaces out --part $((${{ matrix.round }} - 1)) --threads 4 --mem 11
+          python -c "import json; print({k: [sum(2 * w > n for w, n in q.values()), len(q)] for k, q in json.load(open('out/part.json')).items()}, 'fibres mostly on a wrong winding, of all')"
+          python -c "import json; print('EACH', json.dumps(json.load(open('out/part.json'))))"
