@@ -1,0 +1,46 @@
+[
+ {
+  "name": "pherc0139_z14784",
+  "config": "PHerc0139_2um",
+  "planes": "1848:2784",
+  "other": "https://github.com/marttibot/turnlinks-data/raw/main/PHerc0139_best_windings.zip",
+  "called": "TurnLinks, best",
+  "say": "4",
+  "about": "18 mm of PHerc. 139, z 14,784 to 22,272 of the scan. It starts from our best numbers, which already include the fibres that the team’s annotators had traced by 27 December 2026. The fibres themselves are not on this page. Nobody has checked the result. <a href=\"https://github.com/marttibot/turnlinks\">What is this?</a>",
+  "credit": "TurnLinks, best: our own published numbers, made with <a href=\"https://github.com/AndreasHad04/pherc139-unrolled\" target=\"_blank\" rel=\"noopener\">VOLUTA</a> by AndreasHad (CC BY-NC 4.0) and with the fibres that the team’s annotators had traced by 27 December 2026",
+  "release": true
+ },
+ {
+  "name": "pherc0139_z21888",
+  "config": "PHerc0139_2um",
+  "planes": "2736:3672",
+  "other": "https://github.com/marttibot/turnlinks-data/raw/main/PHerc0139_best_windings.zip",
+  "called": "TurnLinks, best",
+  "say": "4",
+  "about": "18 mm of PHerc. 139, z 21,888 to 29,376 of the scan. It starts from our best numbers, which already include the fibres that the team’s annotators had traced by 27 December 2026. The fibres themselves are not on this page. Nobody has checked the result. <a href=\"https://github.com/marttibot/turnlinks\">What is this?</a>",
+  "credit": "TurnLinks, best: our own published numbers, made with <a href=\"https://github.com/AndreasHad04/pherc139-unrolled\" target=\"_blank\" rel=\"noopener\">VOLUTA</a> by AndreasHad (CC BY-NC 4.0) and with the fibres that the team’s annotators had traced by 27 December 2026",
+  "release": true
+ },
+ {
+  "name": "pherc0139_z28992",
+  "config": "PHerc0139_2um",
+  "planes": "3624:4560",
+  "other": "https://github.com/marttibot/turnlinks-data/raw/main/PHerc0139_best_windings.zip",
+  "called": "TurnLinks, best",
+  "say": "4",
+  "about": "18 mm of PHerc. 139, z 28,992 to 36,480 of the scan. It starts from our best numbers, which already include the fibres that the team’s annotators had traced by 27 December 2026. The fibres themselves are not on this page. Nobody has checked the result. <a href=\"https://github.com/marttibot/turnlinks\">What is this?</a>",
+  "credit": "TurnLinks, best: our own published numbers, made with <a href=\"https://github.com/AndreasHad04/pherc139-unrolled\" target=\"_blank\" rel=\"noopener\">VOLUTA</a> by AndreasHad (CC BY-NC 4.0) and with the fibres that the team’s annotators had traced by 27 December 2026",
+  "release": true
+ },
+ {
+  "name": "trial",
+  "config": "PHerc0139_2um",
+  "planes": "2400:2496",
+  "other": "https://github.com/marttibot/turnlinks-data/raw/main/PHerc0139_best_windings.zip",
+  "called": "TurnLinks, best",
+  "say": "4",
+  "about": "2 mm of PHerc. 139, z 19,200 to 19,968 of the scan. It starts from our best numbers, which already include the fibres that the team’s annotators had traced by 27 December 2026. The fibres themselves are not on this page. Nobody has checked the result. <a href=\"https://github.com/marttibot/turnlinks\">What is this?</a>",
+  "credit": "TurnLinks, best: our own published numbers, made with <a href=\"https://github.com/AndreasHad04/pherc139-unrolled\" target=\"_blank\" rel=\"noopener\">VOLUTA</a> by AndreasHad (CC BY-NC 4.0) and with the fibres that the team’s annotators had traced by 27 December 2026",
+  "release": false
+ }
+]

@@ -1,0 +1,111 @@
+name: Make a part of a scroll ready to trace in
+
+# Started by hand under "Actions", here or in a fork of yours, this numbers some planes of a scroll on one of GitHub's own machines (four
+# cores, no GPU, free for public repositories), from the public files alone. What comes out is a folder that solves for VC3D:
+#   python tl_vc3d.py --page FOLDER
+# It stays under the run for 90 days. 17 mm of PHerc. 139 at 2.4 um take some hours.
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: A name for the folder
+        default: my_part
+      config:
+        description: The scroll, a file of configs/
+        default: PHerc0139_2um
+      planes:
+        description: Planes of the run, first:end. One is 17 to 19 um high
+        default: "1856:2752"
+      other:
+        description: "Closed windings of another unrolling that shall have a say (address of a .zip or .tar.xz with one tifxyz folder per winding), or nothing"
+        default: ""
+      say:
+        description: Its weight. 0.5 is usual, 4 for one that follows its sheets better than TurnLinks alone
+        default: "0.5"
+  push:
+    branches: [parts]
+    paths: [.github/parts.json]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: parts-${{ github.ref }}-${{ inputs.name }}
+  cancel-in-progress: true
+
+jobs:
+  list:
+    runs-on: ubuntu-24.04
+    outputs:
+      parts: ${{ steps.parts.outputs.parts }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: parts
+        env:
+          ONE: ${{ toJSON(inputs) }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then parts=$(jq -c . .github/parts.json); else parts=$(jq -c '[.]' <<< "$ONE"); fi
+          echo "parts=$parts" >> "$GITHUB_OUTPUT"
+
+  part:
+    name: ${{ matrix.part.name }}
+    needs: list
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write  # only for the last but one step: the release that keeps the parts we publish
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(needs.list.outputs.parts) }}
+    env:
+      NAME: ${{ matrix.part.name }}
+      CONFIG: configs/${{ matrix.part.config }}.json
+      PLANES: ${{ matrix.part.planes }}
+      OTHER: ${{ matrix.part.other }}
+      CALLED: ${{ matrix.part.called || 'other' }}
+      SAY: ${{ matrix.part.say || '0.5' }}
+      ABOUT: ${{ matrix.part.about }}
+      CREDIT: ${{ matrix.part.credit }}
+      SC: "32"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt && make -j4
+      - name: Pieces of sheet, the way out, and the evidence between them
+        run: python turnlinks.py run "$CONFIG" out --z0 "${PLANES%:*}" --z1 "${PLANES#*:}" --threads 4 --mem 11 --stages sheets,orient,evidence
+      - name: What the other unrolling says
+        if: matrix.part.other != ''
+        run: |
+          mkdir other && cd other && curl -sSL --retry 5 -o file "$OTHER"
+          case "$OTHER" in *.zip) unzip -q file;; *) tar -xf file;; esac; rm file; cd ..
+          folder=$(dirname "$(find other -name meta.json -path '*/w*' | head -n 1)"); folder=$(dirname "$folder")
+          python src/tl_witness.py out "$CALLED=$folder" --say "$SAY"
+      - name: One number for every piece
+        run: python src/tl_parts.py out --mem 11
+      - name: The page that solves
+        run: |
+          python web/export_live.py out "$NAME" --whole --tiles none --about "$ABOUT" --credit "$CREDIT" --send https://github.com/marttibot/turnlinks-data/issues/new
+          ls -l "$NAME"; node web/test_node.mjs "$NAME" || true
+          zip -qr -1 "$NAME.zip" "$NAME"
+          python -c "import json; a, s = (json.load(open('out/' + f)) for f in ('run.json', 'solve.json')); print('planes', a['z0'], a['z1'], s)" | cut -c1-900 | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.part.name }}
+          path: ${{ matrix.part.name }}.zip
+          compression-level: 0
+      - name: Into the release of parts
+        if: github.event_name == 'push' && matrix.part.release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view parts > /dev/null 2>&1 || gh release create parts --prerelease --title "Parts of scrolls, ready to trace in" --notes "Folders for \`python tl_vc3d.py --page FOLDER\`, made on GitHub's own machines by the workflow \"Make a part of a scroll ready to trace in\". Data: CC BY-NC 4.0, from the open data of the Vesuvius Challenge." || true
+          gh release upload parts "$NAME.zip" --clobber
+      - name: How long it took
+        if: always()
+        run: python -c "import json; q = json.load(open('out/stages.json')); print(', '.join(f'{k} {v[\"seconds\"]:.0f} s' for k, v in q.items() if isinstance(v, dict) and 'seconds' in v))" | tee -a "$GITHUB_STEP_SUMMARY" || true
