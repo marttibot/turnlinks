@@ -14,7 +14,7 @@ You trace fibres in VC3D as usual. Whenever VC3D saves one, the winding numbers 
 
 You need a VC3D from December 2026 (one whose fibre store has schema 22). Open a project first, for example *File, Open Data catalog, PHerc0332*, and work in [whichever of its volumes](#which-volume) you like.
 
-**The quick way, on Windows, Mac or Linux: a page in your browser does the solving.** There is nothing to install or compile except Python 3.10 or newer. Download two files from this repository:
+**The quick way, on Windows, Mac or Linux: a page in your browser does the solving.** There is nothing to install or compile except Python 3.9 or newer (`python3` on a Mac will do). Download two files from this repository:
 
 ```
 curl.exe -O https://raw.githubusercontent.com/marttibot/turnlinks/main/src/tl_vc3d.py -O https://raw.githubusercontent.com/marttibot/turnlinks/main/src/tl_store.py
@@ -28,34 +28,33 @@ python tl_vc3d.py --page
 |---|---|---|---:|
 | PHerc0332 | 20251211183505 | the whole scroll, numbered from the scan alone, as in the film | 45 MB |
 | with `--page pherc0332_best` | the same | our best version of the whole scroll, with the fibres of the team in it: along 306 of them no sheet switch is left (from the scan alone: 113). A new fibre changes less here, a median of about 90 pieces of sheet | 46 MB |
-| PHercParis4 (Scroll 1) | 20260411134726 | 18 mm, planes 33,792 to 41,664 | 66 MB |
-| PHerc0139 | 20260102150214 | 18 mm, planes 35,136 to 43,000, our best version: along 351 of the team's fibres 7 sheet switches are left (from the scan alone: 137) | 50 MB |
-| further down in it | the same | three more parts of 18 mm with the same numbers: planes 28,992 to 36,472, 21,888 to 29,368 and 14,784 to 22,264 | 35 to 53 MB each |
-| PHerc1451 | 20260319101107 | 18 mm, planes 45,312 to 53,176, our best version, with the team's fibres in it: along 238 of them 5 sheet switches are left (from the scan alone: 59) | 19 MB |
-| PHercMANB | 20260323091048 | 18 mm, planes 33,024 to 40,888, our best version: along 127 of the team's fibres 2 sheet switches are left (from the scan alone: 28) | 15 MB |
+| PHercParis4 (Scroll 1) | 20260411134726 | **the whole scroll,** in 11 parts of 15 mm, planes 12,288 to 73,151: our best version, with the lines, the patches and the fibres of the team in its numbers | 30 to 57 MB each |
+| PHerc0139 | 20260102150214 | **the whole scroll,** in 10 parts of 19 mm, planes 3,264 to 76,991: our best version, with the fibres of the team in its numbers | 18 to 62 MB each |
+| PHerc1451 | 20260319101107 | **the whole scroll** but its lowest 17 mm, in 5 parts of 27 mm, planes 6,912 to 59,903: likewise | 26 to 32 MB each |
+| PHercMANB | 20260323091048 | **the whole scroll** but 5 mm at its upper end, in 7 parts of 25 mm, planes 3,840 to 70,655: likewise | 16 to 23 MB each |
 | twelve [scrolls of the 2027 Grand Prize](PRIZE_SCROLLS.md) | the one of 2025 | **the whole scroll,** in 10 to 20 parts of 11 to 17 mm: our published windings, numbered from the scan with sheetwalk as a second opinion, without any fibre | 18 to 70 MB each |
 | the other one, PHerc. 268 | the one of 2025 | 9 mm from its middle | 71 MB |
 
-**A scroll in several parts:** TurnLinks takes the one in which VC3D's focus point lies. Click or trace in another one, and that one is loaded: the page loads itself again, your fibres come in again, and after some seconds VC3D shows the sheet there. Every part comes from the web once and then stays on your computer; the terminal says where. The windings of all parts of a scroll are counted alike, from the innermost one of the whole scroll outward. But near its two ends a part knows less: of the pieces of sheet that two neighbouring parts share, a median of 92 % have the same number in both (59 to 100 % at the 136 borders, the lowest in the tangle of PHerc. 813). So a number can change when the next part comes. (Tried in the real VC3D 583a11a: by an AI agent on Windows with the parts of PHerc. 139, where another part was there in 5 to 9 seconds, and under Linux with those of PHerc. 358, [after every change of the program](../tests/in_vc3d.py).)
+**A scroll in several parts:** TurnLinks takes the one in which VC3D's focus point lies. Click or trace in another one, and that one is loaded: the page loads itself again, your fibres come in again, and after some seconds VC3D shows the sheet there. Every part comes from the web once and then stays on your computer; the terminal says where. The windings of all parts of a scroll are counted alike, from the innermost one of the whole scroll outward. But near its two ends a part knows less: of the pieces of sheet that two neighbouring parts share, a median of 92 % have the same number in both (59 to 100 % at the 136 borders of the prize scrolls, the lowest in the tangle of PHerc. 813; 93 to 100 % in the scrolls with traced fibres). So a number can change when the next part comes. (Tried in the real VC3D 583a11a: by an AI agent on Windows with the parts of PHerc. 139, where another part was there in 5 to 9 seconds, and under Linux with those of PHerc. 358, [after every change of the program](../tests/in_vc3d.py).)
 
 <details>
 <summary>Volume and planes of each prize scroll</summary>
 
 | in VC3D | solved in volume | the whole scroll | its middle alone, with `--page` and the name in small letters | to load for the middle |
 |---|---|---|---|---:|
-| PHerc0125 | 20250821151825 | 14 parts, planes 1,728 to 20,735 | 10,128 to 11,086 | 24 MB |
-| PHerc0191 | 20250821151635 | 14 parts, planes 2,112 to 18,863 | 9,216 to 10,174 | 31 MB |
-| PHerc0211 | 20250821151803 | 11 parts, planes 1,008 to 19,007 | 9,408 to 10,366 | 18 MB |
-| PHerc0257 | 20250821151750 | 10 parts, planes 1,920 to 17,759 | 9,168 to 10,126 | 22 MB |
-| PHerc0268 | 20251110183117 | – | 6,912 to 7,966 | 71 MB |
-| PHerc0358 | 20250821151737 | 10 parts, planes 1,104 to 14,063 | 6,912 to 7,870 | 29 MB |
-| PHerc0800 | 20250521135224 | 20 parts, planes 1,968 to 22,415 | 11,616 to 12,670 | 40 MB |
-| PHerc0813 | 20250821151723 | 10 parts, planes 1,968 to 16,751 | 8,592 to 9,550 | 25 MB |
-| PHerc0826 | 20250821151701 | 10 parts, planes 1,392 to 16,943 | 7,968 to 8,926 | 18 MB |
-| PHerc1203 | 20250820131727 | 11 parts, planes 1,008 to 18,527 | 9,216 to 10,174 | 19 MB |
-| PHerc1218 | 20250521120456 | 13 parts, planes 1,488 to 22,175 | 11,088 to 12,142 | 18 MB |
-| PHerc1447 | 20250521151220 | 13 parts, planes 1,920 to 22,991 | 11,616 to 12,670 | 23 MB |
-| PHerc1545 | 20250821151648 | 12 parts, planes 1,008 to 20,783 | 10,176 to 11,134 | 14 MB |
+| PHerc0125 | 20250821151825 | 14 parts, planes 1,728 to 20,735 | 10,128 to 11,087 | 24 MB |
+| PHerc0191 | 20250821151635 | 14 parts, planes 2,112 to 18,863 | 9,216 to 10,175 | 31 MB |
+| PHerc0211 | 20250821151803 | 11 parts, planes 1,008 to 19,007 | 9,408 to 10,367 | 18 MB |
+| PHerc0257 | 20250821151750 | 10 parts, planes 1,920 to 17,759 | 9,168 to 10,127 | 22 MB |
+| PHerc0268 | 20251110183117 | – | 6,912 to 7,967 | 71 MB |
+| PHerc0358 | 20250821151737 | 10 parts, planes 1,104 to 14,063 | 6,912 to 7,871 | 29 MB |
+| PHerc0800 | 20250521135224 | 20 parts, planes 1,968 to 22,415 | 11,616 to 12,671 | 40 MB |
+| PHerc0813 | 20250821151723 | 10 parts, planes 1,968 to 16,751 | 8,592 to 9,551 | 25 MB |
+| PHerc0826 | 20250821151701 | 10 parts, planes 1,392 to 16,943 | 7,968 to 8,927 | 18 MB |
+| PHerc1203 | 20250820131727 | 11 parts, planes 1,008 to 18,527 | 9,216 to 10,175 | 19 MB |
+| PHerc1218 | 20250521120456 | 13 parts, planes 1,488 to 22,175 | 11,088 to 12,143 | 18 MB |
+| PHerc1447 | 20250521151220 | 13 parts, planes 1,920 to 22,991 | 11,616 to 12,671 | 23 MB |
+| PHerc1545 | 20250821151648 | 12 parts, planes 1,008 to 20,783 | 10,176 to 11,135 | 14 MB |
 
 </details>
 
@@ -72,11 +71,11 @@ For the prize scrolls they are [on their own page](PRIZE_SCROLLS.md#trace-in-one
 
 ### Which volume?
 
-Most scrolls have been scanned or reconstructed more than once, and a sheet does not lie at the same x, y, z in two volumes. **It does not matter which one you have open.** TurnLinks leads your clicks and fibres to the volume in which the scroll was solved, and the sheets back, with the published registrations. So PHerc. 332 works just as VC3D opens it, in a scan with voxels of 7.91 µm that lies upside down to ours, and so do the copies with "fast" in their names, which load faster.
+Most scrolls have been scanned or reconstructed more than once, and a sheet does not lie at the same x, y, z in two volumes. **It does not matter which one you have open.** TurnLinks leads your clicks and fibres to the volume in which the scroll was solved, and the sheets back, with the published registrations. So PHerc. 332 works just as VC3D opens it, in a scan with voxels of 7.91 µm that lies upside down to ours, and so do the copies with "fast" in their names, which load faster. (Tried by an AI agent, Astra, on Windows on 30 December: in that scan the line of the sheet runs 11 µm from the clicked layer, and 2.3 seconds after a fibre was saved its sheet was there.)
 
 - **The new reconstructions of 23 December** (`vctomo`), which the Grand Prize allows as well since 25 December, have no registration in the open data yet. In them everything lies up to 0.6 mm further up or down. TurnLinks takes the matrices of [HARMOS](https://github.com/AndreasHad04/vctomo-align) (MIT licence), one for each scroll; we have measured them again and found the same, to within 0.6 voxels. To move files between the old and the new volumes use HARMOS itself, or [scroll-relink](https://github.com/milosontheGIT/scroll-relink) or [carryover](https://github.com/vidigoat/carryover): they also correct what no single matrix can.
 - **Not yet:** PHerc. 1451 in 20250521151225 (the one that VC3D opens first, so please choose 20260319101107), PHerc. 1447 in 20261223111419, and two old volumes of Scroll 1 (20230206171837 and 20260310173927). One matrix does not fit there, or nobody has published one.
-- VC3D versions later than 583a11a count in the voxels of the finest volume of a project, whichever is shown. TurnLinks follows them, but only a program that plays VC3D has tried this so far: no such version is published.
+- VC3D versions later than 583a11a count in the voxels of the finest volume of a project, whichever is shown. TurnLinks follows them, but so far we could try this only with a stand-in for VC3D: no such version is published.
 
 **Another part, or another scroll? GitHub makes it for you,** on its own machines, free of charge and without a GPU, from the public files alone. Fork this repository on github.com, open *Actions* in your copy, choose *Make a part of a scroll ready to trace in*, press *Run workflow*, and give the name of a [configuration](../configs) and the planes, as VC3D counts them. When the run is done, its page has a zip file at the bottom. Unpack it, and run `python tl_vc3d.py --page FOLDER`. The three further parts of PHerc. 139 in the table were made this way, in 9 to 14 minutes each.
 
@@ -98,12 +97,14 @@ python src\tl_vc3d.py                                       # and this on Window
 |---|---|
 | save a fibre, or change one, or link two | the sheet through the place where most has changed: 12 cm of it laid flat in the main window, and its line in the slices |
 | look at your new fibre in the fibre tab (`--dots`) | the same sheet as green points across the fibre, at each of the last twelve points that you placed |
-| press Ctrl and click on a sheet in a slice | this sheet, with its winding number in the list of surfaces. Where no sheet was detected, or only a scrap, the terminal says so, and also where most of this number lies on another sheet: "Most pieces of sheet with this number lie 0.9 mm beside this place: a fold, or a wrong number" |
+| press Ctrl and click on a sheet in a slice | this sheet, with its winding number in the list of surfaces. Where no sheet was detected, or only a scrap, the terminal says so, and also where most of this number lies on another sheet: "Most pieces of sheet with this number lie 0.9 mm beside this place: a fold, or a wrong winding number" |
 | open the list of points (`--next 50`) | the 50 places where the numbers are most in doubt, the worst first. A double click goes there. A fibre across such a place helps most |
 
 ![VC3D's fibre tab: a cut across the fibre at one of its points, yellow, and the sheet that TurnLinks puts it on, green](figures/vc3d_fibre_tab.jpg)
 
 *The fibre tab, a cut across a fibre (yellow: a point of the fibre; traced by an AI agent). Green: the sheet it belongs to by the numbers, two seconds after it was saved. If the green points leave the papyrus on which you see your fibre, the numbers are still wrong there: keep tracing, or link the fibre to one that has a winding number.*
+
+**To start a fibre**, hold Ctrl, right-click on the sheet in a slice, and choose *New line annotation*. (The right button alone only moves the picture.) If VC3D then says *No Lasagna dataset is selected for the active volume*, tick *Cspline only (no Lasagna / predictions)* under *Fibers*, in the bar at the bottom of the window. A fibre that begins in the XY slice runs along the scroll at first: go on along its strip before you set the next point, because a second click at the height of the first one moves that point.
 
 **In a prize scroll** there are no fibre predictions to follow. For every new fibre, choose *Lasagna* in the box at the upper left of the fibre tab (VC3D starts each one with *Fiber model*), and wait until it says "optimized". Set a point every 0.3 to 0.5 mm: between points that lie further apart the line can leave its sheet. At which height in its sheet a fibre runs does not matter, up to about 60 µm from the usual one, if it has six points of half a millimetre or more: TurnLinks finds it ([the test](CHOICES.md)). [Nine fibres that an AI agent traced this way](PRIZE_SCROLLS.md#the-first-fibres-that-change-something), and what they changed.
 
@@ -114,7 +115,7 @@ The terminal says what each fibre changed and how long it took, for example `win
 <details>
 <summary>To repeat the film on the front page</summary>
 
-In PHerc. 332: type `7301, 4721, 20349` into the field *Focus*, right-click on the sheet there in the XY slice, choose *New line annotation*, and add two more points on the same fibre, near `5477, 4989, 20223` and `9208, 5102, 20600`. (At most places a fibre changes nothing: 84 % of the annotators' fibres agreed with the numbers already.)
+In PHerc. 332: type `7301, 4721, 20349` into the field *Focus*, hold Ctrl and right-click on the sheet there in the XY slice, choose *New line annotation*, and add two more points on the same fibre, near `5477, 4989, 20223` and `9208, 5102, 20600`. (At most places a fibre changes nothing: 84 % of the annotators' fibres agreed with the numbers already.)
 
 **To make it look like the film:** *Composite View* in the bar at the bottom of the window, *Enable Composite View* (key C), 5 layers in front and 5 behind; VC3D forgets this when it is closed. For lines that are easier to see: *Viewer Controls, View, Intersection thickness* 2, and *File, Settings, Segment Viewer, Intersection opacity* 100 %.
 

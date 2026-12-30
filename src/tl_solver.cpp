@@ -1,6 +1,6 @@
 // tl_solver.cpp: the solver of tl_tension.h as a library with plain C functions, for tl_solver.py and other programs.
 // Part of TurnLinks. MIT licence.   Built by make: src/libsolver.so
-#include "tl_tension.h"
+#include "tl_circulation.h"
 
 struct Problem {
   tl::Tension solver;
@@ -45,4 +45,16 @@ const int* tl_changed(Problem* p) { return p->changed.data(); }
 const int* tl_label(Problem* p) { return p->solver.label.data(); }
 int tl_proven(Problem* p) { return p->solver.optimal(); }
 double tl_cost(Problem* p) { return p->solver.energy(); }
+// A problem from nothing but its arcs, solved once (tl_circulation.h). 0: done, 1: not proven, 2: the targets do not go together
+int tl_circulation(int64_t nodes, int64_t arcs, const int64_t* a, const int64_t* b, const int64_t* target, const int64_t* down, const int64_t* up, int64_t* number, int64_t* flow) {
+  try {
+    tl::Circulation c(nodes, arcs, a, b, target, down, up);
+    if (!c.solve()) return 1;
+    for (int64_t i = 0; i < nodes; i++) number[i] = c.number(i);
+    c.flows(flow);
+    return 0;
+  } catch (const std::invalid_argument&) {
+    return 2;
+  }
+}
 }

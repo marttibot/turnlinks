@@ -141,7 +141,7 @@ This writes the 200 most doubtful places as points for VC3D, the heaviest first 
 vc_object_ingest --db project.vcobj --author YOU --point-collections places.json
 ```
 
-Or without any file: **N** on the page goes to the next of these places, and **C** copies it for VC3D (below). Trace a fibre across the place, and the numbers follow. [What this order saves in two scrolls](RESULTS.md#which-fibre-first). (Such lists for five scrolls are [in the data repository](https://github.com/marttibot/turnlinks-data/tree/main/places), with the fibres of the team already used.)
+Or without any file: **N** on the page goes to the next of these places, and **C** copies it for VC3D (below). Trace a fibre across the place, and the numbers follow. [What this order saves in two scrolls](RESULTS.md#which-fibre-first). (Such lists for 14 scrolls are [in the data repository](https://github.com/marttibot/turnlinks-data/tree/main/places), in the five with traced fibres after all of these were used.)
 
 **From one window to the other.** C on the page copies the place under the mouse as VC3D writes it, `x, y, z` in voxels of the full scan. In VC3D paste it into the field *Focus* and press Enter. The button next to this field copies a place there, and Ctrl + V on the page goes to it. This also works in the page that needs no installation.
 
@@ -290,6 +290,57 @@ It needs no graphics card, and nothing is compiled. `MY_FOLDER` holds your `tifx
 
 **What the list does not say** is which of the two is wrong, and not every border is a sheet switch. An AI agent (Astra) looked at one point of each of the nine largest places of this example in VC3D, first without any surface. At one of them, the fifth, sheetwalk's winding crosses to the next sheet, and ours stay on theirs. At five both leave the papyrus: they bridge a gap, or run on past a torn edge. At three the sheets are pressed so tightly that it cannot be told. Where people have traced fibres (`PHerc0139_best`, `PHerc0332_best`, `PHerc1451_best`, `PHercMANB_best`, `PHercParis4_best`), it is mostly the other one: along those of the team's fibres that go round PHerc. 139, [2 % of the way lies on another winding in ours, and 6 to 10 % in two others](RESULTS.md#fibres-that-people-trace), but ours was given these fibres. In the prize scrolls nobody has traced any, and there [it is open](PRIZE_SCROLLS.md#a-blind-test-in-the-scan). So look at the place in the scan. If you trace a fibre across it, [TurnLinks solves the whole scroll again](INSIDE_VC3D.md), and with your unrolling as a [witness](#other-unrollings-as-witnesses) it starts from yours.
 
+## The winding of any place, for a program of your own
+
+On which winding does a place of the scan lie, and how many windings are two places apart?
+
+```
+python3 turnlinks.py at PHerc0125 places.csv --out answer.csv
+python3 turnlinks.py at PHercParis4 pairs.csv --pairs --level 2 --out answer.csv
+```
+
+`places.csv` has x, y, z of one place in a line, in voxels of the full scan. `--level 2`: they are voxels of its level 2. `--volume 20261223220532`: they lie in another scan of this scroll, for example in its new reconstruction of 23 December 2026. The program fetches [our closed windings](DATA.md) of the scroll once (30 to 170 MB, 17 scrolls), needs neither a solved run nor a GPU, and adds to every line:
+
+| column | what it says |
+|---|---|
+| `winding` | the number of the winding, as its folder in the files is called. It grows by one from sheet to sheet outward. Empty: there is no surface within 63 µm (`--within`) |
+| `turns` | the same counted along the sheet, with the part of the turn |
+| `um` | how far the place lies from the surface, outward |
+| `detected` | 1: a sheet was detected there. 0: the surface only bridges a gap |
+| `trust` | how likely it is that the winding is still on its sheet there, in per cent |
+| `second` | 1: another winding is within the distance, too |
+
+With `--pairs` a line holds two places, and `apart` says how many windings the second one lies further out, seen from one side of the roll.
+
+**How often is it right?** In Scroll 1 people have marked rows of sheets, one number for every sheet. We take all pairs of marks in a row that lie one to six windings apart, and ask how many windings lie between them:
+
+| | pairs | `apart` is right (95 % interval) |
+|---|---:|---:|
+| all | 8,156 | 91.4 % (88.1 to 94.1) |
+| with an answer | 98 % of them | 93.5 % (90.9 to 95.6) |
+| **`trust` of 90 or more at both places** | 55 % | **98.3 %** (97.0 to 99.3) |
+| 80 to 89 at the lower one | 36 % | 91.9 % (88.3 to 95.0) |
+| below 80 | 6 % | about 60 % |
+
+This is with `--alone`: our windings from the scan alone, which know nothing of these marks. So take this option for a fair test; the best windings, which are taken without it, have such marks in them. To repeat it, in about a minute:
+
+```
+python3 src/eval/marked_pairs.py make pairs.csv
+python3 turnlinks.py at PHercParis4 pairs.csv --pairs --level 2 --alone --out answer.csv
+python3 src/eval/marked_pairs.py score answer.csv
+```
+
+In a program of your own:
+
+```python
+import sys; sys.path.insert(0, "src"); import tl_at
+scroll = tl_at.Scroll("PHerc0125")
+found = scroll.at(places)               # an array of x y z; found["winding"], found["trust"] ... are arrays
+apart = scroll.apart(first, second)     # two arrays of x y z: whole numbers, NaN without an answer
+```
+
+[PatchTies](RESULTS.md#in-somebody-elses-fits-of-scroll-1) has made inputs for the team's spiral fit from such numbers of ours.
+
 ## A new scroll
 
 *Only a part of a scroll that has a [configuration](../configs)? [GitHub can make it](INSIDE_VC3D.md#start), or [the whole of it](#a-whole-scroll-without-a-computer-of-your-own), without a computer of your own.*
@@ -331,13 +382,13 @@ A few chunks are numbered with both directions, and the right one costs less. Th
 
 ## A whole scroll without a computer of your own
 
-GitHub lends its machines (four cores, 16 GB, no graphics card) free of charge to public repositories, and that is enough for a whole prize scroll. PHerc. 191 went from the public files to 108 closed windings there in 5.3 hours, with nobody watching, and nothing had to be installed.
+GitHub lends its machines (four cores, 16 GB, no graphics card) free of charge to public repositories, and that is enough for a whole prize scroll. PHerc. 191 went from the public files to 108 closed windings there in 5.3 hours, with nobody watching, and nothing had to be installed. PHerc. 826, [started with the button](https://github.com/marttibot/turnlinks/actions/runs/52798192443) that is described here, took 1 hour 55 minutes, with sheetwalk as a second opinion and to the exact minimum.
 
-1. **Fork this repository** on github.com; a free account will do. Open *Actions* in your copy, and allow its workflows.
-2. Choose ***Unroll a whole scroll***, press *Run workflow*, and give the name of a [configuration](../configs), for example `PHerc0191`. For a second opinion give the address of another unrolling as well, one `tifxyz` folder per winding in a `.zip` or `.tar.xz`. [sheetwalk](https://github.com/musicowololo-source/sheetwalk)'s of this scroll is `https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc0191-windings.tar.xz`, and those of the other scrolls are called alike.
-3. **Some hours later** the page of the run has files at its bottom: `PHerc0191_windings`, the closed windings as `tifxyz`, with a list and pictures of the places where the two unrollings part (it stays for 90 days), and for a week `pieces-0`, `pieces-1` ... and `numbers`: unpacked into one folder, these are the solved run, for [`turnlinks.py live`](#one-after-the-other-live).
+1. **Fork this repository** on github.com; a free account will do. Leave the copy public (in a private one the machines are not free). Open *Actions* in it, and press the green button that allows its workflows.
+2. Choose ***Unroll a whole scroll*** in the list on the left. *Run workflow* on the right opens a small form. Give the name of a [configuration](../configs), for example `PHerc0191`, and press the green button in the form; a few seconds later the run stands in the list. (The other fields can stay as they are: *machines*, how many share the work, and *solve*, which is explained below.) For a second opinion give the address of another unrolling as well, one `tifxyz` folder per winding in a `.zip` or `.tar.xz`. [sheetwalk](https://github.com/musicowololo-source/sheetwalk)'s of this scroll is `https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc0191-windings.tar.xz`, and those of the other scrolls are called alike.
+3. **Some hours later** the page of the run has files at its bottom, for everybody who is signed in to GitHub. `PHerc0191_windings` holds the closed windings as `tifxyz` in a zip file of their own, and, if you gave another unrolling, a second one with a list and pictures of the places where the two part; it stays for 90 days. `pieces-0`, `pieces-1` ... and `numbers` stay for a week: unpacked into one folder, these are the solved run, for [`turnlinks.py live`](#one-after-the-other-live). (`ready` and `solved-0` ... are only steps in between.)
 
-Up to 18 machines share the pieces of sheet (of PHerc. 191 the slowest needed 15 minutes), then the numbers are solved in parts, joined, and carried on from there to the exact minimum for the whole scroll. GitHub ends every job after six hours. If that is not enough for the last step, the numbers of the joined parts are kept, which are close to it; for a badly crushed scroll choose *in parts* at once. The result is the same as on a computer of your own: the same programs with the same settings.
+Up to 18 machines share the pieces of sheet (of PHerc. 191 the slowest needed 15 minutes), then the numbers are solved in parts, joined, and carried on from there to the exact minimum for the whole scroll. GitHub ends every job after six hours. If that is not enough for the last step, the numbers of the joined parts are kept, which are close to it; for a badly crushed scroll choose *in parts* under *solve* at once. The result is the same as on a computer of your own: the same programs with the same settings.
 
 ## Requirements
 

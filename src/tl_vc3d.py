@@ -29,7 +29,7 @@ not ours moves to his store, but not while a fibre is open (see Desk). If VC3D i
 go on when it is open again. While a surface is being edited nothing is touched.
 
 If the session does not watch VC3D's store itself (--watch), its fibres are read here (tl_store.py) and handed over. So the two need
-not see the same files. Nothing else is needed but Python 3.10 or newer.
+not see the same files. Nothing else is needed but Python 3.9 or newer.
 """
 
 import argparse
@@ -74,14 +74,15 @@ MORE = SLABS + "parts.json"  # further parts, so many that a whole scroll is cov
 KEPT = os.path.join(os.environ.get("LOCALAPPDATA") or os.environ.get("XDG_CACHE_HOME") or os.path.join(os.path.expanduser("~"), ".cache"), "turnlinks")  # those that come as one zip file stay here
 AWAY, SHUT = 45, 12  # seconds: the page in the browser has gone; it has not come back after its connection was closed
 PATIENCE = 2, 5, 10, 20  # seconds, one after the other: GitHub says "too many requests" (429) if a network has asked it very often, and answers again soon
-PAGES = {  # that can solve: the volume that has to be open in VC3D, where the page is, and the planes of the scan if a scroll has several parts
+PAGES = {  # that can solve: the volume that has to be open in VC3D, where the page is, and the planes of the scan if a scroll has several parts. The
+    # parts of whole scrolls come from the list on the web (MORE), and go before those here: these are for want of it, or for --page NAME
     "pherc0332": ("20251211183505", SITE + "turnlinks-data/pherc0332"),
     "pherc0332_best": ("20251211183505", SLABS + "pherc0332_best"),
     "scroll1_slab": ("20260411134726", SITE + "turnlinks-data/scroll1_slab"),
-    "pherc0139_best": ("20260102150214", SLABS + "pherc0139_best", 35136, 43000),
-    "pherc0139_z28992": ("20260102150214", SLABS + "pherc0139_z28992", 28992, 36472),
-    "pherc0139_z21888": ("20260102150214", SLABS + "pherc0139_z21888", 21888, 29368),
-    "pherc0139_z14784": ("20260102150214", SLABS + "pherc0139_z14784", 14784, 22264),
+    "pherc0139_best": ("20260102150214", SLABS + "pherc0139_best"),
+    "pherc0139_z28992": ("20260102150214", SLABS + "pherc0139_z28992"),
+    "pherc0139_z21888": ("20260102150214", SLABS + "pherc0139_z21888"),
+    "pherc0139_z14784": ("20260102150214", SLABS + "pherc0139_z14784"),
     "pherc1451_best": ("20260319101107", SLABS + "pherc1451_best"),
     "phercmanb_best": ("20260323091048", SLABS + "phercmanb_best"),
     "pherc0125": ("20250821151825", SLABS + "pherc0125"),
@@ -123,6 +124,9 @@ OTHERS = {  # further volumes of these scrolls -> the one in which our pages cou
     "20231201141544": ("20251211183505", "-0.375387873 -0.636104713 -0.000558836 12419.265 -0.635873354 0.375925836 0.028217526 6673.771 -0.023125443 0.014728472 -0.738361225 24938.043"),  # PHerc. 332
     "20261223203033": ("20250821151737", "0.999900411 0.000016597 0.000020488 0.213 -0.000016597 0.999939696 -0.000028801 0.6 -0.000020546 0.000028881 1.002705336 -36.819"),  # PHerc. 358
     "20261223203449": ("20250821151723", "0.999983145 0.000010493 -0.000003656 1.098 -0.000010493 0.999970313 0.000002666 1.097 0.000003666 -0.000002673 1.00269661 -2.409"),  # PHerc. 813
+    "20250804134230": ("20260309142202", "-0.25646627 -0.017132398 0.003102689 6198.669 0.017156653 -0.256463025 -0.002822518 6172.868 0.003332328 -0.002661766 0.257041552 202.987"),  # PHerc. 814
+    "20260521123630": ("20260309142202", "2.12773263 0.009022654 -0.000757157 -15448.276 -0.007915229 2.126881838 0.003226283 -14440.677 0.000961988 -0.003807929 2.127345706 -8284.496"),  # PHerc. 814
+    "20261223201937": ("20260309142202", "-0.256575686 -0.017154276 0.003104626 6201.764 0.017156346 -0.256579171 -0.002831048 6176.482 0.003337467 -0.002677843 0.257711257 153.009"),  # PHerc. 814
     "20260319130212": ("20250820131727", "3.896688376 -0.001471013 -0.001443138 95.801 0.001650114 3.896684688 0.005365572 -136.708 0.000978594 -0.004550011 3.896203611 -30916.523"),  # PHerc. 1203
     "20261223201356": ("20250820131727", "1.000083073 0.000007809 -0.000001799 0.287 -0.000007809 1.000014907 -0.000014252 0.771 0.000001803 0.00001429 1.002647733 -2.16"),  # PHerc. 1203
     "20261223210333": ("20250521120456", "0.999893965 0.000019458 0.000003018 0.323 -0.000019459 0.999912528 -0.00000838 0.566 -0.000003029 0.000008408 1.003335105 -74.606"),  # PHerc. 1218
@@ -329,6 +333,22 @@ class Server(http.server.ThreadingHTTPServer):
             super().handle_error(request, address)
 
 
+def why(e):
+    """What has gone wrong on the web, and what helps where Python knows no certificates: the one of python.org on a Mac, at first"""
+    more = '. This Python knows no certificates yet: open "Install Certificates.command" in its folder under Applications once, or start with /usr/bin/python3'
+    return f"{e}{more if sys.platform == 'darwin' and 'CERTIFICATE_VERIFY_FAILED' in str(e) else ''}"
+
+
+@contextlib.contextmanager
+def passing(folder):
+    """A folder in this one that goes away afterwards. On Windows a virus scanner may still look into a file of it, and then that stays"""
+    new = tempfile.mkdtemp(dir=folder)
+    try:
+        yield new
+    finally:
+        shutil.rmtree(new, ignore_errors=True)
+
+
 def at_hand(source):
     """The folder or address of a page. One that is a zip file, on the web or on this computer, is unpacked first, and stays under KEPT. What
     stands behind a # says which version it is"""
@@ -347,7 +367,7 @@ def at_hand(source):
         return folder
     try:
         os.makedirs(KEPT, exist_ok=True)
-        with tempfile.TemporaryDirectory(dir=KEPT, ignore_cleanup_errors=True) as new:  # on Windows a virus scanner may still look into a file
+        with passing(KEPT) as new:
             file = fetched(source, name, os.path.join(new, "zip")) if web else source
             with zipfile.ZipFile(file) as z:
                 z.extractall(os.path.join(new, "page"))
@@ -387,7 +407,7 @@ def fetched(source, name, file):
             return file
         except (OSError, http.client.HTTPException) as e:
             if wait is None or getattr(e, "code", 429) not in (429, 500, 502, 503, 504):
-                raise Trouble(f"{source} does not come: {e}") from None
+                raise Trouble(f"{source} does not come: {why(e)}") from None
             time.sleep(wait)
 
 
@@ -431,7 +451,8 @@ class Page:
         self.met = self.which
         if "z0" in self.about:
             low, high = (round((self.about[k] + e) * self.about["unit"] / self.about["um"]) - e for k, e in (("z0", 0), ("z1", 1)))
-            print(f"the page is ready: {self.about['scroll']}, planes {low:,} to {high:,}, {self.about['pieces']:,} pieces of sheet", flush=True)
+            scan = re.search(r"\d{14}", str(self.about.get("volume")))  # another one may be open in VC3D, whose planes are counted differently
+            print(f"the page is ready: {self.about['scroll']}, planes {low:,} to {high:,}{f' of scan {scan[0]}' * bool(scan)}, {self.about['pieces']:,} pieces of sheet", flush=True)
 
     def turn_to(self, source):
         """The same address shows another part of the scroll. The page loads itself again; if it is too old to know how, a new one opens"""
@@ -502,8 +523,8 @@ class Page:
                     code = getattr(e, "code", 502 if "://" in page.source else 404)
                     if name != "index.html":
                         return self.send({}, code)
-                    print(f"the page does not come from {page.source}: {e}", flush=True)
-                    return self.send(f"The page does not come from {page.source}: {e}. Load it again.".encode(), code, **{"Content-Type": "text/plain; charset=utf-8"})
+                    print(f"the page does not come from {page.source}: {why(e)}", flush=True)
+                    return self.send(f"The page does not come from {page.source}: {why(e)}. Load it again.".encode(), code, **{"Content-Type": "text/plain; charset=utf-8"})
                 with source:  # in parts: the page shows how much has come, and if nothing more comes, it asks again from there (unpack() in web/in_page.js)
                     self.send_response(code)
                     for k, v in dict({"Cache-Control": "no-cache", "Connection": "close"}, **more).items():
@@ -1028,7 +1049,10 @@ def more_parts():
                     PAGES.update({name: (volume, where, low, high) for name, low, high, where in parts})
             MORE = None
         except (OSError, http.client.HTTPException, ValueError) as e:
-            MORE = None if getattr(e, "code", 0) == 404 else MORE  # else it is asked for again the next time
+            if getattr(e, "code", 0) == 404:
+                MORE = None
+            else:  # it is asked for again the next time
+                print(f"the list with all parts of the whole scrolls does not come: {why(e)}", flush=True)
 
 
 def part_at(volume, z=None):
@@ -1051,7 +1075,7 @@ def once_there(place=None):
             return Bridge(place)
         except Nobody:
             if not told:
-                how = '& "C:\\...\\VC3D.exe" --agent-bridge' if WINDOWS else "open -a VC3D --args --agent-bridge" if sys.platform == "darwin" else "./VC3D-...-linux-x86_64.AppImage VC3D --agent-bridge"
+                how = '& "C:\\...\\VC3D.exe" --agent-bridge     (in PowerShell)' if WINDOWS else "open -a VC3D --args --agent-bridge" if sys.platform == "darwin" else "./VC3D-...-linux-x86_64.AppImage VC3D --agent-bridge"
                 print(f"No VC3D with a bridge is running yet. Start it like this, and this goes on by itself (if it is open without --agent-bridge, close it first):\n  {how}", flush=True)
             told = True
             time.sleep(1)
@@ -1075,7 +1099,7 @@ def page_for(name, bridge):
             parts = sorted(PAGES[key][2:] for key in own if PAGES[key][2:])
             if len(PAGES[best]) > 2 and len(parts) > 1:
                 low, high = PAGES[best][2:]
-                print(f"this scroll is ready in {len(parts)} parts, planes {parts[0][0]:,} to {max(q[1] for q in parts):,}. This one is planes {low:,} to {high:,}" + ", at the focus point" * bool(focus and low <= focus["z"] <= high) + ". Click or trace in another one, and it is loaded", flush=True)
+                print(f"this scroll is ready in {len(parts)} parts, planes {parts[0][0]:,} to {max(q[1] for q in parts):,} of scan {PAGES[best][0]}. This one is planes {low:,} to {high:,}" + ", at the focus point" * bool(focus and low <= focus["z"] <= high) + ". Click or trace in another one, and it is loaded", flush=True)
             return PAGES[best][1]
         if volume != told:
             has = f"VC3D has the volume {volume} open, and there is no page for it" if volume else "No volume is open in VC3D"
@@ -1227,9 +1251,9 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
                 more, note = left_it(sheet.get("leaves") or ())  # now is the best moment to look at a trace again
                 if not more and far > ASIDE:
                     note = f", {far:.1f} mm beside"
-                    more = f". It runs {far:.1f} mm beside this place: the numbers do not fit together here, because of a fold or a wrong one"
+                    more = f". It misses this place by {far:.1f} mm, because the numbers do not fit together here: look for a fold, or a wrong winding number"
                 elif not more and apart > ASIDE:
-                    more = f". Most pieces of sheet with this number lie {apart:.1f} mm beside this place: a fold, or a wrong number"
+                    more = f". Most pieces of sheet with this number lie {apart:.1f} mm beside this place: a fold, or a wrong winding number"
                 desk.show(f"winding {sheet['winding_shown']} {name}", sheet.pop("files"), at, flat, note)
                 say(f"winding {sheet['winding_shown']}, {sheet['area_cm2']:.0f} cm2 of it{what} (surface {made:.1f} s, VC3D {time.time() - t - made:.1f} s){more}")
                 if dots and last:
@@ -1285,7 +1309,9 @@ def main():
             print(why or desk.end() or "the project is as it was before. Only our store is still in its list of stores, empty")
             return
         bridge = once_there(a.bridge)
-        follow(a.live if a.page is None else Page(page_for(a.page, bridge)), a.bridge, a.wide, a.high, not a.lines, a.folder, a.dots, a.next)
+        page = a.live if a.page is None else Page(page_for(a.page, bridge))
+        bridge.line.close()  # follow() opens one of its own
+        follow(page, a.bridge, a.wide, a.high, not a.lines, a.folder, a.dots, a.next)
     except Trouble as e:
         sys.exit(str(e))
     except KeyboardInterrupt:

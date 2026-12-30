@@ -1,6 +1,6 @@
 # Bugs that we found in the team's tools
 
-Two bugs in [villa](https://github.com/ScrollPrize/villa) and one in the scripts of the PHerc. 332 benchmark, which we ran into on 29 December 2026 while building TurnLinks and testing it alongside these tools, with steps to reproduce them. An AI (Claude) found them and wrote this page. If one of them is already known, or intended, all the better.
+Two bugs in [villa](https://github.com/ScrollPrize/villa) and one in the scripts of the PHerc. 332 benchmark, which we ran into on 29 December 2026 while building TurnLinks and testing it alongside these tools, with steps to reproduce them; and, since 30 December, two remarks on villa's new exact winding solver: where it is missing, and which of its settings suits a large graph. An AI (Claude) found them and wrote this page. If one of them is already known, or intended, all the better.
 
 ## An open fibre can lose new points after another save to the same store
 
@@ -25,9 +25,29 @@ We tested VC3D 583a11a on PHerc. 332 without TurnLinks running. On Linux an AI a
 | the same, with the next click straight away | 0 of 3 | 3 of 3, in two of them after the message |
 | *the second annotator changes the open fibre itself, so that a save must not go through as it is* | *refused in 4 of 6; in 2 VC3D had reopened the fibre in between, and both points are kept* | *the same, 4 and 2* |
 
-The team's `--test-object-store` (with new checks for this), `--test-surface-panel` and `--test-viewer-regressions` pass. VC3D hears of a commit within 0.25 s in a local store and 2 s in a shared one; a click before that still shows the message, and the point is stored with the next automatic save. The fix has 64 lines in `LineAnnotationController.cpp` and `.hpp`, was written by an AI, and nobody has reviewed it. Like volume-cartographer it is under the GPL, so it is not in this repository. If you want it, please [ask here](https://github.com/marttibot/turnlinks/issues).
+The team's `--test-object-store` (with new checks for this), `--test-surface-panel` and `--test-viewer-regressions` pass. VC3D hears of a commit within 0.25 s in a local store and 2 s in a shared one; a click before that still shows the message, and the point is stored with the next automatic save. The fix has 64 lines in `LineAnnotationController.cpp` and `.hpp`, was written by an AI, and nobody has reviewed it. Like volume-cartographer it is under the GPL, so it is not in this repository. We have posted the bug, with the change attached, in the forum #robots of the Vesuvius Challenge on Discord (30 December 2026); if you want it here, [ask us](https://github.com/marttibot/turnlinks/issues).
 
 TurnLinks keeps its surfaces and points in a store of its own. At the end it can copy the annotator's own work back to the original store, but postpones this while a fibre is open.
+
+## On a Mac and on Windows, VC3D's fibre map is built without its solver
+
+This one we have only read, in villa 521da2e, and not tried: the last published VC3D, 583a11a, is a few hours older than the change. Since [#3097](https://github.com/ScrollPrize/villa/pull/3097) the fibre map gives the traced fibres their windings with a solver that needs the library LEMON. Where LEMON is missing, `vc_object_store` is [built without this solver](https://github.com/ScrollPrize/villa/blob/521da2e/vc_object_store/CMakeLists.txt#L83-L88), and the solve [ends with an error](https://github.com/ScrollPrize/villa/blob/521da2e/volume-cartographer/core/src/fiber_graph/ScaffoldWindingSolve.cpp#L734-L735). The comment in the build file names macOS and MSYS2 as systems that do not package LEMON, and we have found it neither in Homebrew (its `lemon` is something else, a parser generator) nor in MSYS2. The team's script for the Mac [does not install it](https://github.com/ScrollPrize/villa/blob/521da2e/volume-cartographer/scripts/build_macos.sh#L90-L137). The Windows version is [made with MSYS2](https://github.com/ScrollPrize/villa/blob/521da2e/.github/workflows/vc3d-windows.yml#L60-L74) and a bundle of packages [without it](https://github.com/ScrollPrize/vc3d-deps/blob/d84dfa0/windows/packages.txt). Only [the script for Linux](https://github.com/ScrollPrize/villa/blob/521da2e/volume-cartographer/scripts/install_build_deps.sh#L78) installs it.
+
+A solver that needs no library is [here](SOLVER.md#in-the-place-of-lemon-in-villa): two C++ headers under the MIT licence, with the same problem as input and the same minimum as the result, tried beside LEMON on graphs of up to ten million arcs.
+
+## On a large graph, the exact winding solve needs its other setting
+
+This is no fault, but good to know for whoever builds on it. The same solver offers two methods of LEMON, and is [meant for small graphs](https://github.com/ScrollPrize/villa/blob/521da2e/vc_object_store/include/vc_object_store/geometry/FiberWindingFlow.hpp#L10-L16), such as a scaffold of hand-traced fibres. So the network simplex is the default, [in C++](https://github.com/ScrollPrize/villa/blob/521da2e/vc_object_store/include/vc_object_store/geometry/FiberWindingFlow.hpp#L22), [in Python](https://github.com/ScrollPrize/villa/blob/521da2e/vc_object_store/python/FiberWindingBindings.hpp#L568) and [in `vc_wgraph`](https://github.com/ScrollPrize/villa/blob/521da2e/vesuvius/src/vesuvius/neural_tracing/fiber_trace_3d/fiber_wgraph_geometry.py#L40). Where villa itself has a large graph, it asks for cost scaling ([`fiber_lemon.py`](https://github.com/ScrollPrize/villa/blob/521da2e/vesuvius/src/vesuvius/neural_tracing/fiber_trace_3d/fiber_lemon.py#L167)), and [the scaffold solve](https://github.com/ScrollPrize/villa/blob/521da2e/volume-cartographer/core/include/vc/fiber_graph/ScaffoldSolveProfile.hpp#L42) takes it, too. We gave LEMON 1.3.1, called in the way in which villa calls it, the relations between the pieces of sheet of PHerc. 332 and parts of them, one after the other on one machine (30 December):
+
+| nodes | arcs | network simplex, the default | cost scaling |
+|---:|---:|---:|---:|
+| 5,000 | 30,462 | 0.26 s | 0.25 s |
+| 20,000 | 131,550 | 4.0 s | 1.3 s |
+| 100,000 | 696,649 | 195 s | **12 s** |
+| 400,000 | 2,838,056 | no answer in 30 minutes | **58 s** |
+| 1,428,713 | 9,992,583 | no answer in 30 minutes | **5.5 minutes** |
+
+Both reach the same minimum, and for a small scaffold the setting makes no difference. If you call the function yourself with more than some ten thousand nodes, pass `backend="cost_scaling"` (in `vc_wgraph`: `lemon.backend`). These are graphs of pieces of sheet; a graph of fibres may behave differently, and villa itself was not built for this. ([The same table with our solver beside it](SOLVER.md#in-the-place-of-lemon-in-villa).)
 
 ## The score of a fit loses its 51 lines when `run_main.sh` is started in a terminal
 

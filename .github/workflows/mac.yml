@@ -22,6 +22,8 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
+      - name: The two files for VC3D start with the Python that a Mac brings along
+        run: /usr/bin/python3 --version && /usr/bin/python3 src/tl_vc3d.py --help && { /usr/bin/python3 src/tl_vc3d.py --check || true; }
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"

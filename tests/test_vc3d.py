@@ -35,6 +35,7 @@ import tl_segment
 import tl_vc3d
 from test_live import Picture, keep
 
+LEFT = dict(ignore_cleanup_errors=True) if sys.version_info >= (3, 10) else {}  # the program itself runs with 3.9 as well, the Python of a Mac
 VOLUME, UM = "20250101000000", 2.4
 
 
@@ -270,7 +271,7 @@ def main():
             time.sleep(0.05)
         return bool(what())
 
-    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+    with tempfile.TemporaryDirectory(**LEFT) as folder:
         tl_vc3d.HOME, tl_vc3d.RECORDS, tl_vc3d.BEFORE = folder, folder + "/notes", folder + "/before.json"
         T.artificial_scroll(folder, seed=5, slip=(1.3, 2.7, 130, 200))
         chunks = T.chunks_of(folder)
@@ -355,7 +356,7 @@ def main():
         tl_live.aside, tl_segment.make = lambda *_: 1.7, lambda *a: dict(real[1](*a), apart=0.9)  # the surface runs beside the place
         with contextlib.redirect_stdout(words):
             vc3d.focus = dict(zip("xyz", scan(way[len(way) // 4])))
-            aside = until(lambda: shown("focus, 1.7 mm beside") and "runs 1.7 mm beside this place" in words.getvalue())
+            aside = until(lambda: shown("focus, 1.7 mm beside") and "misses this place by 1.7 mm" in words.getvalue())
             tl_live.aside = lambda grid, at, unit, um: 0 if um > 1 else 0.9 / live.unit  # it goes through it, but would not do so by itself
             vc3d.focus = dict(zip("xyz", scan(place)))
             apart = until(lambda: shown("focus") and not shown("beside") and "with this number lie 0.9 mm beside this place" in words.getvalue())
@@ -533,9 +534,12 @@ def main():
         chosen = [tl_vc3d.page_for(name, opens) for name in ("", "pherc1447", folder)]
         tl_vc3d.time.sleep = wait
         check(f"the page for the volume that is open: {chosen[0]}", chosen == [tl_vc3d.PAGES["pherc0332"][1], tl_vc3d.PAGES["pherc1447"][1], folder] and not opens.has)
+        listed = {name: ("20260102150214", tl_vc3d.SLABS + name, *planes) for name, *planes in (("low", 14784, 22264), ("middle", 21888, 29368), ("upper", 28992, 36472), ("top", 35136, 43000))}
         parts = [dict(volume=dict(id="20260102150214"), focusPoi=z and dict(position=dict(x=1, y=2, z=z))) for z in (None, 20000, 29100, 36000, 5000)]
-        chosen = [tl_vc3d.page_for("", Asked(q)).rsplit("/", 1)[1] for q in parts]
-        check(f"of a scroll in parts the one at the focus point: {chosen}", chosen == [f"pherc0139_{q}" for q in ("z21888", "z14784", "z21888", "best", "z14784")])
+        chosen = [tl_vc3d.page_for("", Asked(parts[0])).rsplit("/", 1)[1]]
+        tl_vc3d.PAGES.update(listed)  # as from the list on the web
+        chosen += [tl_vc3d.page_for("", Asked(q)).rsplit("/", 1)[1] for q in parts]
+        check(f"of a scroll in parts the one at the focus point: {chosen}", chosen == ["pherc0139_best", "middle", "low", "middle", "top", "low"])
         tl_vc3d.webbrowser.open, vc3d.open_fibre, vc3d.shared = opened, False, "me"  # and others work in the same store
         page = tl_vc3d.Page(folder)
         with urllib.request.urlopen(tabs[0] + "/?vc3d") as r:
