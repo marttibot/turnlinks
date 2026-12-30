@@ -40,7 +40,13 @@ There is no `mask.tif`, because the official readers take a file of that name to
 6. **The columns.** A row of the file is the curve in one plane, with a vertex every 10 voxels. From plane to plane a column carries on at the nearest place of the next curve. Where the sheet is folded, several places are near, so the chain of places is chosen that goes forward along the curve and keeps the distances. Where a curve makes a detour that the one before did not make, only the columns beside it have to move. Where the numbering cut itself jumps, because the core ends elsewhere from this height on, all columns begin anew, and a slit goes across the winding. And no cell keeps a side longer than three steps (about 0.55 mm): where a winding has to go over from one sheet to another, the surface has a slit, not a wall.
 7. **Onto the papyrus.** Every vertex moves along its normal onto the detected sheet, if there is one closer than 0.45 of the way to the next winding; one with the number of this winding takes priority. A fibre that somebody has traced goes in as a narrow strip of its sheet, which weighs four times as much as a detected one. (Both only since 28 December, so in the files named `_best`, not in the older ones.) Over a hole this shift fades out within about 2 mm.
 
-**What was wrong with the columns until 30 December.** They could slip along the sheet, in crushed scrolls at hundreds of rows and by up to several centimetres. Every vertex lay on its sheet, but the cells between two such rows stood across the scroll. So flat pictures were torn sideways there, and the areas that we gave were too large (for PHerc. 211, 16,593 cm² instead of 9,860). Two AI agents noticed it while they tested our windings, one reading ink and one checking the areas. The files that are [listed here](DATA.md#the-columns-of-the-closed-windings) are made anew.
+**What was wrong with the columns until 30 December.** They could slip along the sheet: in PHerc. 211 and 1203 at every fifth or sixth row, mostly by about a millimetre, now and then by more than a centimetre. Every vertex lay on its sheet, but the cells between two such rows stood across the scroll. So flat pictures were torn sideways there, and the areas that we gave were too large (for PHerc. 211, 16,593 cm² instead of 9,860).
+
+![The same place of PHerc. 1203 laid flat, before and after](figures/slipped_columns.jpg)
+
+*The same place of PHerc. 1203, laid flat from the old and from the new windings. No ink is shown. Scan: Vesuvius Challenge, CC BY-NC 4.0.*
+
+Two AI agents noticed it while they tested our windings, one reading ink and one checking the areas. The files that are [listed here](DATA.md#the-columns-of-the-closed-windings) are made anew.
 
 The finest grid is solved in slabs of up to 1,200 planes, so the memory does not grow with the height of a scroll.
 

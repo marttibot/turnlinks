@@ -120,7 +120,7 @@ def main():
             marked = json.load(f)
     folders.sort(key=lambda t: -t[0])
     os.makedirs(a.out, exist_ok=True)
-    strips, area, turned, pale, model = [], 0.0, None, False, None
+    strips, area, sides, pale, model = [], 0.0, [], False, None
     long = sum(tifffile.imread(f + "/z.tif").shape[1] * m["voxel_size_um"] / 1000 / m["scale"][1] for _, f, m in folders)  # mm
     for _, f, meta in folders:
         name, k = os.path.basename(f), a.px / a.to
@@ -160,10 +160,9 @@ def main():
                 if trust is not None:
                     path[-1].append(float(trust[r, c].mean()))
         path = np.array(path)
-        if turned is None:  # is the outer end of the strips on the left? Their turn numbers tell
-            known, columns = np.where(ok, turn, np.nan), np.unique(cols)
-            some = len(columns) // 4 + 1
-            turned = bool(np.nanmedian(known[:, columns[:some]]) > np.nanmedian(known[:, columns[-some:]]))
+        known, columns = np.where(ok, turn, np.nan), np.unique(cols)
+        some = len(columns) // 4 + 1  # is the outer end of the strip on the left? Its turn numbers tell
+        sides.append((len(columns), bool(np.nanmedian(known[:, columns[:some]]) > np.nanmedian(known[:, columns[-some:]]))))
         area += sum(meta["area_cm2_by_support"].values())
         if max(picture.shape) > 16383:  # the largest WebP picture
             sys.exit(f"{name} is {picture.shape[1]} x {picture.shape[0]} pixels, too large for a WebP file: use a larger --to")
@@ -175,6 +174,7 @@ def main():
             strips[-1]["outline"] = lines_on_page(marked["strips"][name], ok.shape, cell, mirror, a.page == "high")
         print(f"{name}: {picture.shape[1]} x {picture.shape[0]}, {os.path.getsize(f'{a.out}/{name}.webp') / 1e6:.1f} MB", flush=True)
     places = list(strips)  # in the order of the model
+    turned = max(sides)[1]  # as the widest strip says: a scrap can say anything
     if not turned:  # the outer end is on the right of every strip
         strips.reverse()
     middle = np.mean([s["z"][0] * s["h"] / s["cell"] / 2 + s["z"][1] for s in strips])
