@@ -100,7 +100,8 @@ class Unrolling:
         if um is None and os.path.exists(folder + "/meta.json"):
             with open(folder + "/meta.json") as f:
                 meta = json.load(f)
-            um = meta.get("voxel_size_um") or (self.scan / meta["scale_factor"] if meta.get("scale_factor") else None)
+            factor = meta.get("scale_factor") or (meta.get("coordinates") or {}).get("scale_factor")
+            um = meta.get("voxel_size_um") or (self.scan / float(factor) if factor else None)
         self.size = um or self.other or self.scan
         return (x + 0.5) * (self.size / self.unit) - 0.5, ok
 

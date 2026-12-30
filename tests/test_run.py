@@ -5,6 +5,7 @@ network. The configuration does not say in which direction the sheet turns. Ever
 import base64
 import filecmp
 import glob
+import gzip
 import json
 import os
 import re
@@ -142,10 +143,18 @@ def in_browser(t, env):
         assert said.returncode == 0, said.stdout[-3000:] + said.stderr[-3000:]
     with open(t + "/seen.json") as f:
         seen = json.load(f)
+    # which winding is called 1 can be said by its number in another unrolling, so that the parts of a scroll count alike. Here the same one as before
+    about = lambda page: json.loads(re.search(r"const A = (\{.*?\}), \$ = id", open(f"{t}/{page}/index.html", encoding="utf-8").read(), re.S)[1])
+    first, n = about("site")["first"], about("site")["pieces"]
+    with gzip.open(t + "/site/said.bin") as f:
+        raw = np.frombuffer(f.read(), np.uint8)
+    less = np.stack([raw[:n], raw[n : 2 * n]], 1).copy().view("<i2").ravel()[raw[2 * n : 3 * n] > 8].tolist()  # our number less that of the witness
+    one = f"self={first - max(set(less), key=less.count)}"
     # a page without pictures of the scan, which only solves for VC3D: the same data, and nothing else, make the same surface
-    for command in ([sys.executable, web + "/export_live.py", t + "/rounded", t + "/bare", "--whole", "--tiles", "none"], ["node", web + "/test_page.mjs", t + "/bare", *place, t + "/seen_bare"]):
+    for command in ([sys.executable, web + "/export_live.py", t + "/rounded", t + "/bare", "--whole", "--tiles", "none", "--one", one], ["node", web + "/test_page.mjs", t + "/bare", *place, t + "/seen_bare"]):
         said = subprocess.run(command, env=env, capture_output=True, text=True)
         assert said.returncode == 0, said.stdout[-3000:] + said.stderr[-3000:]
+    assert about("bare")["first"] == first, (one, about("bare")["first"], first)
     data = ["graph.bin", "live.wasm", "pieces.bin", "said.bin", "small.bin"]
     assert sorted(os.listdir(t + "/bare")) == sorted([*data, "index.html"]) and all(open(f"{t}/bare/{f}", "rb").read() == open(f"{t}/site/{f}", "rb").read() for f in data), os.listdir(t + "/bare")
     with open(t + "/seen_bare.json") as f:

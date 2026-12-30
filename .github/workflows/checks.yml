@@ -1,0 +1,56 @@
+name: Checks
+
+# Every push is built and tested on a clean machine of GitHub's.
+on:
+  push:
+    branches: [main, try]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  all:
+    name: All quick self tests, ${{ matrix.system }}
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [ubuntu-24.04, macos-15]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - if: runner.os == 'macOS'
+        run: brew install libomp
+      - run: pip install -r requirements.txt
+      - run: make -j4
+      - name: make check
+        run: |
+          set -o pipefail
+          make check 2>&1 | tee check.log || { echo "::error title=make check::$(tail -n 25 check.log | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; exit 1; }
+
+  bridge:
+    name: The two files for VC3D, ${{ matrix.system }}
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [ubuntu-24.04, windows-2025, macos-15]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: They start with Python alone, nothing installed
+        run: python src/tl_vc3d.py --help
+      - name: They say so if VC3D does not answer
+        run: python src/tl_vc3d.py --check || true

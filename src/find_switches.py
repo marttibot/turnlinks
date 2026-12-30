@@ -268,10 +268,13 @@ def main():
     scale = unit / scan
     to_scan = lambda v: (np.asarray(v, float) + 0.5) * scale - 0.5
     low, high = ((float(v) + 0.5) / scale - 0.5 for v in a.z.split(":")) if a.z else (-1e9, 1e9)
-    other = Windings(folders[1], about)
+    other = Windings(folders[1], about, (low, high))
     d = Differences(folders[0], other, unit, low, high, a.least)
     cm2 = sum(float(q["area"].sum()) for q in d.sheets)
     known = np.concatenate([q["level"][np.isfinite(q["level"])] for q in d.sheets])
+    if not len(known):
+        sys.exit(f"nowhere do both have a surface within {HIGH:.0f} um of each other. Do they lie in the same scan ({os.path.basename(about['ct'].rstrip('/'))})? "
+                 f"And in voxels of this size? If not, and meta.json does not say it, write the size behind the folder: {names[0]}={folders[0].partition('@')[0]}@9.596")
     values, many = np.unique(known, return_counts=True)
     print(f"{cm2:,.0f} cm2 of {names[0]} on {len(d.sheets)} surfaces, {names[1]}: {len(other.sheets)} windings; at {100 * d.met:.0f} % of the places {names[1]} has a surface within {HIGH:.0f} um")
     print("the difference of the two numbers, less the commonest one: " + ", ".join(f"{int(v - values[many.argmax()]):+d} on {100 * n / many.sum():.1f} %" for v, n in sorted(zip(values, many), key=lambda q: -q[1])[:7]))
