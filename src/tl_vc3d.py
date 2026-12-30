@@ -74,14 +74,15 @@ MORE = SLABS + "parts.json"  # further parts, so many that a whole scroll is cov
 KEPT = os.path.join(os.environ.get("LOCALAPPDATA") or os.environ.get("XDG_CACHE_HOME") or os.path.join(os.path.expanduser("~"), ".cache"), "turnlinks")  # those that come as one zip file stay here
 AWAY, SHUT = 45, 12  # seconds: the page in the browser has gone; it has not come back after its connection was closed
 PATIENCE = 2, 5, 10, 20  # seconds, one after the other: GitHub says "too many requests" (429) if a network has asked it very often, and answers again soon
-PAGES = {  # that can solve: the volume that has to be open in VC3D, where the page is, and the planes of the scan if a scroll has several parts
+PAGES = {  # that can solve: the volume that has to be open in VC3D, where the page is, and the planes of the scan if a scroll has several parts. The
+    # parts of whole scrolls come from the list on the web (MORE), and go before those here: these are for want of it, or for --page NAME
     "pherc0332": ("20251211183505", SITE + "turnlinks-data/pherc0332"),
     "pherc0332_best": ("20251211183505", SLABS + "pherc0332_best"),
     "scroll1_slab": ("20260411134726", SITE + "turnlinks-data/scroll1_slab"),
-    "pherc0139_best": ("20260102150214", SLABS + "pherc0139_best", 35136, 43000),
-    "pherc0139_z28992": ("20260102150214", SLABS + "pherc0139_z28992", 28992, 36472),
-    "pherc0139_z21888": ("20260102150214", SLABS + "pherc0139_z21888", 21888, 29368),
-    "pherc0139_z14784": ("20260102150214", SLABS + "pherc0139_z14784", 14784, 22264),
+    "pherc0139_best": ("20260102150214", SLABS + "pherc0139_best"),
+    "pherc0139_z28992": ("20260102150214", SLABS + "pherc0139_z28992"),
+    "pherc0139_z21888": ("20260102150214", SLABS + "pherc0139_z21888"),
+    "pherc0139_z14784": ("20260102150214", SLABS + "pherc0139_z14784"),
     "pherc1451_best": ("20260319101107", SLABS + "pherc1451_best"),
     "phercmanb_best": ("20260323091048", SLABS + "phercmanb_best"),
     "pherc0125": ("20250821151825", SLABS + "pherc0125"),

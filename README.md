@@ -17,7 +17,7 @@ curl.exe -O https://raw.githubusercontent.com/marttibot/turnlinks/main/src/tl_vc
 python tl_vc3d.py --page
 ```
 
-It says how to start VC3D, and opens a page in your browser that does the solving for the scroll that is open there. Then trace as always, or Ctrl + click on a sheet. Ready now, from end to end: PHerc. 332 and twelve of the 13 scrolls of the 2027 Grand Prize (of PHerc. 268 9 mm). Also 68 mm of PHerc. 139, and 18 mm each of Scroll 1, PHerc. 1451 and MANB.
+It says how to start VC3D, and opens a page in your browser that does the solving for the scroll that is open there. Then trace as always, or Ctrl + click on a sheet. Ready now, from end to end: the five scrolls in which people have traced fibres (Scroll 1, PHerc. 139, 332, 1451 and MANB) and twelve of the 13 scrolls of the 2027 Grand Prize (of PHerc. 268 9 mm).
 
 **Or without VC3D:** [the whole of PHerc. 332 in the browser](https://marttibot.github.io/turnlinks-data/pherc0332/) (45 MB: press **Take in an example fibre**, click on sheets, or drop a fibre that VC3D has exported), or [18 mm of Scroll 1](https://marttibot.github.io/turnlinks-data/scroll1_slab/) (66 MB: press **7**, then **T**, and a torn sheet closes).
 
