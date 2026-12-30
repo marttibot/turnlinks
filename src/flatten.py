@@ -187,7 +187,7 @@ def relax(grid, there, sure, step, rounds, cut=None):
     real = there.ravel()[tri].all(1)
     if cut is not None:  # the corners of a triangle: one on the left above, two of the others in the same cell
         real &= ~(cut.ravel()[tri[:, 0]] | cut.ravel()[tri[:, 0] + 1])
-    trust = np.where(sure.ravel()[tri].all(1), 1.0, np.where(real, GUESS, HOLE)).astype(np.float32)
+    trust = np.where(real & sure.ravel()[tri].all(1), 1.0, np.where(real, GUESS, HOLE)).astype(np.float32)  # across a slit that stays open nothing holds
     shape, weight = flat_shapes(points, tri, start, real, trust)
     n = rows * cols
     system, right, small = edges(tri, weight, cols, n), np.zeros((n, 2)), n <= SMALL
@@ -497,7 +497,7 @@ def describe(meta, x, y, z, support, trust):
         own = tifxyz.of_vertices(cell) * (um * 1e-4) ** 2
         meta["area_cm2"] = float(cell.sum()) * (um * 1e-4) ** 2
         if "area_cm2_by_support" in meta:
-            meta["area_cm2_by_support"] = {k: round(float(own[support == v].sum()), 4) for k, v in (("field_only", 1), ("other_number", 3), ("detected", 2)) if k in meta["area_cm2_by_support"]}
+            meta["area_cm2_by_support"] = {k: round(float(own[support == v].sum()), 4) for k, v in (("field_only", 1), ("other_number", 3), ("other_surface", 4), ("detected", 2)) if k in meta["area_cm2_by_support"]}
         if trust is not None and "area_cm2_by_trust" in meta:
             meta["area_cm2_by_trust"] = tifxyz.by_trust(own, trust)
     if "layout" in meta:

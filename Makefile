@@ -44,6 +44,7 @@ check: all tests/test_tension
 	$(PYTHON) tests/test_collect.py
 	$(PYTHON) tests/test_live.py
 	$(PYTHON) tests/test_store.py
+	$(PYTHON) tests/test_same_scan.py
 	$(PYTHON) tests/test_fetch.py
 	$(PYTHON) tests/test_witness.py
 	$(PYTHON) tests/test_join.py

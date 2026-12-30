@@ -33,6 +33,7 @@ not see the same files. Nothing else is needed but Python 3.10 or newer.
 """
 
 import argparse
+import array
 import base64
 import contextlib
 import glob
@@ -44,6 +45,7 @@ import json
 import os
 import pathlib
 import re
+import select
 import shutil
 import socket
 import sqlite3
@@ -70,7 +72,7 @@ ASIDE = 0.1  # mm, about the way from one sheet to the next: a surface that runs
 SITE, SLABS = "https://marttibot.github.io/", "https://raw.githubusercontent.com/marttibot/turnlinks-data/main/slabs/"
 MORE = SLABS + "parts.json"  # further parts, so many that a whole scroll is covered: {volume: [[name, first plane, last plane, address], ...]}
 KEPT = os.path.join(os.environ.get("LOCALAPPDATA") or os.environ.get("XDG_CACHE_HOME") or os.path.join(os.path.expanduser("~"), ".cache"), "turnlinks")  # those that come as one zip file stay here
-AWAY = 45  # seconds: the page in the browser has gone
+AWAY, SHUT = 45, 12  # seconds: the page in the browser has gone; it has not come back after its connection was closed
 PATIENCE = 2, 5, 10, 20  # seconds, one after the other: GitHub says "too many requests" (429) if a network has asked it very often, and answers again soon
 PAGES = {  # that can solve: the volume that has to be open in VC3D, where the page is, and the planes of the scan if a scroll has several parts
     "pherc0332": ("20251211183505", SITE + "turnlinks-data/pherc0332"),
@@ -96,7 +98,20 @@ PAGES = {  # that can solve: the volume that has to be open in VC3D, where the p
     "pherc1447": ("20250521151220", SITE + "turnlinks/pherc1447"),
     "pherc1545": ("20250821151648", SLABS + "pherc1545"),
 }
+AGAIN = {  # scans that were reconstructed anew ("vctomo"): that volume -> the one of the same scan in which our pages count, and where its planes lie
+    # in the new one: z there = stretch * z + start. x and y are the same, to within a voxel or two (measured with src/two_scans.py)
+    "20261223203033": ("20250821151737", 1.002667, -36.9),  # PHerc. 358
+    "20261223203449": ("20250821151723", 1.002721, -2.5),  # PHerc. 813
+    "20261223201356": ("20250820131727", 1.002659, -2.4),  # PHerc. 1203
+}
 DIGITS, MANY = 2, 40  # of the positions that are handed over, in voxels of the scan; fibres at a time
+
+
+def scan_of(volume):
+    """The volume in which our pages count, for one that is open in VC3D: the same, its copy that loads faster (-fast-...), or another reconstruction.
+    And how its planes lie in the one that is open (AGAIN)"""
+    one = str(volume or "")[:14]
+    return AGAIN.get(one, (one, 1.0, 0.0))
 
 
 class Trouble(Exception):
@@ -301,6 +316,7 @@ class Page:
         self.turn, self.work, self.out, self.answers = threading.Condition(), [], set(), {}
         self.count = self.asks = 0
         self.seen, self.which, self.met, self.fresh, self.news = 0.0, None, None, False, dict(turn=0, came=0)
+        self.old, self.shut = set(), None  # pages in whose place another one has come; since when nobody waits for work any more
         for port in range(port, port + 20):
             try:
                 server = Server(("127.0.0.1", port), self.answerer())
@@ -318,10 +334,10 @@ class Page:
 
     def meet(self):
         """What the page holds. It is asked again each time that it has been loaded again: then self.which is another one than self.met"""
-        self.about = dict(self.ask("about", seconds=900, away=900), watch=None)
+        self.about = dict(self.ask("about", seconds=900, away=900), watch=None, again=True)
         self.met = self.which
         if "z0" in self.about:
-            low, high = (round(self.about[k] * self.about["unit"] / self.about["um"]) for k in ("z0", "z1"))
+            low, high = (round((self.about[k] + e) * self.about["unit"] / self.about["um"]) - e for k, e in (("z0", 0), ("z1", 1)))
             print(f"the page is ready: {self.about['scroll']}, planes {low:,} to {high:,}, {self.about['pieces']:,} pieces of sheet", flush=True)
 
     def turn_to(self, source):
@@ -333,9 +349,11 @@ class Page:
         except Trouble:
             if self.browser:
                 webbrowser.open(self.address)
-        end = time.time() + 900
+        begun, told = time.time(), False
         while self.which == was:
-            if time.time() > end:
+            if not told and time.time() > begun + 20:
+                told = not print(f"  the page has not come back yet. If it is closed, open it again: {self.address}", flush=True)
+            if time.time() > begun + 900:
                 raise Gone(f"the page does not load itself again. This goes on as soon as it is open: {self.address}")
             time.sleep(0.2)
         self.meet()
@@ -355,13 +373,26 @@ class Page:
                 self.end_headers()
                 self.wfile.write(data)
 
+            def waits(self):  # the browser has not closed the connection
+                try:
+                    return not select.select([self.connection], [], [], 0)[0] or bool(self.connection.recv(1, socket.MSG_PEEK))
+                except (OSError, ValueError):
+                    return False
+
             def ours(self):  # no other page may talk to this one
                 return self.headers.get("Host", "").split(":")[0] in ("127.0.0.1", "localhost") and self.headers.get("X-TurnLinks") == "live"
 
             def do_GET(self):
                 path, _, query = self.path.partition("?")
                 if path == "/vc3d/next":
-                    return self.send(page.next(query)) if self.ours() else self.send({}, 403)
+                    if not self.ours():
+                        return self.send({}, 403)
+                    one = page.next(query, self.waits)
+                    try:
+                        return self.send(one)
+                    except OSError:  # closed at this very moment: the next one gets it
+                        page.back(one)
+                        raise
                 name = path.strip("/") or "index.html"
                 if not re.fullmatch(r"[\w-][\w./-]*", name) or ".." in name:
                     return self.send({}, 404)
@@ -386,7 +417,7 @@ class Page:
                     return self.send({}, 403)
                 r = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
                 with page.turn:
-                    page.seen = time.time()
+                    page.seen, page.shut = time.time(), None
                     if r["id"] in page.out and r.get("page", page.which) == page.which:  # and not from a tab of an earlier session
                         page.out.remove(r["id"])
                         page.answers[r["id"]] = r
@@ -414,29 +445,53 @@ class Page:
                 time.sleep(wait)
         return r.status, dict({"Content-Type": kind}, **{k: r.headers[k] for k in ("Content-Length", "Content-Range", "ETag") if r.headers.get(k)}), r
 
-    def next(self, which, seconds=25):
-        """Something for the page to do, as soon as there is something. which: says which page asks, it may have been loaded again"""
+    def next(self, which, waits=lambda: True, seconds=25):
+        """Something for the page to do, as soon as there is something. which: says which page asks, it may have been loaded again. waits:
+        whether it still waits for an answer"""
         with self.turn:
+            end = time.time() + seconds
+            while which in self.old and self.here() and time.time() < end and waits():  # an older tab, perhaps in another browser, that has not
+                self.turn.wait(1)  # heard of the new one. It gets no work as long as that one is there
+            if which in self.old and self.here():
+                return {}
             self.asks += 1
-            me, self.seen, end = self.asks, time.time(), time.time() + seconds
+            me, self.seen, self.shut = self.asks, time.time(), None
             if which != self.which:  # its marks are gone, and what the old one was working on, too
+                self.old = (self.old | {self.which}) - {which}
                 self.which, self.fresh = which, True
-                self.answers.update({k: dict(error="the page has been loaded again") for k in self.out})
+                self.answers.update({k: dict(again=True) for k in self.out})
                 self.out.clear()
             self.turn.notify_all()  # an older question ends: its page has gone
-            while not self.work and time.time() < end and me == self.asks:
+            while me == self.asks and waits():
+                if self.work:
+                    one = self.work.pop(0)
+                    self.out.add(one["id"])
+                    return one
+                if time.time() > end:
+                    return {}
                 self.turn.wait(1)
-            if not self.work or me != self.asks:
-                return {}
-            one = self.work.pop(0)
-            self.out.add(one["id"])
-            return one
+            if me == self.asks:
+                self.shut = time.time()
+            return {}
+
+    def back(self, one):
+        """The page was closed when it was to get this"""
+        with self.turn:
+            if one and one["id"] in self.out:
+                self.out.remove(one["id"])
+                self.work.insert(0, one)
+            self.shut = time.time()
+            self.turn.notify_all()
+
+    def here(self):
+        """Whether the page is open, as far as one can know"""
+        return bool(self.out) or time.time() < (self.seen + AWAY if self.shut is None else self.shut + SHUT)
 
     def ask(self, what, sent=None, seconds=300, away=AWAY):
         """As a Session is asked. away: a page that is busy with nothing asks at least so often"""
         gone = Gone(f"the page is closed, or asleep. This goes on as soon as it is open again: {self.address}")
         if what == "news":
-            if not self.out and time.time() > self.seen + AWAY:  # a page asks for work every 25 seconds
+            if not self.here():  # a page asks for work every 25 seconds
                 raise gone
             return self.news
         with self.turn:
@@ -444,12 +499,14 @@ class Page:
             me, begun = self.count, time.time()
             self.work.append(dict(id=me, what=what, sent=sent or {}))
             self.turn.notify_all()
-            while me not in self.answers and time.time() < begun + seconds and (me in self.out or time.time() < max(self.seen, begun) + away):
+            while me not in self.answers and time.time() < begun + seconds and (me in self.out or time.time() < (max(self.seen, begun) + away if self.shut is None else max(self.shut, begun) + SHUT)):
                 self.turn.wait(0.2)  # short, so that Ctrl-C comes through on Windows
             if me not in self.answers:
                 self.work, self.out = [w for w in self.work if w["id"] != me], self.out - {me}
                 raise gone
             r = self.answers.pop(me)
+        if "again" in r:
+            raise Gone("the page has been loaded again")
         if "error" in r:
             raise Trouble(f"the page: {r['error']}")
         r = r["answer"]
@@ -468,7 +525,8 @@ class Desk:
         """about: what the live session says about itself. folder: for the store; without it the one of the project. project: only this
         one. points: we shall show some"""
         self.bridge, self.volume, self.unit, self.folder, self.project = bridge, about.get("volume"), about["unit"], folder, project
-        self.path = self.store = self.was = self.same = self.focus = self.places = self.begun = None
+        self.again, self.planes = about.get("again"), (1.0, 0.0)  # a page takes other volumes of the same scan, too
+        self.path = self.store = self.was = self.same = self.focus = self.places = self.begun = self.open = None
         self.kinds, self.made = ["surface", "point_collection"] if points else ["surface"], []  # made: our sheets
 
     def look(self):
@@ -479,8 +537,12 @@ class Desk:
             return "a project and a volume have to be open"
         if self.project not in (None, project):
             return f"another project is open. This session belongs to {os.path.basename(self.project)}"
-        if self.volume and self.state["volume"]["id"] != self.volume:  # VC3D draws no surface in a copy of it (-fast-...), either
-            return f"the volume of this run is {self.volume}, please choose it there. {self.state['volume']['id']} is open"
+        was, self.open = self.open, self.state["volume"]["id"]
+        ours, *self.planes = scan_of(self.open) if self.again else (self.open, 1.0, 0.0)
+        if self.volume and ours != self.volume:
+            return f"the volume of this run is {self.volume}, please choose it there. {self.open} is open"
+        if was != self.open:
+            self.same = None  # VC3D draws a surface only in the volume to which it belongs
         if self.store and any(self.state["routes"].get(k) != self.store for k in self.kinds):
             return "another store than ours has been chosen for surfaces or points, so nothing is shown"
         if self.state.get("segmentationEditingEnabled"):
@@ -494,7 +556,7 @@ class Desk:
     def moved(self):
         """The focus point, if somebody has moved it since it was asked for the last time"""
         p = (self.state.get("focusPoi") or {}).get("position")
-        now, was = p and [(p[k] + 0.5) * self.um / self.unit - 0.5 for k in "zyx"], self.focus
+        now, was = p and [((p[k] - self.planes[1]) / self.planes[0] * (k == "z") + p[k] * (k != "z") + 0.5) * self.um / self.unit - 0.5 for k in "zyx"], self.focus
         if not now or was and sum((a - b) ** 2 for a, b in zip(now, was)) ** 0.5 * self.unit / 1000 < FAR:
             return None
         self.focus = now
@@ -618,6 +680,16 @@ class Desk:
             return self.centre(at, flat)
         same, new = (meta["uuid"], note), str(uuid.uuid4())
         meta.update(name=name + note, uuid=new)  # a store does not take a surface again that it has had
+        if (meta.get("coordinates") or {}).get("volume_uuid"):
+            meta["coordinates"]["volume_uuid"] = self.open
+        if tuple(self.planes) != (1.0, 0.0):  # the page writes its files without compression, all values from the ninth byte on
+            data = bytearray(base64.b64decode(files["z.tif"]))
+            many = int.from_bytes(data[4:8], "little") // 4 * 4 - 8
+            z = array.array("f", bytes(data[8 : 8 + many]))
+            data[8 : 8 + many] = array.array("f", [v * self.planes[0] + self.planes[1] if v > 0 else v for v in z]).tobytes()
+            files = dict(files, **{"z.tif": base64.b64encode(data).decode()})
+            for one in meta.get("bbox") or ():
+                one[2] = one[2] * self.planes[0] + self.planes[1]
         self.made.append(new)
         self.note(made=self.made)
         files = dict(files, **{"meta.json": base64.b64encode(json.dumps(meta).encode()).decode()})
@@ -641,12 +713,13 @@ class Desk:
         if flat:
             self.bridge.ask("viewer.center_on_point", viewer="segmentation", point=dict(zip("xyz", self.scan(at))))
 
-    def scan(self, place):
-        """A place z y x in voxels of the run as x y z in voxels of the volume that is open"""
-        return [round((v + 0.5) * self.unit / self.um - 0.5, 2) for v in reversed(place)]
+    def scan(self, place, open_=True):
+        """A place z y x in voxels of the run as x y z in voxels of the volume that is open, or of the one in which the page counts"""
+        x, y, z = ((v + 0.5) * self.unit / self.um - 0.5 for v in reversed(place))
+        return [round(v, 2) for v in (x, y, z * self.planes[0] + self.planes[1] if open_ else z)]
 
     def points(self, kind, points):
-        """Shows points x y z in voxels of the scan, in place of those of the same kind before"""
+        """Shows points x y z in voxels of the volume that is open, in place of those of the same kind before"""
         if not self.store:
             self.begin()
         if kind[0] in self.things()[1]:
@@ -771,6 +844,14 @@ class Hand:
             some = {f["uuid"]: self.tool.plain(f, DIGITS) for f in self.tool.fibres(self.store)}
         except (ValueError, KeyError, sqlite3.Error):  # it is being written: next time
             return None
+        ours = self.live.about.get("volume")
+        for f in some.values():  # traced in another volume of the same scan
+            of = f.get("coordinates") or {}
+            its, stretch, start = scan_of(of.get("volume_uuid"))
+            if self.live.about.get("again") and of.get("volume_uuid") not in (None, "", ours) and its == ours:
+                f["coordinates"], start = dict(of, volume_uuid=ours), start * float(of.get("scale_factor") or 1)
+                for q in [*(f.get("line_points") or ()), *(c["position"] if isinstance(c, dict) else c for c in f.get("control_points") or ())]:
+                    q[2] = round((q[2] - start) / stretch, DIGITS)
         signs = {k: hashlib.sha256(json.dumps(f, sort_keys=True).encode()).hexdigest() for k, f in some.items()}
         new = [k for k in some if self.known.get(k) != signs[k]]
         own = [k for k in new if mine(str(some[k].get("filename")), self.me)]
@@ -784,6 +865,11 @@ class Hand:
         return some[own[-1]] if own and not all_ else None
 
 
+def within(z, about):
+    """Whether a height (in voxels of the run) lies in what the page has solved. Its lowest and highest plane belong to it as a whole"""
+    return "z0" not in about or about["z0"] - 0.5 <= z <= about["z1"] + 0.5
+
+
 def elsewhere(one, about):
     """The middle of a fibre (z y x in voxels of the run) if all points that somebody has set lie above or below what the page has solved, else
     nothing. Beyond these points VC3D goes on by itself for some millimetres; the page does not count that either"""
@@ -793,7 +879,7 @@ def elsewhere(one, about):
     if not points or "z0" not in about or (of.get("volume_uuid") or about.get("volume")) != (about.get("volume") or of.get("volume_uuid")):
         return None  # or it was traced in another scan
     per = (one.get("voxel_size_um") or about["um"] / float(of.get("scale_factor") or 1)) / about["unit"]
-    if any(about["z0"] <= (q[2] + 0.5) * per - 0.5 <= about["z1"] for q in points):
+    if any(within((q[2] + 0.5) * per - 0.5, about) for q in points):
         return None
     return [(v + 0.5) * per - 0.5 for v in reversed(points[len(points) // 2])]
 
@@ -814,7 +900,7 @@ def more_parts():
 def part_at(volume, z=None):
     """The name of the page for a volume. Of a scroll in several parts: the one that goes furthest around the plane z of the scan, without z
     around the middle. And the names of all"""
-    own = {key: planes for key, (its, _, *planes) in PAGES.items() if its == volume}
+    own = {key: planes for key, (its, _, *planes) in PAGES.items() if its == scan_of(volume)[0]}
     parts = {key: planes for key, planes in own.items() if planes}
     if not parts:
         return next(iter(own), None), list(own)
@@ -834,6 +920,8 @@ def page_for(name, bridge):
     while True:
         state = bridge.ask("state.get")
         volume, focus = (state.get("volume") or {}).get("id"), (state.get("focusPoi") or {}).get("position")
+        _, stretch, start = scan_of(volume)
+        focus = focus and dict(focus, z=(focus["z"] - start) / stretch)
         best, own = part_at(volume, focus and focus["z"])
         if best:
             parts = sorted(PAGES[key][2:] for key in own if PAGES[key][2:])
@@ -843,9 +931,20 @@ def page_for(name, bridge):
             return PAGES[best][1]
         if volume != told:
             has = f"VC3D has the volume {volume} open, and there is no page for it" if volume else "No volume is open in VC3D"
-            print(f"{has}. As soon as you open one of these, this goes on:", *(f"  {its}  {key}" for key, (its, *_) in PAGES.items()), sep="\n", flush=True)
+            print(f"{has}. As soon as you open one of these, this goes on:", *known(), sep="\n", flush=True)
         told = volume
         time.sleep(1)
+
+
+def known():
+    """A line for every volume that has a page: the scroll, and in how many parts, or the names of its pages"""
+    out = []
+    for volume in dict.fromkeys(its for its, *_ in PAGES.values()):
+        own = {key: planes for key, (its, _, *planes) in PAGES.items() if its == volume}
+        parts = [planes for planes in own.values() if planes]
+        whole = f", {len(parts)} parts, planes {min(q[0] for q in parts):,} to {max(q[1] for q in parts):,}" if parts else ""
+        out.append(f"  {volume}  {', '.join(key for key, planes in own.items() if not planes) or next(iter(own)).rsplit('_z', 1)[0]}{whole}")
+    return out
 
 
 def left_it(some):
@@ -873,6 +972,8 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
     store, me = fibres_from(bridge)
     hand = Hand(live, store, me) if live.about.get("watch") in (None, "vc3d") else None
     say = lambda text: print("  VC3D: " + text, flush=True)
+    with contextlib.suppress(Trouble, OSError):  # where the focus point is now: every click from here on counts
+        desk.look(), desk.moved()
     more = f". It was started last; {bridge.others} more with a bridge are open (--bridge)" if bridge.others else ""
     say(f"version {bridge.about['version']} answers{more}. Save a fibre or a link there, or press Ctrl and click on a sheet in a slice")
     try:
@@ -881,10 +982,12 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
             try:
                 if isinstance(live, Page) and live.met != live.which:  # the page has been loaded again, perhaps with another part than before
                     live.meet()
+                whole = hand and (hand.stamp is None or getattr(live, "fresh", False))  # all fibres of the project come in at once
                 one = hand.over() if hand else None
                 if middle := elsewhere(one, live.about):  # the page has nothing to say of it
                     beyond = middle, str(one.get("filename")).removesuffix(".json")
                 news = live.ask("news")
+                came_in = news["turn"] if whole else came_in
             except Trouble as e:
                 if str(e) != told:
                     say(str(e))
@@ -918,10 +1021,12 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
                 if last and not mine(last["name"], me):  # his view does not jump when somebody else saves something
                     say(f"{last['name'].removesuffix('.json')}, by another annotator: {news['changed']:,} pieces of sheet have another number")
                     last = None
+                if last and focus and news["turn"] == came_in:  # what was there before does not come before a click
+                    last = None
                 if last:  # and what has been clicked meanwhile the next time
                     at, name = news.get("at") or last["at"], last["name"].removesuffix(".json")
                     what = f" after {name}: {news['changed']:,} pieces of sheet have another number"
-                    if news["turn"] == came_in:  # all fibres of the project came in at once
+                    if news["turn"] == came_in:
                         what = f" at {name}. All fibres together: {news['changed']:,} pieces of sheet have another number here"
                 elif beyond:
                     (at, name), beyond = beyond, None
@@ -930,7 +1035,23 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
                     (at, name), focus = (focus, "focus"), None
                 else:
                     continue
-                t = time.time()
+                t, best, outside = time.time(), None, not within(at[0], live.about)
+                if outside:  # perhaps another part of the scroll has it. The page itself would look for a sheet a little further up or down
+                    more_parts()
+                    z = desk.scan(at, open_=False)[2]
+                    best = next((part_at(q[0], z)[0] for q in PAGES.values() if q[0] in str(live.about.get("volume"))), None)
+                    if not (best and PAGES[best][2:] and PAGES[best][2] <= z <= PAGES[best][3] and PAGES[best][1] != getattr(live, "where", None)):
+                        best = None
+                if best and isinstance(live, Page):
+                    say("this place lies in another part, planes {:,} to {:,}. It is loaded now, and the fibres come in again".format(*PAGES[best][2:]))
+                    live.turn_to(PAGES[best][1])
+                    hand.over()
+                    news, desk.places = live.ask("news"), None
+                    came_in = news["turn"]
+                    if str((news.get("last") or {}).get("name")).removesuffix(".json") != name:
+                        turn = news["turn"]  # none of them is news: what counts is this place
+                        focus, beyond = (at, beyond) if name == "focus" else (focus, (at, name))
+                    continue
                 try:
                     sheet = live.ask("sheet", dict(point=at, wide=wide, high=high, cuts=last.get("cuts", ()) if dots and last else (), fibre=last["name"] if last else None, points=last.get("points", ()) if last else ()))
                 except Gone:
@@ -941,28 +1062,15 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
                     continue
                 made = time.time() - t
                 if not sheet:
-                    outside = "z0" in live.about and not live.about["z0"] <= at[0] <= live.about["z1"]
                     why = "this place is above or below what has been solved" if outside else "no sheet, or too little of one, at this place"
-                    if outside:  # perhaps another part of the scroll has it
-                        more_parts()
-                        z = desk.scan(at)[2]
-                        best = next((part_at(q[0], z)[0] for q in PAGES.values() if q[0] in str(live.about.get("volume"))), None)
-                        if best and PAGES[best][2:] and PAGES[best][2] <= z <= PAGES[best][3] and PAGES[best][1] != getattr(live, "where", None):
-                            if isinstance(live, Page):
-                                say("this place lies in another part, planes {:,} to {:,}. It is loaded now, and the fibres come in again".format(*PAGES[best][2:]))
-                                live.turn_to(PAGES[best][1])
-                                hand.over()
-                                news, desk.places = live.ask("news"), None
-                                came_in = news["turn"]
-                                if str((news.get("last") or {}).get("name")).removesuffix(".json") != name:
-                                    turn = news["turn"]  # none of them is news: what counts is this place
-                                    focus, beyond = (at, beyond) if name == "focus" else (focus, (at, name))
-                                continue
-                            why += f" here. Another part has it: --page {best}"
+                    if best:
+                        why += f" here. Another part has it: --page {best}"
                     say(why + "; the one before stays" * bool(desk.same))
                     continue
                 far = sheet.get("aside") or 0  # where a number lies on two sheets, the surface can follow only one. A page from before 30 December 2026 does not say how far
                 apart = sheet.get("apart") or 0  # so far away it would run without this place, with most of the pieces
+                for q in sheet.get("leaves") or ():
+                    q["at"][2] = round(q["at"][2] * desk.planes[0] + desk.planes[1])
                 more, note = left_it(sheet.get("leaves") or ())  # now is the best moment to look at a trace again
                 if not more and far > ASIDE:
                     note = f", {far:.1f} mm beside"
@@ -972,7 +1080,7 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
                 desk.show(f"winding {sheet['winding_shown']} {name}", sheet.pop("files"), at, flat, note)
                 say(f"winding {sheet['winding_shown']}, {sheet['area_cm2']:.0f} cm2 of it{what} (surface {made:.1f} s, VC3D {time.time() - t - made:.1f} s){more}")
                 if dots and last:
-                    desk.points(DOTS, sheet["across"])
+                    desk.points(DOTS, [[x, y, round(z * desk.planes[0] + desk.planes[1], 2)] for x, y, z in sheet["across"]])
             except Closed as e:
                 say(f"{e}. When it is open again, this goes on")
                 left, project, desk = desk.undo(), desk.project, None
