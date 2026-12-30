@@ -67,7 +67,7 @@ jobs:
           python src/eval/max_unroll.py "configs/$S.json" "$STRIPS" max | tail -n 3; rm -rf max/patches
           case "$STRIPS" in *vctomo*) python src/two_scans.py carry "$S" max/windings back/windings --back; rm -r max/windings; mv back/windings max/;; esac
           O=$(dirname "$(dirname "$(find ours -name z.tif | head -1)")"); W=$(dirname "$(dirname "$(find sw -name z.tif | head -1)")"); echo "O=$O" >> "$GITHUB_ENV"; echo "W=$W" >> "$GITHUB_ENV"
-          { echo "TurnLinks to max-unroll"; python src/eval/frames.py "$O" max/windings; echo "TurnLinks to sheetwalk"; python src/eval/frames.py "$O" "$W"; }; df -h . | tail -1
+          df -h . | tail -1
       - name: The witness
         run: |
           python src/tl_witness.py out --none
