@@ -10,5 +10,29 @@
   "about": "13 mm of PHerc. 191, a scroll of the 2027 Grand Prize, planes 11,568 to 12,960 of the scan. It starts from our published numbers of the whole scroll, which were made without any fibre and with sheetwalk as a second opinion. Nobody has checked them. <a href=\"https://github.com/marttibot/turnlinks\">What is this?</a>",
   "credit": "TurnLinks, best: our own published numbers of the whole scroll, made with <a href=\"https://github.com/musicowololo-source/sheetwalk\" target=\"_blank\" rel=\"noopener\">sheetwalk</a> by musicowololo-source (CC BY-NC 4.0)",
   "release": true
+ },
+ {
+  "name": "pherc0191_z16272",
+  "config": "PHerc0191",
+  "planes": "16272:17664",
+  "one": "-48",
+  "other": "https://github.com/marttibot/turnlinks-data/raw/main/PHerc0191_best_windings_1.zip https://github.com/marttibot/turnlinks-data/raw/main/PHerc0191_best_windings_2.zip",
+  "called": "TurnLinks, best",
+  "say": "4",
+  "about": "13 mm of PHerc. 191, a scroll of the 2027 Grand Prize, planes 16,272 to 17,664 of the scan. It starts from our published numbers of the whole scroll, which were made without any fibre and with sheetwalk as a second opinion. Nobody has checked them. <a href=\"https://github.com/marttibot/turnlinks\">What is this?</a>",
+  "credit": "TurnLinks, best: our own published numbers of the whole scroll, made with <a href=\"https://github.com/musicowololo-source/sheetwalk\" target=\"_blank\" rel=\"noopener\">sheetwalk</a> by musicowololo-source (CC BY-NC 4.0)",
+  "release": true
+ },
+ {
+  "name": "pherc0191_z17472",
+  "config": "PHerc0191",
+  "planes": "17472:18864",
+  "one": "-48",
+  "other": "https://github.com/marttibot/turnlinks-data/raw/main/PHerc0191_best_windings_1.zip https://github.com/marttibot/turnlinks-data/raw/main/PHerc0191_best_windings_2.zip",
+  "called": "TurnLinks, best",
+  "say": "4",
+  "about": "13 mm of PHerc. 191, a scroll of the 2027 Grand Prize, planes 17,472 to 18,864 of the scan. It starts from our published numbers of the whole scroll, which were made without any fibre and with sheetwalk as a second opinion. Nobody has checked them. <a href=\"https://github.com/marttibot/turnlinks\">What is this?</a>",
+  "credit": "TurnLinks, best: our own published numbers of the whole scroll, made with <a href=\"https://github.com/musicowololo-source/sheetwalk\" target=\"_blank\" rel=\"noopener\">sheetwalk</a> by musicowololo-source (CC BY-NC 4.0)",
+  "release": true
  }
 ]
