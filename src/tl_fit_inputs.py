@@ -161,7 +161,7 @@ def ask(url):
     return vesdata.fetch(url)
 
 
-ROOM = 0.87  # share of the card that a fit may need by the estimate below
+ROOM = 0.97  # share of the card that a fit may need by the estimate below. (24 GB of a card are 25.8 billion bytes)
 
 
 def fit_settings(shell, um, low, high, windings, normals, card):
@@ -174,7 +174,8 @@ def fit_settings(shell, um, low, high, windings, normals, card):
     need = {}
     for lattice in (20, 24, 28, 32, 40, 48):  # voxels; FR20 has 20
         values = 6.6 * int((height + 320) / lattice) * np.pi * int(radius / lattice) ** 2  # as the fitter lays out its cylindrical lattice
-        need[lattice] = (21.3 * values + 65536 * bricks) / 1e9 + 1 + 0.11 * height * um / 10000  # a value, its gradient, two moments, a buffer
+        # a value, its gradient, two moments, a buffer; the rest is most when the fit writes its windings. PHerc1203: 21.1, measured 21.1
+        need[lattice] = (21.3 * values + 65536 * bricks) / 1e9 + 3.6 + 0.11 * height * um / 10000
     lattice = next((k for k, v in need.items() if v < ROOM * card), max(need))
     first = {
         "fit_volume_level": None,
@@ -320,7 +321,9 @@ def main():
     surfaces = a.surfaces or a.run + "/surfaces"
     patches = os.path.isdir(surfaces + "/windings")
     if patches:
-        tools += [("tl_patches.py", "patches", [])]
+        # more than the sure places that tl_patches.py takes by itself: the fit loses the sheet where it has no patches. In PHerc1203 they cover four
+        # fifths of all windings instead of one, and the fit follows the sheets far better (docs/FIT.md, "What mended it")
+        tools += [("tl_patches.py", "patches", ["--share", "0.4", "--trust", "60"])]
     else:
         print(f"patches: none, there are no closed turns in {surfaces}")
     for tool, name, options in tools:

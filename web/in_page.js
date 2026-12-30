@@ -1,6 +1,6 @@
 // The solver in the page itself: live.wasm (web/live_wasm.cpp) and the solved problem (web/export_live.py). MIT licence.
 // The same rules as in src/tl_live.py.
-const LAYER = 24, SURE = 100, LIGHT = 12, LINK = 4, PULL = 24000, HEIGHT = 2.2, BESIDE = 17, SWITCH = 6, WIDE = 8, RUNG = 4, APART = 64;
+const LAYER = 24, SURE = 100, LIGHT = 12, LINK = 4, PULL = 24000, HEIGHT = 2.2, CATCH = 3, BESIDE = 17, SWITCH = 6, WIDE = 8, RUNG = 4, APART = 64;
 let X_, Q, layerOf;  // the program, the pieces of sheet, and which of them lie in every layer
 const gunzip = b => new Response(b.stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
 async function unpack(name, every = 1e4) {  // a file packed with gzip. A connection that breaks off, or brings less than 1 MB in 10 s, is given up, and a new one goes on from there; after a few of them it is the line of this computer
@@ -85,16 +85,16 @@ function beside(z, y, x, lift = 0, high = HEIGHT) {  // the pieces of sheet at a
   return out;
 }
 const under = (...p) => beside(...p).reduce((a, b) => b[0] < a[0] ? b : a, [Infinity, -1])[1];
-function follow(points) {  // under() for the points of a traced fibre, half a millimetre apart, as one_sheet() in src/tl_marks.py: the line changes from one number to another only where the points of a few millimetres say so
+function follow(points) {  // under() for the points of a traced fibre, half a millimetre apart, as one_sheet() in src/tl_marks.py: the line changes from one number to another only where the points of a few millimetres say so. A piece may lie a bit further away than from a single mark: nobody traces a straight line
   const k = numberOf(), came = []; let last = null;
   const there = points.map(p => {  // of every number that lies beside a point the nearest piece
     const t = turn(p[2], p[1], p[0]), a = last === null ? t : last + near1(t - last), here = new Map(); last = a;
-    for (const [far, i] of beside(...p)) { const v = k[i] - steps(a + near1(turnOf(i) - a)); if (far < (here.get(v) || [HEIGHT])[0]) here.set(v, [far, i]); }
+    for (const [far, i] of beside(...p, 0, CATCH)) { const v = k[i] - steps(a + near1(turnOf(i) - a)); if (far < (here.get(v) || [CATCH])[0]) here.set(v, [far, i]); }
     return here;
   });
   const levels = [...new Set(there.flatMap(here => [...here.keys()]))]; if (!levels.length) return points.map(() => -1);
   let best = levels.map(() => 0);
-  for (const here of there) { const least = Math.min(...best), at = best.indexOf(least), stay = best.map(v => v <= least + SWITCH); came.push(stay.map((s, i) => s ? i : at)); best = best.map((v, i) => (stay[i] ? v : least + SWITCH) + (here.get(levels[i]) || [HEIGHT])[0]); }
+  for (const here of there) { const least = Math.min(...best), at = best.indexOf(least), stay = best.map(v => v <= least + SWITCH); came.push(stay.map((s, i) => s ? i : at)); best = best.map((v, i) => (stay[i] ? v : least + SWITCH) + (here.get(levels[i]) || [CATCH])[0]); }
   const out = []; let at = best.indexOf(Math.min(...best)); for (let j = points.length - 1; j >= 0; j--) { out[j] = (there[j].get(levels[at]) || [0, -1])[1]; at = came[j][at]; } return out;
 }
 function around(j, radius) {  // pieces of the same sheet around one, by the numbers as they are now

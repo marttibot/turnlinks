@@ -14,6 +14,7 @@ TurnLinks is not trained, but its settings were chosen by looking at results. Th
 | the field behind the surfaces: size of its cells, stiffness, tolerance for numbers that do not fit (`BEND`, `ROUNDS`, `RISE`, `REACH` in `tl_surfaces.py`) | an artificial roll with known windings; the hand-traced lines and the anchors of PHerc0332 | all scrolls |
 | the estimate in `trust.tif` (`TRUST` in `tl_surfaces.py`: two weights and a constant) | the 51 hand-traced lines of PHerc0332 | all scrolls |
 | the limits of the patches for the spiral fit (`tl_patches.py`: trust of 85 %, 24 mm) | the anchors of PHerc0332 | all scrolls |
+| the wider limits with which `fit-inputs` cuts them (a detected sheet on 40 % of the vertices around, trust of 60 %) | one fit of PHerc. 1203, the first values that we tried ([what we saw](FIT.md#what-mended-it)) | all scrolls |
 | `air_level`, `sheet_mass` | measured by `tl_weigh.py` in the scan itself: 43 and 285 on PHerc0332, 43 and 299 on Scroll 1, 42 and 336 on PHerc1451, 42 and 285 on PHercMANB, 39 and 276 on PHerc0139. There 309 is used instead of 276, [chosen on a slab](#the-mass-of-a-sheet) | scrolls that are counted by mass |
 
 **No setting was fitted to the marks of Scroll 1, but two ideas were dropped because they did worse there.** We took the values of PHerc0332 and the measured mass of a sheet, and tried them on two blocks of Scroll 1 (planes 4208 to 5033 and 7376 to 8104) before the whole scroll. There we also looked at [a second mass and at a count by place](#the-mass-of-a-sheet); fewer of these marks were right with either, and neither is used. The stage that makes the surfaces was developed on the artificial roll and PHerc0332. The limit of 85 % for the patches was set with PHerc0332; one block of Scroll 1 (planes 5088 to 5600), which we had looked at before, says the same.
@@ -270,4 +271,20 @@ The team has traced [931,104 fibres](https://dl.ash2txt.org/datasets/spiral_data
 
 Without witnesses or marks, the fibres make the numbers more consistent along the sheets; together with them, they do not. In PHerc0332 the team's 51 lines get better (82.6 → 86.4 % of their points within half a winding), but the count loses another winding (right or one off at the test fibres 91.4 → 77.6 %). So the program does not use them.
 
-**The two layers of a sheet lie at different heights.** The fibres that people have traced (402 in this slab, 253 in PHerc0332) stay on one winding best if you expect those round the scroll 10 to 25 µm outside the detected surface, and those along the scroll 40 µm outside it. With this the length on one winding rises from 51.8 to 58.1 % for the fibres along Scroll 1, and from 40.3 to 45.4 % in PHerc0332. `tl_marks.py` uses these heights when a fibre is given as a mark (`LIFT`).
+**The two layers of a sheet lie at different heights.** The fibres that people have traced (402 in this slab, 253 in PHerc0332) stay on one winding best if you expect those round the scroll 10 to 25 µm outside the detected surface, and those along the scroll 40 µm outside it. With this the length on one winding rises from 51.8 to 58.1 % for the fibres along Scroll 1, and from 40.3 to 45.4 % in PHerc0332. `tl_marks.py` expects a fibre at these heights when it is given as a mark (`LIFT`).
+
+**Every fibre finds its own height (since 30 December 2026).** Until then the usual height was all that counted: a fibre that ran 40 µm beside it, or wavered, was tied to the next sheet or to nothing, and changed nothing. We saw it when an AI agent traced fibres in prize scrolls ([the test](PRIZE_SCROLLS.md#the-first-fibres-that-change-something)). In those scans (8.6 and 9.4 µm, another surface prediction, sheets pressed together) nobody knows how high a hand-traced fibre lies. So two things are different now, in `live`, in `tl_marks.py` and in the pages:
+
+- A fibre of six points or more takes the height, from 55 µm inside to 100 µm outside the detected surface, at which its points together fit the detected pieces best, if that is better by 0.2 voxels a point than the usual one (`own_depth`). The numbers of the pieces do not count for this, so its own mark cannot move it.
+- A piece of sheet belongs to the fibre up to 3.0 voxels (55 µm) from this height, not 2.2.
+
+How often does a line that is shifted as a whole along the normal of its sheet still change the same pieces as before?
+
+| shifted by | -80 µm | -60 | -40 | -20 | 0 | +20 | +40 | +60 | +80 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| until 30 December | 1 % | 0 % | 2 % | 51 % | 98 % | 41 % | 1 % | 0 % | 0 % |
+| **now** | 83 % | 94 % | 95 % | 95 % | 98 % | 93 % | 94 % | 93 % | 92 % |
+
+*287 lines along patches of sheetvote that lie on two numbers, in the 9 mm slabs of the prize scrolls. If the line also wavers by 15 µm: 85 instead of 51 % without a shift. 274 lines on patches whose numbers agree change nothing up to 60 µm. These lines lie on detected sheets and were shifted stiffly, so they are easier than what a hand traces.*
+
+Does it harm the fibres that people have traced? In the five rounds of PHerc. 332, with a fifth of the numbered fibres held back each time, 95.8 % of the points of held-back fibres had the right number before, and 95.6 % have it now; 12 and 13 of 160 fibres lie mostly on a wrong winding. That is no difference. If the given fibres are shifted outward by 38 µm (two rounds), the old program loses all that they bring: 96.8 % of the held-back points are right without fibres, 96.8 with them, and 97.9 if they are not shifted. Now it is 97.3. All other tests on these pages were made before, with the usual height.

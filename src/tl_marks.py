@@ -60,7 +60,12 @@ CLOSE = 0.6, 1.6  # voxels: a patch that lies closer than the first counts in fu
 BESIDE, MANY = 17.0, 12  # voxels: and so far beside it; pieces lie a window apart. So many of them are looked at beside a point
 LIFT = 0.8, 2.2  # voxels: so far outside of the detected surface run the fibres round the scroll, and those along the scroll, on the
 # back of the sheet. Measured on 900 fibres that people have traced in Scroll 1 and PHerc0332: at this height they hang together best
+DEPTHS, FEW = np.arange(-3.0, 5.51, 0.25), 6  # voxels: but a fibre of so many points looks for a height of its own among these. One that
+# lies only 40 um beside the usual one, in a scan of 9 um, would else be tied to the neighbour or to nothing
+CLING, GAIN = 0.05, 0.2  # voxels: one voxel away from the usual height costs so much a point, and it is left only if a point gains so much
+TRACED = 3.0  # voxels: and so far from this height a piece still counts as one of the fibre: nobody traces a straight line
 STRIP = 3.0, 4.0  # voxels: points along the strip of a fibre, and across
+WIDER = 24, BESIDE + 3.5  # so many pieces, and so far away in voxels, are looked at for the height of its own
 OWN, NEAR = (5.0, 12.0), 4.0  # voxels: a fibre belongs to a piece with its number up to so far from the usual height, and beside it; points: so far along it the height says something
 OURS = "TurnLinks:"  # collections with this name are places to look at (tl_live.py --places), and no marks
 SWITCH = 6.0  # voxels: the points of a fibre have to lie so much closer to another sheet, all together, before they count for it
@@ -104,21 +109,22 @@ class Pieces:
         """How often the cut was passed at this angle, which goes on over the whole turns: number = sheet + steps"""
         return self.sense * np.floor(angle - self.cut).astype(np.int64)
 
-    def beside(self, points, band=96.0, lift=0.0, raw=False):
+    def beside(self, points, band=96.0, lift=0.0, raw=False, many=MANY, far=BESIDE + 2, high=HEIGHT):
         """The pieces of sheet at every point, for some points at a time: which points, the pieces next to each, how far the point lies
         from each (a little is added for what lies beside it, inf = it does not lie on it), and its height above the middle of the
-        piece, or above a place `lift` voxels further out"""
+        piece, or above a place `lift` voxels further out (one number, or one for every point)"""
+        lift = np.broadcast_to(np.asarray(lift, np.float32), len(points))
         order = np.argsort(points[:, 0], kind="stable")
         zp = points[order, 0]
         for low in np.arange(zp[0], zp[-1] + 1e-3, band):
             i, j = np.searchsorted(zp, [low, low + band])
-            u, v = np.searchsorted(self.z, [low - BESIDE - 3, low + band + BESIDE + 3])
+            u, v = np.searchsorted(self.z, [low - far - 1, low + band + far + 1])
             if j <= i or v <= u:
                 continue
             here = self.by_z[u:v]
             tree = cKDTree(self.place[here])
             for q in np.array_split(order[i:j], max(1, (j - i) // 200000)):
-                d, k = tree.query(points[q], k=min(MANY, len(here)), distance_upper_bound=BESIDE + 2)
+                d, k = tree.query(points[q], k=min(many, len(here)), distance_upper_bound=far)
                 d, k = d.reshape(len(q), -1), k.reshape(len(q), -1)
                 ok, k = np.isfinite(d), here[np.where(np.isfinite(d), k, 0)]
                 way = points[q][:, None] - self.place[k]
@@ -127,8 +133,8 @@ class Pieces:
                 if raw:
                     yield q, k, np.where(ok, beside, np.inf), h
                     continue
-                h = np.abs(h - lift)
-                yield q, k, np.where(ok & (h < HEIGHT), h + 0.05 * beside, np.inf), h
+                h = np.abs(h - lift[q][:, None])
+                yield q, k, np.where(ok & (h < high), h + 0.05 * beside, np.inf), h
 
     def under(self, points, lift=0.0):
         """The piece of sheet under every point, -1 = none, and how far the point lies from its middle, or from a place `lift` above it"""
@@ -142,20 +148,30 @@ class Pieces:
     def follow(self, points, line, turn):
         """The same for fibres. line: which fibre every point belongs to; turn: the angle round the core, without jumps"""
         piece, cost, found = np.zeros((len(points), MANY), np.int64), np.full((len(points), MANY), np.inf), np.full(len(points), -1, np.int64)
-        for q, k, c, _ in self.beside(points):
+        for q, k, c, _ in self.beside(points, high=TRACED):
             piece[q, : k.shape[1]], cost[q, : k.shape[1]] = k, c
         off = self.angle[piece] - turn[:, None]
         level = self.number[piece] - self.steps(turn[:, None] + off - np.round(off))
         for some in np.split(np.arange(len(points)), np.flatnonzero(np.diff(line)) + 1):
-            way = one_sheet(level[some], cost[some])
+            way = one_sheet(level[some], cost[some], TRACED)
             found[some] = np.where(way >= 0, piece[some, way], -1)
         return found
 
+    def depths(self, points, line, usual):
+        """How far outside of the detected surface every fibre runs, own_depth(). line: which one every point belongs to; usual: what is
+        expected there. Answers for every point"""
+        height, beside, out = np.zeros((len(points), WIDER[0]), np.float32), np.full((len(points), WIDER[0]), np.inf, np.float32), np.array(usual, np.float32)
+        for q, k, side, h in self.beside(points, raw=True, many=WIDER[0], far=WIDER[1]):
+            height[q, : k.shape[1]], beside[q, : k.shape[1]] = h, side
+        for some in np.split(np.arange(len(points)), np.flatnonzero(np.diff(line)) + 1):
+            out[some] = own_depth(height[some], beside[some], float(usual[some[0]]))
+        return out
+
     def onto(self, points, lift):
-        """Points that lie so far outside of their sheet, moved onto it"""
+        """Points that lie so far outside of their sheet, moved onto it. lift: one number, or one for every point"""
         k, out = self.under(points, lift)[0], from_core(self, points)
         out = np.c_[np.zeros(len(out)), out / np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-3)]
-        return (points - lift * np.where(k[:, None] >= 0, self.normal[k], out)).astype(np.float32)
+        return (points - np.reshape(lift, (-1, 1)) * np.where(k[:, None] >= 0, self.normal[k], out)).astype(np.float32)
 
     def around(self, some, radius):
         """Pieces of the same sheet around the given ones: [(place in some, piece)]"""
@@ -202,19 +218,34 @@ def follow_line(turn):
     return np.concatenate([turn[:1], turn[0] + np.cumsum(np.diff(turn) - np.round(np.diff(turn)))])
 
 
-def one_sheet(level, cost):
+def own_depth(height, side, usual):
+    """How far outside of the detected surface does a traced fibre run? People do not follow the same layer of a sheet everywhere, and in
+    another scan the detected surface can lie elsewhere in it. So a fibre takes the height at which its points, all together, fit the
+    detected pieces best, if that is clearly better than at the usual one. The numbers of the pieces do not count here: else its own
+    mark could move it. height, side: [points, pieces of sheet beside each], how high the point lies above a piece, and how far
+    beside it, in voxels (inf = there is none)"""
+    if len(side) < FEW:
+        return usual
+    far = np.where(side <= BESIDE + 2, 0.05 * side, np.inf)
+    price = lambda lift: np.minimum(np.abs(height - lift) + far, HEIGHT).min(1).mean()
+    cost = np.array([price(lift) for lift in DEPTHS])
+    own = int((cost + CLING * np.abs(DEPTHS - usual)).argmin())
+    return float(DEPTHS[own]) if price(usual) - cost[own] >= GAIN else usual
+
+
+def one_sheet(level, cost, high=HEIGHT):
     """Where does a line run that follows one sheet, like a traced fibre? level, cost: [points, pieces of sheet beside each], the
     number of a piece, and how far the point lies from it, in voxels (inf = it is not there). Where sheets lie close together, the
     piece next to a point can belong to the neighbour, above all where the scan does not show the sheet itself. So the line may
     change from one number to another, but only where the points of a few millimetres say so: every change costs SWITCH, a point
-    without a piece HEIGHT, and the way with the least cost is taken. Answers for every point which of its pieces, -1 = none"""
+    without a piece `high`, and the way with the least cost is taken. Answers for every point which of its pieces, -1 = none"""
     levels = np.unique(level[np.isfinite(cost)])
     if not len(levels):
         return np.full(len(level), -1)
     row, rows = np.arange(len(levels)), np.arange(len(level))
     each = np.where(level[:, :, None] == levels, cost[:, :, None], np.inf)  # [points, pieces, levels]
     piece = each.argmin(1)
-    price = np.minimum(each.min(1), HEIGHT)
+    price = np.minimum(each.min(1), high)
     best, came = np.zeros(len(levels)), []
     for step in price:
         stay = best <= best.min() + SWITCH
@@ -223,7 +254,7 @@ def one_sheet(level, cost):
     k, way = int(best.argmin()), np.zeros(len(level), int)
     for j in rows[::-1]:
         way[j], k = k, int(came[j][k])
-    return np.where(price[rows, way] < HEIGHT, piece[rows, way], -1)
+    return np.where(price[rows, way] < high, piece[rows, way], -1)
 
 
 def fibres(file, about=None):
@@ -572,12 +603,16 @@ def take_points(pieces, sources, um, unit, a, records):
     names.update({k + 1 + i: (source, sign(f)) for i, (f, source) in enumerate(some)})
     some, of_file = [f for f, _ in some], {called(f): source for f, source in some}
     traced, lines = {called(f): k + 1 + i for i, f in enumerate(some)}, [way_of(f, scan, unit) for f in some]
-    for lift in LIFT:  # all fibres of a layer at once: so the search trees through the run are made only once
-        these = [i for i, q in enumerate(lines) if q[1] == lift]
-        if these:
-            moved = pieces.onto(np.concatenate([lines[i][0] for i in these]), lift)
-            for i, p in zip(these, np.split(moved, np.cumsum([len(lines[i][0]) for i in these])[:-1])):
-                rows.append((p, np.full(len(p), k + 1 + i), np.zeros(len(p), np.int64), follow_line(pieces.turn(p)), lines[i][0], np.full(len(p), lift, np.float32)))
+    if sum(len(p) for p, _ in lines):  # all fibres at once: so the search trees through the run are made only once
+        line, who = np.concatenate([p for p, _ in lines]), np.concatenate([np.full(len(p), k + 1 + i) for i, (p, _) in enumerate(lines)])
+        cut = np.flatnonzero(np.diff(who)) + 1
+        usual = np.concatenate([np.full(len(p), lift, np.float32) for p, lift in lines])
+        lift = pieces.depths(line, who, usual)
+        moved = pieces.onto(line, lift)
+        turn = np.concatenate([follow_line(t) for t in np.split(pieces.turn(moved), cut)])
+        rows.append((moved, who, np.zeros(len(line), np.int64), turn, line, lift))
+        own = len(np.unique(who[lift != usual]))
+        print(f"  {own} of {len(lines)} fibres run at a height of their own, not at the usual one", flush=True)
     k += len(some)
     points, of, number, turn, line, above = (np.concatenate(v) for v in zip(*rows)) if rows else (np.zeros((0, 3)),) * 6
     ok = (points[:, 0] > low) & (points[:, 0] < high)
@@ -605,6 +640,9 @@ def take_points(pieces, sources, um, unit, a, records):
         a.torn += torn
         print(f"  {len(some)} fibres, and {len(linked)} of {len(there)} links between two of them; {torn} fibres lie on more than one sheet by the numbers as they are", flush=True)
     ok = np.flatnonzero(m >= 0)
+    if not len(ok):  # none of them lies on a detected sheet
+        a.taken.update({name: [source, 0, 0] for source, name in names.values()})
+        return []
     near = pieces.around(m[ok], a.radius * 1000 / unit)
     mark, who = ok[near[:, 0]], near[:, 1]
     off = pieces.angle[who] - turn[mark]

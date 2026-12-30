@@ -274,7 +274,7 @@ def traces(run, seen, first):
         for *place, more in q["moved"]:  # as they are in the page with this fibre
             c, k = live.under(np.array(place))
             live.number[live.ids(c)[k]] += more
-        line = live.onto(*way_of(q["c"], scan, live.unit))
+        line = live.fibre_onto(*way_of(q["c"], scan, live.unit))
         points = tl_live.points_of(live, q["c"], line[0], scan)
         assert np.abs(line - q["line"]).max() < 0.02 and np.abs(np.array(points) - q["q"]["points"]).max() < 0.02, (np.abs(line - q["line"]).max(), points, q["q"]["points"])
         live.marks = [dict(name=q["q"]["fibre"], points=line.tolist())]

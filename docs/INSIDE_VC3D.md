@@ -91,7 +91,7 @@ python src\tl_vc3d.py                                       # and this on Window
 
 *The fibre tab, a cut across a fibre (yellow: a point of the fibre; traced by an AI agent). Green: the sheet it belongs to by the numbers, two seconds after it was saved. If the green points leave the papyrus on which you see your fibre, the numbers are still wrong there: keep tracing, or link the fibre to one that has a winding number.*
 
-**In a prize scroll** there are no fibre predictions to follow. For every new fibre, choose *Lasagna* in the box at the upper left of the fibre tab (VC3D starts each one with *Fiber model*), and wait until it says "optimized".
+**In a prize scroll** there are no fibre predictions to follow. For every new fibre, choose *Lasagna* in the box at the upper left of the fibre tab (VC3D starts each one with *Fiber model*), and wait until it says "optimized". Set a point every 0.3 to 0.5 mm: between points that lie further apart the line can leave its sheet. At which height in its sheet a fibre runs does not matter, up to about 60 µm from the usual one, if it has six points of half a millimetre or more: TurnLinks finds it ([the test](CHOICES.md)). [Nine fibres that an AI agent traced this way](PRIZE_SCROLLS.md#the-first-fibres-that-change-something), and what they changed.
 
 The terminal says what each fibre changed and how long it took, for example `winding 61, 30 cm2 of it after astra-ai_...000009: 1,903 pieces of sheet have another number (surface 1.4 s, VC3D 0.8 s)`. A saved fibre can get two answers, because VC3D goes on optimizing it: wait until it says "optimized", and take the last one. When a click finds no sheet, the one before it stays in view, and the terminal says so.
 

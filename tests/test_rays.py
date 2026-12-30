@@ -121,7 +121,9 @@ def test_fit_inputs(tmp, sense):
     support = np.full(z.shape, 2)
     support[10:25, 30:50] = 1
     z, y, x = np.moveaxis((p + 0.5) * 8 - 0.5, -1, 0)
-    tifxyz.save(tmp + "/surfaces/windings/w+003", x, y, z, support, {1: "guess", 2: "found"}, 80, 2.4, {"winding": 3}, np.full(z.shape, 92))
+    trust = np.full(z.shape, 92)
+    trust[:, :25] = 70  # less sure, but the fit is to have it
+    tifxyz.save(tmp + "/surfaces/windings/w+003", x, y, z, support, {1: "guess", 2: "found"}, 80, 2.4, {"winding": 3}, trust)
     code, text = tool("tl_fit_inputs.py", tmp, tmp + "/fit", "--offline")
     assert code == 0, text
     n = [(tifffile.imread(f"{tmp}/fit/patches/{f}/z.tif") > 0).sum() for f in sorted(os.listdir(tmp + "/fit/patches"))]

@@ -68,7 +68,7 @@ import tl_store
 import tl_vc3d
 import tl_witness
 import vesdata
-from tl_marks import BESIDE, HEIGHT, LINK, OURS, RECORD, SURE, called, collections, fibres, follow_line, heaviest_link, keep_unmarked, links, nearest, one_sheet, points_file, set_by_people, set_points, sign, voxel, way_of
+from tl_marks import BESIDE, HEIGHT, LINK, OURS, RECORD, SURE, TRACED, WIDER, called, collections, fibres, follow_line, heaviest_link, keep_unmarked, links, nearest, one_sheet, own_depth, points_file, set_by_people, set_points, sign, voxel, way_of
 
 PULL = 24000.0  # of all wishes on one side of a winding that comes in all the way round, in weights of the strongest link
 LIGHT = 12.0  # weight of the points of a traced fibre, in weights of the strongest link, as in tl_marks.py: nobody has looked at each of them. A mark that is set here weighs SURE
@@ -202,7 +202,7 @@ class Numbered:
     def along_line(self, points):
         """The angle along a line of points, and what lies beside each. Kept for the last line: a fibre is asked before and after its mark"""
         if self.line is None or not np.array_equal(self.line[0], points):
-            self.line = np.array(points), follow_line(self.angle(points)), [self.beside(p) for p in points]
+            self.line = np.array(points), follow_line(self.angle(points)), [self.beside(p, high=TRACED) for p in points]
         return self.line[1:]
 
     def follow(self, points):
@@ -215,7 +215,7 @@ class Numbered:
         level, cost = np.zeros((len(points), 12), int), np.full((len(points), 12), np.inf)
         for j, (_, k, far, number) in enumerate(there):
             level[j, : len(k)], cost[j, : len(k)] = number, far
-        return [(c, int(k[i])) if i >= 0 else None for (c, k, _, _), i in zip(there, one_sheet(level, cost))]
+        return [(c, int(k[i])) if i >= 0 else None for (c, k, _, _), i in zip(there, one_sheet(level, cost, TRACED))]
 
     def parts(self, points):
         """Where the number of the sheet under such a line changes although it must not: [point before, point, by how much]"""
@@ -234,6 +234,23 @@ class Numbered:
         """The place to look at on such a line: where the number of its sheet changes although it must not, else its middle"""
         points = np.asarray(points, float)
         return points[next((j for _, j, _ in self.parts(points)), len(points) // 2)].tolist()
+
+    def depth(self, points, usual):
+        """How far outside of the detected surface this traced fibre runs: own_depth() in tl_marks.py"""
+        height, beside = np.zeros((len(points), WIDER[0])), np.full((len(points), WIDER[0]), np.inf)
+        with self.along():
+            for j, p in enumerate(points):
+                q = self.chunk(self.near(p[0]))
+                d, k = q["tree"].query(p, k=min(WIDER[0], len(q["good"])), distance_upper_bound=WIDER[1])
+                k = q["good"][k[np.isfinite(d)]]
+                way = p - q["place"][k]
+                height[j, : len(k)] = (way * q["normal"][k]).sum(1)
+                beside[j, : len(k)] = np.sqrt(np.maximum((way * way).sum(1) - height[j, : len(k)] ** 2, 0))
+        return own_depth(height, beside, usual)
+
+    def fibre_onto(self, points, usual):
+        """The points of a traced fibre, moved onto its sheet from the height at which it runs"""
+        return self.onto(points, self.depth(points, usual))
 
     def onto(self, points, lift):
         """Points that lie so far outside of their sheet, moved onto it"""
@@ -962,7 +979,7 @@ def points_of(live, found, first, scan):
         return []
     turn = follow_line(live.angle(np.r_[[first], line]))[1:]
     near = [int(np.linalg.norm(line - q, axis=1).argmin()) for q in p]
-    return np.c_[live.onto(p, way_of(found, scan, live.unit)[1]), turn[near], p].round(4).tolist()
+    return np.c_[live.onto(p, live.depth(*way_of(found, scan, live.unit))), turn[near], p].round(4).tolist()
 
 
 def leaves(live, grid, support, at, points, line, place, um):
@@ -1253,7 +1270,7 @@ def watch(live, place, um):
     def line(f):
         """The points of a fibre, and where it runs"""
         with live.along():
-            p = live.onto(*way_of(f, scan, live.unit))
+            p = live.fibre_onto(*way_of(f, scan, live.unit))
             old = sign(f) in before or not len(p)
             at, r = None if old else live.slip(p), None if old else live.mark(p, name=called(f), source=source, traced=True)
             way = r["way"] if r else [-1 if q is None else int(live.chunk(q[0])["node"][q[1]]) for q in live.follow(p)]
@@ -1345,7 +1362,7 @@ def take(live, file, um, talk=False, but=None):
     if not traced and not tl_store.is_one(file):
         with open(file) as f:
             about = {c.get("name", ""): c["metadata"] for c in json.load(f).get("collections", {}).values()}
-    found = collections(file, um, live.unit, scan=scan, onto=live.onto, traced=traced)
+    found = collections(file, um, live.unit, scan=scan, onto=live.fibre_onto, traced=traced)
     for p, w, _, name in found:
         said = about.get(name, {})
         if len(p) < 2 or not live.about["z0"] <= p[:, 0].mean() < live.about["z1"] or but and said.get("source", "") == but:

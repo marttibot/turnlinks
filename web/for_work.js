@@ -23,7 +23,7 @@ if (A.send) S.send = async () => {  // a form on GitHub with the marks in it; to
   const all = form(say("What was wrong there, if you like:") + marks), paste = all.length > 7000; if (paste) await navigator.clipboard.writeText(marks);
   window.open(paste ? form(say("What was wrong there, if you like:") + "(Click here and press Ctrl+V: the marks are in your clipboard.)\n") : all, "_blank", "noopener"); return { n, paste };
 };
-const LIFT = [0.8, 2.2], fibreName = c => (c.filename || (c.uuid || "fibre") + ".json").split("/").pop(), voxelsOf = c => A.unit / (c.voxel_size_um || A.um / ((c.coordinates || {}).scale_factor || 1));  // voxels of its file in one of the run
+const LIFT = [0.8, 2.2], CLING = 0.05, GAIN = 0.2, FEW = 6, DEPTHS = Array.from({ length: 35 }, (_, i) => i / 4 - 3), fibreName = c => (c.filename || (c.uuid || "fibre") + ".json").split("/").pop(), voxelsOf = c => A.unit / (c.voxel_size_um || A.um / ((c.coordinates || {}).scale_factor || 1));  // voxels of its file in one of the run
 function setByPeople(c) {  // the line between the outermost points that somebody has set; beyond them VC3D goes on by itself. As set_by_people() in src/tl_marks.py
   const line = c.line_points || []; if (!c.control_points) return line; const far = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
   const at = c.control_points.map(q => { const p = q.position || q; let best = 0; line.forEach((v, i) => { if (far(v, p) < far(line[best], p)) best = i; }); return best; });
@@ -34,13 +34,20 @@ function onto([z, y, x], lift) {  // a point so far outside of its sheet, moved 
   const i = under(z, y, x, lift), o = coreAt(z), r = Math.max(1e-3, Math.hypot(y - o[1], x - o[0]));
   return i < 0 ? [z, y - lift * (y - o[1]) / r, x - lift * (x - o[0]) / r] : [z - lift * Q.nz[i] / 127, y - lift * Q.ny[i] / 127, x - lift * Q.nx[i] / 127];
 }
+function ownDepth(points, usual) {  // how far outside of the detected surface a traced fibre runs: where its points, all together, fit the pieces best, if that is clearly better than at the usual depth. Without the numbers: else its own mark could move it, and the page would take it for another fibre. As own_depth() in src/tl_marks.py
+  if (points.length < FEW) return usual;
+  const middle = (DEPTHS[0] + DEPTHS.at(-1)) / 2, near = points.map(([z, y, x]) => beside(z, y, x, middle, DEPTHS.at(-1) - middle + HEIGHT).map(([, i]) => {  // of every piece beside a point: how high the point lies above it, and how far beside it
+    const [dz, dy, dx] = [z - Q.z[i], y - Q.y[i], x - Q.x[i]], up = (dz * Q.nz[i] + dy * Q.ny[i] + dx * Q.nx[i]) / 127; return [up, 0.05 * Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - up * up))];
+  }));
+  const price = l => near.reduce((sum, some) => sum + some.reduce((least, [up, far]) => Math.min(least, Math.abs(up - l) + far), HEIGHT), 0) / points.length, cost = DEPTHS.map(price), pulled = cost.map((v, i) => v + CLING * Math.abs(DEPTHS[i] - usual)), own = pulled.indexOf(Math.min(...pulled));
+  return price(usual) - cost[own] >= GAIN ? DEPTHS[own] : usual;
+}
 function fibreLine(c, also = []) {  // a fibre that was traced in VC3D: a point every half millimetre, moved from its layer onto the detected surface. As in src/tl_marks.py. also: more points x y z of it; then these alone, moved in the same way
   const line = setByPeople(c), f = voxelsOf(c), mm = A.unit / f / 1000, step = line.slice(1).map((v, i) => Math.hypot(v[0] - line[i][0], v[1] - line[i][1], v[2] - line[i][2]) * mm), all = step.reduce((s, v) => s + v, 0);
-  const lift = LIFT[line.slice(1).reduce((s, v, i) => s + Math.abs(v[2] - line[i][2]), 0) * mm > 0.7 * all ? 1 : 0], points = [], on = new Set(); let way = 0, at = 0;
-  if (also.length) return also.map(v => onto(placeOf(v, f), lift));
+  const usual = LIFT[line.slice(1).reduce((s, v, i) => s + Math.abs(v[2] - line[i][2]), 0) * mm > 0.7 * all ? 1 : 0], on = new Set(); let way = 0, at = 0;
   for (let to = 0; line.length && to < all + 0.5; to += 0.5) { while (at < line.length - 1 && way < to) way += step[at++]; on.add(at); }
-  for (const k of on) points.push(onto(placeOf(line[k], f), lift));
-  return points;
+  const points = [...on].map(k => placeOf(line[k], f)), depth = ownDepth(points, usual);
+  return (also.length ? also.map(v => placeOf(v, f)) : points).map(p => onto(p, depth));
 }
 function fibreLinks(some) {  // where two of them meet: one winding, or two neighbours, then the fibre along the scroll lies further in. Those that VC3D has set by itself are left out. As links() in src/tl_marks.py
   const there = new Map(some.map(c => [fibreName(c), c])), out = new Map(), way = c => (c.hv_classification || {}).manual_tag || (c.hv_classification || {}).automatic_tag || "";

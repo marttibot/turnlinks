@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """tl_marks.py on an artificial scroll with a sector in which all sheets have slipped by one number: a few lines across the
-sheets with the right numbers, as people draw them in VC3D, must set the whole sector right."""
+sheets with the right numbers, as people draw them in VC3D, must set the whole sector right. And one traced fibre must do the
+same at whatever height it runs in its sheet."""
 
 import json
 import os
@@ -17,9 +18,13 @@ import test_join as T  # noqa: E402
 UM = 2.4  # voxel size of the marks; the sheetlets have voxels of 19.2
 
 
+def turn_of(sl):
+    return np.arctan2(sl[:, 3], sl[:, 4]) % (2 * np.pi)
+
+
 def lines(folder, sl, truth, angles, layers, wrong=()):
     """One collection per layer and angle: a point on every sheetlet along the ray, with its true number"""
-    turn, out = np.arctan2(sl[:, 3], sl[:, 4]) % (2 * np.pi), {}
+    turn, out = turn_of(sl), {}
     for k, (a, l) in enumerate((a, l) for a in angles for l in layers):
         here = np.flatnonzero((np.abs(turn - a) < 0.06) & (sl[:, 0] == l) & (np.hypot(sl[:, 3], sl[:, 4]) > 60))
         _, one = np.unique(truth[here], return_index=True)
@@ -30,6 +35,15 @@ def lines(folder, sl, truth, angles, layers, wrong=()):
         out[str(k)] = dict(name=f"line {k}", metadata=dict(winding_is_absolute=False), points=points)
     with open(folder + "/lines.json", "w") as f:
         json.dump(dict(collections=out), f)
+
+
+def fibre(folder, sheet, layer, deeper):
+    """A fibre round the scroll, through the sector that has slipped, so many voxels further out than usual"""
+    a = np.arange(0.9, 3.1, 0.02)
+    r = 9.0 * (sheet + a / (2 * np.pi)) + 0.8 + deeper
+    p = np.c_[r * np.cos(a), r * np.sin(a), np.full(len(a), layer * T.HEIGHT)]
+    with open(folder + "/one.json", "w") as f:
+        json.dump(dict(type="vc3d_fiber", filename="one.json", line_points=((p + 0.5) * 19.2 / UM - 0.5).tolist()), f)
 
 
 def main():
@@ -58,6 +72,19 @@ def main():
         check(f"right numbers: {a:.1f} % without marks, {b:.1f} % with marks", b > a + 2 and b > 98)
         check("the result is a proven minimum", proven)
         check("the numbers without marks are kept", np.array_equal(kept, before))
+        cmd[3], got = folder + "/one.json", {}
+        on = (truth == 17) & (np.abs(sl[:, 0] - 6) <= 1) & (turn_of(sl) > 1.4) & (turn_of(sl) < 2.6)
+        for deeper in (0, 2, -2, 3.5):  # 2 voxels are 40 um. Until 30 December 2026 only the first of these moved anything
+            fibre(folder, 17, 6, deeper)
+            p = subprocess.run(cmd, capture_output=True, text=True)
+            got[deeper] = np.concatenate([np.fromfile(f"{folder}/{c}.lab", np.int32).reshape(-1, 4)[:, 0] for c in chunks]) if p.returncode == 0 else print(p.stdout + p.stderr)
+        off = lambda v: v - np.median((v - truth)[~on & (np.abs(sl[:, 0] - 6) <= 1)]) - truth
+        a, b = (100 * np.mean(off(v)[on] == 0) for v in (before, got[0]))
+        check(f"a fibre mends its sheet: {a:.0f} % of its pieces right before, {b:.0f} % after", b > a + 30 and b > 95)
+        check("and as much if it runs up to 70 um further out or in than usual", all(v is not None and np.array_equal(v, got[0]) for v in got.values()))
+        fibre(folder, 1, 6, 0)  # so near to the core that no sheet was detected
+        p = subprocess.run(cmd, capture_output=True, text=True)
+        check("a fibre where no sheet was detected is named as one", p.returncode == 1 and "no mark lies on a piece of sheet" in p.stderr)
     print("marks:", "FAILED " + ", ".join(failed) if failed else "ok")
     sys.exit(bool(failed))
 

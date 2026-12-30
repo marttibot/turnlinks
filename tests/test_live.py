@@ -213,6 +213,10 @@ def main():
         step = np.linalg.norm(np.diff(p, axis=0), axis=1).max() * live.unit / 1000
         check(f"a fibre from VC3D is a mark on one sheet: {len(way)} points, {len(p)} of them taken, at most {step:.2f} mm apart", name == "one.json" and off < 0.01 and 2 < len(p) < len(way) and step < 0.8 and not w.any() and np.abs(down[:, None] - np.array(tl_marks.LIFT)).min(1).max() < 0.02)
 
+        out = way[:, 1:] / np.linalg.norm(way[:, 1:], axis=1, keepdims=True)
+        deep = {s: live.depth(way + s * np.c_[np.zeros(len(way)), out], 0.8) for s in (0.8, 2.8, -1.2)}
+        check(f"a fibre is moved onto its sheet from the height at which it runs, not from the usual one: {deep}", all(abs(v - deep[0.8] - (s - 0.8)) < 0.3 for s, v in deep.items()) and abs(deep[0.8] - 0.8) < 0.8)
+
         os.makedirs(folder + "/traced")  # a folder in which VC3D saves fibres: one is new, another one comes, the first is changed, both go
         names, there, many = [folder + f"/traced/{k}.json" for k in (1, 2)], lambda: sum(m is not None for m in live.marks), []
         threading.Thread(target=tl_live.watch, args=(live, folder + "/traced", 2.4), daemon=True).start()

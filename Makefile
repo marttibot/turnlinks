@@ -72,6 +72,7 @@ test: check
 	$(PYTHON) tests/test_flatten.py
 	$(PYTHON) tests/test_layers.py
 	$(PYTHON) tests/test_page.py
+	$(PYTHON) tests/test_page_depth.py
 	$(PYTHON) tests/test_paris4.py
 	$(PYTHON) src/eval/selftest.py
 

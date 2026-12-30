@@ -69,3 +69,24 @@ The settings for rays and patches are those of scrollturns' fit D, those for num
 **Where it loses** (looked at afterwards, not in the plan). The fit is behind TurnLinks with sheetwalk in all 18 bands of 9 mm, most of all at the top, where only an open arc is left of the roll (68 against 92 %). And it holds on to what it was given. On our patches, where 65 % of the area of the test lies, it has 90.9 % on one winding (ours 95.5). Beside them it has 65.6 % (ours 83.3), no more than the same patches get by chance. Our patches cover a fifth of the windings, only the sure places. The rays say how many sheets lie between two places, not where one lies. So between the patches the fit loses the sheet.
 
 **What to take from it.** Until somebody has traced fibres in such a scroll, use the closed windings, not a fit made from them.
+
+### What mended it
+
+*Added on 30 December 2026, 07:55 UTC. This was not in the plan. We looked at it after the first result: one run, one scroll.*
+
+The fit had lost the sheet where it had no patches. So we gave it more of them and left everything else as it was: the windings behind the inputs, rays, outer shell, relative windings, seed, and the settings but for the number of steps. The patches now come from places where a sheet was detected on 40 instead of 70 % of the vertices around, with a trust of 60 instead of 85 %. That makes 4,048 patches with 8,352 instead of 1,999 cm², four fifths of our windings instead of a fifth. These limits are the first ones that we tried. There was time for a short run only: 6,000 steps in the first stage and 5,000 in the second, instead of 10,000 and 15,000, and what the recipe changes on the way comes earlier by as much.
+
+| | steps | share of the area that has a winding | area on one winding | touching patches one apart | same number at 10 to 15 mm |
+|---|---:|---:|---:|---:|---:|
+| **After the first stage:** the fit above | 10,000 | 93.2 % | 80.5 % | 90.7 % | 72.7 % |
+| with more patches | 6,000 | 96.1 % | 89.8 % | 92.3 % | 83.0 % |
+| *TurnLinks with sheetwalk* | | 95.9 % | 90.8 % | 92.6 % | 84.0 % |
+| **After both stages:** the fit above | 25,000 | 93.2 % | 81.6 % | 90.7 % | 73.3 % |
+| with more patches | 11,000 | 96.2 % | 90.1 % | 92.4 % | 83.2 % |
+| *TurnLinks with sheetwalk* | | 95.9 % | 90.8 % | 92.6 % | 84.0 % |
+
+*The three last columns only where all three of a block have a winding (89 % of the area), so they differ a little from the table above.*
+
+**The fit now comes within 0.7 points of the windings that it was given** (90 % interval 0.6 to 0.7), and does not reach them: it is a little behind in all 18 bands of 9 mm, by 0.1 to 4 points. Against the fit above it is ahead in all 18. Beside the patches of the first run, where the fit above has 64.8 % on one winding, it has 81.6 (our windings 82.8). Its distance to the nearest detected sheet is 22 µm in the median, instead of 34 (our windings 17).
+
+So it was the inputs and not the fitter: `fit-inputs` had been too careful. It now hands over these patches. What this does not show: that a fit finds more than it is given. Four fifths of our windings are now in its inputs, and where they are wrong, it follows them.

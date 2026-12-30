@@ -148,14 +148,14 @@ A run that was handed on without its points (`pack --no-points`) skips the last 
 
 ## Patches for the spiral fit
 
-The team's spiral fit accepts patches, pieces of surface on which all points lie on one winding. `src/tl_patches.py` cuts them out of the closed windings: where a sheet with this number was detected on 70 % of the vertices in a window of 1.5 mm, and the mean of `trust.tif` there is 85 % or more.
+The team's spiral fit accepts patches, pieces of surface on which all points lie on one winding. `src/tl_patches.py` cuts them out of the closed windings: where a sheet with this number was detected on 70 % of the vertices in a window of 1.5 mm, and the mean of `trust.tif` there is 85 % or more. (`turnlinks.py fit-inputs` takes more, 40 and 60 %, because the fit loses the sheet where it has no patches: [what we saw](FIT.md#what-mended-it). How right those are is not measured in the table.)
 A patch is about 24 mm wide and high, with a strip of 1.5 mm that it shares with the next one. On Scroll 1, against human marks:
 
 | | pieces | area | small verified patches: area on one winding | large ones | pairs of marks: right |
 |---|---|---|---|---|---|
 | all windings | 138 | 19,146 cm² | 95.7 % | 81.4 % | 94.9 % of 16,009 |
 | patches, trust 80 % | 5,119 | 7,087 cm² | 96.8 % | 84.7 % | 95.9 % of 15,060 |
-| **patches, trust 85 % (used)** | 4,093 | 4,338 cm² | 97.6 % | 88.5 % | 97.4 % of 13,709 |
+| **patches, trust 85 % (what `tl_patches.py` takes by itself)** | 4,093 | 4,338 cm² | 97.6 % | 88.5 % | 97.4 % of 13,709 |
 | patches, trust 90 % | 1,547 | 1,195 cm² | 99.1 % | 95.7 % | 98.9 % of 8,265 |
 
 *The first row is all of the closed windings. "On one winding": the share of a verified patch of the team, where it meets our patches, that lies on its commonest number. Pairs: two marks on a line across the sheets, both on our patches, with the right number of windings between them.*
