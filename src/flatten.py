@@ -401,27 +401,33 @@ def between(place, there):
     return k, np.clip(t, 0, 1), inside & (left | (t >= 1)) & (right | (t <= 0))
 
 
-def expected(above, there, below, there2, z, z2, numbering):
+def turned(row, there, plane, numbering):
+    """For every column with a surface the part of the turn since the cut, without a jump from 1 to 0, however wide the holes are"""
+    core, c = np.array(sorted(numbering["core_end"]), float), np.flatnonzero(there)
+    part = np.arctan2(row[c, 1] - np.interp(plane, core[:, 0], core[:, 2]), row[c, 0] - np.interp(plane, core[:, 0], core[:, 1])) / (2 * np.pi)
+    part = ((-1 if numbering["chirality"] < 0 else 1) * (part - numbering["cut_deg"] / 360)) % 1
+    step = np.diff(part)[np.diff(c) == 1]
+    even = np.median(step - np.round(step)) * c if len(step) else 0.0 * c  # an even advance along the row
+    line = even + np.angle(np.exp(2j * np.pi * (part - even)).mean()) / (2 * np.pi)
+    line -= np.floor(np.median(line))
+    return c, part - np.round(part - line)
+
+
+def expected(above, there, below, there2, plane, plane2, numbering):
     """For every column of one row the one of the next row that lies in the same direction from the core. It is where to go on if there is nothing
     beside it: where a sheet is torn, the piece below may begin somewhere else. Without a numbering in meta.json: the same column"""
     cols = np.arange(len(above), dtype=float)
     if not numbering or min(there.sum(), there2.sum()) < 5:
         return cols
-    core, sign, turn = np.array(sorted(numbering["core_end"]), float), -1 if numbering["chirality"] < 0 else 1, []
-    for row, ok, at in (above, there, z), (below, there2, z2):
-        part = np.arctan2(row[ok, 1] - np.interp(at, core[:, 0], core[:, 2]), row[ok, 0] - np.interp(at, core[:, 0], core[:, 1])) / (2 * np.pi)
-        part = np.unwrap(sign * (part - numbering["cut_deg"] / 360) % 1, period=1)
-        turn.append(part - np.floor(np.median(part)))  # the part of the turn since the cut: both rows lie in the same turn
-    c, c2 = cols[there], cols[there2]
-    slope, middle = np.polyfit(c2, turn[1], 1)
-    if abs(slope) < 1e-6:
+    (c, turn), (c2, turn2) = turned(above, there, plane, numbering), turned(below, there2, plane2, numbering)
+    slope, middle = np.polyfit(c2, turn2, 1)
+    if abs(slope) < 0.2 / len(cols):  # a scrap, or no row of a winding
         return cols
-    order = np.argsort(turn[1], kind="stable")
-    know = np.interp(turn[0], turn[1][order], c2[order])
-    out = (turn[0] < turn[1][order[0]]) | (turn[0] > turn[1][order[-1]])
-    know = np.where(out, (turn[0] - middle) / slope, know)
-    line = np.interp(cols, c, know)
-    return line + np.minimum(cols - c[0], 0) + np.maximum(cols - c[-1], 0)
+    order = np.argsort(turn2, kind="stable")
+    first, last = turn2[order[0]], turn2[order[-1]]
+    know = np.interp(turn, turn2[order], c2[order].astype(float))
+    know += np.minimum(turn - first, 0) / slope + np.maximum(turn - last, 0) / slope
+    return np.interp(cols, c, know) + np.minimum(cols - c[0], 0) + np.maximum(cols - c[-1], 0)
 
 
 def beside(above, there, below, there2, far, usual):
@@ -595,9 +601,13 @@ def main():
         p = np.where(there[..., None], grid, 0).reshape(-1, 3)
         old = np.linalg.norm(np.cross(p[tri[real, 1]] - p[tri[real, 0]], p[tri[real, 2]] - p[tri[real, 0]]), axis=1).sum() / 2
         kept = good.sum() * step**2 / old  # the paper that it covers now
+        across = np.where(there, flat[:, 0].reshape(there.shape), np.nan)
+        rows = there.sum(1) > 0.1 * there.sum(1).max()
+        wide = np.ptp(flat[there.ravel(), 0]) / np.nanmax(np.nanmax(across[rows], 1) - np.nanmin(across[rows], 1))  # 1: its parts lie one above the other
         describe(meta, *new[:4], new[4] if trust is not None else None)
         meta["flattened"] = dict(length_error_before=before.round(4).tolist(), length_error_after=after.round(4).tolist(),
-                                 straightened_deg=np.round(bent, 2).tolist(), slits_closed=closed, area_kept=round(float(kept), 3))
+                                 straightened_deg=np.round(bent, 2).tolist(), slits_closed=closed, area_kept=round(float(kept), 3),
+                                 width_by_widest_row=round(float(wide), 3))
         with open(folder + "/meta.json", "w") as g:
             json.dump(meta, g, indent=1)
         print(
