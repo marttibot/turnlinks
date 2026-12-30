@@ -904,6 +904,8 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
     store, me = fibres_from(bridge)
     hand = Hand(live, store, me) if live.about.get("watch") in (None, "vc3d") else None
     say = lambda text: print("  VC3D: " + text, flush=True)
+    with contextlib.suppress(Trouble, OSError):  # where the focus point is now: every click from here on counts
+        desk.look(), desk.moved()
     more = f". It was started last; {bridge.others} more with a bridge are open (--bridge)" if bridge.others else ""
     say(f"version {bridge.about['version']} answers{more}. Save a fibre or a link there, or press Ctrl and click on a sheet in a slice")
     try:
