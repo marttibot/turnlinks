@@ -571,13 +571,13 @@ def main():
         p = np.where(there[..., None], grid, 0).reshape(-1, 3)
         old = np.linalg.norm(np.cross(p[tri[real, 1]] - p[tri[real, 0]], p[tri[real, 2]] - p[tri[real, 0]]), axis=1).sum() / 2
         kept = good.sum() * step**2 / old  # the paper that it covers now
-        across = np.where(there, flat[:, 0].reshape(there.shape), np.nan)
-        rows = there.sum(1) > 0.1 * there.sum(1).max()
-        wide = np.ptp(flat[there.ravel(), 0]) / np.nanmax(np.nanmax(across[rows], 1) - np.nanmin(across[rows], 1))  # 1: its parts lie one above the other
+        both = there[:, 1:] & there[:, :-1]
+        along = np.where(both, np.linalg.norm(np.diff(grid, axis=1), axis=-1), 0).sum(1)[both.sum(1) > 5] / both.sum(1)[both.sum(1) > 5] / step
+        wide = np.ptp(flat[there.ravel(), 0]) / (there.shape[1] * np.percentile(along, 95)) if len(along) else 1.0  # about 1, or less if it does not go all the way round
         describe(meta, *new[:4], new[4] if trust is not None else None)
         meta["flattened"] = dict(length_error_before=before.round(4).tolist(), length_error_after=after.round(4).tolist(),
                                  straightened_deg=np.round(bent, 2).tolist(), slits_closed=closed, area_kept=round(float(kept), 3),
-                                 width_by_widest_row=round(float(wide), 3))
+                                 width_by_longest_turn=round(float(wide), 3))
         with open(folder + "/meta.json", "w") as g:
             json.dump(meta, g, indent=1)
         print(
