@@ -162,7 +162,7 @@ A patch is about 24 mm wide and high, with a strip of 1.5 mm that it shares with
 
 ## Flat
 
-`python3 src/flatten.py FOLDER flat` takes a folder with our closed windings (`FOLDER/windings/...`) and writes the same windings once more, as `tifxyz` with the same step, but on flat paper: every length on the grid is the length on the papyrus. It takes 10 to 20 seconds for a winding on one core. Two things are done:
+`python3 src/flatten.py FOLDER flat` takes a folder with our closed windings (`FOLDER/windings/...`) and writes the same windings once more, as `tifxyz` with the same step, but on flat paper: every length on the grid is the length on the papyrus. It takes 10 to 20 seconds for a winding on one core. Or GitHub does it for you: fork this repository on github.com, open *Actions* in your copy, choose *Lay closed windings flat*, press *Run workflow*, and give the address of a zip file with the windings (one of ours, or any others with a `tifxyz` folder for each). Two things are done:
 
 1. **The slits are closed.** Where all columns begin anew from one plane to the next (6 above), every column is carried on to the place beside it in the next row. All columns are matched at once, as the chain that costs least: a place far away costs much, and so does a column that skips others or stands still. In three windings of PHerc. 358, the most crushed one, 83 to 95 % of the columns find their place like this, in 14 slits; beside a fold some do not, and there the slit stays open.
 2. **It is laid flat** as rigidly as possible (Sorkine and Alexa 2007; Liu et al. 2008). In the same three windings the lengths are wrong by 12 to 14 % before (one in twenty by 45 % or more), and by 1.1 to 1.3 % afterwards (one in twenty by 6 to 9 %).

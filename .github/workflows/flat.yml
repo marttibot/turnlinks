@@ -1,0 +1,118 @@
+name: Lay closed windings flat
+
+# A closed winding of ours has one plane of the scan in every row. That is good for comparing and joining, but where a roll was squeezed, its
+# sheets are bent up and down, and a flat picture is stretched. This lays every winding of one or more unrollings flat, so that lengths and
+# straight lines on the papyrus are right (src/flatten.py), and gives the same tifxyz folders again, ready for VC3D or for an ink model.
+# Started by hand under "Actions", in a fork of yours, it asks for the address of the windings; the result lies under the finished run.
+on:
+  workflow_dispatch:
+    inputs:
+      windings:
+        description: "Closed windings: address of a .zip or .tar.xz with one tifxyz folder per winding (several, with spaces between them, for one unrolling in parts)"
+        required: true
+      name:
+        description: What the result shall be called
+        default: flat
+  push:
+    branches: [flat]
+    paths: [.github/flat.json]
+
+permissions:
+  contents: write  # only for the release
+
+jobs:
+  list:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      all: ${{ steps.list.outputs.all }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: list
+        env:
+          ONE: ${{ toJSON(inputs) }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then ONE=$(jq -c . .github/flat.json); else ONE=$(jq -c '[.]' <<< "$ONE"); fi
+          printf 'all=%s\n' "$(jq -c . <<< "$ONE")" | tee -a "$GITHUB_OUTPUT"
+
+  flat:
+    name: ${{ matrix.one.name }}
+    needs: list
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        one: ${{ fromJSON(needs.list.outputs.all) }}
+    env:
+      NAME: ${{ matrix.one.name }}
+      WINDINGS: ${{ matrix.one.windings }}
+      ABOUT: ${{ matrix.one.about }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: The windings
+        run: |
+          mkdir in && cd in && for one in $WINDINGS; do
+            curl -sSfL --retry 8 -o file "$one"; case "$one" in *.zip) unzip -q -o file;; *) tar -xf file;; esac; rm file
+          done; cd ..
+          folder=$(dirname "$(find in -name meta.json -path '*/w*' | head -n 1)"); mv "$(dirname "$folder")" windings; ls windings | wc -l
+      - name: Flat
+        run: |
+          i=0; for one in windings/*/; do mkdir -p "share_$((i % 4))/windings"; mv "$one" "share_$((i % 4))/windings/"; i=$((i + 1)); done
+          export NUMBA_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+          for k in 0 1 2 3; do [ -d share_$k ] && python src/flatten.py share_$k "$NAME" > said_$k.txt 2>&1 & done; wait
+          sort said_?.txt
+          had=$(find share_? -name meta.json | wc -l); has=$(find "$NAME" -name meta.json | wc -l); echo "$has of $had windings are flat"
+          [ "$has" -gt 0 ] && [ $((had - has)) -le $((had / 20)) ]  # tiny ones are left out
+      - name: Rounded to a quarter of a voxel, and packed
+        run: |
+          python - <<'END'
+          import concurrent.futures, glob, json, os
+          import numpy as np
+          import tifffile
+
+          name = os.environ["NAME"]
+
+          def rounded(f):
+              a = tifffile.imread(f)
+              tifffile.imwrite(f, np.where(a > 0, np.round(a * 4) / 4, a).astype(np.float32), compression="zlib", compressionargs=dict(level=9), predictor=3, metadata=None)
+
+          with concurrent.futures.ProcessPoolExecutor(4) as pool:
+              list(pool.map(rounded, glob.glob(name + "/windings/*/[xyz].tif")))
+          before, after, slits, cm2 = [], [], [], 0.0
+          for f in glob.glob(name + "/windings/*/meta.json"):
+              with open(f) as g:
+                  q = json.load(g)
+              before.append(q["flattened"]["length_error_before"]), after.append(q["flattened"]["length_error_after"]), slits.append(q["flattened"]["slits_closed"])
+              cm2 += q.get("area_cm2") or 0
+          facts = dict(name=name, windings=len(after), cm2=round(cm2), slits_closed=sum(slits), lengths_wrong_before=np.median(before, 0).round(4).tolist(), lengths_wrong_after=np.median(after, 0).round(4).tolist())
+          with open(name + ".json", "w") as g:
+              json.dump(facts, g, indent=1)
+          with open(name + "/README.txt", "w") as g:
+              g.write((os.environ["ABOUT"] or "Closed windings, laid flat.") + "\n\nOne tifxyz folder for every winding, laid flat by src/flatten.py of https://github.com/marttibot/turnlinks: a step of the grid is a length on the papyrus, and the "
+                      "slits are closed that went across a winding where its columns began anew. What the files hold: https://github.com/marttibot/turnlinks/blob/main/docs/DATA.md#what-is-in-a-folder\n")
+          print(json.dumps(facts))
+          END
+          zip -qr -9 "$NAME.zip" "$NAME" && ls -l "$NAME.zip"
+      - uses: actions/upload-artifact@v7
+        if: github.event_name != 'push'
+        with:
+          name: ${{ matrix.one.name }}
+          path: ${{ matrix.one.name }}.zip
+          compression-level: 0
+      - name: Into the release of flat windings
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view flat > /dev/null 2>&1 || gh release create flat --prerelease --title "Whole prize scrolls, every winding laid flat" --notes "The closed windings of whole scrolls of the 2027 Grand Prize, laid flat, as tifxyz: a step of the grid is a length on the papyrus. For VC3D or an ink model. What they are, and what they are not: https://github.com/$GITHUB_REPOSITORY/blob/main/docs/DATA.md#whole-prize-scrolls. Licence of the files: CC BY-NC 4.0, with credit to the Vesuvius Challenge, sheetwalk and TurnLinks." || gh release view flat > /dev/null
+          gh release upload flat "$NAME.zip" "$NAME.json" --clobber
