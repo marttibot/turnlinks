@@ -260,16 +260,16 @@ Two unrollings of a scroll seldom slip at the same place. So lay yours beside an
 
 ```
 git clone --depth 1 --filter=blob:none --sparse https://github.com/marttibot/turnlinks && cd turnlinks && git sparse-checkout set src configs
-python3 -m venv .venv && . .venv/bin/activate && pip install numpy scipy tifffile imagecodecs requests matplotlib
+python3 -m venv .venv && . .venv/bin/activate && pip install numpy scipy tifffile imagecodecs requests matplotlib numcodecs
 curl -LO https://github.com/marttibot/turnlinks-data/raw/main/PHerc0139_best_windings.zip && unzip -q PHerc0139_best_windings.zip
-python3 src/find_switches.py configs/PHerc0139_2um.json mine=MY_FOLDER TurnLinks=PHerc0139_best/windings --csv places.csv --points places.json --picture map.png
+python3 src/find_switches.py configs/PHerc0139_2um.json mine=MY_FOLDER TurnLinks=PHerc0139_best/windings --csv places.csv --points places.json --picture map.png --look places
 ```
 
-It needs neither the scan nor a graphics card, and nothing is compiled. `MY_FOLDER` holds your `tifxyz` surfaces, one for every winding or long strips; the other unrolling needs one folder for every winding. For another scroll, [DATA.md](DATA.md) lists the files of our windings (some are in two parts), and each scroll has its file in [`configs/`](../configs).
+It needs no graphics card, and nothing is compiled. `MY_FOLDER` holds your `tifxyz` surfaces, one for every winding or long strips; the other unrolling needs one folder for every winding. For another scroll, [DATA.md](DATA.md) lists the files of our windings (some are in two parts), and each scroll has its file in [`configs/`](../configs).
 
 **Both must lie in the same scan.** VC3D and [DATA.md](DATA.md) name it by its number: for `PHerc0139_best` 20260102150214, at 2.4 µm. If your surfaces are in voxels of one of its smaller levels, write their size behind the folder, `mine=MY_FOLDER@9.596`, unless `meta.json` says it (`voxel_size_um`, or VC3D's `scale_factor`). `--z 14848:36348` looks only between two heights.
 
-**What it does.** It follows each of your sheets and asks at every place on which winding of the other unrolling it lies. As long as both keep to their sheets, the two counts differ by the same number. Where the difference changes, one of the two has slipped onto the next sheet. The list begins with the places that put the most papyrus onto other windings. `places.json` puts them into VC3D as points (`vc_object_ingest --db project.vcobj --author YOU --point-collections places.json`), and a double click on one takes you there.
+**What it does.** It follows each of your sheets and asks at every place on which winding of the other unrolling it lies. As long as both keep to their sheets, the two counts differ by the same number. Where the difference changes, one of the two has slipped onto the next sheet. The list begins with the places that put the most papyrus onto other windings. `--look places` makes a picture of each of the first twelve: a level and an upright cut through the scan with the lines of both unrollings, so that you see which of them leaves its sheet. (Only this reads the scan, a few megabytes for each place. `src/tl_look.py` does the same for any place that you name.) `places.json` puts them into VC3D as points (`vc_object_ingest --db project.vcobj --author YOU --point-collections places.json`), and a double click on one takes you there.
 
 ![Map of the differences between two counts of PHerc. 139: grey for the first 65 windings, then one, two, up to five windings apart](figures/find_switches_0139.png)
 
@@ -284,7 +284,7 @@ It needs neither the scan nor a graphics card, and nothing is compiled. `MY_FOLD
 | 63 | 10, then 11 | 9 | 17815, 9992, 30529 | 61 mm | 94 cm² |
 | 98 | 42, then 43 | 14 | 9380, 20427, 29484 | 62 mm | 87 cm² |
 
-**What it does not say** is which of the two is wrong. Where people have traced fibres (`PHerc0139_best`, `PHerc0332_best`, `PHerc1451_best`, `PHercMANB_best`, `PHercParis4_best`), it is mostly the other one: along those of the team's fibres that go round PHerc. 139, [2 % of the way lies on another winding in ours, and 6 to 10 % in two others](RESULTS.md#fibres-that-people-trace), but ours was given these fibres. In the prize scrolls nobody has traced any, and there [it is open](PRIZE_SCROLLS.md#a-blind-test-in-the-scan). So look at the place in the scan. If you trace a fibre across it, [TurnLinks solves the whole scroll again](INSIDE_VC3D.md), and with your unrolling as a [witness](#other-unrollings-as-witnesses) it starts from yours.
+**What the list does not say** is which of the two is wrong, and not every border is a sheet switch. An AI agent (Astra) looked at one point of each of the nine largest places of this example in VC3D, first without any surface. At one of them sheetwalk's winding crosses to the next sheet, and ours stay on theirs. At five both leave the papyrus: they bridge a gap, or run on past a torn edge. At three the sheets are pressed so tightly that it cannot be told. Where people have traced fibres (`PHerc0139_best`, `PHerc0332_best`, `PHerc1451_best`, `PHercMANB_best`, `PHercParis4_best`), it is mostly the other one: along those of the team's fibres that go round PHerc. 139, [2 % of the way lies on another winding in ours, and 6 to 10 % in two others](RESULTS.md#fibres-that-people-trace), but ours was given these fibres. In the prize scrolls nobody has traced any, and there [it is open](PRIZE_SCROLLS.md#a-blind-test-in-the-scan). So look at the place in the scan. If you trace a fibre across it, [TurnLinks solves the whole scroll again](INSIDE_VC3D.md), and with your unrolling as a [witness](#other-unrollings-as-witnesses) it starts from yours.
 
 ## A new scroll
 

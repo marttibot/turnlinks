@@ -13,7 +13,7 @@ with the planes of its part. Put mask.npz and the files c* of all parts into one
     python3 turnlinks.py run CONFIG.json OUT        (with the same --z0, --z1 and --layers as here, if they were given)
 
 finds the chunks finished, and goes on with the numbers and the surfaces, as if one machine had made everything
-(tests/test_share.py).
+(tests/test_share.py). For a crushed scroll the numbers can be shared as well: src/tl_parts.py --only and --solved.
 """
 
 import argparse
@@ -53,7 +53,8 @@ def main():
     z0, z1 = cfg.get("papyrus_planes", (None, None)) if a.z0 is None and a.z1 is None else (a.z0, a.z1)
     with tempfile.TemporaryDirectory() as t:
         z0, z1, first, last = band(Mask(cfg, t), Z(cfg["surface"], cfg["level"], cache=False), z0, z1)
-    print(json.dumps([dict(part=k, z0=low * LAYER, z1=min(z1, end * LAYER)) for k, (low, end) in enumerate(parts(first, last, a.layers, a.n))]))
+    chunks = lambda low, end: 1 + sum(min(end, k + a.layers + 1) - k > 1 for k in range(low + a.layers, end, a.layers))
+    print(json.dumps([dict(part=k, z0=low * LAYER, z1=min(z1, end * LAYER), chunks=chunks(low, end)) for k, (low, end) in enumerate(parts(first, last, a.layers, a.n))]))
 
 
 if __name__ == "__main__":
