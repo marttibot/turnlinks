@@ -33,6 +33,7 @@ not see the same files. Nothing else is needed but Python 3.10 or newer.
 """
 
 import argparse
+import array
 import base64
 import contextlib
 import glob
@@ -96,27 +97,20 @@ PAGES = {  # that can solve: the volume that has to be open in VC3D, where the p
     "pherc1447": ("20250521151220", SITE + "turnlinks/pherc1447"),
     "pherc1545": ("20250821151648", SLABS + "pherc1545"),
 }
-AGAIN = {  # some scans were reconstructed anew ("vctomo"): that volume -> the one of the same scan in which our pages count. A place has the same x y z
-    # in both, to about a voxel (docs/PRIZE_SCROLLS.md, src/eval/frames.py)
-    "20261202110721": "20250821151825",  # PHerc. 125
-    "20261223220532": "20250821151825",
-    "20261223220531": "20250821151635",  # PHerc. 191
-    "20261223201402": "20250821151803",  # PHerc. 211
-    "20261223202814": "20250821151750",  # PHerc. 257
-    "20261223214137": "20251110183117",  # PHerc. 268
-    "20261223203033": "20250821151737",  # PHerc. 358
-    "20261223203449": "20250821151723",  # PHerc. 813
-    "20261223201356": "20250820131727",  # PHerc. 1203
-    "20261223210333": "20250521120456",  # PHerc. 1218
-    "20261223155235": "20250521151220",  # PHerc. 1447
+AGAIN = {  # scans that were reconstructed anew ("vctomo"): that volume -> the one of the same scan in which our pages count, and where its planes lie
+    # in the new one: z there = stretch * z + start. x and y are the same, to within a voxel or two (docs/VCTOMO.md, src/two_scans.py)
+    "20261223203033": ("20250821151737", 1.002667, -36.9),  # PHerc. 358
+    "20261223203449": ("20250821151723", 1.002721, -2.5),  # PHerc. 813
+    "20261223201356": ("20250820131727", 1.002659, -2.4),  # PHerc. 1203
 }
 DIGITS, MANY = 2, 40  # of the positions that are handed over, in voxels of the scan; fibres at a time
 
 
 def scan_of(volume):
-    """The volume in which our pages count, for one that is open in VC3D: the same, its copy that loads faster (-fast-...), or another reconstruction"""
+    """The volume in which our pages count, for one that is open in VC3D: the same, its copy that loads faster (-fast-...), or another reconstruction.
+    And how its planes lie in the one that is open (AGAIN)"""
     one = str(volume or "")[:14]
-    return AGAIN.get(one, one)
+    return AGAIN.get(one, (one, 1.0, 0.0))
 
 
 class Trouble(Exception):
@@ -488,7 +482,7 @@ class Desk:
         """about: what the live session says about itself. folder: for the store; without it the one of the project. project: only this
         one. points: we shall show some"""
         self.bridge, self.volume, self.unit, self.folder, self.project = bridge, about.get("volume"), about["unit"], folder, project
-        self.scan_of = scan_of if about.get("again") else str  # a page takes other volumes of the same scan, too
+        self.again, self.planes = about.get("again"), (1.0, 0.0)  # a page takes other volumes of the same scan, too
         self.path = self.store = self.was = self.same = self.focus = self.places = self.begun = self.open = None
         self.kinds, self.made = ["surface", "point_collection"] if points else ["surface"], []  # made: our sheets
 
@@ -501,7 +495,8 @@ class Desk:
         if self.project not in (None, project):
             return f"another project is open. This session belongs to {os.path.basename(self.project)}"
         was, self.open = self.open, self.state["volume"]["id"]
-        if self.volume and self.scan_of(self.open) != self.volume:
+        ours, *self.planes = scan_of(self.open) if self.again else (self.open, 1.0, 0.0)
+        if self.volume and ours != self.volume:
             return f"the volume of this run is {self.volume}, please choose it there. {self.open} is open"
         if was != self.open:
             self.same = None  # VC3D draws a surface only in the volume to which it belongs
@@ -518,7 +513,7 @@ class Desk:
     def moved(self):
         """The focus point, if somebody has moved it since it was asked for the last time"""
         p = (self.state.get("focusPoi") or {}).get("position")
-        now, was = p and [(p[k] + 0.5) * self.um / self.unit - 0.5 for k in "zyx"], self.focus
+        now, was = p and [((p[k] - self.planes[1]) / self.planes[0] * (k == "z") + p[k] * (k != "z") + 0.5) * self.um / self.unit - 0.5 for k in "zyx"], self.focus
         if not now or was and sum((a - b) ** 2 for a, b in zip(now, was)) ** 0.5 * self.unit / 1000 < FAR:
             return None
         self.focus = now
@@ -644,6 +639,14 @@ class Desk:
         meta.update(name=name + note, uuid=new)  # a store does not take a surface again that it has had
         if (meta.get("coordinates") or {}).get("volume_uuid"):
             meta["coordinates"]["volume_uuid"] = self.open
+        if tuple(self.planes) != (1.0, 0.0):  # the page writes its files without compression, all values from the ninth byte on
+            data = bytearray(base64.b64decode(files["z.tif"]))
+            many = int.from_bytes(data[4:8], "little") // 4 * 4 - 8
+            z = array.array("f", bytes(data[8 : 8 + many]))
+            data[8 : 8 + many] = array.array("f", [v * self.planes[0] + self.planes[1] if v > 0 else v for v in z]).tobytes()
+            files = dict(files, **{"z.tif": base64.b64encode(data).decode()})
+            for one in meta.get("bbox") or ():
+                one[2] = one[2] * self.planes[0] + self.planes[1]
         self.made.append(new)
         self.note(made=self.made)
         files = dict(files, **{"meta.json": base64.b64encode(json.dumps(meta).encode()).decode()})
@@ -667,12 +670,13 @@ class Desk:
         if flat:
             self.bridge.ask("viewer.center_on_point", viewer="segmentation", point=dict(zip("xyz", self.scan(at))))
 
-    def scan(self, place):
-        """A place z y x in voxels of the run as x y z in voxels of the volume that is open"""
-        return [round((v + 0.5) * self.unit / self.um - 0.5, 2) for v in reversed(place)]
+    def scan(self, place, open_=True):
+        """A place z y x in voxels of the run as x y z in voxels of the volume that is open, or of the one in which the page counts"""
+        x, y, z = ((v + 0.5) * self.unit / self.um - 0.5 for v in reversed(place))
+        return [round(v, 2) for v in (x, y, z * self.planes[0] + self.planes[1] if open_ else z)]
 
     def points(self, kind, points):
-        """Shows points x y z in voxels of the scan, in place of those of the same kind before"""
+        """Shows points x y z in voxels of the volume that is open, in place of those of the same kind before"""
         if not self.store:
             self.begin()
         if kind[0] in self.things()[1]:
@@ -800,8 +804,11 @@ class Hand:
         ours = self.live.about.get("volume")
         for f in some.values():  # traced in another volume of the same scan
             of = f.get("coordinates") or {}
-            if self.live.about.get("again") and of.get("volume_uuid") and scan_of(of["volume_uuid"]) == ours:
-                f["coordinates"] = dict(of, volume_uuid=ours)
+            its, stretch, start = scan_of(of.get("volume_uuid"))
+            if self.live.about.get("again") and of.get("volume_uuid") not in (None, "", ours) and its == ours:
+                f["coordinates"], start = dict(of, volume_uuid=ours), start * float(of.get("scale_factor") or 1)
+                for q in [*(f.get("line_points") or ()), *(c["position"] if isinstance(c, dict) else c for c in f.get("control_points") or ())]:
+                    q[2] = round((q[2] - start) / stretch, DIGITS)
         signs = {k: hashlib.sha256(json.dumps(f, sort_keys=True).encode()).hexdigest() for k, f in some.items()}
         new = [k for k in some if self.known.get(k) != signs[k]]
         own = [k for k in new if mine(str(some[k].get("filename")), self.me)]
@@ -845,7 +852,7 @@ def more_parts():
 def part_at(volume, z=None):
     """The name of the page for a volume. Of a scroll in several parts: the one that goes furthest around the plane z of the scan, without z
     around the middle. And the names of all"""
-    own = {key: planes for key, (its, _, *planes) in PAGES.items() if its == scan_of(volume)}
+    own = {key: planes for key, (its, _, *planes) in PAGES.items() if its == scan_of(volume)[0]}
     parts = {key: planes for key, planes in own.items() if planes}
     if not parts:
         return next(iter(own), None), list(own)
@@ -865,6 +872,8 @@ def page_for(name, bridge):
     while True:
         state = bridge.ask("state.get")
         volume, focus = (state.get("volume") or {}).get("id"), (state.get("focusPoi") or {}).get("position")
+        _, stretch, start = scan_of(volume)
+        focus = focus and dict(focus, z=(focus["z"] - start) / stretch)
         best, own = part_at(volume, focus and focus["z"])
         if best:
             parts = sorted(PAGES[key][2:] for key in own if PAGES[key][2:])
@@ -978,7 +987,7 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
                     why = "this place is above or below what has been solved" if outside else "no sheet, or too little of one, at this place"
                     if outside:  # perhaps another part of the scroll has it
                         more_parts()
-                        z = desk.scan(at)[2]
+                        z = desk.scan(at, open_=False)[2]
                         best = next((part_at(q[0], z)[0] for q in PAGES.values() if q[0] in str(live.about.get("volume"))), None)
                         if best and PAGES[best][2:] and PAGES[best][2] <= z <= PAGES[best][3] and PAGES[best][1] != getattr(live, "where", None):
                             if isinstance(live, Page):
@@ -996,6 +1005,8 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
                     continue
                 far = sheet.get("aside") or 0  # where a number lies on two sheets, the surface can follow only one. A page from before 30 December 2026 does not say how far
                 apart = sheet.get("apart") or 0  # so far away it would run without this place, with most of the pieces
+                for q in sheet.get("leaves") or ():
+                    q["at"][2] = round(q["at"][2] * desk.planes[0] + desk.planes[1])
                 more, note = left_it(sheet.get("leaves") or ())  # now is the best moment to look at a trace again
                 if not more and far > ASIDE:
                     note = f", {far:.1f} mm beside"
@@ -1005,7 +1016,7 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
                 desk.show(f"winding {sheet['winding_shown']} {name}", sheet.pop("files"), at, flat, note)
                 say(f"winding {sheet['winding_shown']}, {sheet['area_cm2']:.0f} cm2 of it{what} (surface {made:.1f} s, VC3D {time.time() - t - made:.1f} s){more}")
                 if dots and last:
-                    desk.points(DOTS, sheet["across"])
+                    desk.points(DOTS, [[x, y, round(z * desk.planes[0] + desk.planes[1], 2)] for x, y, z in sheet["across"]])
             except Closed as e:
                 say(f"{e}. When it is open again, this goes on")
                 left, project, desk = desk.undo(), desk.project, None

@@ -83,7 +83,7 @@ def main():
     ap.add_argument("--sample", default="PHerc0358")
     ap.add_argument("--page", default="")
     ap.add_argument("--volume")
-    ap.add_argument("--at", action="append", default=[], metavar="X,Y,Z", help="a place to click on, one after the other")
+    ap.add_argument("--at", action="append", default=[], metavar="X,Y,Z", help="a place to click on, one after the other, in voxels of the volume in which our page counts")
     ap.add_argument("--fibre")
     ap.add_argument("--pieces", type=int, help="so many pieces of sheet have another number after the fibre")
     ap.add_argument("--parts", help="a list of parts (slabs/parts.json) in place of the one on the web")
@@ -106,9 +106,10 @@ def main():
         for name, sample in [(n, "PH" + n[2:]) for n in prize] + [("pherc0332", "PHerc0332"), ("pherc0139_best", "PHerc0139"), ("scroll1_slab", "PHercParis4"), ("pherc1451_best", "PHerc1451"), ("phercmanb_best", "PHercMANB")]:
             bridge.wait(bridge.ask("catalog.open_sample", sampleId=sample)["jobId"], 900)
             state = bridge.ask("state.get")
-            ok = tl_vc3d.scan_of(state["volume"]["id"]) == tl_vc3d.PAGES[name][0]
+            ok = tl_vc3d.scan_of(state["volume"]["id"])[0] == tl_vc3d.PAGES[name][0]
             others = [v for v in state["volume"]["volumeIds"] if len(v) == 14 and v.isdigit() and v != state["volume"]["id"]]
-            print(f"{'ok  ' if ok else 'FAIL' if name in prize else 'info'}  {sample}: VC3D opens {state['volume']['id']}, the page is for {tl_vc3d.PAGES[name][0]}; the others: {others}", flush=True)
+            known = [v for v in others if tl_vc3d.scan_of(v)[0] == tl_vc3d.PAGES[name][0]]
+            print(f"{'ok  ' if ok else 'FAIL' if name in prize else 'info'}  {sample}: VC3D opens {state['volume']['id']}, the page is for {tl_vc3d.PAGES[name][0]}", f"and takes {known}, too; the others: {[v for v in others if v not in known]}", flush=True)
             wrong += [name] if not ok and name in prize else []
         program.run.terminate()
         sys.exit(f"no page for {wrong}" if wrong else 0)
@@ -123,6 +124,8 @@ def main():
         one = next(v for v in state["volume"]["volumeIds"] if a.volume in v)
         bridge.ask("volume.select", volumeId=one)
         print("chosen:", bridge.ask("state.get")["volume"]["id"], flush=True)
+    _, stretch, start = tl_vc3d.scan_of(bridge.ask("state.get")["volume"]["id"])  # places and fibre are given in the volume of the page
+    there = lambda q: [q[0], q[1], q[2] * stretch + start]
 
     def click(x, y, z):
         """With Ctrl in the upright slice, which brings the level one to this height, and then on the sheet in that one"""
@@ -131,7 +134,7 @@ def main():
             r = bridge.ask("canvas.click", viewer=viewer, position=p, modifiers=["ctrl"])
             print("click", viewer, p, json.dumps(r)[:300], "focus", (bridge.ask("state.get").get("focusPoi") or {}).get("position"), flush=True)
 
-    first = [tuple(map(float, q.split(","))) for q in a.at]
+    first = [tuple(there(list(map(float, q.split(","))))) for q in a.at]
     if first:  # TurnLinks takes the part of the scroll in which the focus point lies, and then waits for the next click
         click(first[0][0] - 300, first[0][1], first[0][2])
     own = [sys.executable, "-u", os.path.join(HERE, "..", "src", "tl_vc3d.py"), "--page", a.page]
@@ -160,6 +163,8 @@ def main():
     if a.fibre:
         with open(a.fibre) as f:
             fibre = json.load(f)
+        fibre["line_points"] = [there(q) for q in fibre["line_points"]]
+        fibre["control_points"] = [dict(q, position=there(q["position"])) for q in fibre["control_points"]]
         with open(home + "/fibre.json", "w") as f:  # it is bound to the volume that is open, as if it had been traced there
             json.dump({k: v for k, v in fibre.items() if k != "coordinates"}, f)
         r = bridge.wait(bridge.ask("objects.import", kind="fiber", path=home + "/fibre.json", tags=[], bind=dict(scale=1.0))["jobId"])
