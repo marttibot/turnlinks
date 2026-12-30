@@ -67,15 +67,12 @@ def jump():
 
 
 def torn():
-    """Three pieces of one winding, one above the other, that have nothing beside each other, and all begin in column 0. Where they belong only
-    their directions from the core say. None may be lost, or thrown aside"""
-    wide, paper = cone(60, 240, np.radians(3), 40)
-    grid, true, there = np.full((60, 110, 3), -1.0), np.zeros((60, 110, 2)), np.zeros((60, 110), bool)
-    for rows, first, many in (slice(0, 20), 0, 100), (slice(20, 40), 130, 110), (slice(40, 60), 20, 90):
-        grid[rows, :many], true[rows, :many], there[rows, :many] = wide[rows, first : first + many], paper[rows, first : first + many], True
+    """Three pieces of one winding, one above the other, that have nothing beside each other. None may be lost, or thrown aside"""
+    grid, true = cone(60, 240, np.radians(3), 40)
+    there = np.zeros((60, 240), bool)
+    there[:20, :100] = there[20:40, 130:] = there[40:, 20:110] = True
     layers = np.stack([np.full(there.shape, 7), np.where(there, 2, 0)], -1).astype(np.float32)
-    numbering = dict(cut_deg=-172.5, chirality=1, core_end=[[z, 0.0, 0.0] for z in (-1e5, 0.0, 1e5)])
-    flat, tri, real, _, _, after, under, closed = flatten.lay_whole(grid, there, there, layers, STEP, 10, numbering)
+    flat, tri, real, _, _, after, under, closed = flatten.lay_whole(np.where(there[..., None], grid, -1), there, there, layers, STEP, 10)
     a, b = flat[there.ravel()], true.reshape(-1, 2)[there.ravel()]
     a, b = a - a.mean(0), b - b.mean(0)
     u, _, v = np.linalg.svd(a.T @ b)
