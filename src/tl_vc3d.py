@@ -67,11 +67,14 @@ ASIDE = 0.1  # mm, about the way from one sheet to the next: a surface that runs
 SITE, SLABS = "https://marttibot.github.io/", "https://raw.githubusercontent.com/marttibot/turnlinks-data/main/slabs/"
 AWAY = 45  # seconds: the page in the browser has gone
 PATIENCE = 2, 5, 10, 20  # seconds, one after the other: GitHub says "too many requests" (429) if a network has asked it very often, and answers again soon
-PAGES = {  # that can solve: the volume that has to be open in VC3D, and where the page is
+PAGES = {  # that can solve: the volume that has to be open in VC3D, where the page is, and the planes of the scan if a scroll has several parts
     "pherc0332": ("20251211183505", SITE + "turnlinks-data/pherc0332"),
     "pherc0332_best": ("20251211183505", SLABS + "pherc0332_best"),
     "scroll1_slab": ("20260411134726", SITE + "turnlinks-data/scroll1_slab"),
-    "pherc0139_best": ("20260102150214", SLABS + "pherc0139_best"),
+    "pherc0139_best": ("20260102150214", SLABS + "pherc0139_best", 35136, 43000),
+    "pherc0139_z28992": ("20260102150214", SLABS + "pherc0139_z28992", 28992, 36472),
+    "pherc0139_z21888": ("20260102150214", SLABS + "pherc0139_z21888", 21888, 29368),
+    "pherc0139_z14784": ("20260102150214", SLABS + "pherc0139_z14784", 14784, 22264),
     "pherc1451_best": ("20260319101107", SLABS + "pherc1451_best"),
     "phercmanb_best": ("20260323091048", SLABS + "phercmanb_best"),
     "pherc0125": ("20250821151825", SLABS + "pherc0125"),
@@ -692,19 +695,34 @@ class Hand:
         self.stamp, self.known = now, signs
 
 
+def part_at(volume, z=None):
+    """The name of the page for a volume. Of a scroll in several parts: the one that goes furthest around the plane z of the scan, else the
+    first. And the names of all"""
+    own = {key: planes for key, (its, _, *planes) in PAGES.items() if its == volume}
+    room = lambda key: min(z - own[key][0], own[key][1] - z) if own[key] and z is not None else -1
+    best = max(own, key=room, default=None)  # of equals the first
+    return best, list(own)
+
+
 def page_for(name, bridge):
-    """The address of a page (or its folder): the one with this name, or the one for the volume that is open in VC3D. Waits for such a volume"""
+    """The address of a page (or its folder): the one with this name, or the one for the volume that is open in VC3D, at its focus point if
+    the scroll has several parts. Waits for such a volume"""
     if name:
         return PAGES[name][1] if name in PAGES else name
     told = ""
     while True:
-        volume = (bridge.ask("state.get").get("volume") or {}).get("id")
-        for its, address in PAGES.values():
-            if volume == its:
-                return address
+        state = bridge.ask("state.get")
+        volume, focus = (state.get("volume") or {}).get("id"), (state.get("focusPoi") or {}).get("position")
+        best, own = part_at(volume, focus and focus["z"])
+        if best:
+            if len(PAGES[best]) > 2:
+                planes = lambda key: "planes {:,} to {:,}".format(*PAGES[key][2:])
+                rest = "; ".join(f"{planes(key)} with --page {key}" for key in own if key != best)
+                print(f"this scroll is ready in {len(own)} parts. This one is {planes(best)}" + ", at the focus point" * bool(focus and PAGES[best][2] <= focus["z"] <= PAGES[best][3]) + f" ({rest})" * bool(rest), flush=True)
+            return PAGES[best][1]
         if volume != told:
             has = f"VC3D has the volume {volume} open, and there is no page for it" if volume else "No volume is open in VC3D"
-            print(f"{has}. As soon as you open one of these, this goes on:", *(f"  {its}  {key}" for key, (its, _) in PAGES.items()), sep="\n", flush=True)
+            print(f"{has}. As soon as you open one of these, this goes on:", *(f"  {its}  {key}" for key, (its, *_) in PAGES.items()), sep="\n", flush=True)
         told = volume
         time.sleep(1)
 
@@ -796,6 +814,11 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
                 if not sheet:
                     outside = "z0" in live.about and not live.about["z0"] <= at[0] <= live.about["z1"]
                     why = "this place is above or below what has been solved" if outside else "no sheet, or too little of one, at this place"
+                    if outside:  # perhaps another part of the scroll has it
+                        z = desk.scan(at)[2]
+                        best = next((part_at(q[0], z)[0] for q in PAGES.values() if q[0] in str(live.about.get("volume"))), None)
+                        if best and PAGES[best][2:] and PAGES[best][2] <= z <= PAGES[best][3]:
+                            why += f" here. Another part has it: --page {best}"
                     say(why + "; the one before stays" * bool(desk.same))
                     continue
                 far = sheet.get("aside") or 0  # where a number lies on two sheets, the surface can follow only one. A page from before 30 December 2026 does not say how far

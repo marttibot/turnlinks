@@ -2,7 +2,7 @@
 """Where does an unrolling switch sheets? A list of places, from another unrolling beside it.  Part of TurnLinks, MIT licence.
 
     python3 src/find_switches.py CONFIG.json MINE=WINDINGS OTHER=WINDINGS [--z A:B] [--least 0.5] [--csv OUT.csv]
-                                 [--points OUT.json] [--picture OUT.png]
+                                 [--points OUT.json] [--picture OUT.png] [--look FOLDER] [--places 12]
 
 CONFIG: the scroll (configs/PHerc0139_2um.json ...): its axis, its scan, which way it turns. MINE, OTHER: any two names. WINDINGS is a
 folder of tifxyz surfaces, both in the same scan. In OTHER there is one for every winding, and the last number in the name of its
@@ -10,7 +10,7 @@ folder is the number of the winding. MINE may also be a strip of many turns, or 
 nor at which angle. The size of a voxel comes from meta.json; @UM at the end of the folder sets it.
 
 Follow a sheet of MINE and ask at every place on which winding of OTHER it lies. As long as both keep to their sheets, the two counts
-differ by the same amount. Where the difference changes, one of the two has slipped onto the next sheet: a sheet switch. A lost sheet
+differ by the same amount. Where the difference changes, one of the two has left its sheet, or both have: mostly a sheet switch. A lost sheet
 mostly takes the windings outside of it along, so the borders of neighbouring windings that lie on top of each other are one place of
 the list. The places with the most papyrus at stake come first. For each of them:
 
@@ -27,9 +27,11 @@ MINE. Look there in the scan, or trace a fibre across the place: with TurnLinks 
 --least    cm2: a difference counts if it holds over at least so much of a winding
 --csv      the list as a table; --points: the same places as points for VC3D (vc_object_ingest --point-collections OUT.json)
 --picture  all windings of MINE side by side, from the core outward; the colour is the difference
+--look     of each of the first --places places two cuts through the scan, with the lines of both unrollings on them (tl_look.py): there
+           one sees which of the two leaves its sheet. Only this reads the scan, some megabytes for every place
 
-It needs no graphics card, no scan and nothing compiled: Python with numpy, scipy, tifffile, imagecodecs and requests, and matplotlib
-for the picture."""
+It needs no graphics card and nothing compiled: Python with numpy, scipy, tifffile, imagecodecs and requests, matplotlib for the
+pictures, and numcodecs for --look."""
 
 import argparse
 import copy
@@ -212,7 +214,7 @@ class Differences:
             if q["long"]:  # which turn of the strip
                 name += f"+{int(first['turn'][k] - np.nanmin(q['turn'])) + 1}"
             inner = int(np.floor(first["turn"][k]))
-            places.append(dict(winding=name, beside=[inner * self.sign, (inner + first["more"]) * self.sign], through=through, at=first["points"][k], length=max(f["length"] for f in some), heights=(float(p[:, 0].min()), float(p[:, 0].max())), cm2=sum(f["cm2"] for f in some)))
+            places.append(dict(sheet=q, winding=name, beside=[inner * self.sign, (inner + first["more"]) * self.sign], through=through, at=first["points"][k], length=max(f["length"] for f in some), heights=(float(p[:, 0].min()), float(p[:, 0].max())), cm2=sum(f["cm2"] for f in some)))
         return sorted(places, key=lambda q: -q["cm2"])
 
 
@@ -239,12 +241,41 @@ def picture(file, d, names, scale):
     shown = ax.imshow(page, origin="lower", aspect="auto", interpolation="nearest", cmap=ListedColormap(colours), norm=BoundaryNorm(np.arange(-4.5, 5), 9), extent=(first, last, low * scale, high * scale))
     ax.set_xlabel(f"windings of {names[0] if d.numbered else names[1]}, from the core outward")
     ax.set_ylabel("height, voxels of the scan")
-    ax.set_title(f"By how many windings the counts of {names[1]} and {names[0]} differ, less what they mostly differ by. Every border is a sheet switch in one of the two", fontsize=10.5, loc="left")
+    ax.set_title(f"By how many windings the counts of {names[1]} and {names[0]} differ, less what they mostly differ by. At every border one of the two has left its sheet, or both", fontsize=10.5, loc="left")
     bar = fig.colorbar(shown, ax=ax, ticks=range(-4, 5), pad=0.01)
     bar.ax.set_yticklabels(["−4 or more", "−3", "−2", "−1", "0", "+1", "+2", "+3", "+4 or more"])
     fig.tight_layout()
     fig.savefig(file)
     plt.close(fig)
+
+
+def looks(folder, places, mine, other, names, about, wide=3.2):
+    """Of each of these places two cuts through the scan, with the lines of both unrollings"""
+    import tl_look
+
+    os.makedirs(folder, exist_ok=True)
+    scan, (own, others), (first, rest) = tl_look.Scan(about), *tl_look.COLOURS[:2]
+    all_ = [(q, tl_look.cuts(q["at"], other.u.from_core(q["at"]), wide, scan.unit), ([], []), ([], [])) for q in places]
+    below = [([], []) for _ in places]  # the lines of OTHER are wider and lie under those of MINE: so both are seen where they run together
+    for number, name, x, there in surfaces(mine, other.u):  # each is read once
+        x = np.where(there[..., None], x, np.nan)
+        for q, two, back, front in all_:
+            for cut, thin, thick in zip(two, back, front):
+                lines = cut.lines(x)
+                k = min(range(len(lines)), key=lambda i: np.hypot(*lines[i].T).min(), default=None) if name == q["sheet"]["name"] else None  # of a strip the turn that is meant
+                thin += [(p, others, 0.8, "", 0) for i, p in enumerate(lines) if i != k]
+                thick += [(lines[k], own, 2.0, f"{names[0]} {q['winding']}", 0)] if k is not None else []
+    for (q, two, _, _), under in zip(all_, below):
+        for w, x, _ in other.sheets:
+            colour, where = dict(zip(q["beside"], ((first, 0.02), (tl_look.SECOND, 0.12)))).get(w * other.u.sign, (None, 0))
+            for cut, lines in zip(two, under):
+                lines += [(p, colour or rest, 5.0 if colour else 1.8, f"{names[1]} {w * other.u.sign}" if colour else "", where) for p in cut.lines(x)]
+    scale = scan.unit / vesdata.voxel_um(about)
+    for k, (q, two, back, front) in enumerate(all_):
+        x, y, z = (int(round((v + 0.5) * scale - 0.5)) for v in q["at"][::-1])
+        title = f"Place {k + 1}: {names[0]} {q['winding']} lies on {names[1]} {q['beside'][0]} on one side of the border, on {q['beside'][1]} on the other.  x y z {x} {y} {z}"
+        tl_look.picture(f"{folder}/place_{k + 1:02d}.jpg", scan, two, [sorted(a, key=lambda p: p[2]) + b + c for a, b, c in zip(below[k], back, front)], title)
+        print(f"  {folder}/place_{k + 1:02d}.jpg", flush=True)
 
 
 def main():
@@ -257,6 +288,8 @@ def main():
     ap.add_argument("--csv", metavar="OUT.csv")
     ap.add_argument("--points", metavar="OUT.json")
     ap.add_argument("--picture", metavar="OUT.png")
+    ap.add_argument("--look", metavar="FOLDER")
+    ap.add_argument("--places", type=int, default=12, metavar="N")
     a = ap.parse_args()
     if "=" not in a.mine or "=" not in a.other:
         ap.error("name both: MINE=FOLDER OTHER=FOLDER")
@@ -268,10 +301,13 @@ def main():
     scale = unit / scan
     to_scan = lambda v: (np.asarray(v, float) + 0.5) * scale - 0.5
     low, high = ((float(v) + 0.5) / scale - 0.5 for v in a.z.split(":")) if a.z else (-1e9, 1e9)
-    other = Windings(folders[1], about)
+    other = Windings(folders[1], about, (low, high))
     d = Differences(folders[0], other, unit, low, high, a.least)
     cm2 = sum(float(q["area"].sum()) for q in d.sheets)
     known = np.concatenate([q["level"][np.isfinite(q["level"])] for q in d.sheets])
+    if not len(known):
+        sys.exit(f"nowhere do both have a surface within {HIGH:.0f} um of each other. Do they lie in the same scan ({os.path.basename(about['ct'].rstrip('/'))})? "
+                 f"And in voxels of this size? If not, and meta.json does not say it, write the size behind the folder: {names[0]}={folders[0].partition('@')[0]}@9.596")
     values, many = np.unique(known, return_counts=True)
     print(f"{cm2:,.0f} cm2 of {names[0]} on {len(d.sheets)} surfaces, {names[1]}: {len(other.sheets)} windings; at {100 * d.met:.0f} % of the places {names[1]} has a surface within {HIGH:.0f} um")
     print("the difference of the two numbers, less the commonest one: " + ", ".join(f"{int(v - values[many.argmax()]):+d} on {100 * n / many.sum():.1f} %" for v, n in sorted(zip(values, many), key=lambda q: -q[1])[:7]))
@@ -298,6 +334,8 @@ def main():
             json.dump(tl_marks.points_file({"1": one}, scan, about), f)
     if a.picture:
         picture(a.picture, d, names, scale)
+    if a.look:
+        looks(a.look, places[: a.places], folders[0], other, names, about)
 
 
 if __name__ == "__main__":

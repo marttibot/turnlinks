@@ -5,6 +5,7 @@ the upper part of its height and from sheet 66 outward: one place, that goes thr
 import csv
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -51,6 +52,32 @@ def main():
         os.rename(t + "/strip/w+000", t + "/strip/long")
         for one, two in (("slips", "right"), ("right", "right"), ("strip", "right")):
             subprocess.run([sys.executable, f"{HERE}/../src/find_switches.py", t + "/run.json", f"{one}={t}/{one}", f"{two}2={t}/{two}", "--csv", f"{t}/{one}.csv", "--points", f"{t}/{one}.json", "--least", "0.2"], check=True)
+        # the same surfaces in voxels of a smaller level, which only VC3D's words in meta.json say; and in no scan of this scroll
+        shutil.copytree(t + "/slips", t + "/small")
+        shutil.copytree(t + "/slips", t + "/elsewhere")
+        for name in os.listdir(t + "/slips"):
+            for c in "xyz":
+                p = tifffile.imread(f"{t}/slips/{name}/{c}.tif")
+                tifffile.imwrite(f"{t}/small/{name}/{c}.tif", np.where(p > 0, (p + 0.5) / 4 - 0.5, p).astype(np.float32))
+                tifffile.imwrite(f"{t}/elsewhere/{name}/{c}.tif", np.where(p > 0, p + 900 * UNIT, p).astype(np.float32))
+            with open(f"{t}/small/{name}/meta.json", "w") as f:
+                json.dump(dict(coordinates=dict(scale_factor=0.25)), f)
+        ask = [sys.executable, f"{HERE}/../src/find_switches.py", t + "/run.json"]
+        os.makedirs(t + "/x-2.400um-y.zarr/2")  # a scan without a single voxel: for the pictures it only has to be there
+        with open(t + "/x-2.400um-y.zarr/2/.zarray", "w") as f:
+            json.dump(dict(zarr_format=2, shape=[4000] * 3, chunks=[128] * 3, dtype="|u1", compressor=None, fill_value=0, order="C", filters=None, dimension_separator="/"), f)
+        with open(t + "/look.json", "w") as f:
+            json.dump(dict(ABOUT, ct=t + "/x-2.400um-y.zarr"), f)
+        for one in ("slips", "strip"):
+            said = subprocess.run([*ask[:2], t + "/look.json", f"{one}={t}/{one}", f"right2={t}/right", "--look", f"{t}/look_{one}"], env=dict(os.environ, VZ_CACHE=t + "/cache"), capture_output=True, text=True)
+            assert said.returncode == 0 and os.path.getsize(f"{t}/look_{one}/place_01.jpg") > 20000, said.stdout + said.stderr
+            if len(sys.argv) > 1:
+                shutil.copy(f"{t}/look_{one}/place_01.jpg", f"{sys.argv[1]}_{one}.jpg")
+        subprocess.run([*ask, f"slips={t}/small", f"right2={t}/right", "--csv", t + "/small.csv"], check=True, capture_output=True)
+        lost = subprocess.run([*ask, f"slips={t}/elsewhere", f"right2={t}/right"], capture_output=True, text=True)
+        assert lost.returncode and "the same scan" in lost.stderr, lost.stdout + lost.stderr
+        same = [[*csv.DictReader(open(f"{t}/{k}.csv"))] for k in ("slips", "small")]
+        assert len(same[0]) == len(same[1]) == 1 and all(abs(float(same[0][0][k]) - float(same[1][0][k])) <= 9 for k in same[0][0]), same
         table, none, long = ([*csv.DictReader(open(f"{t}/{k}.csv"))] for k in ("slips", "right", "strip"))
         with open(t + "/slips.json") as f:
             points = json.load(f)

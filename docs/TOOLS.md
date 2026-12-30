@@ -4,6 +4,7 @@ All commands take the run folder (`OUT`, with `solve.json` and the `.lab` files)
 
 | I want to ... | Command |
 |---|---|
+| see which sheet the windings of any unrolling follow at one place, in a level and an upright cut through the scan | `python3 src/tl_look.py configs/PHerc0139_2um.json look.jpg X,Y,Z NAME=WINDINGS ...`, places as in VC3D; needs no run and nothing compiled |
 | see the numbers in a cross-section | `python3 src/section.py OUT 6264 section.jpg --gradient --numbers 0` |
 | correct wrong numbers, and see the effect at once | `python3 turnlinks.py live OUT`: click on the sheets in the browser, or set marks and trace fibres in VC3D (`--watch project.vcobj`, or `--watch ssh://YOUR_USER@HOST:PORT` for one on a server, reads its object store while you work in it); all numbers follow, nine times in ten within a second ([times](RESULTS.md#with-the-marks-of-people)) ([how](USAGE.md#setting-it-right-with-marks)) |
 | see in VC3D itself what a fibre changes, or the sheet under the mouse | start VC3D with `--agent-bridge`, then `python3 turnlinks.py live OUT --vc3d --dots --next 50` ([how](INSIDE_VC3D.md)) |
@@ -24,6 +25,8 @@ All commands take the run folder (`OUT`, with `solve.json` and the `.lab` files)
 | let others correct a scroll through a link, without installing anything | a page in the browser ([how to make one](../web/README.md)); "Send marks" makes an issue on GitHub, and `python3 turnlinks.py collect OWNER/REPOSITORY marks.json` gathers them all |
 | keep a page in the browser open next to VC3D, so that it follows a file of fibres or marks | `python3 src/serve_marks.py FILE`: prints the address to open. Whatever is saved to the file is taken in automatically |
 | show a small run to others as a page in which they can set marks themselves | `SC=32 python3 web/export_live.py OUT FOLDER`: needs no server and no installation ([how](../web/README.md)) |
+| let several computers share the first stages of a whole scroll, which take the longest | `python3 src/tl_share.py CONFIG.json 8` says which planes each of the 8 makes; the result is the same as from one |
+| make a part of a scroll ready to trace in with VC3D, without a computer for it | fork this repository, then *Actions, Make a part of a scroll ready to trace in* (`.github/workflows/part.yml`): GitHub's machine numbers it ([how](INSIDE_VC3D.md#start)) |
 | see the whole unrolled scroll in one picture | `python3 src/unroll_volume.py OUT/surfaces CT.zarr/3 fibres --um 19.2 --mean`, then `python3 src/unrolled_map.py OUT/surfaces map.png --pictures fibres`; without `--pictures` the map shows where a sheet was detected |
 | lay the surfaces flat without stretching, so that lines of writing are straight | `python3 src/flatten.py OUT/surfaces flat --strips` (the joined windings; without `--strips` single windings): the same folder of tifxyz again, on flat paper; the other tools read it too |
 | see any 3D volume on the unrolled scroll, for example an ink prediction | `python3 src/unroll_volume.py OUT/surfaces INK.zarr/3 ink --um 19.2`, then `python3 src/unrolled_map.py OUT/surfaces map.png --pictures ink --px 0.1` |

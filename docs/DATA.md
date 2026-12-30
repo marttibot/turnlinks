@@ -20,7 +20,7 @@ The parts of a scroll belong in one folder: unpack them all in the same place. `
 
 ## Whole prize scrolls
 
-Closed windings of ten scrolls of the 2027 Grand Prize, from the lowest to the highest plane with papyrus: 942 windings, 10.7 m². They were made on 29 and 30 December 2026 from the public surface prediction, without any annotation, with the windings of [sheetwalk](https://github.com/musicowololo-source/sheetwalk) (musicowololo-source, CC BY-NC 4.0) as a witness. [How they compare with sheetwalk's own, and what is hard in each](PRIZE_SCROLLS.md). Nobody has checked them. Positions are rounded to a quarter of a voxel here (2.3 µm). `trust.tif` is the [better estimate of 30 December](SURFACES.md#what-it-writes) here, which asks the witness, too. (For PHerc. 125 and 826 it comes in a small file of its own, `..._trust.zip`: unpack that last, in the same place.)
+Closed windings of eleven scrolls of the 2027 Grand Prize, from the lowest to the highest plane with papyrus: 1,075 windings, 12.8 m². They were made on 29 and 30 December 2026 from the public surface prediction, without any annotation, with the windings of [sheetwalk](https://github.com/musicowololo-source/sheetwalk) (musicowololo-source, CC BY-NC 4.0) as a witness. [How they compare with sheetwalk's own, and what is hard in each](PRIZE_SCROLLS.md). Nobody has checked them. Positions are rounded to a quarter of a voxel here (2.3 µm). `trust.tif` is the [better estimate of 30 December](SURFACES.md#what-it-writes) here, which asks the witness, too. (For PHerc. 125 and 826 it comes in a small file of its own, `..._trust.zip`: unpack that last, in the same place.) PHerc. 800 was solved in eight parts that were then joined.
 
 **In VC3D**, open the scan named in the table (there are several of each scroll, and since 23 December new reconstructions of some, in which the papyrus sits elsewhere). Then import as [below](#what-is-in-a-folder): the folder of one winding, a folder with a few of them, or `windings` with all of them. An AI agent (Astra) has done this with two windings of PHerc. 1203 on Windows. Wherever it checked, the positions matched those in the files. The winding that it followed from end to end runs along its sheet in most places and along the dark gap next to it in others, in one place even where `support.tif` says that a sheet was detected. So check a place before you read there.
 
@@ -30,6 +30,7 @@ Closed windings of ten scrolls of the 2027 Grand Prize, from the lowest to the h
 | PHerc0211 | `PHerc0211_best_windings.zip` (66 MB) | `20250821151803` | 1,020 to 19,000 | 168 mm | 86 | 10,255 cm² | 71 % | 36 % |
 | PHerc0257 | `PHerc0257_best_windings.zip` (73 MB) | `20250821151750` | 1,940 to 17,720 | 148 mm | 92 | 10,481 cm² | 62 % | 19 % |
 | PHerc0358 | `PHerc0358_best_windings.zip` (74 MB) | `20250821151737` | 1,140 to 14,060 | 121 mm | 117 | 10,977 cm² | 65 % | 26 % |
+| PHerc0800 | `PHerc0800_best_windings_1.zip` and `_2.zip` (169 MB) | `20250521135224` | 2,000 to 22,400 | 176 mm | 133 | 21,387 cm² | 67 % | 37 % |
 | PHerc0813 | `PHerc0813_best_windings.zip` (75 MB) | `20250821151723` | 1,980 to 16,720 | 138 mm | 96 | 10,913 cm² | 70 % | 27 % |
 | PHerc0826 | `PHerc0826_best_windings.zip`, `..._trust.zip` (51 MB) | `20250821151701` | 1,400 to 16,900 | 145 mm | 79 | 7,019 cm² | 73 % | 44 % |
 | PHerc1203 | `PHerc1203_best_windings.zip` (74 MB) | `20250820131727` | 1,020 to 18,480 | 163 mm | 92 | 10,905 cm² | 72 % | 36 % |
@@ -37,15 +38,13 @@ Closed windings of ten scrolls of the 2027 Grand Prize, from the lowest to the h
 | PHerc1447 | `PHerc1447_best_windings.zip` (91 MB) | `20250521151220` | 1,920 to 22,960 | 182 mm | 109 | 12,339 cm² | 77 % | 55 % |
 | PHerc1545 | `PHerc1545_best_windings.zip` (66 MB) | `20250821151648` | 1,020 to 20,760 | 185 mm | 94 | 9,885 cm² | 74 % | 38 % |
 
-**An eleventh, PHerc. 800, is here but not evaluated yet:** [`PHerc0800_best_windings_1.zip`](https://github.com/marttibot/turnlinks-data/raw/main/PHerc0800_best_windings_1.zip) and [`_2.zip`](https://github.com/marttibot/turnlinks-data/raw/main/PHerc0800_best_windings_2.zip) (169 MB, unpack both in the same place), 133 closed windings, 21,387 cm², the largest of all, on the scan 20250521135224. It was made like the others, but solved in eight parts that were then joined.
-
 ## A solved scroll in the browser
 
 [The whole of PHerc0332](https://marttibot.github.io/turnlinks-data/pherc0332/), 1.4 million pieces of sheet, with the solver in the page: place marks, lay any sheet flat, save it for VC3D ([five minutes with it](WALKTHROUGH.md)). A second page holds [18 mm of Scroll 1](https://marttibot.github.io/turnlinks-data/scroll1_slab/) with the writing and six other unrollings. The files of these pages are in the branch `gh-pages` of the data repository: the solved problem (`graph.bin`, `pieces.bin`), what other unrollings say about it (`said.bin`), and pictures of the scan. Any web server can serve them.
 
 ## Pages that solve for VC3D
 
-[slabs/](https://github.com/marttibot/turnlinks-data/tree/main/slabs) holds solved parts of scrolls with the solver, for `python tl_vc3d.py --page`: you save a fibre in VC3D, and two seconds later the corrected sheet is there ([how, and which scrolls](INSIDE_VC3D.md)). They have no pictures, because VC3D shows the scan. The middle 9 mm of each prize scroll (all 13) are numbered from the scan, with the windings of [sheetwalk](https://github.com/musicowololo-source/sheetwalk) (musicowololo-source, CC BY-NC 4.0) as a witness (PHerc. 1447 from the scan alone). Nobody has checked these numbers.
+[slabs/](https://github.com/marttibot/turnlinks-data/tree/main/slabs) holds solved parts of scrolls with the solver, for `python tl_vc3d.py --page`: you save a fibre in VC3D, and two seconds later the corrected sheet is there ([how, and which scrolls](INSIDE_VC3D.md)). They have no pictures, because VC3D shows the scan. PHerc. 139 has four parts, planes 14,784 to 43,000 of the scan. The middle 9 mm of each prize scroll (all 13) are numbered from the scan, with the windings of [sheetwalk](https://github.com/musicowololo-source/sheetwalk) (musicowololo-source, CC BY-NC 4.0) as a witness (PHerc. 1447 from the scan alone). Nobody has checked these numbers.
 
 ## Whole scrolls to look at
 

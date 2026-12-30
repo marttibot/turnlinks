@@ -121,7 +121,7 @@ def command(stage, cfg, a, request):
         return cmd + (["--sp", spacing] if spacing else []), {}, "c*.wrel"
     if stage == "label":
         cmd = [python, f"{SRC}/tl_parts.py", out, "--mem", str(a.mem), "--threads", n]
-        cmd += ["--part-chunks", str(a.part_chunks)] + (["--jobs", str(a.jobs)] if a.jobs else [])
+        cmd += ["--part-chunks", str(a.part_chunks)] + (["--jobs", str(a.jobs)] if a.jobs else []) + (["--solved", a.solved] if a.solved else [])
         return cmd, {}, "solve.json"
     if stage == "surfaces":
         return [python, f"{SRC}/tl_surfaces.py", out, f"{out}/surfaces", "--threads", n], {}, "surfaces"
@@ -406,6 +406,7 @@ def main():
     ap.add_argument("--redo", action="store_true", help="run label, surfaces, eval again if they are among the stages")
     ap.add_argument("--part-chunks", type=int, default=8, help="label: chunks per part, if the run does not fit in mem")
     ap.add_argument("--jobs", type=int, help="label: parts at the same time (default: what threads and mem allow)")
+    ap.add_argument("--solved", metavar="FOLDER", help="label: parts that other machines have solved (src/tl_parts.py)")
     ap.add_argument("--blocks", type=int, default=6, help="sense: chunks to try, spread over the height")
     ap.add_argument("--curve", action="store_true", help="sense: try every number from -3 to +3, not only -1 and +1")
     a = ap.parse_args()

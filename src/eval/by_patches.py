@@ -147,7 +147,7 @@ def main():
     turns, level, chance, out = {}, {}, {}, dict(planes=[low, high], within_um=a.within, patches=int(patch[-1]) + 1, cm2=float(cm2.sum()), unrollings={})
     of = lambda m: float(cm2[m].sum() / cm2.sum())
     for name, folder in unrollings:
-        w = Windings(folder, about)
+        w = Windings(folder, about, (low, high))
         turns[name], two = turns_at(w, points, a.within / unit)
         level[name] = np.round(turns[name] - angle + w.u.seam)  # less the way along the patch: a whole number, the same all over a sheet
         if a.chance:
@@ -155,6 +155,7 @@ def main():
         here = int(sum(np.count_nonzero((x[..., 0] >= low) & (x[..., 0] < high)) > 3 for _, x, _ in w.sheets))
         r = out["unrollings"][name] = dict(windings=here, has_a_surface=of(np.isfinite(turns[name])), second_winding_within=of(two))
         print(f"{name}: {here} windings, a surface at {100 * r['has_a_surface']:.1f} % of the area, within the distance a second one at {100 * r['second_winding_within']:.1f} %", flush=True)
+        del w
     both = np.isfinite(sum(level.values()))
     out["all_have_a_surface"] = of(both)
     print(f"{out['patches']:,} patches, {out['cm2']:,.0f} cm2 between the planes {low} and {high}; all have a surface at {100 * of(both):.1f} % of this")

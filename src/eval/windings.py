@@ -17,7 +17,7 @@ import vesdata
 
 REACH, BESIDE, APART = 14.0, 3.0, 6.4  # voxels of 19.2 um: how far sheets are looked for, how far beside a point, from sheet to sheet
 SLAB, FINE = 120.0, 3.4  # planes at a time; how close to each other a surface is sampled, voxels
-CELL = 8.0
+CELL, AROUND = 8.0, 40.0
 HIGH, SIDE = 63.36, 14.0  # um, voxels: how near a surface must be along its normal, and a sample of it beside the place (if there is a hole)
 
 
@@ -72,9 +72,10 @@ def unit_of(about):
 class Windings:
     """The surfaces of an unrolling, asked for the winding at any place"""
 
-    def __init__(self, folder, about):
+    def __init__(self, folder, about, planes=None):
         """about: what the run.json or the config of the scroll says. folder: one tifxyz folder per winding; @UM at its end gives the
-        voxel size of the positions, where the files do not say it"""
+        voxel size of the positions, where the files do not say it. planes: first and last plane of the run at which it will be asked;
+        only what lies near them is kept, which saves memory"""
         folder, _, um = folder.partition("@")
         core = np.array([[c[0], c[-2], c[-1]] for c in about["core"]], float)
         tl_witness.Unrolling.scan, tl_witness.Unrolling.other = vesdata.voxel_um(about), None
@@ -88,6 +89,11 @@ class Windings:
             # a winding may run past the place where the next one begins: there it lies on the sheet of the next one, and counts as that
             more = np.where(ok, np.round(u.turns(w, some, ok) - w * u.sign - self.way(some)), 0).astype(np.int8)
             x = np.where(ok[..., None], x, np.nan).astype(np.float32)
+            if planes:
+                r = np.flatnonzero((np.where(ok, x[..., 0], np.inf).min(1) <= planes[1] + AROUND) & (np.where(ok, x[..., 0], -np.inf).max(1) >= planes[0] - AROUND))
+                if not len(r):
+                    continue
+                x, more = (v[max(0, r[0] - 1) : r[-1] + 2].copy() for v in (x, more))
             self.sheets.append((w * u.sign, x, more))
             self.height.append((np.nanmin(x[..., 0]), np.nanmax(x[..., 0])))
         apart = [np.nanmedian(np.linalg.norm(x[1:] - x[:-1], axis=-1)) for _, x, _ in self.sheets[:: max(1, len(self.sheets) // 8)]]

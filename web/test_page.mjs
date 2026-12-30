@@ -20,8 +20,10 @@ A.send = "https://example.org/issues/new"; globalThis.$ = element; globalThis.N 
 globalThis.fetch = async name => new Response(fs.readFileSync(`${folder}/${name}`), { headers: { "Content-Type": name.endsWith("wasm") ? "application/wasm" : "application/octet-stream" } });
 v8.setFlagsFromString("--expose-gc"); globalThis.collect = vm.runInNewContext("gc");  // throws away at once what nobody holds any more
 const test = async place => {
-  await loaded; collect(); await wait(20); collect(); const tables = new Set(), look = v => { if (ArrayBuffer.isView(v)) tables.add(v.buffer); else if (Array.isArray(v)) v.forEach(look); }; Object.values(Q).forEach(look);
-  const spare = (process.memoryUsage().arrayBuffers - [...tables].reduce((s, b) => s + b.byteLength, 0)) / (2 * A.pieces + 10 * A.relations);  // what stays besides the tables of the page, as a part of graph.bin as it was unpacked: that must be gone
+  await loaded; const tables = new Set(), look = v => { if (ArrayBuffer.isView(v)) tables.add(v.buffer); else if (Array.isArray(v)) v.forEach(look); }; Object.values(Q).forEach(look);
+  let spare = 9; for (let k = 0; k < 100 && spare > 0.4; k++) {  // what stays besides the tables of the page, as a part of graph.bin as it was unpacked: that must be gone, on a busy machine a little later
+    collect(); await wait(20); collect(); spare = (process.memoryUsage().arrayBuffers - [...tables].reduce((s, b) => s + b.byteLength, 0)) / (2 * A.pieces + 10 * A.relations);
+  }
   await smallPictures();
   // a file whose first connection stops moving, whose second one breaks off, and whose third one begins anew because the server cannot go on in the middle; and one that is not there
   const real = fetch, packed = new Uint8Array(await (await real("pieces.bin")).arrayBuffer()), from = [], n_ = A.bytes["pieces.bin"], part = (a, b, end) => new ReadableStream({ start(c) { c.enqueue(packed.slice(a, b)); if (end) c.close(); } });
