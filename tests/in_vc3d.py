@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+"""tl_vc3d.py --page with the real VC3D and a real browser, without a screen, from the first click to the last.  Part of TurnLinks, MIT licence.
+
+    python3 tests/in_vc3d.py VC3D [ITS ARGUMENTS ...] -- [--sample PHerc0358] [--page pherc0358] [--fibre FILE] [--pieces N] [--volume ID] [--out FOLDER]
+
+VC3D: the program, for example  VC3D-...-linux-x86_64.AppImage VC3D. It is started with a home of its own, opens the scroll from the open-data catalogue
+as somebody would do it for the first time, and then does by its agent bridge what a hand would do: a click with Ctrl on a sheet, a fibre that comes in.
+Checked is what VC3D shows then: a sheet that goes through the place, or that follows the fibre."""
+
+import argparse
+import glob
+import json
+import os
+import queue
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+
+import numpy as np
+import tifffile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [os.path.join(HERE, "..", "src")]
+
+
+class Program:
+    """A program that runs beside this one, and what it says"""
+
+    def __init__(self, name, words, **more):
+        self.name, self.lines, self.said = name, queue.Queue(), []
+        self.run = subprocess.Popen(words, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", bufsize=1, **more)
+        threading.Thread(target=self.read, daemon=True).start()
+
+    def read(self):
+        for line in self.run.stdout:
+            self.lines.put(line.rstrip())
+            print(f"[{self.name}] {line.rstrip()[:400]}", flush=True)
+
+    def wait(self, *words, seconds=240):
+        """The next line that holds all these words"""
+        end = time.time() + seconds
+        while time.time() < end:
+            try:
+                line = self.lines.get(timeout=1)
+            except queue.Empty:
+                if self.run.poll() is not None:
+                    raise SystemExit(f"{self.name} has ended ({self.run.returncode})") from None
+                continue
+            self.said.append(line)
+            if all(w in line for w in words):
+                return line
+        raise SystemExit(f"{self.name} has not said {words} in {seconds} s. Its last lines: {self.said[-6:]}")
+
+
+def surface(bridge, one, folder):
+    """The points of a surface as VC3D has it, x y z in voxels of the scan"""
+    place = os.path.join(folder, one)
+    bridge.wait(bridge.ask("objects.export", uuid=one, path=place)["jobId"])
+    root = os.path.dirname(glob.glob(place + "/**/x.tif", recursive=True)[0])
+    with open(root + "/meta.json") as f:
+        meta = json.load(f)
+    x = np.stack([tifffile.imread(f"{root}/{c}.tif") for c in "xyz"], -1).astype(float)
+    return np.where((x[..., 2:] > 0), x, np.nan) / float((meta.get("coordinates") or {}).get("scale_factor") or 1), meta
+
+
+def beside(points, x, um):
+    """How far these places lie from the surface, in mm: to its cells, not only to its points"""
+    corners = [x[:-1, :-1], x[1:, :-1], x[:-1, 1:], x[1:, 1:]]
+    fine = np.concatenate([sum(w * c for w, c in zip(((1 - a) * (1 - b), a * (1 - b), (1 - a) * b, a * b), corners)).reshape(-1, 3) for a in (0, 0.25, 0.5, 0.75) for b in (0, 0.25, 0.5, 0.75)])
+    fine = fine[np.isfinite(fine).all(1)]
+    return np.array([np.sqrt(((fine - p) ** 2).sum(1).min()) for p in points]) * um / 1000
+
+
+def main():
+    cut = sys.argv.index("--")
+    vc3d = sys.argv[1:cut]
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--sample", default="PHerc0358")
+    ap.add_argument("--page", default="")
+    ap.add_argument("--volume")
+    ap.add_argument("--at", action="append", default=[], metavar="X,Y,Z", help="a place to click on, one after the other")
+    ap.add_argument("--fibre")
+    ap.add_argument("--pieces", type=int, help="so many pieces of sheet have another number after the fibre")
+    ap.add_argument("--parts", help="a list of parts (slabs/parts.json) in place of the one on the web")
+    ap.add_argument("--look", action="store_true", help="only say what VC3D offers, and what it does with surfaces in the other volumes")
+    ap.add_argument("--out", default="in_vc3d")
+    a = ap.parse_args(sys.argv[cut + 1 :])
+    os.makedirs(a.out, exist_ok=True)
+    home = tempfile.mkdtemp()
+    os.environ.update(HOME=home, XDG_CACHE_HOME=home + "/.cache", XDG_CONFIG_HOME=home + "/.config", XDG_DATA_HOME=home + "/.local/share", USERPROFILE=home)
+    import tl_vc3d
+
+    program = Program("VC3D", [*vc3d, "--agent-bridge"], env=dict(os.environ, QT_QPA_PLATFORM=os.environ.get("QT_QPA_PLATFORM", "offscreen")))
+    program.wait("VC3D-AGENT-BRIDGE: listening")
+    bridge, begun = tl_vc3d.Bridge(), time.time()
+    print("VC3D", bridge.about, flush=True)
+    bridge.wait(bridge.ask("catalog.open_sample", sampleId=a.sample)["jobId"], 900)
+    state = bridge.ask("state.get")
+    print(f"{a.sample} is open after {time.time() - begun:.0f} s: volume {state['volume']}, project {state['project']}, routes {state['routes']}", flush=True)
+    print("volumes:", json.dumps(bridge.ask("volume.list"))[:1500], flush=True)
+    print("viewers:", json.dumps(state.get("viewers"))[:1500], "focus", state.get("focusPoi"), flush=True)
+    shot = lambda name: bridge.ask("screenshot.capture", filePath=os.path.abspath(f"{a.out}/{name}.png"))
+    if a.volume:
+        bridge.ask("volume.select", volumeId=a.volume)
+        print("chosen:", bridge.ask("state.get")["volume"], flush=True)
+    slices = next((v["surfName"] for v in state["viewers"] if "xy" in v["surfName"]), None)
+
+    def click(x, y, z):
+        """As with Ctrl on a sheet in the XY slice"""
+        p = dict(x=x, y=y, z=z)
+        bridge.ask("viewer.center_on_point", viewer=slices, point=p)
+        r = bridge.ask("canvas.click", viewer=slices, position=p, modifiers=["ctrl"])
+        print("click", p, json.dumps(r)[:300], "focus", bridge.ask("state.get").get("focusPoi"), flush=True)
+
+    first = [tuple(map(float, q.split(","))) for q in a.at]
+    if first:
+        click(*first[0])
+    own = [sys.executable, "-u", os.path.join(HERE, "..", "src", "tl_vc3d.py"), "--page", a.page]
+    if a.parts:
+        own[2:3] = ["-c", f"import sys; sys.path.insert(0, {os.path.abspath(os.path.join(HERE, '..', 'src'))!r}); import tl_vc3d; tl_vc3d.MORE = {'file://' + os.path.abspath(a.parts)!r}; sys.argv[0] = 'tl_vc3d.py'; tl_vc3d.main()"]
+    ours = Program("tl_vc3d", own)
+    ours.wait("VC3D: version", seconds=600)
+    um = tl_vc3d.Bridge().ask("state.get")["volume"]["voxelSize"]
+
+    def shown(point=None, points=None):
+        """The sheet that VC3D shows now"""
+        q = [s for s in bridge.ask("segments.list")["segments"] if s["active"]]
+        assert q and q[0]["name"].startswith("winding"), q
+        x, meta = surface(bridge, q[0]["id"], tempfile.mkdtemp())
+        far = beside(np.array(points if points is not None else [point], float), x, um)
+        print(f"VC3D shows {q[0]['name']!r}, bound {q[0].get('bound')}, {np.isfinite(x[..., 0]).sum():,} points, {meta.get('coordinates')}; of {len(far)} places {np.sum(far < 0.1)} lie within 0.1 mm of it (median {np.median(far):.3f}, most {far.max():.3f} mm)", flush=True)
+        return far
+
+    for i, p in enumerate(first):
+        if i:
+            click(*p)
+        ours.wait("winding", "cm2 of it", seconds=900)
+        shot(f"click{i}")
+        assert shown(p).max() < 0.1
+    if a.fibre:
+        with open(a.fibre) as f:
+            fibre = json.load(f)
+        r = bridge.wait(bridge.ask("objects.import", kind="fiber", path=os.path.abspath(a.fibre), tags=[])["jobId"])
+        print("the fibre came in:", json.dumps(r)[:300], flush=True)
+        line = ours.wait("winding", "cm2 of it", "after")
+        shot("fibre")
+        far = shown(points=[q["position"] for q in fibre["control_points"]])
+        assert np.mean(far < 0.1) > 0.8, far
+        if a.pieces:
+            assert f": {a.pieces:,} pieces" in line, line
+    ours.run.send_signal(2)
+    ours.run.wait(60)
+    state = bridge.ask("state.get")
+    print("afterwards:", state["routes"], [s["name"] for s in bridge.ask("segments.list")["segments"]], flush=True)
+    program.run.terminate()
+    program.run.wait(60)
+    print(f"in the real VC3D: ok, {time.time() - begun:.0f} s")
+
+
+if __name__ == "__main__":
+    main()
