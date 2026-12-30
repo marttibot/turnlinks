@@ -1,12 +1,39 @@
 # The solver in your own program
 
-Several programs give every piece of a scroll a whole number, and all of them end up with the same problem: millions of relations "b lies d windings further out than a", many of them wrong. The solver of TurnLinks finds the numbers that violate them least, exactly, and keeps the problem open afterwards: add one more relation, for example a mark that somebody sets, and it has the exact minimum of the changed problem in milliseconds. It does not know what a scroll is, so it fits into any of these programs, and into VC3D: the nodes can be pieces of sheet, traced patches, or fibres as in the team's [winding graph](https://github.com/ScrollPrize/villa/blob/main/vesuvius/docs/wgraph-quickstart.md). MIT licence, no dependencies.
+Several programs give every piece of a scroll a whole number, and all of them end up with the same problem: millions of relations "b lies d windings further out than a", many of them wrong. The solver of TurnLinks finds the numbers that violate them least, exactly, and keeps the problem open afterwards: add one more relation, for example a mark that somebody sets, and it has the exact minimum of the changed problem in milliseconds. It does not know what a scroll is, so it fits into any of these programs, and into VC3D: the nodes can be pieces of sheet, traced patches, or fibres as in the team's [winding graph](https://github.com/ScrollPrize/villa/blob/main/vesuvius/docs/wgraph-quickstart.md). The whole of Scroll 1, 13.3 million pieces of sheet and 112 million relations, takes 4.5 GB of memory on one CPU core. MIT licence, no dependencies.
 
 **What it minimises.** Every relation has a wanted difference `d` and two weights: `low` for every step by which the difference is smaller, `high` for every step by which it is larger. The sum over all relations becomes as small as it can be with whole numbers. That covers "these two pieces lie on one sheet" (`d` = 0, both weights equal), "the next sheet lies one further out, or two if one is hidden" (`d` = 1, a large `low`, a small `high`), and, with several relations between the same two pieces, any convex cost.
 
-**Behind the team's winding graph, for example.** Its [winding stage](https://github.com/ScrollPrize/villa/blob/main/vesuvius/docs/wgraph.md) solves a graph of this kind, whose nodes are fibres and whose relations are their crossings, and its page says that the links that annotators make between fibres do not enter it yet. With this solver such a link is one `attach()` and one `settle()`: the exact answer for the whole graph, without another solve, and `back()` if it was wrong. The size would fit: their example has 3.5 million fibres and 135 million relations, the whole of Scroll 1 has 13.3 million pieces of sheet and 112 million relations here, and takes 4.5 GB of memory on one CPU core. (We have not tried it with their files.)
+## In the place of LEMON in villa
 
-## Python
+Since 29 December 2026 villa solves windings exactly, too. [`solveWindingMinCostFlow`](https://github.com/ScrollPrize/villa/blob/521da2e/vc_object_store/src/geometry/FiberWindingFlow.cpp) (in Python `solve_winding_min_cost_flow`) states the same problem as a minimum-cost circulation for the library LEMON. The team's [winding graph](https://github.com/ScrollPrize/villa/blob/521da2e/vesuvius/docs/wgraph.md#lemon-backend) can use it, and VC3D's fibre map [solves its scaffold](https://github.com/ScrollPrize/villa/blob/521da2e/volume-cartographer/docs/fiber_map_scaffold_solve.md#solve) with it. It is meant for small graphs; those of whole volumes stay with an approximate solver on a GPU. [`src/tl_solver.py`](../src/tl_solver.py) has a function of the Python name that takes the same arguments and gives back the same things:
+
+```python
+from tl_solver import solve_winding_min_cost_flow
+q = solve_winding_min_cost_flow(nodes, a, b, target, weight, side=side)     # q["winding"], q["flow"], q["objective"], ...
+```
+
+Both solvers got the problem of PHerc. 332, pieces of sheet and the relations between them, and parts of it, one after the other on one machine of GitHub's (four cores, Intel Xeon Platinum 8573C). LEMON has two ways to solve it, and villa offers both: the network simplex is the default of this function and of [`vc_wgraph`](https://github.com/ScrollPrize/villa/blob/521da2e/vesuvius/docs/wgraph.md#lemon-backend), cost scaling that of [VC3D's scaffold solve](https://github.com/ScrollPrize/villa/blob/521da2e/volume-cartographer/docs/fiber_map_scaffold_solve.md).
+
+| nodes | arcs | LEMON, network simplex | LEMON, cost scaling | here, one thread | here, four threads | one arc more afterwards: median, slowest of 1,000 |
+|---:|---:|---:|---:|---:|---:|---:|
+| 5,000 | 30,462 | 0.26 s | 0.25 s | 0.11 s | 0.08 s | 0.05 ms, 2 ms |
+| 20,000 | 131,550 | 4.0 s | 1.3 s | 0.64 s | 0.40 s | 0.08 ms, 6 ms |
+| 100,000 | 696,649 | 3.3 min | 11.8 s | 6.3 s | 4.2 s | 0.10 ms, 12 ms |
+| 400,000 | 2,838,056 | no answer in 30 min | 57.8 s, 0.6 GB | 51.4 s, 0.2 GB | 34.9 s, 0.3 GB | 0.10 ms, 103 ms |
+| 1,428,713 | 9,992,583 | no answer in 30 min | 5.5 min, 2.1 GB | 5.5 min, 0.7 GB | 3.4 min, 0.9 GB | 0.12 ms, 198 ms |
+
+So whoever stays with LEMON should choose `cost_scaling` for anything above some ten thousand nodes: on this graph the default takes 17 times as long at 100,000.
+
+**Both find the same minimum, to the last digit** (221,742,803 in the last row), so each program confirms the other. (Where several solutions cost the same, the two may give different ones of them.) What is different:
+
+- **After the solve a change costs next to nothing.** When an annotator links two fibres, one `attach()` and one `settle()` give the new minimum of the whole graph, in a tenth of a millisecond instead of a new solve, and `back()` undoes it. (`Solver` below; in C++ `tl::Circulation`.)
+- **No library is needed.** Where LEMON is missing, villa is built without its solver, and VC3D's fibre map with it: [on a Mac and on Windows, as the build files say](VILLA.md#on-a-mac-and-on-windows-vc3ds-fibre-map-is-built-without-its-solver). Here it is two headers under the MIT licence, [`tl_circulation.h`](../src/tl_circulation.h) and [`tl_tension.h`](../src/tl_tension.h).
+- **Large graphs are within reach of both.** Ten million arcs are no small graph any more, and an exact answer takes minutes on one core. The team's own example, 3.5 million fibres with 135 million relations, is larger; we do not have it and have not tried it.
+
+*To repeat this: the workflow [flow.yml](../.github/workflows/flow.yml) in a fork, or [bench.cpp](../src/eval/flow/bench.cpp). It calls LEMON 1.3.1 in the way in which villa does; villa itself was neither built nor changed for it. The graph is one of pieces of sheet, not of fibres. If you give the positions of the nodes as well (`place`, below), the first solve is quicker.*
+
+## Python, and changes after the solve
 
 ```python
 import sys; sys.path.append("src")      # after `make`

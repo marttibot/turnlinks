@@ -6,7 +6,7 @@
 |---|---|---|
 | Do the annotators' fibres improve an unrolling? | On the team's benchmark of PHerc0332 they improve the count, and holes are closed. Points of the held-back fibres on a wrong winding, averaged over the fibres: max-unroll 49.8 % before, 21.0 % after; scrollturns 15.6 and 11.5 %; the team's best published fit 20.6 % (17.7 % by the team's own program, which asks the model of the fit). Of 172 more fibres, held back in five rounds, 19 lay mostly on a wrong winding in scrollturns, and 2 after the correction. With VOLUTA the fibres improve and the patches get worse | [the team's benchmark](#the-teams-benchmark-for-every-unrolling) |
 | Does it help the spiral fit? | On PHerc. 332, in the team's own fitter with its present recipe, the rays, patches and numbers of scrollturns do not pass the team's test for a new fit; once TurnLinks has corrected them, they do. Held-back fibres 17.4 → 13.2 % on a wrong winding, lines 59.9 → 69.9 % within a quarter winding | [the fits](#in-the-teams-own-spiral-fit) |
-| Does it run on the 13 scrolls of the 2027 Grand Prize? | On all of them, as they are: twelve whole, and 9 mm of each. Evaluated on patches of sheet made by neither program, 89.7 % of the area of a patch lies on one winding in the whole ones, with the windings of sheetwalk as a witness, and 86.0 % in sheetwalk itself; with TurnLinks alone, in the six that were also solved without it, 89.9 against 86.6 % (medians) | [the 13 scrolls](PRIZE_SCROLLS.md) |
+| Does it run on the 13 scrolls of the 2027 Grand Prize? | On all of them, as they are: twelve whole, and 9 mm of each. Evaluated on patches of sheet made by neither program, 89.7 % of the area of a patch lies on one winding in the whole ones, with the windings of sheetwalk as a witness, and 86.0 % in sheetwalk itself; with TurnLinks alone, in the six that were also solved without it, 90.0 against 86.6 % (medians) | [the 13 scrolls](PRIZE_SCROLLS.md) |
 | Do the numbers follow what people trace? | 3,304 fibres in five scrolls, given one after the other: 822 sheet switches along them before, 4 after | [fibres](#fibres-that-people-trace) |
 | Do the closed windings follow it as well? | Along the fibres that go round five scrolls, 102 m, they lie on a different winding from the fibre for 1.6 % of the way, the best other results for 6.2 % | [side by side](#1-side-by-side) |
 | Do marks help where nobody has set one? | On the 22 fibres that the team holds back from its own fits, 89 % of the points have the right number instead of 73 when TurnLinks starts from the scan alone, and 96 instead of 92 when it starts from scrollturns (scrollturns itself: 93); in the team's fit FR20 it is 87 %. But a fibre without a number repairs only its own sheet | [the team's test](#and-the-number-itself), [every second fibre](#do-fibres-help-away-from-their-own-line) |
@@ -585,7 +585,7 @@ Where a whole winding is lost, each sheet by itself looks fine, and everything o
 | at about 4.6 cm: 6 where they say 5 | 105,679, 8 s | **61.6 %** | **96.3 %** | **62.0 and 96.3 %** |
 | *the same three marks, each only for its place* | *79 in all* | *51.5 %* | *91.9 %* | *53.3 and 92.7 %* |
 
-(Times of the program on one CPU core; the page in the browser takes about half as long again. To take such a mark back needs no search, only 0.05 s: so one can try an answer, look at a few sheets, and press Z.)
+(Times of the program on one CPU core; the page in the browser takes about 1.5 times as long. To take such a mark back needs no search, only 0.05 s: so one can try an answer, look at a few sheets, and press Z.)
 
 **It is a strong statement, and wrong more often than right if one count is all that stands behind it.** On a slab of Scroll 1 (planes 5,184 to 6,336) we took the 28 lines of people on which our count is wrong, one by one, and said of each that it holds all the way round. The marks that were not given agreed better after 7 of them and worse after 15. Most errors there are a few millimetres wide, and for these a mark at the place is right. So count at three or four sides of the core first. If the count is off by the same number everywhere, a winding is lost.
 
@@ -1027,6 +1027,32 @@ So on this scroll the correction alone scores higher than a new fit with the sam
 *Per cent of the points of a fibre on a wrong winding, seed 1 / seed 2.*
 
 </details>
+
+### In somebody else's fits of Scroll 1
+
+[PatchTies](https://github.com/mikulrai/PatchTies) by mikulrai, published on 30 December 2026, ties two verified patches together with the number of windings between them, as an input for the team's spiral fit. We had no part in it. At the same 2,474 places it also tried the counts of others, in full fits of 30,000 steps (planes 8,500 to 9,000 of the 9.6 µm level, 4.8 mm, seed 101):
+
+| where the counts come from | of 1,244 hand-marked pairs, right after the fit | gain (95 % interval) |
+|---|---:|---:|
+| no such ties | 937 (75.3 %) | |
+| PatchTies, its own count | 1,034 (83.1 %) | +7.8 (4.2 to 12.3) |
+| the team's neural winding model v3 | 1,026 (82.5 %) | +7.2 (3.7 to 11.3) |
+| **TurnLinks** | **1,026 (82.5 %)** | **+7.2 (3.7 to 11.3)** |
+| the plain winding density | 968 (77.8 %) | +2.5 (−3.1 to 9.3) |
+
+*Counted again by us from [its table of all pairs](https://github.com/mikulrai/PatchTies/blob/main/results/other_counts/pairs.csv); whole groups of marks are resampled (its own page has 3.7 to 11.2 for the last interval but one). The same fit run twice differs by 0.5 points, so the three good counts are level. TurnLinks gave no answer at 49 of the places; there the count of PatchTies was used.*
+
+The counts by themselves, at 7,450 hand-marked pairs ([its page](https://github.com/mikulrai/PatchTies/blob/main/docs/OTHER_TOOLS.md)):
+
+| | answers | right | right where there is an answer |
+|---|---:|---:|---:|
+| the team's neural winding model v3 | 7,450 | 6,962 | 93.4 % |
+| **TurnLinks** | 7,273 | 6,847 | 94.1 % |
+| PatchTies | 7,450 | 6,739 | 90.5 % |
+| sheetwalk | 6,768 | 6,432 | 95.0 % |
+| turncount | 5,911 | 5,598 | 94.7 % |
+
+*Its page does not say which of our files it took. The share of right ones fits the numbers that were made without any human marks (94.9 % in [our own test](#all-unrollings-of-scroll-1)); our best files of Scroll 1 have such marks in them.*
 
 ### And for the writing?
 
