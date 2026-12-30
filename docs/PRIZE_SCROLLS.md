@@ -118,11 +118,12 @@ Another AI agent (Claude, too), which had written none of our programs, made its
 
 ### A third unrolling, from another network
 
-TurnLinks, sheetwalk and the patches of sheetvote all begin with one surface prediction, so where it is wrong they may be wrong together. On 29 and 30 December SuperOptimizer published [max-unroll](https://dl.ash2txt.org/community-uploads/forrest/) of all 13 scrolls, which follows the papyrus with a network of its own. We asked its sheets about eleven of the whole scrolls (not yet about PHerc. 191, which was finished later):
+TurnLinks, sheetwalk and the patches of sheetvote all begin with one surface prediction, so where it is wrong they may be wrong together. On 29 and 30 December SuperOptimizer published [max-unroll](https://dl.ash2txt.org/community-uploads/forrest/) of all 13 scrolls, which follows the papyrus with a network of its own. We asked its sheets about the twelve whole scrolls:
 
 | | area of a sheet of **max-unroll** on one winding: TurnLinks / sheetwalk (difference, 95 % interval) |
 |---|---|
 | PHerc.&nbsp;125 | **66.2** / 62.7 (+3.5; +3.1 to +3.9) |
+| PHerc.&nbsp;191 | 49.2 / **50.4** (−1.1; −1.5 to −0.8) |
 | PHerc.&nbsp;211 | **47.4** / 46.1 (+1.4; +0.8 to +2.0) |
 | PHerc.&nbsp;257 | **45.4** / 43.3 (+2.0; +1.6 to +2.4) |
 | PHerc.&nbsp;358 | **50.7** / 47.8 (+2.9; +2.4 to +3.4) |
@@ -133,11 +134,11 @@ TurnLinks, sheetwalk and the patches of sheetvote all begin with one surface pre
 | PHerc.&nbsp;1218 | **49.9** / 47.2 (+2.7; +2.2 to +3.1) |
 | PHerc.&nbsp;1447 | 61.8 / 61.7 (+0.0; −0.3 to +0.4) |
 | PHerc.&nbsp;1545 | **57.9** / 56.6 (+1.3; +0.8 to +1.8) |
-| *median* | **57.9** / 56.8 |
+| *median* | **57.8** / 56.7 |
 
-*In %, where both have a winding. TurnLinks: with sheetwalk as a witness, as in the table above. The sheets of max-unroll are its strips where it grades them as trusted or most likely, in 58,337 tiles of up to 20 x 20 mm (127,824 cm²). Where a strip lies in a new reconstruction of 23 December, it was first led back into the volume of the others. ([The program](../src/eval/max_unroll.py); max-unroll's own windings may not be passed on, so only what was measured on them is here.)*
+*In %, where both have a winding. TurnLinks: with sheetwalk as a witness, as in the table above. The sheets of max-unroll are its strips where it grades them as trusted or most likely, in 65,036 tiles of up to 20 x 20 mm (137,165 cm²). Where a strip lies in a new reconstruction of 23 December, it was first led back into the volume of the others. ([The program](../src/eval/max_unroll.py); max-unroll's own windings may not be passed on, so only what was measured on them is here.)*
 
-**Our lead over sheetwalk does not come from the prediction that both share.** The sheets of another network, too, lie more on one winding with TurnLinks than with sheetwalk, in nine of eleven scrolls, by 0.9 to 3.5 points; in PHerc. 800 it is the other way round; in PHerc. 1447 they are level. (These numbers are lower than on the patches of sheetvote, because the tiles are far larger, and max-unroll changes sheets within them, too.)
+**Our lead over sheetwalk does not come from the prediction that both share.** The sheets of another network, too, lie more on one winding with TurnLinks than with sheetwalk, in nine of twelve scrolls, by 0.9 to 3.5 points; in PHerc. 191 and 800 it is the other way round, by 1.1 and 1.0; in PHerc. 1447 they are level. (These numbers are lower than on the patches of sheetvote, because the tiles are far larger, and max-unroll changes sheets within them, too.)
 
 *How max-unroll itself does on the patches of sheetvote is being measured again. For about half an hour on 30 December a comparison stood here that was unfair to it: max-unroll is one long strip, and where its outer end is torn, our program had cut some rows of it into windings one or more turns off.*
 
