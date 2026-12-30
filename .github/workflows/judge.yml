@@ -30,6 +30,7 @@ jobs:
     timeout-minutes: 350
     strategy:
       fail-fast: false
+      max-parallel: 6
       matrix:
         one: ${{ fromJSON(needs.list.outputs.all) }}
     env:
@@ -38,6 +39,7 @@ jobs:
       HIGH: ${{ matrix.one.high }}
       STRIPS: https://dl.ash2txt.org/community-uploads/forrest/volcomp/${{ matrix.one.scroll }}/segments/${{ matrix.one.strips }}/
       OURS: ${{ matrix.one.ours }}
+      SHEETS: ${{ matrix.one.sheets }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -65,7 +67,7 @@ jobs:
           mkdir a b c; q=$(( (HIGH - LOW + 3) / 4 ))
           for k in 0 1 2 3; do
             r="$((LOW + k * q)):$((LOW + (k + 1) * q))"
-            python src/eval/by_patches.py "configs/$S.json" max/patches "TurnLinks=$O" "sheetwalk=$W" --planes "$r" --interval --json a/$k.json > a/$k.txt 2>&1 || echo "a $k did not come through"
+            [ "$SHEETS" != true ] || python src/eval/by_patches.py "configs/$S.json" max/patches "TurnLinks=$O" "sheetwalk=$W" --planes "$r" --interval --json a/$k.json > a/$k.txt 2>&1 || echo "a $k did not come through"
             python src/eval/by_patches.py "configs/$S.json" sheetvote.zip "TurnLinks=$O" max-unroll=max/windings "sheetwalk=$W" --planes "$r" --interval --json b/$k.json > b/$k.txt 2>&1 || echo "b $k did not come through"
             python src/eval/torn_patches.py "configs/$S.json" sheetvote.zip "TurnLinks=$O" "sheetwalk=$W" max-unroll=max/windings --planes "$r" --csv c/$k.csv > c/$k.txt 2>&1 || echo "c $k did not come through"
             free -m | sed -n 2p
