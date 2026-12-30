@@ -1,9 +1,8 @@
 {
- "config": "PHerc0268",
- "other": "https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc0268-windings.tar.xz",
+ "config": "PHerc0814",
+ "other": "https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc0814-windings.tar.xz",
  "called": "sheetwalk",
  "machines": 12,
- "solve": "in parts",
- "part_chunks": 2,
+ "solve": "exact",
  "release": true
 }
