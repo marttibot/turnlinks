@@ -292,7 +292,7 @@ It needs no graphics card, and nothing is compiled. `MY_FOLDER` holds your `tifx
 
 ## A new scroll
 
-*Only a part of a scroll that has a [configuration](../configs)? [GitHub can make it](INSIDE_VC3D.md#start), without a computer of your own.*
+*Only a part of a scroll that has a [configuration](../configs)? [GitHub can make it](INSIDE_VC3D.md#start), or [the whole of it](#a-whole-scroll-without-a-computer-of-your-own), without a computer of your own.*
 
 You need three things:
 
@@ -328,6 +328,16 @@ python3 turnlinks.py sense OUT --curve         # for a run folder that exists
 
 A few chunks are numbered with both directions, and the right one costs less. The answer can also be "not decided". Then few links hold whole windings together
 ([docs/METHOD.md](METHOD.md)), and you have to read the direction from a cross-section.
+
+## A whole scroll without a computer of your own
+
+GitHub lends its machines (four cores, 16 GB, no graphics card) free of charge to public repositories, and that is enough for a whole prize scroll. PHerc. 191 went from the public files to 108 closed windings there in 5.3 hours, with nobody watching, and nothing had to be installed.
+
+1. **Fork this repository** on github.com; a free account will do. Open *Actions* in your copy, and allow its workflows.
+2. Choose ***Unroll a whole scroll***, press *Run workflow*, and give the name of a [configuration](../configs), for example `PHerc0191`. For a second opinion give the address of another unrolling as well, one `tifxyz` folder per winding in a `.zip` or `.tar.xz`. [sheetwalk](https://github.com/musicowololo-source/sheetwalk)'s of this scroll is `https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc0191-windings.tar.xz`, and those of the other scrolls are called alike.
+3. **Some hours later** the page of the run has files at its bottom: `PHerc0191_windings`, the closed windings as `tifxyz`, with a list and pictures of the places where the two unrollings part (it stays for 90 days), and for a week `pieces-0`, `pieces-1` ... and `numbers`: unpacked into one folder, these are the solved run, for [`turnlinks.py live`](#one-after-the-other-live).
+
+Up to 18 machines share the pieces of sheet (of PHerc. 191 the slowest needed 15 minutes), then the numbers are solved in parts, joined, and carried on from there to the exact minimum for the whole scroll. GitHub ends every job after six hours. If that is not enough for the last step, the numbers of the joined parts are kept, which are close to it; for a badly crushed scroll choose *in parts* at once. The result is the same as on a computer of your own: the same programs with the same settings.
 
 ## Requirements
 
