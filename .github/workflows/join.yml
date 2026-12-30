@@ -1,0 +1,201 @@
+name: Join the parts of PHerc. 268
+
+# The parts of a scroll that the workflow "Unroll a whole scroll" has solved are joined again, in coarser groups, which takes less time, and
+# then improved step by step (src/tl_join.cpp). From the best numbers come the closed surfaces, and one machine goes on to the exact minimum.
+on:
+  push:
+    branches: [join]
+    paths: [.github/workflows/join.yml]
+
+permissions:
+  contents: read
+  actions: read  # the parts lie under another run
+
+env:
+  CONFIG: configs/PHerc0268.json
+  NAME: PHerc0268
+  FROM: "52729833977"
+  PART: "2"
+  THIN: "3"
+  OTHER: https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc0268-windings.tar.xz
+  CALLED: sheetwalk
+
+jobs:
+  join:
+    name: Groups of ${{ matrix.v.cube }} windows a side
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        v:
+          - {cube: 8, free: 4, then: "", minutes: 200}
+          - {cube: 4, free: 8, then: "4:2 3:1 2:1", minutes: 120}
+          - {cube: 3, free: 16, then: "", minutes: 300}
+    steps:
+      - run: echo "BEGIN=$(date +%s)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt && make -j4 && sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc && df -h .
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: pieces-*
+          path: out
+          merge-multiple: true
+          run-id: ${{ env.FROM }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: ready
+          path: out
+          run-id: ${{ env.FROM }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: solved-*
+          path: solved
+          merge-multiple: true
+          run-id: ${{ env.FROM }}
+          github-token: ${{ github.token }}
+      - name: The parts are joined
+        env:
+          CUBE: ${{ matrix.v.cube }}
+          FREE: ${{ matrix.v.free }}
+          TALK: "1"
+        run: |
+          timeout -s TERM ${{ matrix.v.minutes }}m python turnlinks.py run "$CONFIG" out --threads 4 --stages label --mem 0 --jobs 2 --part-chunks "$PART" --solved solved
+          mkdir best && cp out/*.lab out/solve.json best && cat best/solve.json
+      - name: And improved, as long as there is time
+        if: matrix.v.then != ''
+        run: |
+          cat > again.py <<'P'
+          import json, os, shutil, subprocess, sys, time
+          begin, limit = float(os.environ["BEGIN"]), 60 * float(sys.argv[1])
+          run = json.load(open("out/run.json")); env = dict(os.environ, OMP_NUM_THREADS="4", FREE="0")
+          for k, v in run.get("settings", {}).items(): env.setdefault(k, str(v))
+          for step in sys.argv[2:]:
+              left = limit - (time.time() - begin)
+              if left < 300: break
+              cube, shift = step.split(":")
+              shutil.rmtree("again", ignore_errors=True); os.makedirs("again")
+              for c in run["chunks"]:
+                  for x in ".sl .rel .wrel .ori .den .pri .wit".split():
+                      if os.path.exists(f"out/{c}{x}"): os.symlink(os.path.abspath(f"out/{c}{x}"), f"again/{c}{x}")
+                  shutil.copyfile(f"best/{c}.lab", f"again/{c}.lab")
+              os.makedirs("new", exist_ok=True)
+              code = subprocess.run(["timeout", "-s", "TERM", str(int(left)), "src/tl_join", "out/solve.cfg", "new", *(f"again/{c}" for c in run["chunks"])], env=dict(env, CUBE=cube, SHIFT=shift, CHECKPOINT=os.path.abspath("again.checkpoint"))).returncode
+              if os.path.exists("again.checkpoint"): os.remove("again.checkpoint")
+              print(step, "code", code, flush=True)
+              if code: break
+              old, now = (json.load(open(f + "/solve.json"))["cost"] for f in ("best", "new"))
+              print(f"cost {old:.0f} -> {now:.0f}", flush=True)
+              for c in run["chunks"]: shutil.copyfile(f"new/{c}.lab", f"best/{c}.lab")
+              shutil.copyfile("new/solve.json", "best/solve.json")
+          P
+          python again.py 200 ${{ matrix.v.then }}
+          cat best/solve.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: joined-${{ matrix.v.cube }}
+          path: best
+          compression-level: 1
+          retention-days: 7
+
+  surfaces:
+    name: Every winding as a closed surface
+    needs: join
+    if: "!cancelled()"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    permissions:
+      contents: write  # for the last step, into the release of whole scrolls
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt && make -j4 && sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc && df -h .
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: pieces-*
+          path: out
+          merge-multiple: true
+          run-id: ${{ env.FROM }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: ready
+          path: out
+          run-id: ${{ env.FROM }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: joined-*
+          path: joined
+      - name: The numbers that cost least
+        run: |
+          for d in joined/*; do echo "$d"; cat "$d/solve.json"; done
+          best=$(for d in joined/*; do echo "$(jq .cost "$d/solve.json") $d"; done | sort -n | head -n 1 | cut -d" " -f2); echo "$best"; cp "$best"/* out
+      - name: The surfaces
+        run: python turnlinks.py run "$CONFIG" out --threads 4 --mem 11 --stages surfaces
+      - name: Into one file
+        run: |
+          mkdir "$NAME" && mv out/surfaces/windings out/surfaces/surfaces.json "$NAME" && cp out/solve.json "$NAME" && zip -qr -1 "${NAME}_joined_windings.zip" "$NAME" && ls -l "${NAME}_joined_windings.zip"
+          python -c "import json; q = json.load(open('$NAME/surfaces.json')); print({k: v for k, v in q.items() if not isinstance(v, (list, dict))})"
+      - name: Into the release of whole scrolls
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload whole "${NAME}_joined_windings.zip" --clobber
+
+  exact:
+    name: From there to the exact minimum
+    needs: join
+    if: "!cancelled()"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 358
+    steps:
+      - run: echo "BEGIN=$(date +%s)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt && make -j4 && sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc && df -h . && free -g
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: pieces-*
+          path: out
+          merge-multiple: true
+          run-id: ${{ env.FROM }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: ready
+          path: out
+          run-id: ${{ env.FROM }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: joined-*
+          path: joined
+      - run: |
+          best=$(for d in joined/*; do echo "$(jq .cost "$d/solve.json") $d"; done | sort -n | head -n 1 | cut -d" " -f2); echo "$best"; cp "$best"/* out; mkdir from; cp "$best"/* from
+      - run: |
+          INIT=$PWD/from TALK=1 timeout -s TERM $((335 - ($(date +%s) - BEGIN) / 60))m python src/tl_parts.py out --mem 13 --threads 4 || echo "not finished"
+          cat out/solve.json; ls -l out/parts | tail -5
+      - uses: actions/upload-artifact@v7
+        with:
+          name: exact
+          path: |
+            out/*.lab
+            out/solve.json
+            out/parts/checkpoint*
+          compression-level: 1
+          retention-days: 7
