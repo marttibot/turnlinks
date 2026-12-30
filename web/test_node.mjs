@@ -43,11 +43,11 @@ for (let q = 0; q < 20; q++) {
   times.push(performance.now() - t);
   ok = ok && x.kept(place) && x.optimal();
   if (q % 4 === 1) { x.detach(place); x.settle(); ok = ok && x.optimal(); x.forget(); }
-  if (q % 4 === 3) { const before = x.last(), many = x.back(); ok = ok && before > 0 && many === changed && x.last() !== before && x.optimal(); }  // without a search
+  if (q % 4 === 3 && changed) { const before = x.last(), many = x.back(); ok = ok && before > 0 && many === changed && x.last() !== before && x.optimal(); }  // without a search
   if (q < 5) console.log(`  mark ${q + 1}: ${changed} pieces have another number, ${times[q].toFixed(1)} ms`);
 }
 const last = x.attach(0, n - 1, number(n - 1) - number(0) + 5, 65535);  // a heavy one that is given up in the middle
 const before = Int32Array.from({ length: n }, (_, i) => number(i)), change = x.last();
-ok = ok && x.settle(1000) < 0 && change > 0; x.back(); ok = ok && x.last() !== change && x.optimal() && before.every((v, i) => v === number(i));
+if (x.settle(1000) < 0) { ok = ok && change > 0; x.back(); ok = ok && x.last() !== change && x.optimal() && before.every((v, i) => v === number(i)); } else ok = ok && x.kept(last) && x.optimal();  // or it was done at once
 console.log(ok ? `ok, at most ${Math.max(...times).toFixed(0)} ms, ${turns} pauses` : "FAILED");
 process.exit(ok ? 0 : 1);

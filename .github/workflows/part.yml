@@ -95,6 +95,7 @@ jobs:
           done; cd ..
           folder=$(dirname "$(find other -name meta.json -path '*/w*' | head -n 1)"); folder=$(dirname "$folder")
           python src/tl_witness.py out "$CALLED=$folder" --say "$SAY"
+          if [ -n "$ONE" ]; then python src/tl_ends.py out "$CALLED"; fi  # a part that shall count like the whole
       - name: One number for every piece
         run: python src/tl_parts.py out --mem 11
       - name: The page that solves
@@ -118,6 +119,7 @@ jobs:
           print(json.dumps(facts))
           END
       - uses: actions/upload-artifact@v7
+        if: github.event_name != 'push' || !matrix.part.release  # those are in the release
         with:
           name: ${{ matrix.part.name }}
           path: ${{ matrix.part.name }}.zip
