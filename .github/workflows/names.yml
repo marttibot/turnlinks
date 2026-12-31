@@ -1,0 +1,19 @@
+name: Which files the other unrollings have published
+on:
+  push:
+    branches: [correct]
+    paths: [.github/workflows/names.yml]
+permissions:
+  contents: read
+jobs:
+  names:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - run: |
+          for r in musicowololo-source/sheetwalk AndreasHad04/pherc139-unrolled AndreasHad04/voluta-pherc1451 AndreasHad04/voluta-paris4 AndreasHad04/voluta-phercmanb AndreasHad04/voluta-pherc0332 NikhilGogu/scrollturns axquiles/AxWraps marttibot/turnlinks-data; do
+            echo "== $r"; gh api "repos/$r/releases?per_page=6" --jq '.[] | .tag_name as $t | .published_at as $p | .assets[] | [$t, $p, .name, (.size/1048576|floor|tostring) + " MB"] | @tsv' || true
+          done
+          for u in datasets/spiral_datasets/PHerc0332/20251211183505/ community-uploads/forrest/volcomp/PHerc0332/segments/ community-uploads/forrest/volcomp/PHercParis4/segments/ community-uploads/forrest/volcomp/PHerc0139/segments/ community-uploads/forrest/volcomp/PHerc1451/segments/ community-uploads/forrest/volcomp/PHercMANB/segments/; do echo "== $u"; curl -sSL --retry 3 "https://dl.ash2txt.org/$u" | grep -o 'href="[^"?]*"' | sort -u | head -40 | tr '\n' ' '; echo; done
