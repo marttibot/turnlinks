@@ -34,7 +34,7 @@ import vesdata
 from vz import address
 
 AROUND = lines.AROUND  # mm around a place are laid flat
-GAP, HALF = 0.5, 3.0  # mm: so far from the border the two halves begin, and as wide they are
+GAP, HALF = 1.0, float(os.environ.get("TL_HALF", 3.0))  # mm: so far from the border the two halves begin (our own solver has looked at the fibres up to 0.9 mm from it), and as wide they are
 ROW, COL = 0.5, 0.25  # mm: cells in which the pieces are counted when the border is followed
 ASIDE = 5.0  # mm: so far to either side of the place it may go
 LEAN = 2  # cells to the side from one row to the next at most
@@ -111,8 +111,25 @@ def only(v, w, same):
     return dict(v, **{n: v[n][some] for n in ("mine", "col", "row")})
 
 
-def border(ours, theirs, mm):
-    """Where do the two part, row by row? The pieces that both have lie on one side, those of the one and of the other on the other side.
+def level(layer, ours, theirs, mm):
+    """Each view has laid its sheet flat for itself, so the pieces that both have lie at other columns in the one than in the other: by a
+    little, and layer by layer by another way. Both are moved by half of it. Answers the pieces that both have, those of the first alone
+    and those of the second alone. layer: of every piece in the table"""
+    _, i, j = np.intersect1d(ours["mine"], theirs["mine"], assume_unique=True, return_indices=True)
+    off, at = ours["col"][i] - theirs["col"][j], layer[ours["mine"][i]]
+    near = np.abs((ours["col"][i] + theirs["col"][j] - ours["shape"][1]) / 2) * mm < 2 * ASIDE
+    first, last = min(layer[v["mine"]].min() for v in (ours, theirs)), max(layer[v["mine"]].max() for v in (ours, theirs))
+    known = [(k, np.median(off[near & (at == k)])) for k in range(first, last + 1) if (near & (at == k)).sum() > 4]
+    if not known:
+        return None
+    way = np.interp(np.arange(first, last + 1), *np.array(known).T)
+    ours, theirs = (dict(v, col=(v["col"] + sign * way[layer[v["mine"]] - first] / 2).astype(np.float32)) for v, sign in ((ours, -1), (theirs, 1)))
+    both = dict(ours, mine=ours["mine"][i], row=ours["row"][i], col=(ours["col"][i] + theirs["col"][j]) / 2)
+    return both, only(ours, theirs, False), only(theirs, ours, False)
+
+
+def border(common, first, second, mm):
+    """Where do two unrollings part, row by row? The pieces that both have lie on one side, those of the one and of the other on the other side.
     Answers the border in mm from the place for every row of ROW mm, and the side on which they differ (1 right, -1 left). It is the way
     up and down from the place that has the fewest pieces on the wrong side and the most on the right one (dynamic programming)"""
     rows, cols = int(2 * AROUND / ROW), int(2 * (ASIDE + GAP + HALF + 1) / COL)
@@ -123,7 +140,7 @@ def border(ours, theirs, mm):
         n = np.bincount(r[there] * cols + c[there], minlength=rows * cols).reshape(rows, cols)
         return np.cumsum(np.pad(n, ((0, 0), (1, 0))), 1)
 
-    common, first, second = count(only(ours, theirs, True)), count(only(ours, theirs, False)), count(only(theirs, ours, False))
+    common, first, second = count(common), count(first), count(second)
     wide, far = int((GAP + HALF) / COL), int(ASIDE / COL)
     ways = np.arange(-far, far + 1)
     within = lambda n, a, b: n[:, ways + cols // 2 + b] - n[:, ways + cols // 2 + a]
@@ -220,9 +237,12 @@ def judge(pictures, x0, side, use, measure, mm):
 def compare(views, z, ours, theirs, calm, measures, mm, beside=()):
     """What the papyrus says at one place, by one measure or more: for each what judge() answers. calm: a number for the lot, at a place where
     the two agree. beside: views of the sheets beside ours"""
-    both = only(ours, theirs, True)
+    sheets = level(views.gather(z)["layer"], ours, theirs, mm / BY)
+    if sheets is None:
+        return [None] * len(measures)
+    both, first, second = sheets
     if calm is None:
-        (way, side), sheets = border(ours, theirs, mm / BY), (both, only(theirs, ours, False), only(ours, theirs, False))
+        (way, side), sheets = border(both, first, second, mm / BY), (both, second, first)
     else:
         way, side, sheets = np.zeros(int(2 * AROUND / ROW)), 1 if np.random.default_rng(calm).integers(2) else -1, (both, both, both)
     if min(len(v["mine"]) for v in sheets) < 20:

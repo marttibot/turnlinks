@@ -26,3 +26,21 @@ So a single place says little (the values scatter by 0.12 at full height), and m
 **What it cannot say.** TurnLinks looks at the fibres in the scan, too, when it weighs the links between neighbouring pieces of sheet. So for our own numbers this papyrus is not a stranger. The change that is asked about here comes from the traced fibres, however, and those are left out.
 
 Numbers only: the program prints no places, and no picture is kept.
+
+## What came out
+
+*Added on 31 December 2026, 08:25 UTC, after [the run](https://github.com/marttibot/turnlinks/actions/runs/52921761989). Everything above is as it was before.*
+
+By the rule: **cannot tell,** in each of the three scrolls and in all together. The test is not void: where no number changes the papyrus runs on by +0.10 (PHerc. 332 +0.20, PHerc. 1451 +0.17, Scroll 1 +0.06).
+
+| the other unrollings together | places | before | after | gain (95 %) |
+|---|---:|---:|---:|---:|
+| PHerc. 332 | 5 | −0.19 | −0.14 | +0.06 (−0.08 to +0.26) |
+| PHerc. 1451 | 26 | +0.06 | +0.06 | 0.00 (−0.09 to +0.08) |
+| Scroll 1 | 163 | +0.07 | +0.07 | 0.00 (−0.03 to +0.04) |
+| all three | 194 | +0.06 | +0.06 | 0.00 (−0.03 to +0.04) |
+
+Our sheet fits better than the next ones inward and outward (+0.06 against +0.02, lead 95 % +0.01 to +0.08), as the rule asks for "the right one of three", but the sheet that was there before fits as well.
+
+**Why it could not tell.** The two halves had a fixed place, 1 to 4 mm to either side. But the line along which two unrollings part does not run straight up and down. So only 194 of 1,461 places could be used, 5 mm high in the median, and up to 40 % of the half that should have changed was still the same papyrus in both. We saw this only when we drew the pieces of sheet around some places of a prize scroll.
+

@@ -17,19 +17,21 @@ env:
 
 jobs:
   ask:
-    name: ${{ matrix.one.scroll }}
+    name: ${{ matrix.one.scroll }}, ${{ matrix.half }} mm
     runs-on: ubuntu-24.04
     timeout-minutes: 300
     strategy:
       fail-fast: false
       matrix:
+        half: [3, 5]
         one:
-          - {scroll: PHerc0332, files: 3}
-          - {scroll: PHerc1451, files: 9}
-          - {scroll: PHercParis4, files: 16}
+          - {scroll: PHerc0332, files: 3, places: 240}
+          - {scroll: PHerc1451, files: 9, places: 120}
+          - {scroll: PHercParis4, files: 16, places: 50}
     env:
       S: ${{ matrix.one.scroll }}
       FILES: ${{ matrix.one.files }}
+      TL_HALF: ${{ matrix.half }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -43,9 +45,9 @@ jobs:
         run: |
           python turnlinks.py unpack solved $(for k in $(seq "$FILES"); do echo "$DATA/${S}_solved_$k.zip"; done)
           mkdir store && for e in "" -wal; do curl -sS --fail --retry 5 -o "store/s.vcobj$e" "https://dl.ash2txt.org/other/annotators/fibers_db/$S/objects-hosted-v22.vcobj$e" || true; done; ls -l store
-      - run: mkdir got && touch got/nothing && python src/eval/grain_runs_on.py solved store/s.vcobj --places 240 --look
+      - run: mkdir got && touch got/nothing && python src/eval/grain_runs_on.py solved store/s.vcobj --places ${{ matrix.one.places }} --look
       - uses: actions/upload-artifact@v7
         with:
-          name: grain-${{ matrix.one.scroll }}
+          name: grain-${{ matrix.one.scroll }}-${{ matrix.half }}
           path: got
           retention-days: 90
