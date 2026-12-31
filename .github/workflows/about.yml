@@ -1,0 +1,35 @@
+name: The words on the first six parts of PHerc. 268
+
+# They say of themselves that they count their windings as sheetwalk does. Each part counts for itself. Only this sentence on their page changes.
+on:
+  push:
+    branches: [aboutfix]
+    paths: [.github/workflows/about.yml]
+
+permissions:
+  contents: write  # for the release of parts
+
+jobs:
+  words:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - run: |
+          for z in 816 2496 3312 3888 5424 8640; do
+            n=pherc0268_z$z; gh release download parts --pattern "$n.zip" && python3 - "$n.zip" <<'P'
+          import sys, zipfile
+          old, new = "It was made without any fibre, counts its windings as sheetwalk does, and gives sheetwalk a strong say.", "It was made without any fibre, with a strong say of sheetwalk, and counts for itself."
+          name = sys.argv[1]; changed = 0
+          with zipfile.ZipFile(name) as a, zipfile.ZipFile("new.zip", "w", zipfile.ZIP_DEFLATED, compresslevel=1) as b:
+              for q in a.infolist():
+                  v = a.read(q)
+                  if q.filename.endswith("index.html"):
+                      changed += v.decode().count(old); v = v.decode().replace(old, new).encode()
+                  b.writestr(q, v)
+          print(name, changed, "changed"); assert changed == 1 or new in zipfile.ZipFile("new.zip").read(next(n for n in zipfile.ZipFile("new.zip").namelist() if n.endswith("index.html"))).decode()
+          P
+            mv new.zip "$n.zip" && gh release upload parts "$n.zip" --clobber && ls -l "$n.zip"
+          done
