@@ -1,0 +1,39 @@
+name: Do the lines of writing run on where a traced fibre has put a sheet right?
+
+# src/eval/lines_run_on.py on Scroll 1, with the fibres of the team's annotators. For now a rehearsal: lines that are drawn stand in the place of the ink,
+# which is not read. It says at how many places there is something to compare. Only numbers come out, no places and no pictures.
+on:
+  push:
+    branches: [writing]
+    paths: [.github/workflows/writing.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: writing-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DATA: https://github.com/marttibot/turnlinks-data/raw/main
+  S: PHercParis4
+
+jobs:
+  try:
+    name: Scroll 1, with drawn lines
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt && make -j4
+      - name: The solved scroll, and the store with the fibres of the team's annotators
+        run: |
+          python turnlinks.py unpack solved $(for k in $(seq 16); do echo "$DATA/${S}_solved_$k.zip"; done)
+          mkdir store && for e in "" -wal; do curl -sS --fail --retry 5 -o "store/s.vcobj$e" "https://dl.ash2txt.org/other/annotators/fibers_db/$S/objects-hosted-v22.vcobj$e" || true; done; ls -l store
+      - run: /usr/bin/time -v python src/eval/lines_run_on.py solved store/s.vcobj --rehearse --places 120
