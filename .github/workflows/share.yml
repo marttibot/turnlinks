@@ -1,0 +1,116 @@
+name: How many fibres does it take?
+
+# In the five rounds with held-back fibres (docs/RESULTS.md) an unrolling of PHerc. 332 is corrected with four fifths of the training fibres of the Vesuvius
+# Challenge team: about 209 of them, 137 with the number of their winding. Somebody who begins with a new scroll has far fewer. So here are the same five
+# rounds with the same fibres held back, but only a half, a quarter, an eighth and a sixteenth of the others are given, chosen at random (a smaller share
+# is a part of the larger one; src/eval/remake_0332.py --share). Nothing else is changed: the same program, the same settings.
+#
+# Written down on 31 December 2026, 18:30 UTC, before any of these numbers was known. It will be told, whatever comes out: for each of the four unrollings
+# and each share, how many of the 172 held-back fibres lie mostly on a wrong winding, and the mean share of their points that does, for both ways in which
+# an unrolling is given back. The constant of an unrolling is taken from the fibres that were given (for the unrolling as published from all four fifths).
+# Nothing will be chosen by these numbers.
+on:
+  push:
+    branches: [share]
+    paths: [.github/workflows/share.yml]
+
+permissions:
+  contents: read
+
+env:
+  DATA: https://github.com/marttibot/turnlinks-data/raw/main
+  SCROLLTURNS: https://github.com/NikhilGogu/scrollturns/releases/download/v0.1.0/pherc332_surfaces.zip
+  AXWRAPS: https://github.com/axquiles/AxWraps/releases/download/v1.2.0/PHerc0332_sheets.zip
+  PELURUS: https://huggingface.co/datasets/neimasilk/pelurus-fields/resolve/main/surfaces/PHerc0332_x1.5_settled.tar
+  MAX: https://dl.ash2txt.org/community-uploads/forrest/volcomp/PHerc0332/segments
+
+jobs:
+  few:
+    name: ${{ matrix.who }}, round ${{ matrix.round }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        round: [1, 2, 3, 4, 5]
+        who: [scrollturns, AxWraps, pelurus, max-unroll-24]
+    env:
+      WHO: ${{ matrix.who }}
+      ROUND: ${{ matrix.round }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt && make -j4
+      - name: PHerc. 332, numbered from the scan alone, and the unrolling that is corrected
+        run: |
+          python turnlinks.py unpack PHerc0332 $DATA/PHerc0332_solved_{1,2,3}.zip; mkdir other
+          case "$WHO" in
+            scrollturns) curl -sSfL --retry 8 -o other.zip "$SCROLLTURNS" && unzip -q other.zip -d other; folder=other/pherc332_surfaces/surfaces;;
+            AxWraps) python .github/correct.py --fetch "$AXWRAPS" other; folder=$(python .github/correct.py --find other "" "$WHO" "" configs/PHerc0332.json | sed -n 's/^FOLDER=//p');;
+            pelurus) python .github/correct.py --fetch "$PELURUS" other; folder=$(python .github/correct.py --find other "" "$WHO" "" configs/PHerc0332.json | sed -n 's/^FOLDER=//p');;
+            max-unroll-24) python .github/claims.py --fetch "$MAX/max-unroll-20261224/segments/" other/windings; folder=other/windings;;
+          esac
+          rm -f other.zip; [ "$(ls "$folder" | wc -l)" -gt 40 ]; echo "FOLDER=$folder" | tee -a "$GITHUB_ENV"; ls "$folder" | wc -l
+      - name: Solved with this unrolling as a witness, before any fibre
+        run: python src/eval/remake_0332.py PHerc0332 "$WHO=$FOLDER" out --part $((ROUND - 1)) --until solve --threads 4 --mem 11; du -sh out; df -h . | tail -1
+      - name: Corrected with a half, a quarter, an eighth and a sixteenth of the fibres, and asked at the others
+        run: |
+          mkdir got
+          for n in 2 4 8 16; do
+            echo "=== one in $n, $(date -u +%H:%M)"; cp -a out one
+            python src/eval/remake_0332.py PHerc0332 "$WHO=$FOLDER" one --part $((ROUND - 1)) --share "$(python -c "print(1 / $n)")" --threads 4 --mem 11
+            for f in part benchmark remade; do cp one/$f.json "got/$f-$WHO-$ROUND-$n.json"; done
+            python -c "import json; print({k: [sum(2 * w > n for w, n in q.values()), len(q)] for k, q in json.load(open('one/part.json')).items()}, 'fibres mostly on a wrong winding, of all')"
+            rm -rf one
+          done
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: few-${{ matrix.who }}-${{ matrix.round }}
+          path: got
+          retention-days: 90
+
+  told:
+    name: What has come out
+    needs: few
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: few-*
+          merge-multiple: true
+          path: got
+      - run: |
+          python - <<'END' | tee -a "$GITHUB_STEP_SUMMARY"
+          import glob, json, re
+          print("| | rounds | fibres given, with a number (mean) | mostly on a wrong winding, of all held back: closed windings | renumbered | points on a wrong winding, mean of the fibres: closed windings | renumbered | the team's 22 fibres: closed windings | renumbered |")
+          print("|---|---:|---:|---:|---:|---:|---:|---:|---:|")
+          for who in ("scrollturns", "AxWraps", "pelurus", "max-unroll-24"):
+              base = {}
+              for n in (2, 4, 8, 16):
+                  parts = sorted(glob.glob(f"got/part-{who}-*-{n}.json")); got, bench, given = {}, {}, []
+                  for f in parts:
+                      for k, q in json.load(open(f)).items():
+                          got.setdefault(k if k in ("corrected", "renumbered") else "as published", {}).update(q)
+                      for k, q in json.load(open(f.replace("part-", "benchmark-"))).items():
+                          bench.setdefault(k if k in ("corrected", "renumbered") else "as published", []).append(q["held_fibre_off"])
+                      given.append([int(v) for v in re.findall(r"\d+", json.load(open(f.replace("part-", "remade-")))["fibres"])[:2]])
+                  if not parts:
+                      continue
+                  mostly = lambda q: f"{sum(2 * w > m for w, m in q.values())} of {len(q)}"
+                  points = lambda q: f"{100 * sum(w / m for w, m in q.values()) / len(q):.1f} %"
+                  mean = lambda v: f"{100 * sum(v) / len(v):.1f} %"
+                  if not base:
+                      base = got["as published"]; print(f"| {who}, as published | {len(parts)} | | {mostly(base)} | | {points(base)} | | {mean(bench['as published'])} | |")
+                  g = [sum(v[i] for v in given) / len(given) for i in (0, 1)]
+                  print(f"| one in {n} | {len(parts)} | {g[0]:.0f}, {g[1]:.0f} | {mostly(got['corrected'])} | {mostly(got['renumbered'])} | {points(got['corrected'])} | {points(got['renumbered'])} | {mean(bench['corrected'])} | {mean(bench['renumbered'])} |")
+          END
