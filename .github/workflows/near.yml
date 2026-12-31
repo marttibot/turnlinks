@@ -1,0 +1,53 @@
+name: Points of PHerc. 332 within 38 um of their own winding
+
+# docs/RESULTS.md repeats a measure of the author of scrollturns for scrollturns, our corrected windings and the team's fit FR20. Once more, now that coarse grids are read in full.
+on:
+  push:
+    branches: [correct]
+    paths: [.github/workflows/near.yml]
+
+permissions:
+  contents: read
+
+env:
+  TEAM: https://dl.ash2txt.org/datasets/spiral_datasets/PHerc0332/20251211183505
+
+jobs:
+  near:
+    name: ${{ matrix.one.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        one:
+          - {name: scrollturns, from: "https://github.com/NikhilGogu/scrollturns/releases/download/v0.1.0/pherc332_surfaces.zip"}
+          - {name: TurnLinks-on-scrollturns, from: "https://github.com/marttibot/turnlinks-data/raw/main/PHerc0332_benchmark_windings.zip"}
+          - {name: TurnLinks-alone, from: "https://github.com/marttibot/turnlinks-data/raw/main/PHerc0332_windings.zip"}
+          - {name: AxWraps, from: "https://github.com/axquiles/AxWraps/releases/download/v1.2.0/PHerc0332_sheets.zip"}
+          - {name: VOLUTA, from: "https://github.com/AndreasHad04/voluta-pherc0332/releases/download/v1.1/PHerc0332_turns_fine.zip"}
+          - {name: max-unroll-24, from: "https://dl.ash2txt.org/community-uploads/forrest/volcomp/PHerc0332/segments/max-unroll-20261224/segments/"}
+          - {name: sheetwalk, from: "https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc0332-windings.tar.xz"}
+          - {name: FR20, from: ""}
+    env:
+      NAME: ${{ matrix.one.name }}
+      FROM: ${{ matrix.one.from }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt && make -j4
+      - if: env.FROM != ''
+        run: |
+          python .github/correct.py --fetch "$FROM" it
+          python .github/correct.py --find it "" "$NAME" "" configs/PHerc0332.json | tee -a "$GITHUB_ENV"
+      - if: env.FROM == ''
+        run: |
+          curl -sSfL --retry 8 -o fit.ckpt "$TEAM/fr20/results/s1/checkpoint_fitted.ckpt"; curl -sSfL --retry 8 -o umbilicus.json "$TEAM/umbilicus/umbilicus.json"
+          g++ -O3 -march=x86-64-v3 -fopenmp -shared -fPIC -std=c++17 -o .github/fr20/liblift.so .github/fr20/lift.cpp
+          python .github/fr20/fr20.py fit.ckpt umbilicus.json it --step 5; rm fit.ckpt; echo "FOLDER=it" >> "$GITHUB_ENV"
+      - run: python .github/near/near38.py "$NAME=$FOLDER"
