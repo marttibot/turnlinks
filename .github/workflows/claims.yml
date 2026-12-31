@@ -55,7 +55,8 @@ jobs:
             scrollturns) curl -sSfL --retry 8 -o other.zip "$SCROLLTURNS" && unzip -q other.zip -d other; folder=other/pherc332_surfaces/surfaces;;
             VOLUTA) curl -sSfL --retry 8 -o other.zip "$VOLUTA" && unzip -q other.zip -d other; folder=other/turns;;  # beside it lie second_layers
             max-unroll-24) python .github/claims.py --fetch "$MAX/max-unroll-20261224/segments/" other/windings; folder=other/windings;;
-            max-unroll-29) python src/eval/max_unroll.py configs/PHerc0332.json "$MAX/max-unroll-20261229/" other --every 1 --least 1 | tail -n 3; folder=other/windings;;
+            max-unroll-29) python .github/correct.py --fetch "$MAX/max-unroll-20261229/wraps/" other; folder=other/windings
+                           python .github/correct.py --find other "" "$WHO" "" configs/PHerc0332.json;;  # as its author has cut it into windings on 31 December
           esac
           rm -f other.zip; [ "$(ls "$folder" | wc -l)" -gt 40 ]; echo "FOLDER=$folder" | tee -a "$GITHUB_ENV"; ls "$folder" | wc -l
       - name: Corrected from the start with four fifths of the fibres, and asked at the others
