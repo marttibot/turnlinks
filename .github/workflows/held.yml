@@ -1,0 +1,47 @@
+name: Fibres of PHerc. 332 held back, for one more unrolling
+
+# As the first part of claims.yml (docs/CLAIMS.md): a fifth of the 172 numbered training fibres is held back, an unrolling is corrected with the
+# others, from the start, and asked at those that were held back. Five rounds, each with another fifth.
+on:
+  push:
+    branches: [correct]
+    paths: [.github/workflows/held.yml]
+
+permissions:
+  contents: read
+
+env:
+  DATA: https://github.com/marttibot/turnlinks-data/raw/main
+  WINDINGS: https://github.com/axquiles/AxWraps/releases/download/v1.2.0/PHerc0332_sheets.zip
+  WHO: AxWraps
+
+jobs:
+  held:
+    name: Round ${{ matrix.round }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        round: [1, 2, 3, 4, 5]
+    env:
+      ROUND: ${{ matrix.round }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt && make -j4
+      - name: PHerc. 332, numbered from the scan alone, and the unrolling that is corrected
+        run: |
+          python turnlinks.py unpack PHerc0332 $DATA/PHerc0332_solved_{1,2,3}.zip
+          python .github/correct.py --fetch "$WINDINGS" other
+          python .github/correct.py --find other "" "$WHO" "" configs/PHerc0332.json | tee -a "$GITHUB_ENV"
+      - name: Corrected from the start with four fifths of the fibres, and asked at the others
+        run: |
+          python src/eval/remake_0332.py PHerc0332 "$CALLED=$FOLDER" out --part $((ROUND - 1)) --threads 4 --mem 11
+          python -c "import json; print({k: [sum(2 * w > n for w, n in q.values()), len(q)] for k, q in json.load(open('out/part.json')).items()}, 'fibres mostly on a wrong winding, of all')"
+          python -c "import json; print('EACH', json.dumps(json.load(open('out/part.json'))))"
