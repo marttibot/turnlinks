@@ -36,4 +36,4 @@ jobs:
         run: |
           python turnlinks.py unpack solved $(for k in $(seq 16); do echo "$DATA/${S}_solved_$k.zip"; done)
           mkdir store && for e in "" -wal; do curl -sS --fail --retry 5 -o "store/s.vcobj$e" "https://dl.ash2txt.org/other/annotators/fibers_db/$S/objects-hosted-v22.vcobj$e" || true; done; ls -l store
-      - run: /usr/bin/time -v python src/eval/lines_run_on.py solved store/s.vcobj --rehearse --places 120
+      - run: /usr/bin/time -v python src/eval/lines_run_on.py solved store/s.vcobj --rehearse --places 400 --json got.json

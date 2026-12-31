@@ -14,11 +14,12 @@ another sheet there, and whatever is written on the sheet breaks off. After the 
 3. All fibres go in as marks, one after the other, as in `turnlinks.py live`.
 4. After: the sheet through the same piece, as our numbers are now. One half of the two pictures shows the same papyrus. On the
    other side of the place there is another sheet now.
-5. In either half the ink is averaged along straight lines, 20 mm wide, which gives a profile from top to bottom: lines of writing
-   are its waves. Only those heights count at which the sheet has changed on one side of the place and not on the other.
-   together: the correlation of the two profiles. 1: the lines of both halves lie at the same heights. 0: they know nothing of each other
-   apart:    by how many mm one half has to be moved up or down to fit the other best
-   written:  how strongly the profile of the half that stays repeats after 4 to 7 mm: is there writing at all? The same before and after
+5. In either half the ink is averaged along straight lines, 16 mm wide, which gives a profile from top to bottom: lines of writing
+   are its waves. Only those heights count at which the sheet has changed on one side of the place and not on the other. That is
+   mostly one or two lines of writing, so a single place says little, and many are taken together, each by its height.
+   together: do the waves of both halves go up and down together? 1: at the same heights. 0: they know nothing of each other
+   apart:    by how many mm the new half has to be moved up or down to fit best
+   written:  how strongly the profile of the half that stays repeats after 4 to 7 mm: is there writing at all?
 By chance: the half that stays, beside the new half of another place.
 
 No letter is read, and no picture is kept or shown. --rehearse: instead of the ink, lines that are drawn on every sheet at heights of
@@ -43,13 +44,13 @@ import vesdata
 from tl_marks import called, fibres as fibres_in, one_sheet
 
 AROUND = 26.0  # mm around a place are laid flat
-HALF = 20.0  # mm: as wide are the two halves
+HALF = 16.0  # mm: as wide are the two halves
 STAYS = 20  # points (1 cm) of a fibre on either side of a place without another change
 BY = 4  # so many pixels of a strip together are one here
 FINE, COARSE = 0.35, 4.0  # mm: what is kept of a profile lies between these
 SLOPES = np.arange(-12, 13) / 100  # lines of writing may run up or down a little
-LEAST = 20.0  # mm of height at which the sheet has changed on one side only
-CHANGED, SAME, THERE = 0.6, 0.25, 0.5  # shares of a row of 20 mm: other pieces than before; the same ones; papyrus at all
+LEAST = 8.0  # mm of height at which the sheet has changed on one side only
+CHANGED, SAME, THERE = 0.6, 0.25, 0.5  # shares of a row of 16 mm: other pieces than before; the same ones; papyrus at all
 SHIFT, MEET = 2.6, 1.0  # mm: so far a half is moved up and down; so near two lines meet
 REPEAT = 4.0, 7.0  # mm from line to line
 SURE = 0.3  # written: from here on we say that there is writing
@@ -100,6 +101,10 @@ class Views(tl_strip.Strips):
         q = None if at is None else self.sheet(table, at, z, by)
         self.live = self.session
         return q and {n: q[n] if n == "shape" else np.asarray(q[n], np.int32 if n == "mine" else np.float32) for n in ("mine", "col", "row", "shape")}
+
+    def known(self, z, v, by):
+        """Of which pieces of such a sheet does another unrolling say anything at all?"""
+        return np.ones(len(v["mine"]), bool) if by is None else self.gather(z)["said"][v["mine"], by, 1] > 0
 
     def draw(self, table, which):
         """Lines on every sheet, 5.3 mm apart, at heights that change slowly along it and differ from those of the sheets beside it; a third
@@ -161,18 +166,20 @@ def cells(v, mm, of=None):
 
 
 def heights(before, after, mm):
-    """At which heights (1 mm each) has the sheet changed on one side of the place and not on the other? Answers these, and the side
-    that has changed: 0 left, 1 right; or None"""
-    new = ~np.isin(after["mine"], before["mine"])
-    there, other, was = cells(after, mm) > 0, cells(after, mm, new), cells(before, mm) > 0
-    share = other / np.maximum(cells(after, mm), 1)
+    """At which heights (1 mm each) has the sheet changed on one side of the place and not on the other? Answers these, those at which the
+    half that stays can be used, and the side that has changed: 0 left, 1 right; or None. after["known"]: the pieces of which the
+    unrolling before says anything"""
+    asked = cells(after, mm, after["known"])
+    there, was = asked > 0, cells(before, mm) > 0
+    share = cells(after, mm, after["known"] & ~np.isin(after["mine"], before["mine"])) / np.maximum(asked, 1)
     m, h = int(AROUND), int(HALF)
     halves = slice(m - h, m), slice(m, m + h)
     changed = np.array([(share[:, s] * there[:, s]).sum(1) / np.maximum(there[:, s].sum(1), 1) for s in halves])
     full = np.array([np.minimum(there[:, s].mean(1), was[:, s].mean(1)) for s in halves])
     side = int(changed[1].sum() > changed[0].sum())
-    good = (changed[side] >= CHANGED) & (changed[1 - side] <= SAME) & (full.min(0) >= THERE)
-    return (good, side) if good.sum() >= LEAST else None
+    stays = (changed[1 - side] <= SAME) & (full[1 - side] >= THERE)
+    good = (changed[side] >= CHANGED) & (full[side] >= THERE) & stays
+    return (good, stays, side) if good.sum() >= LEAST else None
 
 
 def waves(ink, there, side, slope, mm):
@@ -187,27 +194,32 @@ def waves(ink, there, side, slope, mm):
     return kept(FINE) - kept(COARSE)
 
 
-def fit(a, b, good, by=0):
-    """The correlation of two profiles where both count, b moved down by so many pixels"""
-    at = np.flatnonzero(good)
-    at = at[(at + by >= 0) & (at + by < len(b))]
-    at = at[good[at + by]]
-    if len(at) < 0.6 * good.sum():
+def fit(a, b, on_a, on_b, by=0):
+    """How far two profiles go up and down together, b moved down by so many pixels: over the heights on_b, where a counts, too"""
+    at = np.flatnonzero(on_b)
+    to = at + by
+    fine = (to >= 0) & (to < len(a))
+    fine[fine] = on_a[to[fine]]
+    if fine.sum() < 0.75 * len(at):
         return np.nan
-    p, q = a[at] - a[at].mean(), b[at + by] - b[at + by].mean()
+    p, q = a[to[fine]], b[at[fine]]
     return float((p * q).sum() / max(np.sqrt((p * p).sum() * (q * q).sum()), 1e-9))
 
 
-def judge(ink, there, good, side, mm):
+def judge(ink, there, good, stays, side, mm):
     """One view: the profiles of the half that stays and of the other one, and what they have in common"""
-    good = good[np.minimum((np.arange(len(ink)) * mm).astype(int), len(good) - 1)]
-    slope = max(SLOPES, key=lambda s: waves(ink, there, 1 - side, s, mm)[good].var())
-    stays, other = (waves(ink, there, s, slope, mm) for s in (1 - side, side))
-    shifts = np.arange(-int(SHIFT / mm), int(SHIFT / mm) + 1)
-    fits = np.array([fit(stays, other, good, s) for s in shifts])
-    again = [fit(stays, stays, good, s) for s in range(int(REPEAT[0] / mm), int(REPEAT[1] / mm) + 1)]
-    return dict(together=fit(stays, other, good), apart=float(shifts[np.nanargmax(fits)] * mm) if np.isfinite(fits).any() else np.nan,
-                written=float(np.nanmax(again)) if np.isfinite(again).any() else np.nan, slope=float(slope)), stays, other, good
+    at = np.minimum((np.arange(len(ink)) * mm).astype(int), len(good) - 1)
+    good, stays = good[at], stays[at]
+    slope = max(SLOPES, key=lambda s: waves(ink, there, 1 - side, s, mm)[stays].var())
+    one, other = (waves(ink, there, s, slope, mm) for s in (1 - side, side))
+    fits = np.array([fit(one, other, stays, good, s) for s in shifts(mm)])
+    again = [fit(one, one, stays, stays, s) for s in range(int(REPEAT[0] / mm), int(REPEAT[1] / mm) + 1)]
+    return dict(together=fit(one, other, stays, good), apart=float(shifts(mm)[np.nanargmax(fits)] * mm) if np.isfinite(fits).any() else np.nan,
+                written=float(np.nanmax(again)) if np.isfinite(again).any() else 0.0, slope=float(slope)), (one, stays, other, good)
+
+
+def shifts(mm):
+    return np.arange(-int(SHIFT / mm), int(SHIFT / mm) + 1)
 
 
 def told(name, rows, chance):
@@ -216,35 +228,32 @@ def told(name, rows, chance):
     for what, some in (("all", rows), ("with writing", [q for q in rows if q["after"]["written"] >= SURE and q["before"]["written"] >= SURE])):
         if len(some) < 5:
             continue
-        fibre = np.array([q["fibre"] for q in some])
+        fibre, high = np.array([q["fibre"] for q in some]), np.array([q["height"] for q in some], float)
         t = np.array([[q[k]["together"] for k in ("before", "after")] for q in some])
         near = np.array([[abs(q[k]["apart"]) <= MEET for k in ("before", "after")] for q in some])
+        mean = lambda v, d=slice(None): float((v[d] * high[d]).sum() / high[d].sum())
         rng, names = np.random.default_rng(0), np.unique(fibre)
         groups = [np.flatnonzero(fibre == n) for n in names]
         drawn = [np.concatenate([groups[k] for k in rng.integers(0, len(groups), len(groups))]) for _ in range(2000)]
-        gain = [float(np.nanmean(t[d, 1] - t[d, 0])) for d in drawn]
+        gain = [mean(t[:, 1] - t[:, 0], d) for d in drawn]
         more = [float(near[d, 1].mean() - near[d, 0].mean()) for d in drawn]
-        r = out[what] = dict(places=len(some), fibres=len(names), together=np.nanmean(t, 0).round(3).tolist(), gain=[round(float(np.nanmean(t[:, 1] - t[:, 0])), 3), *np.quantile(gain, (0.025, 0.975)).round(3).tolist()],
+        r = out[what] = dict(places=len(some), fibres=len(names), height=float(np.median(high)), together=[round(mean(t[:, k]), 3) for k in (0, 1)], gain=[round(mean(t[:, 1] - t[:, 0]), 3), *np.quantile(gain, (0.025, 0.975)).round(3).tolist()],
                              meet=near.sum(0).tolist(), meet_gain=[round(float(near[:, 1].mean() - near[:, 0].mean()), 3), *np.quantile(more, (0.025, 0.975)).round(3).tolist()])
-        print(f"{name:22s} {what:13s} {r['places']:4d} places on {r['fibres']:4d} fibres; together {r['together'][0]:+.2f} -> {r['together'][1]:+.2f} (gain {r['gain'][0]:+.2f}, {r['gain'][1]:+.2f} to {r['gain'][2]:+.2f});"
+        print(f"{name:22s} {what:13s} {r['places']:4d} places on {r['fibres']:4d} fibres, {r['height']:.0f} mm high (median); together {r['together'][0]:+.2f} -> {r['together'][1]:+.2f} (gain {r['gain'][0]:+.2f}, {r['gain'][1]:+.2f} to {r['gain'][2]:+.2f});"
               f" lines meet within {MEET:.0f} mm at {r['meet'][0]} -> {r['meet'][1]} ({100 * r['meet'][0] / len(some):.0f} -> {100 * r['meet'][1] / len(some):.0f} %)", flush=True)
     print(f"{'':22s} by chance: together {chance[0]:+.2f}, within {MEET:.0f} mm {100 * chance[1]:.0f} %", flush=True)
     return dict(out, chance=chance)
 
 
-def by_chance(kept, mm, times=4000):
+def by_chance(kept, mm, times=3000):
     """The half that stays of one place beside the new half of another"""
     rng, fits, near = np.random.default_rng(0), [], []
-    shifts = np.arange(-int(SHIFT / mm), int(SHIFT / mm) + 1)
     for _ in range(times if len(kept) > 1 else 0):
         i, j = rng.choice(len(kept), 2, replace=False)
-        good = kept[i][2] & kept[j][2]
-        if good.sum() * mm < 0.75 * LEAST:
-            continue
-        fits.append(fit(kept[i][0], kept[j][1], good))
-        if len(near) < 1500:
-            q = np.array([fit(kept[i][0], kept[j][1], good, s) for s in shifts])
-            near.append(abs(shifts[np.nanargmax(q)] * mm) <= MEET)
+        q = np.array([fit(kept[i][0], kept[j][2], kept[i][1], kept[j][3], s) for s in shifts(mm)])
+        if np.isfinite(q[len(q) // 2]):
+            fits.append(q[len(q) // 2])
+            near.append(abs(shifts(mm)[np.nanargmax(q)] * mm) <= MEET)
     return [round(float(np.mean(fits)), 3), round(float(np.mean(near)), 3)] if near else [0.0, 0.0]
 
 
@@ -255,17 +264,16 @@ def look(views, pairs, mm):
         found = heights(before, after, mm / BY)
         if found is None:
             continue
-        good, side = found
-        row = dict(name=name, fibre=fibre, height=int(good.sum()))
+        row = dict(name=name, fibre=fibre, height=int(found[0].sum()))
         for key, (ink, there) in zip(("before", "after"), views.pictures(place[2], before, after)):
-            row[key], stays, other, rows_that_count = judge(ink, there, good, side, mm)
+            row[key], profiles = judge(ink, there, *found, mm)
         rows.append(row)
-        kept.setdefault(name, []).append((stays, other, rows_that_count))
+        kept.setdefault(name, []).append(profiles)
     return rows, kept
 
 
 def made_up(live, many, mm):
-    """Switches of our own making: from one angle on, within 15 mm of height, all numbers of a run are one too high. Before: these. After:
+    """Switches of our own making: from one angle on, within 5 mm of height, all numbers of a run are one too high. Before: these. After:
     the true ones. The lines are drawn by the true ones, so afterwards they must meet, and before only by chance"""
     number, rng, pairs = np.array(live.number), np.random.default_rng(1), []
     views = Views(live, drawn=number)
@@ -274,7 +282,7 @@ def made_up(live, many, mm):
         q = live.chunk(c)
         k = int(rng.choice(q["good"]))
         z, angle = float(q["place"][k, 0]), float(q["angle"][k])
-        wrong, tall = number.copy(), 15000 / live.unit
+        wrong, tall = number.copy(), 5000 / live.unit
         for d in live.chunks:
             p = live.chunk(d)
             on = np.mod(p["angle"] - angle, 1)
@@ -282,6 +290,7 @@ def made_up(live, many, mm):
             wrong[p["node"][some]] += 1
         before, after = views.lie((c, k, z), wrong), views.lie((c, k, z), number)
         if before and after:
+            after["known"] = views.known(z, after, None)
             pairs.append(("made up", i, (c, k, z), before, after))
     return look(views, pairs, mm)
 
@@ -313,9 +322,10 @@ def main():
         for j, (name, number) in enumerate(traced.ways(live, [])):
             many, some = places_along(live, fibres, number, a.places)
             for i, *place in sorted(some, key=lambda q: q[3]):
-                before = views.lie(place, first if j == 0 else None, None if j == 0 else j - 1)
+                by = j - 1 if j else None
+                before = views.lie(place, None if j else first, by)
                 if before:
-                    pairs.append([name if j else "TurnLinks, before", i, place, before])
+                    pairs.append((name if j else "TurnLinks, before", i, place, before, by))
             print(f"{name}: the number changes at {many} places along them that count, {sum(p[0] == (name if j else 'TurnLinks, before') for p in pairs)} are looked at; {since()}", flush=True)
         given, _ = traced.give(live, fibres, False)
         after = traced.changes("after all fibres", fibres, traced.ways(live, [])[0][1])
@@ -323,11 +333,11 @@ def main():
         live.close()
         views.drawn = last if a.rehearse else None
         pairs.sort(key=lambda p: p[2][2])
-        pairs = [(*p, q) for p in pairs if (q := views.lie(p[2], last))]
+        pairs = [(*p, dict(q, known=views.known(p[2][2], q, by))) for *p, by in pairs if (q := views.lie(p[2], last))]
         enough = {}
         for name, _, _, before, now in pairs:
             enough.setdefault(name, []).append(heights(before, now, mm / BY) is not None)
-        print("places at which the sheet has changed on one side over 20 mm of height or more: " + ", ".join(f"{n} {sum(v)} of {len(v)}" for n, v in enough.items()) + f"; {since()}", flush=True)
+        print(f"places at which the sheet has changed on one side over {LEAST:.0f} mm of height or more: " + ", ".join(f"{n} {sum(v)} of {len(v)}" for n, v in enough.items()) + f"; {since()}", flush=True)
         rows, kept = look(views, pairs, mm)
         print(f"{'drawn lines' if a.rehearse else 'the ink'} on {len(rows)} places; {since()}", flush=True)
         out = {name: told(name, [q for q in rows if q["name"] == name], by_chance(kept[name], mm)) for name in enough if name in kept}
