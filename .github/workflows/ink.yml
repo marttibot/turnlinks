@@ -43,6 +43,8 @@ jobs:
       STRIP: ${{ matrix.one.strip }}
       RANGE: ${{ matrix.one.range }}
     steps:
+      - name: Is this machine fast enough? Without AVX-512 the network takes four times as long, more than a job may
+        run: lscpu | grep "Model name"; grep -q avx512f /proc/cpuinfo
       - uses: actions/checkout@v7
         with:
           persist-credentials: false

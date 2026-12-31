@@ -27,3 +27,5 @@ Ours are ten pieces, w+023 to w+032, because our count begins elsewhere on the w
 No picture of ink leaves the machines, and no letter is read. There will be no other reading of these windings for this month's entry.
 
 **Added on 31 December, 01:48 UTC.** Two of the ten jobs, the reading of windings 41 to 46 of `onto` and of `ours`, have not come to an end: they have been running for more than five hours, while the control of the same windings, which is as much work, took 1.8 and 2.7 hours. We do not know why (the program says nothing in between), and nothing of what they have read is known. So these two halves are read again, unchanged, each on two machines in case one hangs again. What comes out first counts; if both come to an end, they have to agree.
+
+**02:22 UTC.** The first of the two has reached its time limit, and its log says why it took so long: 4.5 seconds for a block instead of 1.1 to 1.7. It ran on an older processor (AMD EPYC 7763, without AVX-512); all others had newer ones. The two machines of 01:48 may be such ones, too, so the same is started once more, only on machines with AVX-512.
