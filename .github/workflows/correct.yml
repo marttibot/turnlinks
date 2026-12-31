@@ -52,6 +52,18 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = push ]; then ONE=$(cat .github/correct.json); fi
           get() { jq -r ".$1 // empty" <<< "$ONE"; }
           python .github/correct.py --fetch "$(get windings)" mine
+          if [ -n "$(get add)" ]; then  # only on this branch: an author's own table of what has to be added to the numbers (turn,add,...)
+            curl -sSfL -o add.csv "$(get add)"
+            python - <<'END'
+          import csv, glob, os, re
+          add = {int(q["turn"]): int(q["add"]) for q in csv.DictReader(open("add.csv"))}
+          for d in sorted(glob.glob("mine/turns/*"), key=lambda d: -int(re.search(r"(\d+)$", d)[1])):
+              n = re.search(r"(\d+)$", d)
+              if add.get(int(n[1])):
+                  os.rename(d, d[: n.start()] + f"{int(n[1]) + add[int(n[1])]:03d}")
+          print(len(os.listdir("mine/turns")), "turns:", *sorted(int(re.search(r"(\d+)$", d)[1]) for d in os.listdir("mine/turns")))
+          END
+          fi
           python .github/correct.py --find mine "$(get folder)" "$(get called)" "$(get um)" configs/PHerc0332.json >> "$GITHUB_ENV"
           echo "KEEP=$(get keep)" >> "$GITHUB_ENV"
           python turnlinks.py unpack PHerc0332 "$DATA"/PHerc0332_solved_{1,2,3}.zip

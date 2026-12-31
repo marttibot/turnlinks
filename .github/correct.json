@@ -1,1 +1,1 @@
-{"windings": "https://github.com/AndreasHad04/voluta-pherc0332/releases/latest/download/PHerc0332_turns_fine.zip", "called": "VOLUTA", "keep": "no"}
+{"windings": "https://github.com/AndreasHad04/voluta-pherc0332/releases/latest/download/PHerc0332_turns_fine.zip", "called": "VOLUTA-with-its-table", "folder": "turns", "keep": "no", "add": "https://raw.githubusercontent.com/AndreasHad04/voluta-pherc0332/main/number_to_add.csv"}
