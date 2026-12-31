@@ -1,0 +1,64 @@
+name: Inside the real VC3D, on Windows
+
+# The same test as in vc3d.yml, with the package that the team has published last for Windows, and the page in Edge. Then the guide word by word:
+# the two files from the web, VC3D started with --agent-bridge, and `python tl_vc3d.py --check`.
+on:
+  push:
+    branches: [main, windows]
+    paths: ["src/tl_vc3d.py", "src/tl_store.py", "web/**", "tests/in_vc3d.py", ".github/workflows/vc3d-windows.yml"]
+  schedule:
+    - cron: "41 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vc3d-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: VC3D under Windows, the page in Edge
+    runs-on: windows-2025
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+      QT_QPA_PLATFORM: windows
+      PYTHONUTF8: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: For the test alone, tl_vc3d.py needs nothing but Python
+        run: pip install -q numpy tifffile imagecodecs pillow
+      - name: VC3D, as the team has published it last
+        run: |
+          asset="^VC3D-.*win64.zip$"
+          tag=$(gh api "repos/ScrollPrize/villa/releases?per_page=100" --jq "[.[] | select(any(.assets[]; .name | test(\"$asset\")))][0].tag_name"); echo "release $tag"
+          one=$(gh api "repos/ScrollPrize/villa/releases/tags/$tag" --jq "[.assets[].name | select(test(\"$asset\"))][0]"); echo "$one"
+          mkdir vc3d && gh release download "$tag" -R ScrollPrize/villa --pattern "$one" -D vc3d && (cd vc3d && 7z x -y "$one" > /dev/null)
+          program=$(find vc3d -iname VC3D.exe | head -n 1); ls -l "$program" && echo "PROGRAM=$program" >> "$GITHUB_ENV"
+      - name: Two clicks and a fibre, on the page with the middle of PHerc. 358
+        timeout-minutes: 20
+        run: python -u tests/in_vc3d.py "$PROGRAM" -- --sample PHerc0358 --page pherc0358 --at 3666,2471,7158 --at 3986,4391,7230 --fibre examples/prize_fibres/06_PHerc0358.json --pieces 259145 --out shots/page 2>&1 | grep -v "WARN\|\[lasagna" ; exit ${PIPESTATUS[0]}
+      - name: The whole scroll, clicks in two of its parts
+        if: ${{ !cancelled() }}
+        timeout-minutes: 20
+        run: python -u tests/in_vc3d.py "$PROGRAM" -- --sample PHerc0358 --at 3986,4391,7230 --at 2234,2632,9720 --out shots/whole 2>&1 | grep -v "WARN\|\[lasagna" ; exit ${PIPESTATUS[0]}
+      - name: Exactly as the guide says
+        if: ${{ !cancelled() }}
+        timeout-minutes: 8
+        shell: pwsh
+        run: |
+          mkdir guide | Out-Null; cd guide; Remove-Item Env:QT_QPA_PLATFORM
+          curl.exe -sS -O https://raw.githubusercontent.com/marttibot/turnlinks/main/src/tl_vc3d.py -O https://raw.githubusercontent.com/marttibot/turnlinks/main/src/tl_store.py
+          & (Resolve-Path "../$env:PROGRAM").Path --agent-bridge
+          $good = $false; foreach ($i in 1..20) { Start-Sleep 5; python tl_vc3d.py --check; if ($LASTEXITCODE -eq 0) { $good = $true; break } }
+          Stop-Process -Name VC3D -ErrorAction SilentlyContinue; if (-not $good) { exit 1 }

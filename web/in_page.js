@@ -40,7 +40,7 @@ const loaded = (async () => {
   for (let i = 0; i < n; i++) { Q.z[i] = (A.layer0 + layer[i]) * LAYER + dz[i] / 8; layerOf[layer[i]].push(i); }
   // ---- the problem: relations of every node, then their columns
   const G_ = new Uint8Array(g), m = A.relations; let q = 0; const col = (count, k) => { const v = join(G_.subarray(q, q + count * k), count, k); q += count * k; return v; };
-  const label = new Int8Array(col(n, 1)), many = new Uint8Array(col(n, 1)), far = three(G_.subarray(q, q += 3 * m), m), lo = new Uint16Array(col(m, 2)), hi = new Uint16Array(col(m, 2)), force = new Int16Array(col(m, 2)), r = new Int8Array(col(m, 1));
+  const label = A.wide ? new Int16Array(col(n, 2)) : new Int8Array(col(n, 1)), many = new Uint8Array(col(n, 1)), far = three(G_.subarray(q, q += 3 * m), m), lo = new Uint16Array(col(m, 2)), hi = new Uint16Array(col(m, 2)), force = new Int16Array(col(m, 2)), r = new Int8Array(col(m, 1));
   const at = bytes => X_.room(bytes), L = at(4 * n), a = at(4 * m), bb = at(4 * m), f = at(4 * m), l = at(2 * m), h = at(2 * m), rr = at(2 * m), B_ = X_.memory.buffer;
   new Int32Array(B_, L, n).set(label); new Int32Array(B_, f, m).set(force); new Uint16Array(B_, l, m).set(lo); new Uint16Array(B_, h, m).set(hi); new Int16Array(B_, rr, m).set(r);
   const pa = new Int32Array(B_, a, m), pb = new Int32Array(B_, bb, m);
