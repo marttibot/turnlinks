@@ -15,14 +15,14 @@ on:
         description: The scroll, one of the files in configs/, for example PHerc1545
         default: PHerc1545
       other:
-        description: "Closed windings of another unrolling that shall have a say (address of a .zip or .tar.xz with one tifxyz folder per winding), or nothing"
+        description: "Closed windings of another unrolling that shall have a say (address of a .zip or .tar.xz, or of a folder on the web with / at the end, with one tifxyz folder per winding), or nothing"
         default: ""
       how:
         description: "If another unrolling is given: is it a second opinion, or the one that is to be corrected? Then its own surfaces come back as well, with the corrected numbers"
         type: choice
         options: [a second opinion, to be corrected]
       fibres:
-        description: "Fibres that people have traced in this scan, which the numbers shall follow: address of a VC3D store (.vcobj) or of an export (.json), or the word team for those of the team's annotators in this scroll; or nothing"
+        description: "Fibres that people have traced, which the numbers shall follow: address of a VC3D store (.vcobj) or of an export (.json), or the word team for those of the team's annotators (PHerc. 139, 332, 814, 1451, MANB, Scroll 1); or nothing"
         default: ""
       machines:
         description: So many machines share the work, at most 18
@@ -124,9 +124,8 @@ jobs:
       - name: What the other unrolling says
         if: env.OTHER != ''
         run: |
-          mkdir other && cd other && curl -sSL --retry 5 -o file "$OTHER"
-          if unzip -tq file > /dev/null 2>&1; then unzip -q file; else tar -xf file; fi; rm file; cd ..
-          folder=$(find other -name x.tif -printf '%h\n' | xargs -d '\n' -n 1 dirname | sort | uniq -c | sort -rn | head -n 1 | sed 's/^ *[0-9]* //')  # where most windings lie
+          python .github/correct.py --fetch "$OTHER" other
+          folder=$(python .github/correct.py --find other "" "$CALLED" "" "$CONFIG" | sed -n 's/^FOLDER=//p')  # where most windings lie
           [ "$HOW" != "to be corrected" ] || say="--say 4 --across 0"  # it follows its sheets for a long way, and only miscounts here and there
           python src/tl_witness.py out "$CALLED=$folder" $say
       - uses: actions/upload-artifact@v7
@@ -265,14 +264,7 @@ jobs:
       - name: The fibres that people have traced
         if: env.FIBRES != ''
         run: |
-          mkdir fibres; team=https://dl.ash2txt.org/other/annotators/fibers_db
-          case "$FIBRES" in
-            team) from=$team/${NAME%%_*}/objects-hosted-v22.vcobj; to=fibres/s.vcobj;;
-            *.json*) from=$FIBRES; to=fibres/s.json;;
-            *) from=$FIBRES; to=fibres/s.vcobj;;
-          esac
-          curl -sSfL --retry 5 -o "$to" "$from" || { echo "::error::There are no fibres at $from"; exit 1; }
-          case "$to" in *.vcobj) curl -sfL --retry 5 -o "$to-wal" "$from-wal" || rm -f "$to-wal";; esac; ls -l fibres; echo "GIVEN=$to" >> "$GITHUB_ENV"
+          python .github/correct.py --fibres "$FIBRES" fibres "$NAME" >> "$GITHUB_ENV"; ls -l fibres
       - name: The numbers follow them, and every winding as a closed surface
         if: env.FIBRES != ''
         run: |
@@ -286,9 +278,8 @@ jobs:
       - name: The surfaces of the other unrolling, with the corrected numbers
         if: env.OTHER != '' && env.HOW == 'to be corrected'
         run: |
-          mkdir other && cd other && curl -sSL --retry 5 -o file "$OTHER"
-          if unzip -tq file > /dev/null 2>&1; then unzip -q file; else tar -xf file; fi; rm file; cd ..
-          folder=$(find other -name x.tif -printf '%h\n' | xargs -d '\n' -n 1 dirname | sort | uniq -c | sort -rn | head -n 1 | sed 's/^ *[0-9]* //')
+          python .github/correct.py --fetch "$OTHER" other
+          folder=$(python .github/correct.py --find other "" "$CALLED" "" "$CONFIG" | sed -n 's/^FOLDER=//p')
           python src/tl_onto.py out "$CALLED=$folder" --to onto --threads 4
           mkdir "$CALLED-corrected" && mv onto/windings onto/surfaces.json "$CALLED-corrected" && zip -qr -1 "${NAME}_$CALLED-corrected.zip" "$CALLED-corrected" && ls -l "${NAME}_"*.zip
       - name: Into one file
@@ -300,8 +291,8 @@ jobs:
         continue-on-error: true
         run: |
           rm -f out/c*.nd && mkdir -p places
-          [ -d other ] || { mkdir other && cd other && curl -sSL --retry 5 -o file "$OTHER" && if unzip -tq file > /dev/null 2>&1; then unzip -q file; else tar -xf file; fi; rm file; cd ..; }
-          folder=$(find other -name x.tif -printf '%h\n' | xargs -d '\n' -n 1 dirname | sort | uniq -c | sort -rn | head -n 1 | sed 's/^ *[0-9]* //')  # where most windings lie
+          [ -d other ] || python .github/correct.py --fetch "$OTHER" other
+          folder=$(python .github/correct.py --find other "" "$CALLED" "" "$CONFIG" | sed -n 's/^FOLDER=//p')
           python src/find_switches.py "$CONFIG" "$CALLED=$folder" "TurnLinks=$NAME/windings" --csv places/places.csv --points places/places.json --picture places/map.png --look places --places 16 | tee places/places.txt
           zip -qr "${NAME}_places.zip" places
       - name: The numbers after the fibres
