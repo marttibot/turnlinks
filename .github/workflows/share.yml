@@ -9,6 +9,13 @@ name: How many fibres does it take?
 # and each share, how many of the 172 held-back fibres lie mostly on a wrong winding, and the mean share of their points that does, for both ways in which
 # an unrolling is given back. The constant of an unrolling is taken from the fibres that were given (for the unrolling as published from all four fifths).
 # Nothing will be chosen by these numbers.
+#
+# Added on 31 December, 19:30 UTC. The first run (53014050101) shows what a few fibres do in this way: next to nothing. Each of them is satisfied by a small
+# tear beside it, and the winding that is missing or too many all the way round stays. So there is a new first step (--rings, few() in src/eval/held_back.py):
+# somebody takes all numbered fibres that were given together, from the core outward, and wherever the numbers are off by another step from one of them to
+# the next, with at least 60 points (3 cm of fibre) behind it, this is said all the way round and at every height, before the fibres become marks. How it
+# decides was fixed before this second run, and tried only with fibres that were made up from closed windings. This run gives the same shares of the same
+# fibres, and all of them, with this step. It will be told as well, whatever comes out.
 on:
   push:
     branches: [share]
@@ -58,12 +65,12 @@ jobs:
           rm -f other.zip; [ "$(ls "$folder" | wc -l)" -gt 40 ]; echo "FOLDER=$folder" | tee -a "$GITHUB_ENV"; ls "$folder" | wc -l
       - name: Solved with this unrolling as a witness, before any fibre
         run: python src/eval/remake_0332.py PHerc0332 "$WHO=$FOLDER" out --part $((ROUND - 1)) --until solve --threads 4 --mem 11; du -sh out; df -h . | tail -1
-      - name: Corrected with a half, a quarter, an eighth and a sixteenth of the fibres, and asked at the others
+      - name: Corrected with all, a half, a quarter, an eighth and a sixteenth of the fibres, and asked at the others
         run: |
           mkdir got
-          for n in 2 4 8 16; do
+          for n in 1 2 4 8 16; do
             echo "=== one in $n, $(date -u +%H:%M)"; cp -a out one
-            python src/eval/remake_0332.py PHerc0332 "$WHO=$FOLDER" one --part $((ROUND - 1)) --share "$(python -c "print(1 / $n)")" --threads 4 --mem 11
+            python src/eval/remake_0332.py PHerc0332 "$WHO=$FOLDER" one --part $((ROUND - 1)) --share "$(python -c "print(1 / $n)")" --rings --threads 4 --mem 11
             for f in part benchmark remade; do cp one/$f.json "got/$f-$WHO-$ROUND-$n.json"; done
             python -c "import json; print({k: [sum(2 * w > n for w, n in q.values()), len(q)] for k, q in json.load(open('one/part.json')).items()}, 'fibres mostly on a wrong winding, of all')"
             rm -rf one
@@ -96,7 +103,7 @@ jobs:
           print("|---|---:|---:|---:|---:|---:|---:|---:|---:|")
           for who in ("scrollturns", "AxWraps", "pelurus", "max-unroll-24"):
               base = {}
-              for n in (2, 4, 8, 16):
+              for n in (1, 2, 4, 8, 16):
                   parts = sorted(glob.glob(f"got/part-{who}-*-{n}.json")); got, bench, given = {}, {}, []
                   for f in parts:
                       for k, q in json.load(open(f)).items():
@@ -112,5 +119,6 @@ jobs:
                   if not base:
                       base = got["as published"]; print(f"| {who}, as published | {len(parts)} | | {mostly(base)} | | {points(base)} | | {mean(bench['as published'])} | |")
                   g = [sum(v[i] for v in given) / len(given) for i in (0, 1)]
+                  print("RINGS", who, n, [[(q["winding"], q["more"], q["changed"], *q["right"]) for q in json.load(open(f.replace("part-", "remade-")))["rings"]] for f in parts], file=__import__("sys").stderr)
                   print(f"| one in {n} | {len(parts)} | {g[0]:.0f}, {g[1]:.0f} | {mostly(got['corrected'])} | {mostly(got['renumbered'])} | {points(got['corrected'])} | {points(got['renumbered'])} | {mean(bench['corrected'])} | {mean(bench['renumbered'])} |")
           END

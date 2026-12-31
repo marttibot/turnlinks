@@ -51,6 +51,7 @@ class Points:
         part = traced.begins_beside(x)
         ok = self.node >= 0
         self.at, self.angle, self.node, self.want = p[ok], self.angle[ok], self.node[ok], np.round(x - part).astype(int)[ok]
+        self.fibre = name[some][ok]
 
     def off(self):
         return self.want - np.asarray(self.live.number)[self.node]
@@ -63,16 +64,16 @@ class Points:
         off = off if some is None else off[some]
         return [round(100 * float((off == 0).mean()), 1), round(100 * float((np.abs(off) <= 1).mean()), 1)]
 
-    def count(self, height):
+    def count(self, height, near=None, price=None):
         """What somebody finds who counts at this height: for every number of the run by how much it is off, with as few changes as
-        pay, and the points that say so"""
-        near = np.flatnonzero(np.abs(self.at[:, 0] - height) <= NEAR)
+        pay, and the points that say so. near: these points instead of those at one height. price: so many points have to say it"""
+        near = np.flatnonzero(np.abs(self.at[:, 0] - height) <= NEAR) if near is None else near
         n, off = np.asarray(self.live.number)[self.node[near]], self.off()[near]
         low, steps = n.min(), np.arange(off.min(), off.max() + 1)
         cost = np.zeros((n.max() - low + 1, len(steps)))
         for k, o in zip(n - low, off):
             cost[k] += steps != o
-        price, best, back = max(STEP, 0.02 * len(near)), cost[0].copy(), []
+        price, best, back = price or max(STEP, 0.02 * len(near)), cost[0].copy(), []
         for row in cost[1:]:
             j = int(best.argmin())
             back.append(np.where(best <= best[j] + price, np.arange(len(steps)), j))

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """PHerc0332: an unrolling that somebody else has made, corrected with the team's training fibres.  Part of TurnLinks, MIT licence.
 
-    python3 remake_0332.py RUN NAME=WINDINGS OUT [--part K | --every STORE] [--share S] [--until solve] [--mem GB] [--threads N]
+    python3 remake_0332.py RUN NAME=WINDINGS OUT [--part K | --every STORE] [--share S] [--rings] [--until solve] [--mem GB] [--threads N]
 
 This makes the correction again that docs/RESULTS.md asks on the team's benchmark, from the start, and asks it:
 
@@ -21,7 +21,8 @@ This makes the correction again that docs/RESULTS.md asks on the team's benchmar
 --part K holds back a fifth of the numbered training fibres, too (K from 0 to 4), and at the end asks at these: how many of their
 points lie on a wrong winding, in the other unrolling and after the correction? --every STORE gives all fibres and links of a VC3D
 store instead, also the fibres that the team holds back, and all its numbers: the best windings to use, but nothing is left to ask
-them. --share S gives only this share of the fibres, chosen at random: how many does it take? A step that is done is not done again
+them. --share S gives only this share of the fibres, chosen at random: how many does it take? --rings: before the fibres
+become marks, a winding that is missing or too many by their numbers is put right all the way round. A step that is done is not done again
 (--until solve: copies of OUT can go on from there, each with other fibres). About 25 minutes on two CPU cores, 4 GB of memory."""
 
 import argparse
@@ -105,6 +106,22 @@ def count_round(run, given):
     return said
 
 
+def rings_first(run, given):
+    """Where a winding is missing or too many by these numbered fibres, said all the way round and at every height, before they become marks
+    (few() in held_back.py). The relations go into RUN/marks_all_round.bin, which tl_marks.py takes in"""
+    import counts
+    import held_back
+    from tl_live import Live
+
+    live = Live(run)
+    said = held_back.few(live, counts.Points(live, given))
+    some = [r for m, r in zip(live.marks, live.relations) if m]
+    live.close()
+    if some:
+        np.concatenate(some).tofile(run + "/marks_all_round.bin")
+    return said
+
+
 def wrong(folder, held, known=None):
     """Per fibre of these the points on a wrong winding, and all: as fibres() in benchmark_0332.py, the constant from the other ones, or
     from these alone (known)"""
@@ -127,6 +144,7 @@ def main():
     ap.add_argument("--part", type=int, choices=range(5))
     ap.add_argument("--every", metavar="STORE", help="all fibres and links of this VC3D store, also the fibres that the team holds back, and all its numbers: windings to use, not to test")
     ap.add_argument("--share", type=float, default=1, help="give only this share of the fibres, chosen at random; a smaller share is a part of a larger one (1)")
+    ap.add_argument("--rings", action="store_true", help="before the fibres become marks: where a winding is missing or too many by their numbers, say so all the way round and at every height. With few fibres nothing moves without this")
     ap.add_argument("--until", choices=("solve",), help="stop after this step, before any fibre is given")
     ap.add_argument("--mem", type=float, default=4)
     ap.add_argument("--threads", type=int, default=os.cpu_count())
@@ -174,6 +192,9 @@ def main():
         return
     step("fibres", give)
     print(done["fibres"], flush=True)
+    if a.rings and not a.every:
+        step("rings", lambda: rings_first(out, set(files)))
+        print(done["rings"], flush=True)
     step("marks", lambda: call("tl_marks.py", out, marks, counts, "--mem", a.mem, "--threads", a.threads))
     step("counts", lambda: count_round(out, None if a.every else set(files)))
     step("points", lambda: call("tl_marks.py", out, marks, counts, "--solved"))

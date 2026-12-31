@@ -757,6 +757,8 @@ def tie_marks(run, a):
         sys.exit(WHOLE)
     if not a.solved:
         records = np.concatenate(records)
+        if os.path.exists(run + "/marks_all_round.bin"):  # counts that hold all the way round, said before any of these marks (eval/held_back.py)
+            records = np.concatenate([records, np.fromfile(run + "/marks_all_round.bin", RECORD)])
         records.tofile(run + "/marks.bin.part")
         os.replace(run + "/marks.bin.part", run + "/marks.bin")
         print(f"  {len(records)} relations from the marks", flush=True)
