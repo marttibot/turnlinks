@@ -93,7 +93,7 @@ python src\tl_vc3d.py                                       # and this on Window
 
 **Two more options**, whichever way you run it: `--dots` also draws the sheet in the fibre tab, and `--next 50` puts the 50 most doubtful places into the list of points. Both show our points instead of your own while TurnLinks runs.
 
-`python tl_vc3d.py --check` tells you whether VC3D answers and what it has open. (Tried on Linux, and by an AI agent (Astra) on Windows 11, with the page as well as with the program in WSL; not with VC3D on a Mac, where the two files start, though.) VC3D listens to other programs only if it was started with `--agent-bridge`. To make this permanent on Windows, right-click its shortcut, choose *Properties*, and add ` --agent-bridge` at the end of *Target*, after the last quotation mark.
+`python tl_vc3d.py --check` tells you whether VC3D answers and what it has open. (Tried on Linux and on Windows: after every change GitHub's machines click and save a fibre in the VC3D that the team has published last for either ([Linux](https://github.com/marttibot/turnlinks/actions/workflows/vc3d.yml), [Windows](https://github.com/marttibot/turnlinks/actions/workflows/vc3d-windows.yml)), and an AI agent (Astra) has used it on Windows 11, with the page as well as with the program in WSL. Not with VC3D on a Mac, where the two files start, though.) VC3D listens to other programs only if it was started with `--agent-bridge`. To make this permanent on Windows, right-click its shortcut, choose *Properties*, and add ` --agent-bridge` at the end of *Target*, after the last quotation mark.
 
 ## While you trace
 
