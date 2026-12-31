@@ -44,7 +44,7 @@ docker build -t turnlinks .
 docker run --rm -v "$PWD/out:/work/out" -v "$PWD/cache:/work/cache" turnlinks run configs/PHerc1447.json out/slab --z0 6192 --z1 6336
 ```
 
-**On a Mac** Apple's own compiler is enough, after `brew install libomp`. The programs are built and pass all quick self tests [on a Mac of GitHub's](https://github.com/marttibot/turnlinks/actions/workflows/mac.yml) (Apple's processor); nobody has worked with them on a Mac yet. We have tried the pages in the browser in Chrome, in Firefox and in WebKit, the engine of Safari.
+**On a Mac** Apple's own compiler is enough, after `brew install libomp`. The programs are built and pass all quick self tests [on a Mac of GitHub's](https://github.com/marttibot/turnlinks/actions/workflows/mac.yml) (Apple's processor); nobody has worked with them on a Mac yet. The pages are tried in Chrome, Firefox and Safari [after every change](../tests/in_browsers.py): the same fibre gives the same numbers in each.
 
 `make check` tests the solver, the live tool, the witnesses and a whole run on small artificial scrolls; `make test` also tests the pages and the evaluation, in about five minutes, without any data.
 

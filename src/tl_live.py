@@ -1225,9 +1225,9 @@ def page(live, scan, port, um=None, browser=True, ready=None):
             self.send(r)
 
     try:
-        server = http.server.ThreadingHTTPServer(("127.0.0.1", port), Answer)
+        server = tl_vc3d.Server(("127.0.0.1", port), Answer)
     except OSError:  # the port is taken, perhaps by another session
-        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Answer)
+        server = tl_vc3d.Server(("127.0.0.1", 0), Answer)
     server.daemon_threads = True
     threading.Thread(target=server.serve_forever, daemon=True).start()
     url = f"http://127.0.0.1:{server.server_address[1]}/"
