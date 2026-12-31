@@ -29,7 +29,7 @@ jobs:
         run: printf 'all=%s\n' "$(jq -c . .github/ink.json)" | tee -a "$GITHUB_OUTPUT"
 
   read:
-    name: ${{ matrix.one.set }}, ${{ matrix.one.what }}, ${{ matrix.one.strip }}
+    name: ${{ matrix.one.set }}, ${{ matrix.one.what }}, ${{ matrix.one.strip }}${{ matrix.one.machine }}
     needs: list
     runs-on: ubuntu-24.04
     timeout-minutes: 358
@@ -75,6 +75,6 @@ jobs:
         run: |
           df -h . | tail -1; rm -r set/read
           back=; [ "$WHAT" = ink ] || back=--reversed
-          timeout 345m python .github/ink/read.py read PHerc0125 set --windings $STRIP --ink --newest --join --patch 640 $back
+          timeout 240m python .github/ink/read.py read PHerc0125 set --windings $STRIP --ink --newest --join --patch 640 $back
       - name: The count
         run: python .github/ink/count.py "$SET, $WHAT" set "$W" sheetwalk/bench --strip $STRIP --range $RANGE
