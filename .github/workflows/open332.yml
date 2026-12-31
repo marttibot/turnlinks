@@ -1,0 +1,48 @@
+name: The corrected AxWraps in the real VC3D
+
+# Do the surfaces of PHerc0332_axwraps come into the VC3D that the team has published last, as docs/DATA.md says?
+on:
+  push:
+    branches: [correct]
+    paths: [.github/workflows/open332.yml, .github/open/**]
+
+permissions:
+  contents: read
+
+jobs:
+  open:
+    name: Import from Folder
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DATA: https://github.com/marttibot/turnlinks-data/raw/main
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -q numpy tifffile imagecodecs pillow
+      - name: VC3D, as the team has published it last
+        run: |
+          tag=$(gh api "repos/ScrollPrize/villa/releases?per_page=100" --jq '[.[] | select(any(.assets[]; .name | test("^VC3D-.*linux-x86_64.AppImage$")))][0].tag_name')
+          mkdir vc3d && gh release download "$tag" -R ScrollPrize/villa --pattern 'VC3D-*linux-x86_64.AppImage' -D vc3d && ls -l vc3d
+          cd vc3d && chmod +x *.AppImage && ./*.AppImage --appimage-extract > /dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq libegl1 libopengl0 libgl1 libxkbcommon0 libdbus-1-3 libfontconfig1 > /dev/null
+      - name: The surfaces
+        run: for f in windings renumbered_1 renumbered_2; do curl -sSfL --retry 5 -o f.zip "$DATA/PHerc0332_axwraps_$f.zip" && unzip -q -o f.zip && rm f.zip; done; ls PHerc0332_axwraps
+      - name: Import from Folder
+        run: timeout 2400 python -u .github/open/open332.py vc3d/squashfs-root/AppRun VC3D -- PHerc0332_axwraps/renumbered PHerc0332_axwraps/windings 2>&1 | grep -v "WARN\|\[lasagna\|avahi" ; exit ${PIPESTATUS[0]}
+        shell: bash
+      - name: The pictures in the log
+        if: always()
+        run: |
+          python - <<'END'
+          import base64, glob, io
+          from PIL import Image
+          for f in sorted(glob.glob("shots/*/*.png")):
+              i = Image.open(f).convert("RGB"); i.thumbnail((1300, 1300)); b = io.BytesIO(); i.save(b, "JPEG", quality=60)
+              s = base64.b64encode(b.getvalue()).decode(); print("PICTURE", f, i.size, len(s)); print("\n".join(s[k:k + 4000] for k in range(0, len(s), 4000))); print("END OF PICTURE")
+          END
