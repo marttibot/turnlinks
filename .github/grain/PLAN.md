@@ -73,3 +73,23 @@ And one question more. TurnLinks looks at the papyrus itself when it links neigh
 **Forecast.** The other unrollings in PHerc. 332 and 1451: before +0.19, after +0.23, half of the lead that we see where nobody doubts, because sheets are switched where the papyrus is pressed. Scroll 1: no difference that can be seen. TurnLinks' own wrong sheets: a gain of +0.02.
 
 *09:40 UTC, before any answer of this run was read: started again after a review by another AI agent. Of the two sheets only those heights count now that count in both, also where each half has a slope of its own. And the same is told beside it with a plainer measure, with one slope for all halves and nothing looked for up or down; the rule goes by the first.*
+
+## What came out, the second time
+
+*Added on 31 December 2026, 10:59 UTC, after [the run](https://github.com/marttibot/turnlinks/actions/runs/52940929051). Everything above is as it was before.*
+
+By the rule: **cannot tell,** again. In PHerc. 332 and 1451, by which it goes, 104 places could be asked instead of 31, and the gain is +0.01 (95 % −0.01 to +0.04). **In Scroll 1, which does not count for the rule, the papyrus agrees with the repair,** by a little: +0.02 (+0.01 to +0.03) at 548 places, better at 303 of them and worse at 239. We had taken the measure to be nearly blind there, and expected nothing. With five times as many places it was not.
+
+| the other unrollings together | places | before | after | gain (95 %) | better, worse | our sheet, the one next to it | where nobody doubts: the sheet itself, the next one |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| PHerc. 332 | 56 | +0.14 | +0.17 | +0.03 (−0.01 to +0.06) | 32, 24 | +0.17, +0.12 | +0.28, +0.19 |
+| PHerc. 1451 | 48 | +0.17 | +0.16 | −0.01 (−0.03 to +0.01) | 21, 27 | +0.15, +0.14 | +0.25, +0.18 |
+| **these two together, the rule** | 104 | +0.15 | +0.17 | +0.01 (−0.01 to +0.04) | 53, 51 | +0.16, +0.13 | +0.26, +0.18 |
+| Scroll 1 | 548 | +0.14 | +0.15 | +0.02 (+0.01 to +0.03) | 303, 239 | +0.14, +0.12 | +0.20, +0.16 |
+| all three | 652 | +0.14 | +0.16 | +0.02 (+0.01 to +0.03) | 356, 290 | +0.14, +0.12 | +0.23, +0.17 |
+
+*"Our sheet, the one next to it": only where the next sheets could be asked, too.* With the plainer measure the gain is +0.04 (−0.02 to +0.08) in PHerc. 332, 0.00 (−0.03 to +0.03) in PHerc. 1451 and +0.01 (0.00 to +0.02) in Scroll 1.
+
+**The second question.** TurnLinks' own wrong sheets (27 places in the three scrolls) look righter to this test than those of the others, +0.18 against +0.14. That is not beyond chance (difference 95 % 0.00 to +0.09), but it is twice what a repair gains. So we do not use this test as a judge between TurnLinks and somebody else where nobody knows the answer. We had meant to ask it where TurnLinks and `sheetwalk` part in the prize scrolls, and have not done so.
+
+**What we take from it.** A sheet somewhere else has +0.11 at such places. So where an unrolling changes its sheet, the pattern runs on only a little, also in the sheet that the fibre proves (+0.16), and less than where nobody doubts (+0.23, a sheet somewhere else +0.15). The papyrus may be pressed or broken at just these places, and that may be why programs go wrong there. The sum of hundreds of places speaks for the repair. A single one says nothing.
