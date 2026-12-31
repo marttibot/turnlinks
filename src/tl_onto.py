@@ -54,7 +54,7 @@ CLOSE = 3.0  # how far a vertex may move at the end
 FURTHER = 40.0  # how far a place may be moved that is taken from the other surface as a whole
 TURN = 40.0  # a whole winding, as a distance in the tree of the other surfaces
 MARK = 3.0  # voxels of the run: so near a mark a piece is one that people have spoken about
-NONE, SCRAP = -32768, 20  # no surface there; smaller pieces than so many cells are left out when a winding is cut
+NONE, SCRAP, MARGIN = -32768, 20, ROW  # no surface there; smaller pieces than so many cells are left out when a winding is cut; and so far from the cut it ends
 KINDS = {**tl_surfaces.KINDS, 4: "witness"}
 
 
@@ -536,10 +536,11 @@ def whole_cells(m):
 class Renumbered:
     """The surfaces of the other unrolling as they are, with the numbers that this run gives them: no vertex moves. The map says for every cell of its whole sheet how much
     further it counts. The commonest answer is the difference between the two ways of counting. A winding with another one gets another number, and one on which the
-    answer changes is cut there (w+012, w+012b ...). gaps() adds the parts of our closed windings where it has no surface with their number (w+012_gap)"""
+    answer changes is cut there (w+012, w+012b ...). Where it changes, the other unrolling goes over from one sheet to the next, and the map knows the place to about 1 mm:
+    so its surface ends that far from there. gaps() lays the parts of our closed windings beside it where it has none now with their number (w+012_gap)"""
 
     def __init__(self, other, map_, to):
-        self.other, self.to, self.used, self.table, u = other, to, Counter(), [], other.u
+        self.other, self.to, self.used, self.table, self.pieces, u = other, to, Counter(), [], [], other.u
         rows, columns = map_.field.shape
         seen, said = Counter(), {}
         for w, d in other.all:
@@ -550,8 +551,15 @@ class Renumbered:
             part = other.part(x)
             r = np.clip((x[..., 0] / ROW).astype(np.int64) - map_.top, 0, rows - 1)
             c = np.clip(((np.round(u.turns(w, x, ok) - other.begin - part) + part - map_.low) * PER).astype(np.int64), 0, columns - 1)
-            said[d] = np.where(ok, map_.field[r, c], NONE).astype(np.int16)
-            seen.update(dict(zip(*(v.tolist() for v in np.unique(said[d][ok], return_counts=True)))))
+            v = said[d] = np.where(ok, map_.field[r, c], NONE).astype(np.int16)
+            seen.update(dict(zip(*(q.tolist() for q in np.unique(v[ok], return_counts=True)))))
+            border = np.zeros(ok.shape, bool)
+            for a, b in ((np.s_[1:], np.s_[:-1]), (np.s_[:, 1:], np.s_[:, :-1])):
+                other_one = (v[a] != v[b]) & ok[a] & ok[b]
+                border[a] |= other_one
+                border[b] |= other_one
+            if border.any():
+                v[ndi.distance_transform_edt(~border) * step_of(np.where(ok[..., None], x, np.nan)) < MARGIN] = NONE
         self.usual = seen.most_common(1)[0][0]
         for w, d in other.all:
             for v in np.unique(said[d][said[d] != NONE]) if d in said else ():
@@ -563,8 +571,9 @@ class Renumbered:
                 if os.path.exists(d + "/meta.json"):
                     with open(d + "/meta.json") as f:
                         meta = {k: q for k, q in json.load(f).items() if not k.startswith("area") and k not in ("seen_cm2", "wrap", "winding")}
-                um = meta.get("voxel_size_um") or meta.get("voxel_um") or other.um or u.scan
-                self.write(x, [tifffile.imread(f"{d}/{a}.tif") for a in "xyz"], m, u.turns(w, x, ok) - (v - self.usual), um, meta, os.path.basename(d), int(u.sign * (self.usual - v)))
+                um, aim = meta.get("voxel_size_um") or meta.get("voxel_um") or other.um or u.scan, u.turns(w, x, ok) - (v - self.usual)
+                self.pieces.append((float(aim[m].min()), float(aim[m].max()), step_of(np.where(m[..., None], x, np.nan)), np.c_[x[m], TURN * aim[m]].astype(np.float32)))
+                self.write(x, [tifffile.imread(f"{d}/{a}.tif") for a in "xyz"], m, aim, um, meta, os.path.basename(d), int(u.sign * (self.usual - v)))
 
     def write(self, x, xyz, m, aim, um, meta, was, by, end=""):
         k = told(self.other, x, m, aim)
@@ -581,18 +590,21 @@ class Renumbered:
             json.dump(meta, f, indent=1)
         self.table.append((k, name, was, by, area))
 
-    def gaps(self, number, fine, on, scale, um, meta):
-        """fine, on: a winding from lay(); scale: voxels of UM in one of the scan"""
+    def gaps(self, number, fine, scale, meta, threads):
+        """fine: a winding from lay(); scale: voxels of UM in one of the scan. The parts of it without a vertex of the other unrolling with this number near them"""
         there = np.isfinite(fine).all(-1)
-        m, many = whole_cells(ndi.binary_dilation(there & ~on, np.ones((3, 3), bool)) & there)
-        if many < SCRAP:
-            return
         x = np.where(there[..., None], fine, 0).astype(float)
-        part, column = self.other.part(x), np.broadcast_to(np.arange(m.shape[1]), m.shape)
-        first = np.nanmedian(np.where(there, part, np.nan)[:, : max(2, m.shape[1] // 10)]) < 0.5
-        aim = number + self.usual + part + beyond(part, inside(m.shape[1] - 1, column, first)) + self.other.begin
-        keep = {k: meta[k] for k in ("voxel_size_um", "coordinates", "volume") if k in meta}
-        self.write(x, np.moveaxis((x[..., ::-1] + 0.5) / scale - 0.5, -1, 0), m, aim, um, dict(keep, scale=[2 * v for v in meta["scale"]]), "TurnLinks", 0, "_gap")
+        part, column = self.other.part(x), np.broadcast_to(np.arange(there.shape[1]), there.shape)
+        first = np.nanmedian(np.where(there, part, np.nan)[:, : max(2, there.shape[1] // 10)]) < 0.5
+        aim = number + self.usual + part + beyond(part, inside(there.shape[1] - 1, column, first)) + self.other.begin
+        free, p = there.copy(), np.c_[x[there], TURN * aim[there]]
+        for low, high, step, q in self.pieces:
+            if low < aim[there].max() + 0.1 and high > aim[there].min() - 0.1:
+                free[there] &= ~np.isfinite(cKDTree(q, balanced_tree=False, compact_nodes=False).query(p, distance_upper_bound=0.9 * step, workers=threads)[0])
+        m, many = whole_cells(ndi.binary_dilation(free, np.ones((3, 3), bool)) & there)
+        if many >= SCRAP:
+            keep = dict({k: meta[k] for k in ("coordinates", "volume") if k in meta}, voxel_size_um=meta["voxel_size_um"], scale=[2 * v for v in meta["scale"]])
+            self.write(x, np.moveaxis((x[..., ::-1] + 0.5) / scale - 0.5, -1, 0), m, aim, meta["voxel_size_um"], keep, "TurnLinks", 0, "_gap")
 
     def list(self):
         with open(self.to + "/renumbered.csv", "w") as f:
@@ -664,7 +676,7 @@ def main():
         fine, on = windings.pop(k)
         _, support, meta = tifxyz.load(f"{source}/windings/{w}")
         if theirs:
-            theirs.gaps(k, fine, on, scan / UM, meta["voxel_size_um"], meta)
+            theirs.gaps(k, fine, scan / UM, meta, a.threads)
         trust = tifffile.imread(f"{source}/windings/{w}/trust.tif") if os.path.exists(f"{source}/windings/{w}/trust.tif") else None
         fine = (fine + 0.5) * (UM / scan) - 0.5
         there = np.isfinite(fine).all(-1)

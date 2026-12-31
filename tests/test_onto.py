@@ -184,10 +184,10 @@ def check_renumbered(check, was, now, torn=False):
     after, here = right(now, lambda name: "_gap" not in name)
     place = lambda p: set(map(tuple, np.round(p * 64).astype(int).tolist()))
     kept = place(here)
-    check(f"renumbered{' though torn' * torn}: {100 * before:.1f} % of the vertices count right before, {100 * after:.1f} % after", before < 0.95 and after > 0.985)
-    check(f"no vertex has moved, {100 * len(kept) / len(place(there)):.1f} % are there", kept <= place(there) and len(kept) > 0.97 * len(place(there)))
+    check(f"renumbered{' though torn' * torn}: {100 * before:.1f} % of the vertices count right before, {100 * after:.1f} % after", before < 0.95 and after > 0.998)
+    check(f"no vertex has moved, {100 * len(kept) / len(place(there)):.1f} % are left", kept <= place(there) and len(kept) > 0.9 * len(place(there)))
     both, more = right(now)
-    check(f"with our own in its gaps, {len(more) - len(here):,} vertices more: {100 * both:.1f} %", len(more) > len(here) and both > 0.975)
+    check(f"with our own in its gaps, {len(more) - len(here):,} vertices more: {100 * both:.1f} %", len(more) > len(here) and both > 0.99)
 
 
 def main():
