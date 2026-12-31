@@ -1,0 +1,77 @@
+name: Inside the real VC3D on a Mac and on Windows
+
+# The same as vc3d.yml, with the packages that the team has published for the Mac and for Windows, and the page in the browser that opens by itself there.
+on:
+  push:
+    branches: [desktop]
+    paths: ["src/tl_vc3d.py", "src/tl_store.py", "tests/in_vc3d.py", ".github/workflows/desktop.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  try:
+    name: ${{ matrix.v.name }}
+    runs-on: ${{ matrix.v.on }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        v:
+          - {name: "VC3D on a Mac, the page in Safari", on: macos-15, asset: "^VC3D-.*macos.*zip$", platform: cocoa, browser: ""}
+          - {name: "VC3D on a Mac, the page in Chrome", on: macos-15, asset: "^VC3D-.*macos.*zip$", platform: cocoa, browser: "/tmp/chrome.sh %s &"}
+          - {name: "VC3D on Windows, the page in Edge", on: windows-2025, asset: "^VC3D-.*win64.zip$", platform: windows, browser: ""}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      QT_QPA_PLATFORM: ${{ matrix.v.platform }}
+      QT_FORCE_STDERR_LOGGING: "1"
+      PYTHONUTF8: "1"
+      ASSET: ${{ matrix.v.asset }}
+      CHOSEN: ${{ matrix.v.browser }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: For the test alone, tl_vc3d.py needs nothing but Python
+        run: pip install -q numpy tifffile imagecodecs pillow
+      - name: VC3D, as the team has published it last
+        run: |
+          tag=$(gh api "repos/ScrollPrize/villa/releases?per_page=100" --jq "[.[] | select(any(.assets[]; .name | test(\"$ASSET\")))][0].tag_name"); echo "release $tag"
+          one=$(gh api "repos/ScrollPrize/villa/releases/tags/$tag" --jq "[.assets[].name | select(test(\"$ASSET\"))][0]"); echo "$one"
+          mkdir vc3d && gh release download "$tag" -R ScrollPrize/villa --pattern "$one" -D vc3d && ls -l vc3d
+          if [ "$RUNNER_OS" = macOS ]; then ditto -x -k "vc3d/$one" vc3d && xattr -cr vc3d/VC3D.app; program=vc3d/VC3D.app/Contents/MacOS/VC3D
+          else (cd vc3d && 7z x -y "$one" > /dev/null); program=$(find vc3d -iname VC3D.exe | head -n 1); fi
+          ls -l "$program" && echo "PROGRAM=$program" >> "$GITHUB_ENV"
+          printf '#!/bin/sh\npkill -f /tmp/chrome_profile; rm -rf /tmp/chrome_profile\nexec "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --no-sandbox --disable-gpu --no-first-run --user-data-dir=/tmp/chrome_profile "$1" > /tmp/chrome.log 2>&1\n' > /tmp/chrome.sh && chmod +x /tmp/chrome.sh
+          if [ -n "$CHOSEN" ]; then echo "BROWSER=$CHOSEN" >> "$GITHUB_ENV"; fi
+      - name: Two clicks and a fibre, on the page with the middle of PHerc. 358
+        timeout-minutes: 20
+        run: python -u tests/in_vc3d.py "$PROGRAM" -- --sample PHerc0358 --page pherc0358 --at 3666,2471,7158 --at 3986,4391,7230 --fibre examples/prize_fibres/06_PHerc0358.json --pieces 259145 --out shots/page 2>&1 | grep -v "WARN\|\[lasagna\|avahi" ; exit ${PIPESTATUS[0]}
+      - name: The whole scroll, clicks in two of its parts
+        if: ${{ !cancelled() }}
+        timeout-minutes: 20
+        run: python -u tests/in_vc3d.py "$PROGRAM" -- --sample PHerc0358 --at 3986,4391,7230 --at 2234,2632,9720 --out shots/whole 2>&1 | grep -v "WARN\|\[lasagna\|avahi" ; exit ${PIPESTATUS[0]}
+      - name: The pictures in the log
+        if: always()
+        run: |
+          tail -n 5 /tmp/chrome.log || true
+          if [ "$RUNNER_OS" = macOS ]; then screencapture -x screen.png || true; fi
+          python - <<'END'
+          import base64, glob, io
+          from PIL import Image
+          for f in sorted(glob.glob("shots/*/*.png") + glob.glob("screen.png")):
+              i = Image.open(f).convert("RGB"); i.thumbnail((1100, 1100)); b = io.BytesIO(); i.save(b, "JPEG", quality=60)
+              print("PICTURE", f.replace("\\", "_").replace("/", "_")); t = base64.b64encode(b.getvalue()).decode()
+              for k in range(0, len(t), 3000): print("B64", t[k:k + 3000])
+          END

@@ -182,7 +182,7 @@ def main():
         assert np.mean(along < 0.1) > 0.6, along
         if a.pieces:
             assert f": {a.pieces:,} pieces" in line, line
-    ours.run.send_signal(2)
+    ours.run.terminate() if os.name == "nt" else ours.run.send_signal(2)  # on Windows Ctrl-C would reach this program, too
     ours.run.wait(60)
     state = bridge.ask("state.get")
     print("afterwards:", state["routes"], [s["name"] for s in bridge.ask("segments.list")["segments"]], flush=True)
