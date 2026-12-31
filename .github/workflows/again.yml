@@ -1,0 +1,89 @@
+name: The pairs of marks and three prize scrolls once more
+
+# The run of the main numbers of 31 December gave 91.1 instead of 91.4 % for the pairs of human marks in Scroll 1: since surfaces are sampled more finely (src/eval/windings.py), the 24
+# nearest samples of a place no longer reached as far. Asked once more after that was mended.
+on:
+  push:
+    branches: [correct]
+    paths: [.github/workflows/again.yml]
+
+permissions:
+  contents: read
+
+env:
+  DATA: https://github.com/marttibot/turnlinks-data/raw/main
+  SCROLLTURNS: https://github.com/NikhilGogu/scrollturns/releases/download/v0.1.0/pherc332_surfaces.zip
+  AXWRAPS: https://github.com/axquiles/AxWraps/releases/download/v1.2.0/PHerc0332_sheets.zip
+  PELURUS: https://huggingface.co/datasets/neimasilk/pelurus-fields/resolve/main/surfaces/PHerc0332_x1.5_settled.tar
+  VOLUTA: https://github.com/AndreasHad04/voluta-pherc0332/releases/latest/download/PHerc0332_turns_fine.zip
+  MAX: https://dl.ash2txt.org/community-uploads/forrest/volcomp/PHerc0332/segments
+  SHEETWALK: https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0
+  SHEETVOTE: https://github.com/samvsnvsn/sheetvote/releases/download/patches-v1
+
+jobs:
+  prize:
+    name: ${{ matrix.one.scroll }}, whole
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        one:  # the planes of the surface level between the lowest and the highest winding, and the files
+          - {scroll: PHerc0125, low: 870, high: 10360, ours: PHerc0125_best_windings_1 PHerc0125_best_windings_2}
+          - {scroll: PHerc0813, low: 990, high: 8360, ours: PHerc0813_best_windings}
+          - {scroll: PHerc1218, low: 760, high: 11070, ours: PHerc1218_best_windings}
+    env:
+      S: ${{ matrix.one.scroll }}
+      LOW: ${{ matrix.one.low }}
+      HIGH: ${{ matrix.one.high }}
+      OURS: ${{ matrix.one.ours }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt && make -j4
+      - name: Our windings, those of sheetwalk, and the patches of sheetvote
+        run: |
+          mkdir ours sw && for one in $OURS; do curl -sSfL --retry 8 -o one.zip "$DATA/$one.zip" && unzip -q -o one.zip -d ours && rm one.zip; done
+          curl -sSfL --retry 8 -o sw.tar.xz "$SHEETWALK/$S-windings.tar.xz" && tar -xf sw.tar.xz -C sw && rm sw.tar.xz
+          curl -sSfL --retry 8 -o patches.zip "$SHEETVOTE/${S}_s2.zip"
+          for one in ours sw; do echo "$one=$(dirname "$(dirname "$(find $one -name z.tif | head -n 1)")")" | tee -a "$GITHUB_ENV"; done
+      - name: On how many windings does a patch lie
+        run: |
+          mkdir got; q=$(( (HIGH - LOW + 3) / 4 ))  # in four parts of the height, for the memory
+          for k in 0 1 2 3; do
+            python src/eval/by_patches.py "configs/$S.json" patches.zip "TurnLinks=$ours" "sheetwalk=$sw" --planes "$((LOW + k * q)):$((LOW + (k + 1) * q))" --json "got/prize-$S-$k.json"
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: prize-${{ matrix.one.scroll }}
+          path: got
+          retention-days: 90
+
+  marks:
+    name: Pairs of human marks in Scroll 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt && make -j4
+      - run: |
+          python src/eval/marked_pairs.py make pairs.csv
+          python turnlinks.py at PHercParis4 pairs.csv --pairs --level 2 --alone --out answer.csv
+          mkdir got && python src/eval/marked_pairs.py score answer.csv | tee got/marks.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: marks
+          path: got
+          retention-days: 90
