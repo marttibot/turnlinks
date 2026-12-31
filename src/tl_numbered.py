@@ -14,7 +14,8 @@ with each other, has left its sheet: it moves nothing. What does not make more o
 NUMBERED holds points along fibres, each with its winding, counted through the whole scroll. Where the count begins does not matter.
 - Records as the Vesuvius Challenge team makes them for its spiral fit of PHerc. 332 (anchors_train_records.json): a list of
   {"p": [x, y, z], "w_cont": 23.41, "source_fiber": "NAME"}. w_cont grows along the sheet, by one for every time round.
-- Point collections of VC3D whose winding numbers are absolute; each collection counts as one fibre.
+- Point collections of VC3D whose winding numbers are absolute; each collection counts as one fibre. Whole numbers, which go up by one where
+  the sheet passes an angle of 0 on its way outward, the side of the core towards x, as in the files of the team.
 --um is the voxel size of the positions, if the file does not say it ("voxel_size_um") and it is not that of the surface level.
 --long: so many millimetres of fibre have to say that a winding is missing (28; that is 60 points of the team, which lie 0.47 mm apart).
 --most: so many windings are put right at most.

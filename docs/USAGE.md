@@ -224,7 +224,7 @@ python3 turnlinks.py marks OUT project.vcobj --rings numbered.json --um 9.6
 `numbered.json` holds points along these fibres, each with its winding, counted through the whole scroll. Where the count begins does not matter. Two forms are read:
 
 - the records that the team makes for its spiral fit of PHerc. 332 ([`anchors_train_records.json`](https://dl.ash2txt.org/datasets/spiral_datasets/PHerc0332/20251211183505/)): a list of `{"p": [x, y, z], "w_cont": 23.41, "source_fiber": "NAME"}`. `w_cont` grows along the sheet, by one for every time round;
-- point collections of VC3D whose winding numbers are absolute, one collection for each fibre.
+- point collections of VC3D whose winding numbers are absolute, one collection for each fibre. These are whole numbers. As in the files of the team they go up by one where the sheet, on its way outward, passes the side of the core that lies towards x (an angle of 0), so a fibre that crosses this side has two numbers.
 
 All numbered fibres are first taken together, from the core outward: by how much is the count off along each of them? Where that changes from one fibre to the next, a winding is missing or counted twice between the two. If at least 3 cm of fibre say so, it is put right all the way round and at every height. Only then the fibres and other marks go in, as above. Without `--rings` a few numbered fibres mostly do next to nothing, because each of them is content with a small tear in the sheet beside it. (If you have the numbered points and no store of fibres: `marks OUT numbered.json --rings`.) `python3 src/tl_numbered.py OUT numbered.json` leaves the numbers of the run as they are, and only says where windings are missing or too many.
 
