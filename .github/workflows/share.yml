@@ -30,7 +30,7 @@ name: How many fibres does it take?
 # the program is the same. It will be told, whatever comes out. Nothing will be chosen by it. (Begun again a quarter of an hour later: two of our classes had
 # a function of the same name, and every job would have broken off at the first fibre. That was run 53041067808.)
 #
-# Added on 31 December, 23:00 UTC, when eleven of the twenty jobs of the third run were done. In most rounds 9, 17 and 35 fibres do what they should. Two things
+# Added on 31 December, 22:50 UTC, when eleven of the twenty jobs of the third run were done. In most rounds 9, 17 and 35 fibres do what they should. Two things
 # went wrong. In round 1, with scrollturns and with AxWraps, 9 and 17 fibres found nothing: only one of them lay further in than the place where a winding is
 # counted twice, and less than 3 cm of it on a detected sheet. And in round 2, with AxWraps, 35 fibres made it worse (22.9 -> 40.2 % of the points): the new
 # step had done the right thing, but then came step 3 of the old recipe, the counts at single heights (count_round in src/eval/remake_0332.py). It was made for
