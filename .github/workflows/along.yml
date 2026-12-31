@@ -1,0 +1,66 @@
+name: Closed windings along the fibres of the annotators, once more
+
+# docs/RESULTS.md, "Side by side": on how much of their way do the closed windings of several programs stay with a traced fibre? Until noon of 31 December grids of 81 to 98 um
+# had been read with gaps (src/eval/windings.py). So the published unrollings are asked again. Shares of the length of all fibres only.
+on:
+  push:
+    branches: [correct]
+    paths: [.github/workflows/along.yml]
+
+permissions:
+  contents: read
+
+env:
+  SW: https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0
+  AH: https://github.com/AndreasHad04
+  DATA: https://github.com/marttibot/turnlinks-data/raw/main
+
+jobs:
+  along:
+    name: ${{ matrix.one.s }}, ${{ matrix.one.who }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        one:
+          - {s: PHerc0332, who: VOLUTA-turns, from: "$AH/voluta-pherc0332/releases/download/v1.1/PHerc0332_turns.zip", more: "yes"}
+          - {s: PHerc0332, who: nwc-spiral, from: "https://dl.ash2txt.org/community-uploads/forrest/volcomp/PHerc0332/segments/nwc-spiral-20261222/", more: "yes"}
+          - {s: PHerc0332, who: TurnLinks-alone, from: "$DATA/PHerc0332_windings.zip"}
+          - {s: PHerc0332, who: TurnLinks-best, from: "$DATA/PHerc0332_best_windings.zip"}
+          - {s: PHerc0139, who: sheetwalk, from: "$SW/PHerc0139-windings.tar.xz"}
+          - {s: PHerc0139, who: VOLUTA, from: "$AH/pherc139-unrolled/releases/download/v1.2/PHerc0139_turns.zip"}
+          - {s: PHerc0139, who: TurnLinks-alone, from: "$DATA/PHerc0139_windings_1.zip $DATA/PHerc0139_windings_2.zip"}
+          - {s: PHerc0139, who: TurnLinks-best, from: "$DATA/PHerc0139_best_windings.zip"}
+          - {s: PHerc1451, who: sheetwalk, from: "$SW/PHerc1451-windings.tar.xz"}
+          - {s: PHerc1451, who: VOLUTA, from: "$AH/voluta-pherc1451/releases/download/v1.0/PHerc1451_turns.zip"}
+          - {s: PHerc1451, who: TurnLinks-best, from: "$DATA/PHerc1451_best_windings.zip"}
+          - {s: PHercMANB, who: sheetwalk, from: "$SW/PHercMANB-windings.tar.xz"}
+          - {s: PHercMANB, who: VOLUTA, from: "$AH/voluta-phercmanb/releases/download/v1.0/PHercMANB_turns.zip"}
+          - {s: PHercMANB, who: TurnLinks-best, from: "$DATA/PHercMANB_best_windings.zip"}
+          - {s: PHercParis4, who: sheetwalk, from: "$SW/PHercParis4-windings.tar.xz"}
+          - {s: PHercParis4, who: VOLUTA, from: "$AH/voluta-paris4/releases/download/v1.2/PHercParis4_turns.zip"}
+          - {s: PHercParis4, who: scrollturns, from: "https://github.com/NikhilGogu/scrollturns/releases/download/v0.1.0/scroll1_surfaces.zip"}
+          - {s: PHercParis4, who: TurnLinks-best, from: "$DATA/PHercParis4_best_windings_1.zip $DATA/PHercParis4_best_windings_2.zip"}
+    env:
+      S: ${{ matrix.one.s }}
+      NAME: ${{ matrix.one.who }}
+      FROM: ${{ matrix.one.from }}
+      MORE: ${{ matrix.one.more }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt && make -j4
+      - run: |
+          for one in $(eval echo "$FROM"); do python .github/correct.py --fetch "$one" it; done
+          python .github/correct.py --find it "" "$NAME" "" "configs/$S.json" | tee -a "$GITHUB_ENV"
+          python .github/correct.py --fibres team fibres "$S" | tee -a "$GITHUB_ENV"
+      - run: python src/eval/along.py "configs/$S.json" "$GIVEN" "$NAME=$FOLDER"
+      - if: env.MORE == 'yes'
+        run: python src/eval/benchmark_0332.py "$NAME=$FOLDER"; python .github/fr20/parts.py "$NAME=$FOLDER" | grep -v EVERY
