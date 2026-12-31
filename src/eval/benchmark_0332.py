@@ -29,7 +29,6 @@ import argparse
 import json
 import os
 import sys
-import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
@@ -54,12 +53,7 @@ def held_patches():
 
     def get(name):
         for c in "zyx":
-            path = f"{folder}{name}/{c}.tif"
-            if not os.path.exists(path):
-                os.makedirs(os.path.dirname(path), exist_ok=True)
-                with urllib.request.urlopen(eval_0332.BASE + PATCHES + f"{name}/{c}.tif", timeout=60) as r, open(path + ".part", "wb") as f:
-                    f.write(r.read())
-                os.replace(path + ".part", path)
+            C.cached(eval_0332.BASE + PATCHES + f"{name}/{c}.tif", f"{folder}{name}/{c}.tif")  # asks again if the server drops a connection
         x = np.stack([tifffile.imread(f"{folder}{name}/{c}.tif").astype(float) for c in "zyx"], -1)
         x[~((x > 0).all(-1) & np.isfinite(x).all(-1))] = np.nan
         return name, (x + 0.5) / 2 - 0.5, area[name]
