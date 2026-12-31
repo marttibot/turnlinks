@@ -12,8 +12,8 @@ permissions:
 
 env:
   DATA: https://github.com/marttibot/turnlinks-data/raw/main
-  WINDINGS: https://github.com/axquiles/AxWraps/releases/download/v1.2.0/PHerc0332_sheets.zip
-  WHO: AxWraps
+  WINDINGS: https://huggingface.co/datasets/neimasilk/pelurus-fields/resolve/main/surfaces/PHerc0332_x1.5_settled.tar
+  WHO: pelurus
 
 jobs:
   held:
