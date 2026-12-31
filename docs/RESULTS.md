@@ -825,7 +825,7 @@ With scrollturns, 5 of the 22 held fibres got better by more than 2 % of their p
 | the other fibres, mean | 10.1 % | 10.4 % | 18.8 % | 11.5 % | 15.7 % | 20.7 % |  |
 | better, worse by more than 2 % of their points |  | 47, 32 |  | 146, 13 |  | 114, 22 |  |
 
-*Each constant comes from the four parts that were given. FR20 is there for scale: it was given all of these fibres, and it is another program with other data.*
+*Each constant comes from the four parts that were given. FR20 is there for scale: it was given all of these fibres, and it is another program with other data. Measured again on 31 December, with the program as it is now, on GitHub's machines: 12.3 % and 2 fibres, 21.5 % and 19, 30.0 % and 35 ([all main numbers](CLAIMS.md)).*
 
 **Would simple rules do?** The same given fibres, without a solver: every held-back point takes over by how much the unrolling is off at given points near it ([no_solver.py](../src/eval/no_solver.py)). Points on a wrong winding, mean of the fibres (in brackets: fibres mostly on a wrong one; max-unroll in its version of 24 December):
 
