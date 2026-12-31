@@ -47,7 +47,7 @@ LONG = 10  # pieces, 2 to 3 mm: so long the difference stays what it is on eithe
 CALM = 40  # pieces on either side of a place where the two agree
 SURE = 300  # of 1000: a piece lies clearly on a winding
 APART = 2.0  # mm between two borders that are looked at
-TRIED = list(itertools.product((("inside",), ("inner half",), ("outer",), ("outside",), ("inside", "outer"), ("inside", "outside"), ("inside", "inner half", "outer"), ("inside", "inner half", "outside"), ("inner half", "outer")), ((0.15, 1.5), (0.2, 2.5), (0.3, 4.0)), (False, True)))
+TRIED = list(itertools.product((("inside",), ("inner half",), ("middle",), ("outer",), ("inside", "outer"), ("inner half", "outer"), ("inside", "inner half", "outer")), ((0.06, 0.4), (0.1, 0.6), (0.1, 1.0), (0.15, 1.5), (0.2, 2.5)), (True,)))
 
 
 class Part:
@@ -145,6 +145,14 @@ class Views(runs_on.Views):
         return q and {n: q[n] if n == "shape" else np.asarray(q[n], np.int32 if n == "mine" else np.float32) for n in ("mine", "col", "row", "shape")}
 
 
+    def beside(self, k, step):
+        """The next sheet outward (step 1) or inward (-1), as the first unrolling counts, beside the same piece; or None"""
+        t, z = self.table, self.session.place[k, 0]
+        near = np.flatnonzero((np.abs(t["place"][:, 0] - z) < tl_strip.LAYER) & (t["said"][:, 0, 1] > 0))
+        off = t["said"][near, 0, 0] + t["past"][near] - t["said"][k, 0, 0] - t["past"][k] - step
+        return self.at(near[np.abs(off).argmin()], 0) if len(near) and np.abs(off).min() < 0.01 else None
+
+
 WORK = ()  # for at_place(): the views, the places, the measures, mm of a pixel
 
 
@@ -155,7 +163,8 @@ def at_place(j):
     part, (ours, theirs) = views.session, (views.at(k, by) for by in (0, 1))
     if not ours or not theirs:
         return calm is None, None
-    said = runs_on.compare(views, float(part.place[k, 0]), ours, theirs, calm, measures, mm)
+    beside = [v for step in (-1, 1) if (v := views.beside(k, step))] if calm is not None else []
+    said = runs_on.compare(views, float(part.place[k, 0]), ours, theirs, calm, measures, mm, beside)
     for q in said:
         if q:
             q[0].update(part=part.name, area=f"{part.name} {int(8 * part.past[k])} {int(part.said[k, 0, 0]) // 5}", wide=f"{part.name} {int(4 * part.past[k])}")
