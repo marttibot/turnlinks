@@ -1,6 +1,6 @@
 name: The main numbers, measured again
 
-# The numbers on the front page, measured from the start on GitHub's own machines (four cores, no GPU), from files that anybody can fetch: this
+# The numbers on the front page (31 December 2026), measured from the start on GitHub's own machines (four cores, no GPU), from files that anybody can fetch: this
 # repository, turnlinks-data, the data of the Vesuvius Challenge, and the releases of the unrollings that are compared. At the end of the run is a
 # table: what the pages say, and what has come out this time.
 # To run it yourself: fork this repository, open "Actions", choose this workflow, press "Run workflow". It costs nothing and takes about two hours.
