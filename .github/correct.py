@@ -139,7 +139,7 @@ percent = lambda k: [f"{100 * q[k]:.1f} %" for q in ways]
 print(f"# {called}, corrected with the fibres of the team\n")
 print(f"PHerc. 332. Given were {steps['fibres']}; the 22 fibres, the lines and the patches of the benchmark were not. You get it back in two ways, with the same numbers:"
       f"\n\n- `windings`: {windings} closed windings, one surface for each. They lie on yours wherever those have the sheet.\n- `renumbered`: your own surfaces, and no vertex has moved. Only the"
-      " numbers change, and a winding is cut where they do; `renumbered.csv` lists all pieces. Where yours have a gap, a part of ours lies beside them (`_gap`).\n")
+      " numbers change, and a winding is cut where they do; `renumbered.csv` lists all pieces. Where yours have a gap, a part of ours lies beside them (`_gap`). They count as you do; `windings` counts as TurnLinks' other files of this scroll.\n")
 print(f"| | {called} | `windings` | `renumbered` |\n|---|---:|---:|---:|")
 row("**the fibres that were given:** so often the number changes along them", False, was["changes"], now["changes"], "the same")
 row("**the team's benchmark, not given:** points of its 22 fibres on a wrong winding", False, *percent("held_fibre_off"))
