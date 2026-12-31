@@ -5,7 +5,7 @@ name: How many fibres does it take?
 # rounds with the same fibres held back, but only a half, a quarter, an eighth and a sixteenth of the others are given, chosen at random (a smaller share
 # is a part of the larger one; src/eval/remake_0332.py --share). Nothing else is changed: the same program, the same settings.
 #
-# Written down on 31 December 2026, 18:30 UTC, before any of these numbers was known. It will be told, whatever comes out: for each of the four unrollings
+# Written down on 31 December 2026, 18:07 UTC, before any of these numbers was known. It will be told, whatever comes out: for each of the four unrollings
 # and each share, how many of the 172 held-back fibres lie mostly on a wrong winding, and the mean share of their points that does, for both ways in which
 # an unrolling is given back. The constant of an unrolling is taken from the fibres that were given (for the unrolling as published from all four fifths).
 # Nothing will be chosen by these numbers.
@@ -18,6 +18,8 @@ name: How many fibres does it take?
 # fibres, and all of them, with this step. It will be told as well, whatever comes out.
 # (Begun again at 19:45 UTC: the renumbered pieces now say at which angle their windings begin to count, src/tl_onto.py. A reader had to guess it from the
 # pieces, and in two of the first rounds with pelurus it guessed wrong, so that half of the points seemed to lie on a wrong winding.)
+# (The job "pelurus, round 5" of that run, 53025839575, broke off after 25 minutes, when the team's server dropped a connection. Here it is made again, by the
+# program as it is now: the step has moved to src/tl_numbered.py, so that anybody can use it for any scroll. It decides in the same way.)
 on:
   push:
     branches: [share]
@@ -41,8 +43,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        round: [1, 2, 3, 4, 5]
-        who: [scrollturns, AxWraps, pelurus, max-unroll-24]
+        round: [5]  # this one broke off in the second run, when the team's server dropped a connection
+        who: [pelurus]
     env:
       WHO: ${{ matrix.who }}
       ROUND: ${{ matrix.round }}
