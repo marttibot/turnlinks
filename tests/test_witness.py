@@ -5,6 +5,7 @@ better than each of the two."""
 
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -104,6 +105,7 @@ def main():
         fits = [own[r["chunk_b"]][r["b"], 0] - own[r["chunk_a"]][r["a"], 0] == r["d"] and own[r["chunk_a"]][r["a"], 1] > 500 for r in ties]
         ends = np.array([z[c][i] for c, i in zip(ties["chunk_a"], ties["a"])])
         check(f"{len(ties)} ties at both ends, each as the other one counts", len(ties) == 400 and all(fits) and ((ends < about["z0"] + 24) | (ends >= about["z1"] - 24)).all() and np.ptp(ends) > 24)
+        check(f"none of them spans more than half of the count: at most {np.abs(ties['d']).max()} windings", 2 * np.abs(ties["d"]).max() <= int(re.search(r"(\d+) windings", said.stdout)[1]) + 1)
         said_ = np.concatenate([own[int(c[1:])] for c in chunks])
         clear, loose, (r, tied) = said_[:, 1] > 500, T.label(folder)[1], T.label(folder, MARKS=folder + "/marks.bin")
         a, b = (100 * T.equal(v[clear], said_[clear, 0]) for v in (loose, tied))

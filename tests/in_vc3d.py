@@ -96,8 +96,15 @@ def main():
     import tl_vc3d
 
     program = Program("VC3D", [*vc3d, "--agent-bridge"], env=dict(os.environ, QT_QPA_PLATFORM=os.environ.get("QT_QPA_PLATFORM", "offscreen")))
-    program.wait("VC3D-AGENT-BRIDGE: listening")
-    bridge, begun = tl_vc3d.Bridge(), time.time()
+    bridge, begun = None, time.time()
+    while bridge is None:  # on Windows a program with a window says nothing here, so it is asked
+        try:
+            bridge = tl_vc3d.Bridge()
+        except tl_vc3d.Nobody as e:
+            if program.run.poll() is not None or time.time() > begun + 240:
+                raise SystemExit(f"{e}. VC3D: {program.run.poll()}, its last lines: {[*program.lines.queue][-6:]}") from None
+            time.sleep(1)
+    begun = time.time()
     print("VC3D", bridge.about, flush=True)
     bridge.ask("catalog.list_samples", refresh=True)  # as the window of the catalogue does it
     if a.first:

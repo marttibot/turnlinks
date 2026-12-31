@@ -15,7 +15,9 @@ import os
 import re
 import sys
 import urllib.parse
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
+
+from tl_vc3d import Server
 
 SITE = "https://marttibot.github.io"
 PAGES = (("PHerc0332", SITE + "/turnlinks-data/pherc0332/"), ("Scroll 1, 18 mm", SITE + "/turnlinks-data/scroll1_slab/"))
@@ -72,7 +74,7 @@ class Marks(BaseHTTPRequestHandler):
 
 
 def serve(file, port=8765, page=None):
-    server = ThreadingHTTPServer(("127.0.0.1", port), Marks)
+    server = Server(("127.0.0.1", port), Marks)
     server.file, server.page = os.path.abspath(file), page
     return server
 
