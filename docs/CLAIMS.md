@@ -2,7 +2,7 @@
 
 On 31 December 2026 one workflow has measured the main numbers of these pages once more, on GitHub's own machines (four cores, no graphics card), from files that anybody can fetch: this repository, [turnlinks-data](https://github.com/marttibot/turnlinks-data), the open data of the Vesuvius Challenge, and the releases of the unrollings that are compared. The unrollings themselves are taken as they were published; every correction with fibres is made again from the start, and every evaluation. [This is the run](https://github.com/marttibot/turnlinks/actions/runs/52867303096), and [this is the workflow](../.github/workflows/claims.yml).
 
-**Do it yourself:** fork this repository, open *Actions*, choose *The main numbers, measured again*, and press *Run workflow*. It costs nothing and takes about an hour and a half. The same table stands at the end of your run.
+**Do it yourself:** fork this repository and leave the copy public (in a private one the machines are not free). Open *Actions* in it, press the green button that allows its workflows, choose *The main numbers, measured again*, and press *Run workflow*. It costs nothing and takes about an hour and a half. The same table stands at the end of your run.
 
 | | on the pages | measured again, 31 December |
 |---|---:|---:|
