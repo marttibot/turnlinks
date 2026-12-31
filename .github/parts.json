@@ -1,53 +1,5 @@
 [
  {
-  "name": "pherc0268_z816",
-  "config": "PHerc0268",
-  "planes": "816:2688",
-  "one": "1",
-  "other": "https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc0268-windings.tar.xz",
-  "called": "sheetwalk",
-  "say": "4",
-  "about": "16 mm of PHerc. 268, a scroll of the 2027 Grand Prize and the most crushed of the 13, planes 816 to 2,688 of the scan. It was made without any fibre, counts its windings as sheetwalk does, and gives sheetwalk a strong say. Nobody has checked the numbers. <a href=\"https://github.com/marttibot/turnlinks\">What is this?</a>",
-  "credit": "made with <a href=\"https://github.com/musicowololo-source/sheetwalk\" target=\"_blank\" rel=\"noopener\">sheetwalk</a> by musicowololo-source (CC BY-NC 4.0) as a strong second opinion",
-  "release": true
- },
- {
-  "name": "pherc0268_z2496",
-  "config": "PHerc0268",
-  "planes": "2496:3504",
-  "one": "1",
-  "other": "https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc0268-windings.tar.xz",
-  "called": "sheetwalk",
-  "say": "4",
-  "about": "9 mm of PHerc. 268, a scroll of the 2027 Grand Prize and the most crushed of the 13, planes 2,496 to 3,504 of the scan. It was made without any fibre, counts its windings as sheetwalk does, and gives sheetwalk a strong say. Nobody has checked the numbers. <a href=\"https://github.com/marttibot/turnlinks\">What is this?</a>",
-  "credit": "made with <a href=\"https://github.com/musicowololo-source/sheetwalk\" target=\"_blank\" rel=\"noopener\">sheetwalk</a> by musicowololo-source (CC BY-NC 4.0) as a strong second opinion",
-  "release": true
- },
- {
-  "name": "pherc0268_z3312",
-  "config": "PHerc0268",
-  "planes": "3312:4080",
-  "one": "1",
-  "other": "https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc0268-windings.tar.xz",
-  "called": "sheetwalk",
-  "say": "4",
-  "about": "7 mm of PHerc. 268, a scroll of the 2027 Grand Prize and the most crushed of the 13, planes 3,312 to 4,080 of the scan. It was made without any fibre, counts its windings as sheetwalk does, and gives sheetwalk a strong say. Nobody has checked the numbers. <a href=\"https://github.com/marttibot/turnlinks\">What is this?</a>",
-  "credit": "made with <a href=\"https://github.com/musicowololo-source/sheetwalk\" target=\"_blank\" rel=\"noopener\">sheetwalk</a> by musicowololo-source (CC BY-NC 4.0) as a strong second opinion",
-  "release": true
- },
- {
-  "name": "pherc0268_z3888",
-  "config": "PHerc0268",
-  "planes": "3888:4608",
-  "one": "1",
-  "other": "https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc0268-windings.tar.xz",
-  "called": "sheetwalk",
-  "say": "4",
-  "about": "6 mm of PHerc. 268, a scroll of the 2027 Grand Prize and the most crushed of the 13, planes 3,888 to 4,608 of the scan. It was made without any fibre, counts its windings as sheetwalk does, and gives sheetwalk a strong say. Nobody has checked the numbers. <a href=\"https://github.com/marttibot/turnlinks\">What is this?</a>",
-  "credit": "made with <a href=\"https://github.com/musicowololo-source/sheetwalk\" target=\"_blank\" rel=\"noopener\">sheetwalk</a> by musicowololo-source (CC BY-NC 4.0) as a strong second opinion",
-  "release": true
- },
- {
   "name": "pherc0268_z4416",
   "config": "PHerc0268",
   "planes": "4416:5088",
@@ -55,7 +7,7 @@
   "other": "https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc0268-windings.tar.xz",
   "called": "sheetwalk",
   "say": "4",
-  "about": "6 mm of PHerc. 268, a scroll of the 2027 Grand Prize and the most crushed of the 13, planes 4,416 to 5,088 of the scan. It was made without any fibre, counts its windings as sheetwalk does, and gives sheetwalk a strong say. Nobody has checked the numbers. <a href=\"https://github.com/marttibot/turnlinks\">What is this?</a>",
+  "about": "6 mm of PHerc. 268, a scroll of the 2027 Grand Prize and the most crushed of the 13, planes 4,416 to 5,088 of the scan. It was made without any fibre, with a strong say of sheetwalk, and counts for itself. Nobody has checked the numbers. <a href=\"https://github.com/marttibot/turnlinks\">What is this?</a>",
   "credit": "made with <a href=\"https://github.com/musicowololo-source/sheetwalk\" target=\"_blank\" rel=\"noopener\">sheetwalk</a> by musicowololo-source (CC BY-NC 4.0) as a strong second opinion",
   "release": true
  },
@@ -67,19 +19,7 @@
   "other": "https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc0268-windings.tar.xz",
   "called": "sheetwalk",
   "say": "4",
-  "about": "6 mm of PHerc. 268, a scroll of the 2027 Grand Prize and the most crushed of the 13, planes 4,896 to 5,616 of the scan. It was made without any fibre, counts its windings as sheetwalk does, and gives sheetwalk a strong say. Nobody has checked the numbers. <a href=\"https://github.com/marttibot/turnlinks\">What is this?</a>",
-  "credit": "made with <a href=\"https://github.com/musicowololo-source/sheetwalk\" target=\"_blank\" rel=\"noopener\">sheetwalk</a> by musicowololo-source (CC BY-NC 4.0) as a strong second opinion",
-  "release": true
- },
- {
-  "name": "pherc0268_z5424",
-  "config": "PHerc0268",
-  "planes": "5424:6240",
-  "one": "1",
-  "other": "https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc0268-windings.tar.xz",
-  "called": "sheetwalk",
-  "say": "4",
-  "about": "7 mm of PHerc. 268, a scroll of the 2027 Grand Prize and the most crushed of the 13, planes 5,424 to 6,240 of the scan. It was made without any fibre, counts its windings as sheetwalk does, and gives sheetwalk a strong say. Nobody has checked the numbers. <a href=\"https://github.com/marttibot/turnlinks\">What is this?</a>",
+  "about": "6 mm of PHerc. 268, a scroll of the 2027 Grand Prize and the most crushed of the 13, planes 4,896 to 5,616 of the scan. It was made without any fibre, with a strong say of sheetwalk, and counts for itself. Nobody has checked the numbers. <a href=\"https://github.com/marttibot/turnlinks\">What is this?</a>",
   "credit": "made with <a href=\"https://github.com/musicowololo-source/sheetwalk\" target=\"_blank\" rel=\"noopener\">sheetwalk</a> by musicowololo-source (CC BY-NC 4.0) as a strong second opinion",
   "release": true
  },
@@ -91,7 +31,7 @@
   "other": "https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc0268-windings.tar.xz",
   "called": "sheetwalk",
   "say": "4",
-  "about": "8 mm of PHerc. 268, a scroll of the 2027 Grand Prize and the most crushed of the 13, planes 6,048 to 6,960 of the scan. It was made without any fibre, counts its windings as sheetwalk does, and gives sheetwalk a strong say. Nobody has checked the numbers. <a href=\"https://github.com/marttibot/turnlinks\">What is this?</a>",
+  "about": "8 mm of PHerc. 268, a scroll of the 2027 Grand Prize and the most crushed of the 13, planes 6,048 to 6,960 of the scan. It was made without any fibre, with a strong say of sheetwalk, and counts for itself. Nobody has checked the numbers. <a href=\"https://github.com/marttibot/turnlinks\">What is this?</a>",
   "credit": "made with <a href=\"https://github.com/musicowololo-source/sheetwalk\" target=\"_blank\" rel=\"noopener\">sheetwalk</a> by musicowololo-source (CC BY-NC 4.0) as a strong second opinion",
   "release": true
  },
@@ -103,7 +43,7 @@
   "other": "https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc0268-windings.tar.xz",
   "called": "sheetwalk",
   "say": "4",
-  "about": "7 mm of PHerc. 268, a scroll of the 2027 Grand Prize and the most crushed of the 13, planes 6,768 to 7,584 of the scan. It was made without any fibre, counts its windings as sheetwalk does, and gives sheetwalk a strong say. Nobody has checked the numbers. <a href=\"https://github.com/marttibot/turnlinks\">What is this?</a>",
+  "about": "7 mm of PHerc. 268, a scroll of the 2027 Grand Prize and the most crushed of the 13, planes 6,768 to 7,584 of the scan. It was made without any fibre, with a strong say of sheetwalk, and counts for itself. Nobody has checked the numbers. <a href=\"https://github.com/marttibot/turnlinks\">What is this?</a>",
   "credit": "made with <a href=\"https://github.com/musicowololo-source/sheetwalk\" target=\"_blank\" rel=\"noopener\">sheetwalk</a> by musicowololo-source (CC BY-NC 4.0) as a strong second opinion",
   "release": true
  },
@@ -115,7 +55,7 @@
   "other": "https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc0268-windings.tar.xz",
   "called": "sheetwalk",
   "say": "4",
-  "about": "7 mm of PHerc. 268, a scroll of the 2027 Grand Prize and the most crushed of the 13, planes 7,392 to 8,208 of the scan. It was made without any fibre, counts its windings as sheetwalk does, and gives sheetwalk a strong say. Nobody has checked the numbers. <a href=\"https://github.com/marttibot/turnlinks\">What is this?</a>",
+  "about": "7 mm of PHerc. 268, a scroll of the 2027 Grand Prize and the most crushed of the 13, planes 7,392 to 8,208 of the scan. It was made without any fibre, with a strong say of sheetwalk, and counts for itself. Nobody has checked the numbers. <a href=\"https://github.com/marttibot/turnlinks\">What is this?</a>",
   "credit": "made with <a href=\"https://github.com/musicowololo-source/sheetwalk\" target=\"_blank\" rel=\"noopener\">sheetwalk</a> by musicowololo-source (CC BY-NC 4.0) as a strong second opinion",
   "release": true
  },
@@ -127,19 +67,7 @@
   "other": "https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc0268-windings.tar.xz",
   "called": "sheetwalk",
   "say": "4",
-  "about": "7 mm of PHerc. 268, a scroll of the 2027 Grand Prize and the most crushed of the 13, planes 8,016 to 8,832 of the scan. It was made without any fibre, counts its windings as sheetwalk does, and gives sheetwalk a strong say. Nobody has checked the numbers. <a href=\"https://github.com/marttibot/turnlinks\">What is this?</a>",
-  "credit": "made with <a href=\"https://github.com/musicowololo-source/sheetwalk\" target=\"_blank\" rel=\"noopener\">sheetwalk</a> by musicowololo-source (CC BY-NC 4.0) as a strong second opinion",
-  "release": true
- },
- {
-  "name": "pherc0268_z8640",
-  "config": "PHerc0268",
-  "planes": "8640:9504",
-  "one": "1",
-  "other": "https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc0268-windings.tar.xz",
-  "called": "sheetwalk",
-  "say": "4",
-  "about": "7 mm of PHerc. 268, a scroll of the 2027 Grand Prize and the most crushed of the 13, planes 8,640 to 9,504 of the scan. It was made without any fibre, counts its windings as sheetwalk does, and gives sheetwalk a strong say. Nobody has checked the numbers. <a href=\"https://github.com/marttibot/turnlinks\">What is this?</a>",
+  "about": "7 mm of PHerc. 268, a scroll of the 2027 Grand Prize and the most crushed of the 13, planes 8,016 to 8,832 of the scan. It was made without any fibre, with a strong say of sheetwalk, and counts for itself. Nobody has checked the numbers. <a href=\"https://github.com/marttibot/turnlinks\">What is this?</a>",
   "credit": "made with <a href=\"https://github.com/musicowololo-source/sheetwalk\" target=\"_blank\" rel=\"noopener\">sheetwalk</a> by musicowololo-source (CC BY-NC 4.0) as a strong second opinion",
   "release": true
  },
@@ -151,7 +79,7 @@
   "other": "https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc0268-windings.tar.xz",
   "called": "sheetwalk",
   "say": "4",
-  "about": "7 mm of PHerc. 268, a scroll of the 2027 Grand Prize and the most crushed of the 13, planes 9,312 to 10,128 of the scan. It was made without any fibre, counts its windings as sheetwalk does, and gives sheetwalk a strong say. Nobody has checked the numbers. <a href=\"https://github.com/marttibot/turnlinks\">What is this?</a>",
+  "about": "7 mm of PHerc. 268, a scroll of the 2027 Grand Prize and the most crushed of the 13, planes 9,312 to 10,128 of the scan. It was made without any fibre, with a strong say of sheetwalk, and counts for itself. Nobody has checked the numbers. <a href=\"https://github.com/marttibot/turnlinks\">What is this?</a>",
   "credit": "made with <a href=\"https://github.com/musicowololo-source/sheetwalk\" target=\"_blank\" rel=\"noopener\">sheetwalk</a> by musicowololo-source (CC BY-NC 4.0) as a strong second opinion",
   "release": true
  },
@@ -163,7 +91,7 @@
   "other": "https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc0268-windings.tar.xz",
   "called": "sheetwalk",
   "say": "4",
-  "about": "7 mm of PHerc. 268, a scroll of the 2027 Grand Prize and the most crushed of the 13, planes 9,936 to 10,704 of the scan. It was made without any fibre, counts its windings as sheetwalk does, and gives sheetwalk a strong say. Nobody has checked the numbers. <a href=\"https://github.com/marttibot/turnlinks\">What is this?</a>",
+  "about": "7 mm of PHerc. 268, a scroll of the 2027 Grand Prize and the most crushed of the 13, planes 9,936 to 10,704 of the scan. It was made without any fibre, with a strong say of sheetwalk, and counts for itself. Nobody has checked the numbers. <a href=\"https://github.com/marttibot/turnlinks\">What is this?</a>",
   "credit": "made with <a href=\"https://github.com/musicowololo-source/sheetwalk\" target=\"_blank\" rel=\"noopener\">sheetwalk</a> by musicowololo-source (CC BY-NC 4.0) as a strong second opinion",
   "release": true
  },
@@ -175,7 +103,7 @@
   "other": "https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc0268-windings.tar.xz",
   "called": "sheetwalk",
   "say": "4",
-  "about": "7 mm of PHerc. 268, a scroll of the 2027 Grand Prize and the most crushed of the 13, planes 10,512 to 11,280 of the scan. It was made without any fibre, counts its windings as sheetwalk does, and gives sheetwalk a strong say. Nobody has checked the numbers. <a href=\"https://github.com/marttibot/turnlinks\">What is this?</a>",
+  "about": "7 mm of PHerc. 268, a scroll of the 2027 Grand Prize and the most crushed of the 13, planes 10,512 to 11,280 of the scan. It was made without any fibre, with a strong say of sheetwalk, and counts for itself. Nobody has checked the numbers. <a href=\"https://github.com/marttibot/turnlinks\">What is this?</a>",
   "credit": "made with <a href=\"https://github.com/musicowololo-source/sheetwalk\" target=\"_blank\" rel=\"noopener\">sheetwalk</a> by musicowololo-source (CC BY-NC 4.0) as a strong second opinion",
   "release": true
  },
@@ -187,7 +115,7 @@
   "other": "https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc0268-windings.tar.xz",
   "called": "sheetwalk",
   "say": "4",
-  "about": "7 mm of PHerc. 268, a scroll of the 2027 Grand Prize and the most crushed of the 13, planes 11,088 to 11,904 of the scan. It was made without any fibre, counts its windings as sheetwalk does, and gives sheetwalk a strong say. Nobody has checked the numbers. <a href=\"https://github.com/marttibot/turnlinks\">What is this?</a>",
+  "about": "7 mm of PHerc. 268, a scroll of the 2027 Grand Prize and the most crushed of the 13, planes 11,088 to 11,904 of the scan. It was made without any fibre, with a strong say of sheetwalk, and counts for itself. Nobody has checked the numbers. <a href=\"https://github.com/marttibot/turnlinks\">What is this?</a>",
   "credit": "made with <a href=\"https://github.com/musicowololo-source/sheetwalk\" target=\"_blank\" rel=\"noopener\">sheetwalk</a> by musicowololo-source (CC BY-NC 4.0) as a strong second opinion",
   "release": true
  },
@@ -199,7 +127,7 @@
   "other": "https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc0268-windings.tar.xz",
   "called": "sheetwalk",
   "say": "4",
-  "about": "10 mm of PHerc. 268, a scroll of the 2027 Grand Prize and the most crushed of the 13, planes 11,712 to 12,816 of the scan. It was made without any fibre, counts its windings as sheetwalk does, and gives sheetwalk a strong say. Nobody has checked the numbers. <a href=\"https://github.com/marttibot/turnlinks\">What is this?</a>",
+  "about": "10 mm of PHerc. 268, a scroll of the 2027 Grand Prize and the most crushed of the 13, planes 11,712 to 12,816 of the scan. It was made without any fibre, with a strong say of sheetwalk, and counts for itself. Nobody has checked the numbers. <a href=\"https://github.com/marttibot/turnlinks\">What is this?</a>",
   "credit": "made with <a href=\"https://github.com/musicowololo-source/sheetwalk\" target=\"_blank\" rel=\"noopener\">sheetwalk</a> by musicowololo-source (CC BY-NC 4.0) as a strong second opinion",
   "release": true
  },
@@ -211,7 +139,7 @@
   "other": "https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc0268-windings.tar.xz",
   "called": "sheetwalk",
   "say": "4",
-  "about": "15 mm of PHerc. 268, a scroll of the 2027 Grand Prize and the most crushed of the 13, planes 12,624 to 14,400 of the scan. It was made without any fibre, counts its windings as sheetwalk does, and gives sheetwalk a strong say. Nobody has checked the numbers. <a href=\"https://github.com/marttibot/turnlinks\">What is this?</a>",
+  "about": "15 mm of PHerc. 268, a scroll of the 2027 Grand Prize and the most crushed of the 13, planes 12,624 to 14,400 of the scan. It was made without any fibre, with a strong say of sheetwalk, and counts for itself. Nobody has checked the numbers. <a href=\"https://github.com/marttibot/turnlinks\">What is this?</a>",
   "credit": "made with <a href=\"https://github.com/musicowololo-source/sheetwalk\" target=\"_blank\" rel=\"noopener\">sheetwalk</a> by musicowololo-source (CC BY-NC 4.0) as a strong second opinion",
   "release": true
  }
