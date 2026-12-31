@@ -1,7 +1,7 @@
 name: Do the lines of writing run on where a traced fibre has put a sheet right?
 
-# src/eval/lines_run_on.py on Scroll 1, with the fibres of the team's annotators. For now a rehearsal: lines that are drawn stand in the place of the ink,
-# which is not read. It says at how many places there is something to compare. Only numbers come out, no places and no pictures. (After two rounds of objections by a second AI agent, Neon.)
+# src/eval/lines_run_on.py on Scroll 1, with the fibres of the team's annotators and the team's public 3D map of the ink. The plan, the forecast and
+# the rehearsal with drawn lines came before: .github/writing/PLAN.md. Only numbers come out, no places, no letters and no pictures.
 on:
   push:
     branches: [writing]
@@ -20,7 +20,7 @@ env:
 
 jobs:
   try:
-    name: Scroll 1, with drawn lines
+    name: Scroll 1, with its ink
     runs-on: ubuntu-24.04
     timeout-minutes: 350
     steps:
@@ -36,4 +36,4 @@ jobs:
         run: |
           python turnlinks.py unpack solved $(for k in $(seq 16); do echo "$DATA/${S}_solved_$k.zip"; done)
           mkdir store && for e in "" -wal; do curl -sS --fail --retry 5 -o "store/s.vcobj$e" "https://dl.ash2txt.org/other/annotators/fibers_db/$S/objects-hosted-v22.vcobj$e" || true; done; ls -l store
-      - run: /usr/bin/time -v python src/eval/lines_run_on.py solved store/s.vcobj --rehearse --places 400 --json got.json
+      - run: /usr/bin/time -v python src/eval/lines_run_on.py solved store/s.vcobj --places 400 --json got.json
