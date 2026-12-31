@@ -6,6 +6,7 @@ name: Unroll a whole scroll
 # minimum of the whole scroll, as long as there is time; one makes a closed surface of every winding. Under the finished run lie the
 # windings as tifxyz, for 90 days, and what turnlinks.py live needs to go on with the numbers by hand, for a week. With another
 # unrolling as a second opinion there is also a list of the places where the two part, each with a picture (src/find_switches.py).
+# With fibres that people have traced the numbers follow them, and the page of the run says what that has changed.
 # PHerc. 191, 157 mm of a scroll of the 2027 Grand Prize, took 5.3 hours (docs/USAGE.md, "A whole scroll without a computer of your own").
 on:
   workflow_dispatch:
@@ -15,6 +16,9 @@ on:
         default: PHerc1545
       other:
         description: "Closed windings of another unrolling that shall have a say (address of a .zip or .tar.xz with one tifxyz folder per winding), or nothing"
+        default: ""
+      fibres:
+        description: "Fibres that people have traced in this scan, which the numbers shall follow: address of a VC3D store (.vcobj) or of an export (.json), or the word team for those of the team's annotators in this scroll; or nothing"
         default: ""
       machines:
         description: So many machines share the work, at most 18
@@ -232,6 +236,7 @@ jobs:
       NAME: ${{ fromJSON(needs.plan.outputs.one).config }}
       OTHER: ${{ fromJSON(needs.plan.outputs.one).other }}
       CALLED: ${{ fromJSON(needs.plan.outputs.one).called }}
+      FIBRES: ${{ fromJSON(needs.plan.outputs.one).fibres }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -250,7 +255,26 @@ jobs:
         with:
           name: numbers
           path: out
+      - name: The fibres that people have traced
+        if: env.FIBRES != ''
+        run: |
+          mkdir fibres; team=https://dl.ash2txt.org/other/annotators/fibers_db
+          case "$FIBRES" in
+            team) from=$team/${NAME%%_*}/objects-hosted-v22.vcobj; to=fibres/s.vcobj;;
+            *.json*) from=$FIBRES; to=fibres/s.json;;
+            *) from=$FIBRES; to=fibres/s.vcobj;;
+          esac
+          curl -sSfL --retry 5 -o "$to" "$from" || { echo "::error::There are no fibres at $from"; exit 1; }
+          case "$to" in *.vcobj) curl -sfL --retry 5 -o "$to-wal" "$from-wal" || rm -f "$to-wal";; esac; ls -l fibres; echo "GIVEN=$to" >> "$GITHUB_ENV"
+      - name: The numbers follow them, and every winding as a closed surface
+        if: env.FIBRES != ''
+        run: |
+          python src/eval/traced.py out "$GIVEN" --json before.json
+          python turnlinks.py marks out "$GIVEN" --threads 4 --mem 11
+          python src/eval/traced.py out "$GIVEN" --json after.json
+          python .github/correct.py --along before.json after.json | tee -a "$GITHUB_STEP_SUMMARY"
       - name: The surfaces
+        if: env.FIBRES == ''
         run: python turnlinks.py run "$CONFIG" out --threads 4 --mem 11 --stages surfaces
       - name: Into one file
         run: |
@@ -265,6 +289,16 @@ jobs:
           folder=$(find other -name x.tif -printf '%h\n' | xargs -d '\n' -n 1 dirname | sort | uniq -c | sort -rn | head -n 1 | sed 's/^ *[0-9]* //')  # where most windings lie
           python src/find_switches.py "$CONFIG" "$CALLED=$folder" "TurnLinks=$NAME/windings" --csv places/places.csv --points places/places.json --picture places/map.png --look places --places 16 | tee places/places.txt
           zip -qr "${NAME}_places.zip" places
+      - name: The numbers after the fibres
+        if: env.FIBRES != ''
+        run: mkdir after && cp out/*.lab out/solve.json after
+      - uses: actions/upload-artifact@v7
+        if: env.FIBRES != ''
+        with:
+          name: numbers-after-the-fibres
+          path: after
+          compression-level: 1
+          retention-days: 7
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ fromJSON(needs.plan.outputs.one).config }}_windings
