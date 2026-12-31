@@ -47,13 +47,13 @@ def read(pattern):
 
 
 def row(what, page, now):
-    less = any(k in what for k in ("wrong winding", "sheet switches", "seconds"))
+    less = any(k in what for k in ("wrong winding", "the same two", "sheet switches", "seconds"))
     rows.append(f"| {what} {'↓' if less else '↑'} | {page} | {now} |")  # less is better, or more
 
 
 # A fifth of the 172 numbered training fibres of PHerc. 332 is held back, five times: [points on a wrong winding, all] of every fibre
-for who, mostly, points in ("scrollturns", "19 → 2", "18.9 → 12.2 %"), ("AxWraps", "21 → 4", "20.1 → 14.4 %"), ("max-unroll-24", "109 → 18", "64.9 → 21.5 %"), \
-        ("max-unroll-29", "131 → 43", "78.9 → 35.1 %"), ("VOLUTA", "95 → 37", "61.7 → 30.1 %"):
+for who, mostly, points, kept in ("scrollturns", "19 → 2", "18.9 → 12.2 %", "–"), ("AxWraps", "21 → 4", "20.1 → 14.4 %", "–"), ("max-unroll-24", "109 → 18", "64.9 → 21.5 %", "–"), \
+        ("max-unroll-29", "131 → 43", "78.9 → 35.1 %", "–"), ("VOLUTA", "95 → 37", "61.7 → 30.1 %", "–"):
     rounds = read(f"held-{who}-*.json")
     share = {side: [w / n for q in rounds.values() for w, n in q[side].values()] for side in (who, "corrected")} if rounds else {}
     note = "" if len(rounds) == 5 else f" ({len(rounds)} of 5 rounds)"
@@ -61,6 +61,8 @@ for who, mostly, points in ("scrollturns", "19 → 2", "18.9 → 12.2 %"), ("AxW
     row(f"**Held-back fibres of PHerc. 332** that lie mostly on a wrong winding: `{who}` → corrected", mostly + " of 172",
         " → ".join(str(sum(v > 0.5 for v in q)) for q in share.values()) + many + note if share else "–")
     row("their points on a wrong winding", points, " → ".join(f"{100 * statistics.mean(q):.1f}" for q in share.values()) + " %" if share else "–")
+    own = [w / n for q in rounds.values() for w, n in q.get("renumbered", {}).values()]  # its own surfaces, no vertex moved, only with our numbers
+    row("the same two, if its surfaces stay as they are and only their numbers change", kept, f"{sum(v > 0.5 for v in own)}; {100 * statistics.mean(own):.1f} %" if own else "–")
 
 names = ("held_fibre_off", "points of 22 fibres on a wrong winding", "15.3 → 11.5 %"), ("f025", "points of 51 lines within a quarter winding", "74.9 → 75.5 %"), \
     ("f05", "points of 51 lines within half a winding", "91.4 → 93.1 %"), ("held_patches", "area of 597 patches on one winding", "81.0 → 82.4 %")

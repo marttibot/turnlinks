@@ -10,7 +10,7 @@ usage: python3 turnlinks.py run CONFIG.json OUT [--z0 A] [--z1 B] [--threads N] 
            [more options of src/tl_live.py]
        python3 turnlinks.py marks OUT MARKS [MARKS ...] [--um 9.6] [--numbers] [more options of src/tl_marks.py]
        python3 turnlinks.py witness OUT NAME=FOLDER [NAME=FOLDER ...] [--um 2.4] [more options of src/tl_witness.py]
-       python3 turnlinks.py onto OUT NAME[=FOLDER] [--to FOLDER] [--threads N]
+       python3 turnlinks.py onto OUT NAME[=FOLDER] [--to FOLDER] [--renumbered FOLDER] [--threads N]
        python3 turnlinks.py constraints OUT constraints.json [--dz MM] [more options of src/tl_constraints.py]
        python3 turnlinks.py rays OUT FOLDER [--level N] [more options of src/tl_rays.py]
        python3 turnlinks.py fit-inputs OUT FOLDER [--level N] [--volume-uuid ID] [--card GB] [more options of src/tl_rays.py]
@@ -57,7 +57,8 @@ are made again. With --look they are only looked up.
 
 "onto" lays the closed windings of a run onto the surfaces of one of these unrollings, wherever pieces of sheet say which of its
 surfaces belongs to a number. So an unrolling that runs well in its sheets but counts wrongly here and there comes back with the
-numbers of this run, and so with every fibre and mark of people.
+numbers of this run, and so with every fibre and mark of people. --renumbered FOLDER also gives back its surfaces as they are,
+only with other numbers where this run counts differently.
 
 "pack" puts a finished run with its solved state into a few zip files, and "unpack" makes the run folder of them again. So
 one person can number a scroll, which takes hours, and others can correct it with "live" a few minutes later.

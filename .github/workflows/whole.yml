@@ -280,8 +280,8 @@ jobs:
         run: |
           python .github/correct.py --fetch "$OTHER" other
           folder=$(python .github/correct.py --find other "" "$CALLED" "" "$CONFIG" | sed -n 's/^FOLDER=//p')
-          python src/tl_onto.py out "$CALLED=$folder" --to onto --threads 4
-          mkdir "$CALLED-corrected" && mv onto/windings onto/surfaces.json "$CALLED-corrected" && zip -qr -1 "${NAME}_$CALLED-corrected.zip" "$CALLED-corrected" && ls -l "${NAME}_"*.zip
+          python src/tl_onto.py out "$CALLED=$folder" --to onto --renumbered onto/renumbered --threads 4
+          mkdir "$CALLED-corrected" && mv onto/windings onto/renumbered onto/surfaces.json "$CALLED-corrected" && zip -qr -1 "${NAME}_$CALLED-corrected.zip" "$CALLED-corrected" && ls -l "${NAME}_"*.zip
       - name: Into one file
         run: |
           mkdir "$NAME" && mv out/surfaces/windings out/surfaces/surfaces.json "$NAME" && zip -qr -1 "${NAME}_windings.zip" "$NAME" && ls -l "${NAME}_windings.zip"

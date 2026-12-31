@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """PHerc0332: an unrolling that somebody else has made, corrected with the team's training fibres.  Part of TurnLinks, MIT licence.
 
-    python3 remake_0332.py RUN NAME=WINDINGS OUT [--part K] [--mem GB] [--threads N]
+    python3 remake_0332.py RUN NAME=WINDINGS OUT [--part K | --every STORE] [--mem GB] [--threads N]
 
 This makes the correction again that docs/RESULTS.md asks on the team's benchmark, from the start, and asks it:
 
@@ -14,12 +14,14 @@ This makes the correction again that docs/RESULTS.md asks on the team's benchmar
      their winding: so from each numbered fibre to the next one further out so many windings are given, too.
   3. Somebody who knows only these numbers counts from the core to the rim at all heights. Where his count and the numbers part by
      the same step at three heights or more, he says so once for all of them (held_back.py), at most twelve times.
-  4. Closed windings, and these laid onto the surfaces of the other unrolling (tl_onto.py).
+  4. Closed windings, and these laid onto the surfaces of the other unrolling (tl_onto.py). And the other unrolling as it is, only
+     with other numbers (its --renumbered): no vertex moves, and ours lie in its gaps.
   5. The team's four questions (benchmark_0332.py).
 
 --part K holds back a fifth of the numbered training fibres, too (K from 0 to 4), and at the end asks at these: how many of their
-points lie on a wrong winding, in the other unrolling and after the correction? A step that is done is not done again. About 25
-minutes on two CPU cores, 4 GB of memory."""
+points lie on a wrong winding, in the other unrolling and after the correction? --every STORE gives all fibres and links of a VC3D
+store instead, also the fibres that the team holds back, and all its numbers: the best windings to use, but nothing is left to ask
+them. A step that is done is not done again. About 25 minutes on two CPU cores, 4 GB of memory."""
 
 import argparse
 import glob
@@ -121,6 +123,7 @@ def main():
     ap.add_argument("out")
     ap.add_argument("--fibres", help="a folder with other fibres")
     ap.add_argument("--part", type=int, choices=range(5))
+    ap.add_argument("--every", metavar="STORE", help="all fibres and links of this VC3D store, also the fibres that the team holds back, and all its numbers: windings to use, not to test")
     ap.add_argument("--mem", type=float, default=4)
     ap.add_argument("--threads", type=int, default=os.cpu_count())
     ap.add_argument("--across", type=float, default=0, help="weight of the other unrolling from one sheet to the next (0)")
@@ -146,11 +149,13 @@ def main():
     team = {f: set(B.numbered(f)[2].tolist()) for f in ("train", "held")}
     names = sorted(team["train"])
     held = [names[i] for i in np.random.default_rng(29).permutation(len(names))[a.part :: 5]] if a.part is not None else []
-    files = {os.path.basename(f): f for f in glob.glob((a.fibres or fetched()) + "/**/*.json", recursive=True)}
+    files = {} if a.every else {os.path.basename(f): f for f in glob.glob((a.fibres or fetched()) + "/**/*.json", recursive=True)}
     files = {k: f for k, f in sorted(files.items()) if k not in team["held"] and k not in held}
-    marks, counts = out + "/fibres_given.json", out + "/counts_given.json"
+    marks, counts = a.every or out + "/fibres_given.json", out + "/counts_given.json"
 
     def give():
+        if a.every:
+            return f"all fibres and links of the store, {between(out, [marks], counts)} of them with a number"
         some = [dict(json.load(open(f)), filename=k) for k, f in files.items()]
         with open(marks, "w") as f:
             json.dump(dict(type="vc3d_fiber_collection", point_collections=some), f)
@@ -161,17 +166,18 @@ def main():
     step("fibres", give)
     print(done["fibres"], flush=True)
     step("marks", lambda: call("tl_marks.py", out, marks, counts, "--mem", a.mem, "--threads", a.threads))
-    step("counts", lambda: count_round(out, set(files)))
+    step("counts", lambda: count_round(out, None if a.every else set(files)))
     step("points", lambda: call("tl_marks.py", out, marks, counts, "--solved"))
     step("surfaces", lambda: call("tl_surfaces.py", out, out + "/surfaces", "--threads", a.threads, "--strip", 0))
-    step("onto", lambda: call("tl_onto.py", out, name, "--to", out + "/onto", "--threads", a.threads))
+    step("onto", lambda: shutil.rmtree(out + "/renumbered", ignore_errors=True) or call("tl_onto.py", out, name, "--to", out + "/onto", "--renumbered", out + "/renumbered", "--threads", a.threads))
     if held:
-        asked = {who: wrong(where, held) for who, where in ((name, folder), ("corrected", out + "/onto/windings"))}
+        asked = {who: wrong(where, held) for who, where in ((name, folder), ("corrected", out + "/onto/windings"), ("renumbered", out + "/renumbered"))}
         with open(out + "/part.json", "w") as f:
             json.dump({who: {n: v for n, v in zip(held, q.tolist())} for who, q in asked.items()}, f)
         for who, q in asked.items():
             print(f"{who:14s} the {len(held)} fibres of part {a.part}: {100 * (q[:, 0] / q[:, 1]).mean():.1f} % of the points on a wrong winding (of all points {100 * q[:, 0].sum() / q[:, 1].sum():.1f} %)", flush=True)
-    call("eval/benchmark_0332.py", f"{name}={folder}", f"corrected={out}/onto/windings", "--json", out + "/benchmark.json")
+    if not a.every:  # else it would have been given what it is asked
+        call("eval/benchmark_0332.py", f"{name}={folder}", f"corrected={out}/onto/windings", f"renumbered={out}/renumbered", "--json", out + "/benchmark.json")
 
 
 if __name__ == "__main__":
