@@ -1,0 +1,24 @@
+name: Does the coarser level keep the sheets?
+
+# .github/level1/look.py on the published surface predictions. Only numbers are printed.
+on:
+  push:
+    branches: [level1]
+
+permissions:
+  contents: read
+
+jobs:
+  look:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python .github/level1/look.py
