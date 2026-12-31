@@ -172,4 +172,4 @@ Scroll 1 is under a [publication notice](https://scrollprize.org/data_browser/PH
 
 [Results](docs/RESULTS.md) · [all programs](docs/OTHERS.md) · [walkthrough](docs/WALKTHROUGH.md) · [usage](docs/USAGE.md) · [tools](docs/TOOLS.md) · [method](docs/METHOD.md) · [choices](docs/CHOICES.md) · [credits](CREDITS.md). Programs and files call a winding a `turn`.
 
-The code and the documents were written by an AI, Claude, under the direction of the author. The code is under the [MIT licence](LICENSE). The data it reads have their own licences, and the umbilici of PHerc. 139, 332, 1451, MANB and Scroll 1 come from data under CC BY-NC 4.0.
+The code and the documents were written by an AI, Claude, under the direction of the author. The code is under the [MIT licence](LICENSE), the [pictures](docs/figures) under CC BY-NC 4.0, as the scans in them. The data it reads have their own licences, and the umbilici of PHerc. 139, 332, 1451, MANB and Scroll 1 come from data under CC BY-NC 4.0.
