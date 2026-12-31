@@ -1,6 +1,6 @@
 # TurnLinks inside VC3D
 
-You trace fibres in VC3D as usual. Whenever VC3D saves one, the winding numbers are solved again (of the whole scroll in PHerc. 332, of the 6 to 27 mm around it in the others), and about two seconds later VC3D itself shows the sheet that the fibre belongs to under the current numbers. No export, no change to VC3D: TurnLinks uses the interface that VC3D offers to other programs, its [agent bridge](https://github.com/ScrollPrize/villa/blob/main/volume-cartographer/apps/VC3D/agent_bridge/SPEC.md). (No VC3D at hand? [The same in the browser alone](https://marttibot.github.io/turnlinks-data/pherc0332/): press "Take in an example fibre".)
+You trace fibres in VC3D as usual. Each time VC3D saves one, TurnLinks solves the winding numbers again (of the whole scroll in PHerc. 332, of the 6 to 27 mm around it in the others), and about two seconds later VC3D itself shows the sheet of this fibre under the new numbers. There is nothing to export and nothing to change in VC3D: TurnLinks uses its built-in [agent bridge](https://github.com/ScrollPrize/villa/blob/main/volume-cartographer/apps/VC3D/agent_bridge/SPEC.md). (No VC3D at hand? [The same in the browser alone](https://marttibot.github.io/turnlinks-data/pherc0332/): press "Take in an example fibre".)
 
 ![Before and after one fibre: the line of a winding in a slice first hops to the next sheet and then stays on its own, and the flat papyrus, at first full of swirls, is intact](figures/before_after.jpg)
 
@@ -8,17 +8,34 @@ You trace fibres in VC3D as usual. Whenever VC3D saves one, the winding numbers 
 
 ## Start
 
-You need a VC3D from December 2026 (one whose fibre store has schema 22). Open a project first, for example *File, Open Data catalog, PHerc0332*, and work in [whichever of its volumes](#which-volume) you like.
+You need a VC3D from December 2026 (one whose fibre store has schema 22) and Python 3.9 or newer. There is nothing to install or compile: a page in your browser does the solving.
 
-**The quick way, on Windows, Mac or Linux: a page in your browser does the solving.** There is nothing to install or compile except Python 3.9 or newer (`python3` on a Mac will do). Download two files from this repository:
+**1. Download two files** from this repository (on a Mac or Linux with `curl`):
 
 ```
 curl.exe -O https://raw.githubusercontent.com/marttibot/turnlinks/main/src/tl_vc3d.py -O https://raw.githubusercontent.com/marttibot/turnlinks/main/src/tl_store.py
-& "C:\...\VC3D.exe" --agent-bridge
+```
+
+**2. Start VC3D so that it listens to other programs,** and open a project in it, for example *File, Open Data catalog, PHerc0332*, in [whichever of its volumes](#which-volume) you like:
+
+| | |
+|---|---|
+| Windows | `& "C:\...\VC3D.exe" --agent-bridge` |
+| Mac | `open -a VC3D --args --agent-bridge` ([if VC3D does not start](VILLA.md#vc3ds-package-for-the-mac-does-not-start-on-macos-158-and-267)) |
+| Linux | `./VC3D-...-linux-x86_64.AppImage VC3D --agent-bridge` |
+
+**3. Start TurnLinks** (on a Mac or Linux with `python3`; if Windows opens its Store, type `py` instead of `python`):
+
+```
 python tl_vc3d.py --page
 ```
 
-(On a Mac or Linux `curl`, `python3`, and `open -a VC3D --args --agent-bridge` or `./VC3D-...-linux-x86_64.AppImage VC3D --agent-bridge`. Which of the two you start first does not matter. If Windows opens its Store when you type `python`, type `py` instead.) A page opens with the solved scroll and the solver in it (Chrome, Edge, Firefox and Safari can all do it). Leave it open in the background, and trace in VC3D. TurnLinks chooses the page that fits the scroll open there:
+A page opens with the solved scroll and the solver in it (in Chrome, Edge, Firefox or Safari). Leave it open in the background, and [trace in VC3D](#while-you-trace). TurnLinks chooses the page that fits the scroll open there.
+
+**What is ready:** PHerc. 332 as a whole, and the others in parts of 6 to 27 mm that are loaded as you go. PHerc. 139, 814 and the 13 scrolls of the 2027 Grand Prize are there from end to end, PHerc. MANB without 5 mm, PHerc. 1451 without 1.7 cm, and Scroll 1 without its lowest 2.4 cm.
+
+<details>
+<summary>Every scroll: what its page knows, in which volume it is solved, and how much there is to load</summary>
 
 | in VC3D | solved in volume | what the page knows | to load |
 |---|---|---|---:|
@@ -31,7 +48,14 @@ python tl_vc3d.py --page
 | PHerc0814 | 20260309142202 | **the whole scroll,** in 7 parts of 26 mm, planes 3,072 to 74,303: solved on 30 December, with sheetwalk as a second opinion and the fibres of the team in its numbers | 30 to 52 MB each |
 | the 13 [scrolls of the 2027 Grand Prize](PRIZE_SCROLLS.md) | the one of 2025 | **the whole scroll,** in 10 to 20 parts of 11 to 17 mm (PHerc. 268, the most crushed, of 6 to 16 mm): our published windings, numbered from the scan with sheetwalk as a second opinion, without any fibre | 18 to 70 MB each |
 
-**A scroll in several parts:** TurnLinks takes the one in which VC3D's focus point lies. Click or trace in another one, and that one is loaded: the page loads itself again, your fibres come in again, and after some seconds VC3D shows the sheet there. Every part comes from the web once and then stays on your computer; the terminal says where. The windings of all parts of a scroll are counted alike, from the innermost one of the whole scroll outward. But near its two ends a part knows less: of the pieces of sheet that two neighbouring parts share, a median of 93 % have the same number in both (59 to 100 % at the 136 borders of the other twelve prize scrolls, the lowest in the tangle of PHerc. 813; 93 to 100 % in Scroll 1, PHerc. 139, 1451 and MANB, 82 to 95 % in PHerc. 814). So a number can change when the next part comes, and in PHerc. 268, the most crushed, it often does: there it is only 37 to 79 %. (Tried in the real VC3D 583a11a: by an AI agent on Windows with the parts of PHerc. 139, where another part was there in 5 to 9 seconds, and under Linux with those of PHerc. 358, [after every change of the program](../tests/in_vc3d.py).)
+</details>
+
+<details>
+<summary>A scroll in several parts: how the next one comes, and what changes at their borders</summary>
+
+TurnLinks takes the one in which VC3D's focus point lies. Click or trace in another one, and that one is loaded: the page loads itself again, your fibres come in again, and after some seconds VC3D shows the sheet there. Every part comes from the web once and then stays on your computer; the terminal says where. All parts count the windings from the innermost one of the whole scroll outward. But near its two ends a part knows less: of the pieces of sheet that two neighbouring parts share, a median of 93 % have the same number in both (59 to 100 % at the 136 borders of the other twelve prize scrolls, the lowest in the tangle of PHerc. 813; 93 to 100 % in Scroll 1, PHerc. 139, 1451 and MANB, 82 to 95 % in PHerc. 814). So a number can change when the next part comes, and in PHerc. 268, the most crushed, it often does: there it is only 37 to 79 %. (Tried in the real VC3D 583a11a: by an AI agent on Windows with the parts of PHerc. 139, where another part was there in 5 to 9 seconds, and under Linux with those of PHerc. 358, [after every change of the program](../tests/in_vc3d.py).)
+
+</details>
 
 <details>
 <summary>Volume and planes of each prize scroll</summary>
@@ -64,35 +88,6 @@ python tl_vc3d.py --page
 For the prize scrolls they are [on their own page](PRIZE_SCROLLS.md#trace-in-one-of-them-nothing-to-install).
 
 </details>
-
-### Which volume?
-
-Most scrolls have been scanned or reconstructed more than once, and a sheet does not lie at the same x, y, z in two volumes. **It does not matter which one you have open.** TurnLinks leads your clicks and fibres to the volume in which the scroll was solved, and the sheets back, with the published registrations and some of our own. So PHerc. 332 works just as VC3D opens it, in a scan with voxels of 7.91 µm that lies upside down to ours, and so do the copies with "fast" in their names, which load faster. (Tried by an AI agent, Astra, on Windows on 30 December: in that scan the line of the sheet runs 11 µm from the clicked layer, and 2.3 seconds after a fibre was saved its sheet was there.)
-
-- **The new reconstructions of 23 December** (`vctomo`), which the Grand Prize allows as well since 25 December, have no registration in the open data yet. In them everything lies up to 0.6 mm further up or down. TurnLinks takes the matrices of [HARMOS](https://github.com/AndreasHad04/vctomo-align) (MIT licence), one for each scroll; we have measured them again and found the same, to within 0.6 voxels. The two that came on 30 December, PHerc. 800 in 20261230164357 and PHerc. 1451 in 20261230165643, work as well: we have found their matrices ourselves (below). To move files between the old and the new volumes use HARMOS itself, or [scroll-relink](https://github.com/milosontheGIT/scroll-relink) or [carryover](https://github.com/vidigoat/carryover): they also correct what no single matrix can.
-- **These paths were checked against the scans** on 31 December, all but four: at 55 to 240 random places in each, a block of 0.8 mm shows the same papyrus in both scans, a median of 0 to 27 µm apart ([same_place.py](../src/eval/same_place.py)). In the new reconstructions nine places in ten lie within 20 µm. The other four are older scans that are not in the open data: three of PHerc. 332, one of which is the one that was tried in VC3D, and one of Scroll 1.
-- **PHerc. 1451 as VC3D opens it (20250521151225), and the new scan of PHerc. 1447 of December 2026 (20261223111419):** both scrolls have changed their shape between their two scans, so no single matrix fits, and the open data has no registration. Others had published one before us: [scroll-relink](https://github.com/milosontheGIT/scroll-relink) for both, and for PHerc. 1447 also [pherc1447-rescan](https://github.com/ckchmod/pherc1447-rescan), [Remount 1447](https://github.com/NicholasWierenga/vesuvius-remount-1447), [pherc1447-two-scans](https://huggingface.co/RDS777/pherc1447-two-scans), [scroll-frame-maps](https://github.com/VendorBloom/scroll-frame-maps), [ScanPair](https://github.com/YosanAI/vesuvius-scanpair) and [pherc1447-rescan-tps](https://github.com/jeremyam/vesuvius-pherc1447-rescan-tps). They correct with a smooth field what a matrix misses, to within about a voxel: to move files, use theirs. We looked for something that fits into our one file, and found that it is simpler than that: **each of these scrolls is two straight parts with a bend between them.** The part of PHerc. 1451 above plane 34,810 of scan 20260319101107 has turned by 0.97 degrees against the part below, which makes 1 mm at the top ([VOLUTA](https://github.com/AndreasHad04/voluta-pherc1451) had seen a crack through the scroll at about plane 34,900), and PHerc. 1447 is bent by 0.29 degrees at plane 10,036 of scan 20250521151220, 0.35 mm at the bottom. So a matrix for either side is enough, and TurnLinks takes the one that holds at each place. At the 453 and 456 places that scroll-relink has measured, ours lead a median of 8 and 10 µm off, 48 and 37 at most; the best single matrix 140 and 49, 348 and 165 at most.
-- **How they were found:** [find_matrix.py](../src/eval/find_matrix.py) needs nothing but the two scans, and 8 to 13 minutes on one of GitHub's free machines. It has also found the matrices for Scroll 1 in 20260310173927, for which the open data has none, and for the two reconstructions of 30 December. PHerc. 1451 is bent there in the same way, by 0.97 degrees at the same plane: it is the older scan, reconstructed anew. (The open data names three heights at which the team has matched these two reconstructions. By our matrices the planes are the same, to within a voxel.) For PHerc. 814, where the open data has one, it finds the same, to within 7 µm everywhere in the scroll; for PHerc. 139 in 20250822062710 it finds a better one (at 240 other places a median of 0 instead of 19 µm off), and TurnLinks takes that. All matrices stand in [tl_vc3d.py](../src/tl_vc3d.py), under `OTHERS`.
-- **Not yet:** Scroll 1 in 20230206171837, a scan of 2023 that is not in the bucket of the open data. If it is open, `tl_vc3d.py` says which one to open instead.
-- VC3D versions later than 583a11a count in the voxels of the finest volume of a project, whichever is shown. TurnLinks follows them, but so far we could try this only with a stand-in for VC3D: no such version is published.
-
-![Two scrolls that have bent between two scans: with one matrix the blocks on one side of a plane lie further and further off, up to 0.7 mm; with a matrix for either side they fit everywhere](figures/bent_scrolls.png)
-
-*Blocks of 3 mm at random places, 1,338 in PHerc. 1451 and 1,492 in PHerc. 1447, looked up in the other scan. The one matrix is the best for the larger part of the scroll. Close to the bend of PHerc. 1451 some blocks lie up to 0.27 mm off with both.*
-
-**Another part, or another scroll? GitHub makes it for you,** on its own machines, free of charge and without a GPU, from the public files alone. Fork this repository on github.com, open *Actions* in your copy, press the green button that allows its workflows, choose *Make a part of a scroll ready to trace in*, press *Run workflow*, and give the name of a [configuration](../configs) and the planes, as VC3D counts them. When the run is done, its page has a zip file at the bottom. Unpack it, and run `python tl_vc3d.py --page FOLDER`. All 206 parts of whole scrolls in the table were made this way; 18 mm of PHerc. 139 take 9 to 14 minutes.
-
-**For your own scroll: the program does the solving,** in a third of the time, on Linux, on a Mac or in WSL ([installation](../README.md#try-it)). PHerc. 332, PHerc. 1451 and Scroll 1 [are ready to download](DATA.md#solved-scrolls); any other scroll starts with [a slab](USAGE.md#a-new-scroll).
-
-```
-python3 turnlinks.py live PHerc0332 --vc3d                  # VC3D on the same computer
-python3 turnlinks.py live PHerc0332 --no-browser            # or: TurnLinks in WSL,
-python src\tl_vc3d.py                                       # and this on Windows
-```
-
-**Two more options**, whichever way you run it: `--dots` also draws the sheet in the fibre tab, and `--next 50` puts the 50 most doubtful places into the list of points. Both show our points instead of your own while TurnLinks runs.
-
-`python tl_vc3d.py --check` tells you whether VC3D answers and what it has open. (Tried on Linux, on Windows and on a Mac: after every change GitHub's machines click and save a fibre in the VC3D that the team has published last for each of them ([Linux](https://github.com/marttibot/turnlinks/actions/workflows/vc3d.yml), [Windows](https://github.com/marttibot/turnlinks/actions/workflows/vc3d-windows.yml), [Mac](https://github.com/marttibot/turnlinks/actions/workflows/vc3d-mac.yml)). An AI agent (Astra) has used it on Windows 11, with the page as well as with the program in WSL. If VC3D itself does not start on your Mac, [this is why, and this may help](VILLA.md#vc3ds-package-for-the-mac-does-not-start-on-macos-158-and-267).) VC3D listens to other programs only if it was started with `--agent-bridge`. To make this permanent on Windows, right-click its shortcut, choose *Properties*, and add ` --agent-bridge` at the end of *Target*, after the last quotation mark.
 
 ## While you trace
 
@@ -129,6 +124,37 @@ In PHerc. 332: type `7301, 4721, 20349` into the field *Focus*, hold Ctrl and ri
 </details>
 
 **A store that several people share** (*Stores, Attach Hosted Store*) needs nothing extra. TurnLinks asks the server itself, with your ssh key, as VC3D does. The fibres of all annotators count, but VC3D shows only the sheets of your own: what others save is one line in the terminal. (Your own are those whose names begin with the user name in VC3D's settings.)
+
+## Which volume?
+
+Most scrolls have been scanned or reconstructed more than once, and a sheet does not lie at the same x, y, z in two volumes. **It does not matter which one you have open.** TurnLinks leads your clicks and fibres to the volume in which the scroll was solved, and the sheets back, with the published registrations and some of our own. So PHerc. 332 works just as VC3D opens it, in a scan with voxels of 7.91 µm that lies upside down to ours, and so do the copies with "fast" in their names, which load faster. (Tried by an AI agent, Astra, on Windows on 30 December: in that scan the line of the sheet runs 11 µm from the clicked layer, and 2.3 seconds after a fibre was saved its sheet was there.)
+
+- **The new reconstructions of 23 December** (`vctomo`), which the Grand Prize allows as well since 25 December, have no registration in the open data yet. In them everything lies up to 0.6 mm further up or down. TurnLinks takes the matrices of [HARMOS](https://github.com/AndreasHad04/vctomo-align) (MIT licence), one for each scroll; we have measured them again and found the same, to within 0.6 voxels. The two that came on 30 December, PHerc. 800 in 20261230164357 and PHerc. 1451 in 20261230165643, work as well: we have found their matrices ourselves (below). To move files between the old and the new volumes use HARMOS itself, or [scroll-relink](https://github.com/milosontheGIT/scroll-relink) or [carryover](https://github.com/vidigoat/carryover): they also correct what no single matrix can.
+- **These paths were checked against the scans** on 31 December, all but four: at 55 to 240 random places in each, a block of 0.8 mm shows the same papyrus in both scans, a median of 0 to 27 µm apart ([same_place.py](../src/eval/same_place.py)). In the new reconstructions nine places in ten lie within 20 µm. The other four are older scans that are not in the open data: three of PHerc. 332, one of which is the one that was tried in VC3D, and one of Scroll 1.
+- **PHerc. 1451 as VC3D opens it (20250521151225), and the new scan of PHerc. 1447 of December 2026 (20261223111419):** both scrolls have changed their shape between their two scans, so no single matrix fits, and the open data has no registration. Others had published one before us: [scroll-relink](https://github.com/milosontheGIT/scroll-relink) for both, and for PHerc. 1447 also [pherc1447-rescan](https://github.com/ckchmod/pherc1447-rescan), [Remount 1447](https://github.com/NicholasWierenga/vesuvius-remount-1447), [pherc1447-two-scans](https://huggingface.co/RDS777/pherc1447-two-scans), [scroll-frame-maps](https://github.com/VendorBloom/scroll-frame-maps), [ScanPair](https://github.com/YosanAI/vesuvius-scanpair) and [pherc1447-rescan-tps](https://github.com/jeremyam/vesuvius-pherc1447-rescan-tps). They correct with a smooth field what a matrix misses, to within about a voxel: to move files, use theirs. We looked for something that fits into our one file, and found that it is simpler than that: **each of these scrolls is two straight parts with a bend between them.** The part of PHerc. 1451 above plane 34,810 of scan 20260319101107 has turned by 0.97 degrees against the part below, which makes 1 mm at the top ([VOLUTA](https://github.com/AndreasHad04/voluta-pherc1451) had seen a crack through the scroll at about plane 34,900), and PHerc. 1447 is bent by 0.29 degrees at plane 10,036 of scan 20250521151220, 0.35 mm at the bottom. So a matrix for either side is enough, and TurnLinks takes the one that holds at each place. At the 453 and 456 places that scroll-relink has measured, ours lead a median of 8 and 10 µm off, 48 and 37 at most; the best single matrix 140 and 49, 348 and 165 at most.
+- **How they were found:** [find_matrix.py](../src/eval/find_matrix.py) needs nothing but the two scans, and 8 to 13 minutes on one of GitHub's free machines. It has also found the matrices for Scroll 1 in 20260310173927, for which the open data has none, and for the two reconstructions of 30 December. PHerc. 1451 is bent there in the same way, by 0.97 degrees at the same plane: it is the older scan, reconstructed anew. (The open data names three heights at which the team has matched these two reconstructions. By our matrices the planes are the same, to within a voxel.) For PHerc. 814, where the open data has one, it finds the same, to within 7 µm everywhere in the scroll; for PHerc. 139 in 20250822062710 it finds a better one (at 240 other places a median of 0 instead of 19 µm off), and TurnLinks takes that. All matrices stand in [tl_vc3d.py](../src/tl_vc3d.py), under `OTHERS`.
+- **Not yet:** Scroll 1 in 20230206171837, a scan of 2023 that is not in the bucket of the open data. If it is open, `tl_vc3d.py` says which one to open instead.
+- VC3D versions later than 583a11a count in the voxels of the finest volume of a project, whichever is shown. TurnLinks follows them, but so far we could try this only with a stand-in for VC3D: no such version is published.
+
+![Two scrolls that have bent between two scans: with one matrix the blocks on one side of a plane lie further and further off, up to 0.7 mm; with a matrix for either side they fit everywhere](figures/bent_scrolls.png)
+
+*Blocks of 3 mm at random places, 1,338 in PHerc. 1451 and 1,492 in PHerc. 1447, looked up in the other scan. The one matrix is the best for the larger part of the scroll. Close to the bend of PHerc. 1451 some blocks lie up to 0.27 mm off with both.*
+
+## Other scrolls, and other ways to run it
+
+**Another part, or another scroll? GitHub makes it for you,** on its own machines, free of charge and without a GPU, from the public files alone. Fork this repository on github.com, open *Actions* in your copy, press the green button that allows its workflows, choose *Make a part of a scroll ready to trace in*, press *Run workflow*, and give the name of a [configuration](../configs) and the planes, as VC3D counts them. When the run is done, its page has a zip file at the bottom. Unpack it, and run `python tl_vc3d.py --page FOLDER`. All 206 parts of whole scrolls in the table were made this way; 18 mm of PHerc. 139 take 9 to 14 minutes.
+
+**For your own scroll: the program does the solving,** in a third of the time, on Linux, on a Mac or in WSL ([installation](../README.md#try-it)). PHerc. 332, PHerc. 1451 and Scroll 1 [are ready to download](DATA.md#solved-scrolls); any other scroll starts with [a slab](USAGE.md#a-new-scroll).
+
+```
+python3 turnlinks.py live PHerc0332 --vc3d                  # VC3D on the same computer
+python3 turnlinks.py live PHerc0332 --no-browser            # or: TurnLinks in WSL,
+python src\tl_vc3d.py                                       # and this on Windows
+```
+
+**Two more options**, whichever way you run it: `--dots` also draws the sheet in the fibre tab, and `--next 50` puts the 50 most doubtful places into the list of points. Both show our points instead of your own while TurnLinks runs.
+
+`python tl_vc3d.py --check` tells you whether VC3D answers and what it has open. (Tried on Linux, on Windows and on a Mac: after every change GitHub's machines click and save a fibre in the VC3D that the team has published last for each of them ([Linux](https://github.com/marttibot/turnlinks/actions/workflows/vc3d.yml), [Windows](https://github.com/marttibot/turnlinks/actions/workflows/vc3d-windows.yml), [Mac](https://github.com/marttibot/turnlinks/actions/workflows/vc3d-mac.yml)). An AI agent (Astra) has used it on Windows 11, with the page as well as with the program in WSL. If VC3D itself does not start on your Mac, [this is why, and this may help](VILLA.md#vc3ds-package-for-the-mac-does-not-start-on-macos-158-and-267).) VC3D listens to other programs only if it was started with `--agent-bridge`. To make this permanent on Windows, right-click its shortcut, choose *Properties*, and add ` --agent-bridge` at the end of *Target*, after the last quotation mark.
 
 ## What it touches
 
