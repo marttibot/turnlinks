@@ -1,20 +1,31 @@
-name: Do the registrations lead to the same papyrus?
+name: Where does one scan lie in another?
 
-# tl_vc3d.py leads every place from the scan in which a scroll was solved to the one that is open in VC3D. This compares the two scans there.
+# For most scans the open data says how they lie to each other. For these it does not: the matrix is found from the two scans alone, and
+# checked at other places.
 on:
   push:
     branches: [lead]
-    paths: [.github/lead.py, .github/workflows/lead.yml]
+    paths: [.github/workflows/lead.yml]
 permissions:
   contents: read
 jobs:
-  lead:
+  find:
+    name: ${{ matrix.one.scroll }}, ${{ matrix.one.other }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        one:
+          - {scroll: PHerc1451, ours: "20260319101107", other: "20250521151225"}
+          - {scroll: PHerc1447, ours: "20250521151220", other: "20261223111419"}
+          - {scroll: PHercParis4, ours: "20260411134726", other: "20230206171837"}
+          - {scroll: PHercParis4, ours: "20260411134726", other: "20260310173927"}
+          - {scroll: PHerc0814, ours: "20260309142202", other: "20250804134230"}  # this one is known: a check of the program
     steps:
       - uses: actions/checkout@v7
         with: {persist-credentials: false}
       - uses: actions/setup-python@v7
         with: {python-version: "3.13", cache: pip}
       - run: pip install -r requirements.txt "vc-delta3d>=0.3" && make -j4
-      - run: python .github/lead.py 20261223220532 20261223220525 20261223220531 20261223201402 20261223202814 20261223214137 20261223203033 20261223203449 20261223201937 20261223201356 20261223210333 20261223155235 | tee -a lead.txt && { echo '```'; cat lead.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - run: python src/eval/find_matrix.py ${{ matrix.one.scroll }} ${{ matrix.one.ours }} ${{ matrix.one.other }} | tee -a found.txt && { echo '```'; cat found.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
