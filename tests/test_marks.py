@@ -15,6 +15,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import test_join as T  # noqa: E402
 
+sys.path.insert(0, T.SRC)
+import tl_marks  # noqa: E402
+
 UM = 2.4  # voxel size of the marks; the sheetlets have voxels of 19.2
 
 
@@ -71,6 +74,7 @@ def main():
         a, b = (100 * T.equal(v, truth) for v in (before, after))
         check(f"right numbers: {a:.1f} % without marks, {b:.1f} % with marks", b > a + 2 and b > 98)
         check("the result is a proven minimum", proven)
+        check("in a coarse scan a piece may lie further from a fibre than in a fine one", [tl_marks.reach(dict(ct=f"x-{um}um-y.zarr")) for um in ("2.399", "9.362")] == [2.2, 3.0])
         check("the numbers without marks are kept", np.array_equal(kept, before))
         cmd[3], got = folder + "/one.json", {}
         on = (truth == 17) & (np.abs(sl[:, 0] - 6) <= 1) & (turn_of(sl) > 1.4) & (turn_of(sl) < 2.6)

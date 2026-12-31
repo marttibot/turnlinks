@@ -64,7 +64,8 @@ LIFT = 0.8, 2.2  # voxels: so far outside of the detected surface run the fibres
 DEPTHS, FEW = np.arange(-3.0, 5.51, 0.25), 6  # voxels: but a fibre of so many points looks for a height of its own among these. One that
 # lies only 40 um beside the usual one, in a scan of 9 um, would else be tied to the neighbour or to nothing
 CLING, GAIN = 0.05, 0.2  # voxels: one voxel away from the usual height costs so much a point, and it is left only if a point gains so much
-TRACED = 3.0  # voxels: and so far from this height a piece still counts as one of the fibre: nobody traces a straight line
+TRACED, FINE = (2.2, 3.0), 5.0  # voxels: and so far from this height a piece still counts as one of the fibre. Nobody traces a straight line, and
+# in a scan with voxels of more than 5 um it is less straight than in a finer one, reach()
 STRIP = 3.0, 4.0  # voxels: points along the strip of a fibre, and across
 WIDER = 24, BESIDE + 3.5  # so many pieces, and so far away in voxels, are looked at for the height of its own
 OWN, NEAR = (5.0, 12.0), 4.0  # voxels: a fibre belongs to a piece with its number up to so far from the usual height, and beside it; points: so far along it the height says something
@@ -75,6 +76,11 @@ WHOLE = 3  # the first step answers with this if no fibre lies on two sheets any
 RECORD = np.dtype([("chunk_a", "<i4"), ("a", "<i4"), ("chunk_b", "<i4"), ("b", "<i4"), ("d", "<i4"), ("weight", "<f4")])
 
 
+def reach(about):
+    """How far from the height at which a traced fibre runs does a piece of sheet still belong to it, in voxels of the run? about: its run.json"""
+    return float(os.environ.get("TRACED") or TRACED[vesdata.voxel_um(about) > FINE])
+
+
 class Pieces:
     """All sheetlets of a run with their numbers; the ones that lie in two chunks are taken from the first."""
 
@@ -82,7 +88,7 @@ class Pieces:
         with open(run + "/run.json") as f:
             self.about = json.load(f)
         self.core = np.array([[c[0], c[-2], c[-1]] for c in self.about["core"]], float)
-        self.sense, self.cut = self.about["chirality"], float(self.about.get("cut", 0)) / 360
+        self.sense, self.cut, self.reach = self.about["chirality"], float(self.about.get("cut", 0)) / 360, reach(self.about)
         place, normal, number, chunk, index, top = [], [], [], [], [], -1
         for c in self.about["chunks"]:
             s = np.fromfile(f"{run}/{c}.sl", np.float32).reshape(-1, 14)
@@ -149,12 +155,12 @@ class Pieces:
     def follow(self, points, line, turn):
         """The same for fibres. line: which fibre every point belongs to; turn: the angle round the core, without jumps"""
         piece, cost, found = np.zeros((len(points), MANY), np.int64), np.full((len(points), MANY), np.inf), np.full(len(points), -1, np.int64)
-        for q, k, c, _ in self.beside(points, high=TRACED):
+        for q, k, c, _ in self.beside(points, high=self.reach):
             piece[q, : k.shape[1]], cost[q, : k.shape[1]] = k, c
         off = self.angle[piece] - turn[:, None]
         level = self.number[piece] - self.steps(turn[:, None] + off - np.round(off))
         for some in np.split(np.arange(len(points)), np.flatnonzero(np.diff(line)) + 1):
-            way = one_sheet(level[some], cost[some], TRACED)
+            way = one_sheet(level[some], cost[some], self.reach)
             found[some] = np.where(way >= 0, piece[some, way], -1)
         return found
 
