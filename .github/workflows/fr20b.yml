@@ -39,22 +39,25 @@ jobs:
           g++ -O3 -march=x86-64-v3 -fopenmp -shared -fPIC -std=c++17 -o .github/fr20/liblift.so .github/fr20/lift.cpp
           python .github/fr20/fr20.py --try
           time python .github/fr20/fr20.py fit.ckpt umbilicus.json fine --step 5; du -sh fine
-      - name: By the program as it was and as it is, on three grids
+      - name: Coarser grids by the program as it was
         run: |
-          python - <<'END'
+          rm fit.ckpt; python - <<'END'
           import glob, os, json
           import tifffile
           for f in glob.glob("fine/*/[xyz].tif"):
               x = tifffile.imread(f)
-              for n in (2, 4):
+              for n in (3, 4):
                   to = f.replace("fine", f"by{n}", 1); os.makedirs(os.path.dirname(to), exist_ok=True); tifffile.imwrite(to, x[::n, ::n])
           for f in glob.glob("fine/*/meta.json"):
-              for n in (2, 4):
+              for n in (3, 4):
                   json.dump(dict(json.load(open(f)), scale=[0.05 / n] * 2), open(f.replace("fine", f"by{n}", 1), "w"))
           END
           git fetch -q --depth 1 origin d39bfb458bf03559288647fdcf9aba27d31672e0
-          cp src/eval/windings.py now.py; git show d39bfb4:src/eval/windings.py > was.py; diff was.py now.py || true
-          cp was.py src/eval/windings.py
-          python src/eval/benchmark_0332.py was-96um=by2 was-192um=by4 & python .github/fr20/parts.py was-96um=by2 | grep -v EVERY; wait
-          cp now.py src/eval/windings.py
-          python src/eval/benchmark_0332.py now-192um=by4 & python .github/fr20/parts.py now-96um=by2 | grep -v EVERY; wait
+          git show d39bfb4:src/eval/windings.py > src/eval/windings.py
+          python .github/correct.py --fibres team fibres PHerc0332
+          for n in 4 3; do
+            python .github/fr20/parts.py was-$((48 * n))um=by$n | grep -v EVERY &
+            python src/eval/along.py configs/PHerc0332.json fibres/objects-hosted-v22.vcobj was-$((48 * n))um=by$n &
+            wait
+          done
+          python src/eval/benchmark_0332.py was-144um=by3
