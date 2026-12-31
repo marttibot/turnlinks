@@ -10,7 +10,7 @@ Automatic unrollers still slip onto the neighbouring layer of papyrus (a **sheet
 
 *PHerc. 332 in the real VC3D. Winding 56, numbered from the scan alone, hops to the next sheet (white rings), and the flat papyrus is full of swirls. Three clicks trace a fibre across the jump, the whole scroll is solved again, and two seconds later the line stays on its layer and the papyrus is flat. Traced and filmed by an AI agent in one take, at a place that we chose; in real time except where marked ×4 (“Before” is shown twice).*
 
-| | |
+| In short | |
 |---|---|
 | **On fibres it was not given** | In five-fold cross-validation on the 172 numbered fibres of PHerc. 332, the fibres that lie mostly on a wrong winding fall from 19 to 2 when TurnLinks corrects `scrollturns`, from 21 to 4 with `AxWraps`, and from 109 to 19 with `max-unroll` ([the test](#how-good-is-it)) |
 | **In the team's own spiral fit** | With the rays, patches and winding numbers of `scrollturns`, the team's fit of PHerc. 332 does not pass its own `promote.py` against the present recipe. With the same numbers corrected by TurnLinks it does. Most of the gain comes from `scrollturns`; our part is one fibre near the core ([the fits](#in-the-teams-own-spiral-fit)) |
@@ -30,7 +30,12 @@ curl.exe -O https://raw.githubusercontent.com/marttibot/turnlinks/main/src/tl_vc
 python tl_vc3d.py --page
 ```
 
-It tells you how to start VC3D and opens a page in your browser that runs the solver: for all of PHerc. 332, and in the other scrolls for the 6 to 27 mm around your click or fibre. Then trace as always, or Ctrl + click on a sheet, in any volume of the scroll, the new scans and reconstructions of December included ([one exception](docs/INSIDE_VC3D.md#which-volume)). Each time you save a fibre or link two, VC3D shows you their sheet under the new numbers. PHerc. 139, 332, 814 and all 13 prize scrolls are ready from end to end; PHerc. MANB lacks 5 mm, PHerc. 1451 1.7 cm, and Scroll 1 its lowest 2.4 cm. (After every change, GitHub's machines do exactly this in the team's latest VC3D, on [Linux](https://github.com/marttibot/turnlinks/actions/workflows/vc3d.yml), on [Windows](https://github.com/marttibot/turnlinks/actions/workflows/vc3d-windows.yml) and on [a Mac](https://github.com/marttibot/turnlinks/actions/workflows/vc3d-mac.yml), there without the window icon that makes it crash.)
+It tells you how to start VC3D, and opens a page in your browser that runs the solver (leave it open): for all of PHerc. 332, and in the other scrolls for the 6 to 27 mm around your click or fibre. When the terminal says that VC3D answers:
+
+- **Press Ctrl and click on a sheet** in a slice, and VC3D shows this sheet, laid flat and as a line in the slices.
+- **Or trace as always** ([how to start a fibre](docs/INSIDE_VC3D.md#while-you-trace), and [where one helps most](#for-people-who-trace-in-vc3d)). Each time you save a fibre or link two, VC3D shows you their sheet under the new numbers.
+
+While it runs, VC3D lists our sheet in the place of your surfaces; Ctrl + C in the terminal brings yours back. All of this works in any volume of a scroll, the new scans and reconstructions of December included ([one exception](docs/INSIDE_VC3D.md#which-volume)). PHerc. 139, 332, 814 and all 13 prize scrolls are ready from end to end; PHerc. MANB lacks 5 mm, PHerc. 1451 1.7 cm, and Scroll 1 its lowest 2.4 cm. (After every change, GitHub's machines do exactly this in the team's latest VC3D, on [Linux](https://github.com/marttibot/turnlinks/actions/workflows/vc3d.yml), on [Windows](https://github.com/marttibot/turnlinks/actions/workflows/vc3d-windows.yml) and on [a Mac](https://github.com/marttibot/turnlinks/actions/workflows/vc3d-mac.yml), there without the window icon that makes it crash.)
 
 **Without VC3D:** open [the whole of PHerc. 332 in your browser](https://marttibot.github.io/turnlinks-data/pherc0332/) (45 MB: press **Take in an example fibre**, click on sheets, or drop in a fibre that VC3D has exported), or [18 mm of Scroll 1](https://marttibot.github.io/turnlinks-data/scroll1_slab/) (66 MB: press **7**, then **T**, and four seconds later a torn sheet closes and its lines of writing run on). [Help, with pictures](docs/WALKTHROUGH.md).
 
