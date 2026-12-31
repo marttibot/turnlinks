@@ -179,10 +179,12 @@ def first(run, points, most=12, price=None, long=LONG):
     missing (default: as many as make so many mm of fibre). The relations go into the FILE of the run"""
     live = tl_live.Live(run)
     points = points(live)
-    price = price or points.many(long)
+    price = int(price or points.many(long))
     about = dict(points=len(points.at), fibres=len(np.unique(points.fibre)), price=price, innermost=live.innermost)
     said = few(live, points, most, price)
     about["right"] = round(100 * points.agree(), 1) if len(points.at) else 0
+    n = np.sort(np.asarray(live.number)[points.node])
+    about["sees"] = [int(n[price - 1]), int(n[-price])] if len(n) >= 2 * price else None  # with fewer points further in, or further out, nobody would find it
     some = [r for m, r in zip(live.marks, live.relations) if m]
     live.close()
     if os.path.exists(run + FILE):
@@ -211,6 +213,10 @@ def tell(said, about):
         what = f"{many} winding{'s' * (many > 1)} {'missing' if q['more'] > 0 else 'too many'} at winding {q['winding'] - about['innermost'] + 1}"
         where = f"between {inner} and {outer}" if inner != outer else f"on the way along {inner}"
         print(f"  {what}, {where}: said all the way round, {q['changed']} numbers follow, {q['right'][0]} -> {q['right'][1]} % of the points are right", flush=True)
+    if not about["sees"]:
+        return print("  that is too little: give more fibres, or longer ones, spread from the core to the rim", flush=True)
+    low, high = (n - about["innermost"] + 1 for n in about["sees"])
+    print(f"  what is wrong between winding {low} and winding {high} can be found with them; for the rest give a fibre further in, or further out", flush=True)
     if not said:
         print(f"  no winding is missing or too many between them ({about['right']} % of the points are right)", flush=True)
 
