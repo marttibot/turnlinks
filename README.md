@@ -86,7 +86,7 @@ To the team's own fitter, with its present recipe, inputs and scorer, we added t
 
 Most of the gain is the work of `scrollturns`. `promote.py`, which decides whether a new fit may replace an old one, promotes the second row over FR20, the team's best published fit, just as the last, and none of these three rows over another. What the correction adds is one held-back fibre near the core, where `scrollturns` counts a winding too many: 81 % of its points are wrong in the fit with the numbers as released, 7 % with the corrected ones. On a whole prize scroll without fibres, a fit on our automatic inputs came out [worse than the closed windings behind them](docs/FIT.md#what-came-out). [Every run and every measure](docs/RESULTS.md#in-the-teams-own-spiral-fit), and [how to do it again](fit/README.md).
 
-Without any fit, the closed windings of `scrollturns`, corrected in 25 minutes on two CPU cores, are ahead of FR20 on all four measures of [the team's benchmark](docs/RESULTS.md#the-teams-benchmark-for-every-unrolling). Points of its held fibres on a wrong winding: 11.5 against 20.6 %. (With `scrollturns` as it is 15.6 %; this difference comes from a single one of the 22 fibres.)
+Without any fit, the closed windings of `scrollturns`, corrected in 25 minutes on two CPU cores, are ahead of FR20 on all four measures of [the team's benchmark](docs/RESULTS.md#the-teams-benchmark-for-every-unrolling). Points of its held fibres on a wrong winding: 11.5 against 20.6 % (`scrollturns` as it is 15.6 %, AxWraps by its own account 14.3 %; what we gain on `scrollturns` comes from a single one of the 22 fibres). On its lines AxWraps leads, with 79.4 to 75.5 % of the points within a quarter winding.
 
 ### The winding constraints that the team asks for
 

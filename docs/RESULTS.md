@@ -784,8 +784,9 @@ The team measures its spiral fits of this scroll [in four ways](https://dl.ash2t
 | TurnLinks with the team's training fibres and their numbers | 56.9 % | 81.7 % | 90.3 % | 32.5 % | 25.4 % |
 | the same, begun with scrollturns as a witness | 61.8 % | 87.2 % | 89.7 % | 25.6 % | 21.5 % |
 | **the same, laid onto the surfaces of scrollturns** | **75.5 %** | **93.1 %** | 82.4 % | **11.5 %** | **9.7 %** |
+| *[AxWraps](https://github.com/axquiles/AxWraps) 1.2.0, without any mark, [by its own account](https://github.com/axquiles/AxWraps/blob/main/docs/results.md#the-teams-own-benchmark)* | *79.4 %* | *93.7 %* | *81.0 %* | *14.3 %* | |
 
-*Bold: the best of what our program has evaluated. Between two surfaces, the winding of a point is read off from the distances to both. One constant is free for each unrolling, because its numbers may begin anywhere and its surfaces may run through any layer of their sheets; it is taken from the training fibres. On the lines scrollturns has no surface at 3.1 % of the points, max-unroll at 8.7 %, the corrected ones at 0.1 %. The best values among the eleven fits in the team's list are 60.0, 88.0, 75.9 and 17.2 % (fits FR20 and NTW; NTW is not published separately).*
+*Bold: the best of what our program has evaluated. AxWraps asks surfaces in the same way with a program of its own, and its values for scrollturns (75.4, 91.6, 81.6 and 15.0 %) lie within a point of ours. Between two surfaces, the winding of a point is read off from the distances to both. One constant is free for each unrolling, because its numbers may begin anywhere and its surfaces may run through any layer of their sheets; it is taken from the training fibres. On the lines scrollturns has no surface at 3.1 % of the points, max-unroll at 8.7 %, the corrected ones at 0.1 %. The best values among the eleven fits in the team's list are 60.0, 88.0, 75.9 and 17.2 % (fits FR20 and NTW; NTW is not published separately).*
 
 Four things are not equal here:
 
