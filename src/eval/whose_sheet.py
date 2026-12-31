@@ -43,7 +43,9 @@ sys.path[:0] = [HERE, os.path.dirname(HERE)]
 import grain_runs_on as grain
 import lines_run_on as lines
 import tl_strip
+import vesdata
 from tl_witness import Unrolling, ask
+from vz import address
 
 LONG = 10  # pieces, 2 to 3 mm: so long the difference stays what it is on either side of a border, but for one in five of them
 CALM = 40  # pieces on either side of a place where the two agree
@@ -137,6 +139,16 @@ class Views(grain.Views):
         self.session = part
         n = np.arange(len(part.place), dtype=np.int32)
         self.table = dict(place=part.place, normal=part.normal, node=n, past=part.past, layer=part.layer, piece=n, said=part.said, picture=np.full(len(n), -1, np.int32), pictures=None)
+
+    @property
+    def volumes(self):
+        if "scan" not in self.__dict__:
+            about = self.session.about  # the small copy of the community mirror, or the original
+            url = f"{vesdata.VOLCOMP}/{about['scroll']}/volumes/{os.path.basename(about['ct'])}"
+            if vesdata.fetch(url + "/zarr.json") is None:
+                url = address(about["ct"])
+            self.scan = grain.Kept(vesdata.level(url, about["level"] + 1))
+        return [self.scan]
 
     def gather(self, _):
         return self.table
