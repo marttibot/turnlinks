@@ -1,0 +1,49 @@
+name: The surfaces of another unrolling as they are, only renumbered
+
+# PHerc. 332, AxWraps and scrollturns, corrected with the training fibres as in claims.yml, and asked in four ways (.github/renum/ask.py): does it hold more of what was right
+# already if the surfaces stay where they are and only their numbers change?
+on:
+  push:
+    branches: [renum]
+    paths: [.github/workflows/renum.yml]
+
+permissions:
+  contents: read
+
+env:
+  DATA: https://github.com/marttibot/turnlinks-data/raw/main
+  AxWraps: https://github.com/axquiles/AxWraps/releases/download/v1.2.0/PHerc0332_sheets.zip
+  scrollturns: https://github.com/NikhilGogu/scrollturns/releases/download/v0.1.0/pherc332_surfaces.zip
+
+jobs:
+  renum:
+    name: ${{ matrix.who }}, ${{ matrix.round }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        who: [AxWraps, scrollturns]
+        round: [1, 2, 3, 4, 5, all]
+    env:
+      WHO: ${{ matrix.who }}
+      ROUND: ${{ matrix.round }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt && make -j4
+      - run: |
+          python turnlinks.py unpack PHerc0332 $DATA/PHerc0332_solved_{1,2,3}.zip
+          python .github/correct.py --fetch "${!WHO}" other
+          python .github/correct.py --find other "" "$WHO" "" configs/PHerc0332.json | tee -a "$GITHUB_ENV"
+      - name: Corrected
+        run: |
+          part=(); [ "$ROUND" = all ] || part=(--part $((ROUND - 1)))
+          python src/eval/remake_0332.py PHerc0332 "$CALLED=$FOLDER" out "${part[@]}" --threads 4 --mem 11
+      - name: Asked in four ways
+        run: if [ "$ROUND" = all ]; then python .github/renum/ask.py out "$CALLED=$FOLDER"; else python .github/renum/ask.py out "$CALLED=$FOLDER" $((ROUND - 1)); fi

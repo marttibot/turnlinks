@@ -164,7 +164,7 @@ def main():
     step("counts", lambda: count_round(out, set(files)))
     step("points", lambda: call("tl_marks.py", out, marks, counts, "--solved"))
     step("surfaces", lambda: call("tl_surfaces.py", out, out + "/surfaces", "--threads", a.threads, "--strip", 0))
-    step("onto", lambda: call("tl_onto.py", out, name, "--to", out + "/onto", "--threads", a.threads))
+    step("onto", lambda: call("tl_onto.py", out, name, "--to", out + "/onto", "--renumbered", out + "/renumbered", "--threads", a.threads))
     if held:
         asked = {who: wrong(where, held) for who, where in ((name, folder), ("corrected", out + "/onto/windings"))}
         with open(out + "/part.json", "w") as f:
