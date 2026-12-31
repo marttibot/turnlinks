@@ -1,14 +1,10 @@
 # TurnLinks inside VC3D
 
-You trace fibres in VC3D as usual. Whenever VC3D saves one, the winding numbers of the whole scroll are solved again, and about two seconds later VC3D itself shows the sheet that the fibre belongs to under the current numbers. No export, no change to VC3D: TurnLinks uses the interface that VC3D offers to other programs, its [agent bridge](https://github.com/ScrollPrize/villa/blob/main/volume-cartographer/apps/VC3D/agent_bridge/SPEC.md).
+You trace fibres in VC3D as usual. Whenever VC3D saves one, the winding numbers are solved again (of the whole scroll in PHerc. 332, of the 11 to 27 mm around it in the others), and about two seconds later VC3D itself shows the sheet that the fibre belongs to under the current numbers. No export, no change to VC3D: TurnLinks uses the interface that VC3D offers to other programs, its [agent bridge](https://github.com/ScrollPrize/villa/blob/main/volume-cartographer/apps/VC3D/agent_bridge/SPEC.md). (No VC3D at hand? [The same in the browser alone](https://marttibot.github.io/turnlinks-data/pherc0332/): press "Take in an example fibre".)
 
 ![Before and after one fibre: the line of a winding in a slice first hops to the next sheet and then stays on its own, and the flat papyrus, at first full of swirls, is intact](figures/before_after.jpg)
 
 *Two views of VC3D, before and after one fibre (green: where the sheet crosses it), from the [film](../README.md) of PHerc. 332. In the rings: winding 56 hopped to the next sheet; now it stays on its own.*
-
-![VC3D's main window with a sheet that TurnLinks has put there: laid flat on the left, and as a line in two slices on the right](figures/vc3d_main_tab.jpg)
-
-*VC3D 583a11a, PHerc. 332. Winding 39, two seconds after Ctrl + click on it (the light blue ring): the orange and yellow on the right are its line in the two slices. This is 12 cm of the sheet, so the line crosses each slice three times. Flat view: the mean of 21 layers, a setting of VC3D.*
 
 ## Start
 
@@ -94,6 +90,10 @@ python src\tl_vc3d.py                                       # and this on Window
 `python tl_vc3d.py --check` tells you whether VC3D answers and what it has open. (Tried on Linux, and by an AI agent (Astra) on Windows 11, with the page as well as with the program in WSL; not with VC3D on a Mac, where the two files start, though.) VC3D listens to other programs only if it was started with `--agent-bridge`. To make this permanent on Windows, right-click its shortcut, choose *Properties*, and add ` --agent-bridge` at the end of *Target*, after the last quotation mark.
 
 ## While you trace
+
+![VC3D's main window with a sheet that TurnLinks has put there: laid flat on the left, and as a line in two slices on the right](figures/vc3d_main_tab.jpg)
+
+*VC3D 583a11a, PHerc. 332. Winding 39, two seconds after Ctrl + click on it (the light blue ring): the orange and yellow on the right are its line in the two slices. This is 12 cm of the sheet, so the line crosses each slice three times. Flat view: the mean of 21 layers, a setting of VC3D.*
 
 | you | VC3D shows |
 |---|---|
