@@ -52,8 +52,9 @@ def row(what, page, now):
 
 
 # A fifth of the 172 numbered training fibres of PHerc. 332 is held back, five times: [points on a wrong winding, all] of every fibre
-for who, mostly, points, kept in ("scrollturns", "19 → 2", "18.9 → 12.2 %", "3; 12.6 %"), ("AxWraps", "21 → 4", "20.1 → 14.4 %", "4; 13.0 %"), ("pelurus", "21 → 8", "21.1 → 17.6 %", "–"), \
-        ("max-unroll-24", "109 → 18", "64.9 → 21.5 %", "–"), ("max-unroll-29", "131 → 43", "78.9 → 35.1 %", "–"), ("VOLUTA", "95 → 37", "61.7 → 30.1 %", "–"):
+for who, mostly, points, kept in ("scrollturns", "19 → 2", "18.8 → 12.3 %", "2; 12.5 %"), ("AxWraps", "21 → 4", "20.1 → 14.4 %", "4; 13.0 %"), \
+        ("pelurus", "21 → 8", "21.1 → 17.6 %", "8; 17.3 %"), ("max-unroll-24", "109 → 19", "64.9 → 21.6 %", "19; 20.9 %"), \
+        ("max-unroll-29", "131 → 40", "78.4 → 34.5 %", "39; 34.2 %"), ("VOLUTA", "95 → 35", "60.7 → 30.0 %", "33; 29.0 %"):
     rounds = read(f"held-{who}-*.json")
     share = {side: [w / n for q in rounds.values() for w, n in q[side].values()] for side in (who, "corrected")} if rounds else {}
     note = "" if len(rounds) == 5 else f" ({len(rounds)} of 5 rounds)"

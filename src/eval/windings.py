@@ -53,8 +53,9 @@ def turns_at(w, points, high, found=None):
             continue
         at, normal, number, cell = sheets
         tree, begin = cKDTree(at), w.way(at.astype(float))
+        many = min(int(np.ceil(24 * max(1.0, (FINE / w.fine) ** 2))), len(at))  # the finer the samples, the more of them, so that they reach as far
         for q in np.array_split(some, len(some) // 100000 + 1):
-            d, k = tree.query(points[q], k=min(24, len(at)), distance_upper_bound=np.hypot(SIDE, high) + 1.5)
+            d, k = tree.query(points[q], k=many, distance_upper_bound=np.hypot(SIDE, high) + 1.5)
             there, k, way = np.isfinite(d), np.where(np.isfinite(d), k, 0), w.way(points[q].astype(float))
             to = points[q][:, None] - at[k]
             up = (to * normal[k]).sum(2)
@@ -112,6 +113,7 @@ class Windings:
             d = [np.median(v[np.isfinite(v)]) for v in d if np.isfinite(v).any()]
             apart += [float(np.median(d))] if d else []
         self.steps = max(1, int(np.ceil(max(apart) / FINE - 1e-3))) if apart else 1  # samples along a cell: none further than FINE from the next
+        self.fine = max(apart) / self.steps if apart else FINE  # so far apart they are now
 
     def way(self, p):
         """Part of a turn since the cut at which this unrolling begins to count anew, growing outward along the sheet"""

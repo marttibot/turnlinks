@@ -13,7 +13,7 @@ import tifffile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(HERE, "..", "src"), os.path.join(HERE, "..", "src", "eval")]
 import tifxyz  # noqa: E402
-from windings import Windings  # noqa: E402
+from windings import HIGH, Windings, turns_at  # noqa: E402
 
 APART, UNIT = 9.0, 8.0  # voxels of the run from sheet to sheet; voxels of the scan in one of the run
 ABOUT = dict(core=[[0, 400, 400], [500, 400, 400]], chirality=1, cut=0, ct="x-2.400um-y.zarr", surface="s-L2-x", level=1)
@@ -67,6 +67,22 @@ def main():
     ok = min(many) > max(many) - 0.002
     print(f"{'ok  ' if ok else 'FAIL'}  coarse and fine grids are read alike: a winding at {', '.join(f'{100 * v:.1f}' for v in many)} % of the places", flush=True)
     failed += [] if ok else ["coarse grids"]
+    p = np.c_[60 + 120 * rng.random(4000), 400 + APART * (np.floor(count) + angle) * np.sin(2 * np.pi * angle), 400 + APART * (np.floor(count) + angle) * np.cos(2 * np.pi * angle)]
+    with tempfile.TemporaryDirectory() as folder:  # in the middle of a hole the sheets above and below are nearer than its own: that one is found all the same, however finely it is sampled
+        unrolling(folder, 0.0, 1.0, False, 5.0, 5.0)
+        for name in os.listdir(folder):
+            for c in "xyz":
+                v = tifffile.imread(f"{folder}/{name}/{c}.tif")
+                row, column = np.indices(v.shape)
+                v[(row % 10 < 4) & (column % 10 < 4)] = -1
+                tifffile.imwrite(f"{folder}/{name}/{c}.tif", v)
+        w, found = Windings(folder, ABOUT), []
+        for steps in (w.steps, w.steps + 2):
+            w.fine, w.steps = w.fine * w.steps / steps, steps
+            found.append(np.isfinite(turns_at(w, p, HIGH / 19.2)[0]).mean())
+    ok = found[1] > found[0] - 0.003
+    print(f"{'ok  ' if ok else 'FAIL'}  beside holes, too: a surface at {100 * found[0]:.1f} % of the places on it, and at {100 * found[1]:.1f} % if it is sampled more finely", flush=True)
+    failed += [] if ok else ["beside holes"]
     sys.exit(f"{len(failed)} failed" if failed else 0)
 
 

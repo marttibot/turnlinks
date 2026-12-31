@@ -12,7 +12,7 @@ Automatic unrollers still slip onto the neighbouring layer of papyrus (a **sheet
 
 | | |
 |---|---|
-| **On fibres it was not given** | In five-fold cross-validation on the 172 numbered fibres of PHerc. 332, the fibres that lie mostly on a wrong winding fall from 19 to 2 when TurnLinks corrects `scrollturns`, from 21 to 4 with `AxWraps`, and from 109 to 18 with `max-unroll` ([the test](#how-good-is-it)) |
+| **On fibres it was not given** | In five-fold cross-validation on the 172 numbered fibres of PHerc. 332, the fibres that lie mostly on a wrong winding fall from 19 to 2 when TurnLinks corrects `scrollturns`, from 21 to 4 with `AxWraps`, and from 109 to 19 with `max-unroll` ([the test](#how-good-is-it)) |
 | **In the team's own spiral fit** | With the rays, patches and winding numbers of `scrollturns`, the team's fit of PHerc. 332 does not pass its own `promote.py` against the present recipe. With the same numbers corrected by TurnLinks it does. Most of the gain comes from `scrollturns`; our part is one fibre near the core ([the fits](#in-the-teams-own-spiral-fit)) |
 | **What the team asks for** | [Winding constraints](https://scrollprize.org/open_problems/winding_annotations) that are accurate or know how sure they are, fast enough for entire scrolls, easy to verify, and fit for the spiral fit ([point by point](#the-winding-constraints-that-the-team-asks-for)) |
 | **Used by others** | Nine other projects have used or measured TurnLinks this month, without our involvement ([who, and with what result](#used-and-checked-by-others)) |
@@ -60,20 +60,21 @@ All of this was unsolicited. We found it in their repositories on 30 and 31 Dece
 
 *PHerc. 332, at a place that we chose because both programs slip there; the next picture shows every fibre that was held back. Top: a cut across the scan, one winding of each unrolling in orange, the dots a fibre that a person has traced. Below: 5 cm of this winding laid flat, red where the unrolling has the fibre on another winding. After TurnLinks (given other fibres, not this one) the sheet is continuous; the small islands on the right are places without a detected sheet.*
 
-**On fibres it was not given.** We held back a fifth of the team's 172 numbered training fibres of PHerc. 332, corrected four published unrollings with the rest (one of them in two versions), and did this five times, each time from scratch:
+**On fibres it was not given.** We held back a fifth of the team's 172 numbered training fibres of PHerc. 332, corrected five published unrollings with the rest (one of them in two versions), and did this five times, each time from scratch:
 
 ![Every held-back fibre on the unrolled scroll, before and after TurnLinks](docs/figures/held_back.png)
 
-| | held-back points on a wrong winding | after TurnLinks | fibres that lie mostly on a wrong winding |
-|---|---:|---:|---:|
-| [`scrollturns`](https://github.com/NikhilGogu/scrollturns) | 18.9 % | **12.2 %** | 19 → **2** of 172 |
-| [`AxWraps` 1.2.0](https://github.com/axquiles/AxWraps), out since 31 December | 20.1 % | **14.4 %** | 21 → **4** |
-| [`max-unroll`](https://github.com/SuperOptimizer/max-public) of 24 December | 64.9 % | **21.5 %** | 109 → **18** |
-| `max-unroll` of 29 December | 78.9 % | **35.1 %** | 131 → **43** |
-| [`VOLUTA` 1.1](https://github.com/AndreasHad04/voluta-pherc0332) | 61.7 % | **30.1 %** | 95 → **37** |
-| *the team's fit FR20, which was given all 172* | *10.8 %* | | *8* |
+| | held-back points on a wrong winding | corrected: closed windings | corrected: its own surfaces, renumbered | fibres that lie mostly on a wrong winding |
+|---|---:|---:|---:|---:|
+| [`scrollturns`](https://github.com/NikhilGogu/scrollturns) | 18.8 % | **12.3 %** | 12.5 % | 19 → **2** of 172 |
+| [`AxWraps` 1.2.0](https://github.com/axquiles/AxWraps), out since 31 December | 20.1 % | 14.4 % | **13.0 %** | 21 → **4** |
+| [`pelurus`](https://github.com/neimasilk/pelurus), out since 31 December | 21.1 % | 17.6 % | **17.3 %** | 21 → **8** |
+| [`max-unroll`](https://github.com/SuperOptimizer/max-public) of 24 December | 64.9 % | 21.6 % | **20.9 %** | 109 → **19** |
+| `max-unroll` of 29 December | 78.4 % | 34.5 % | **34.2 %** | 131 → **40** and **39** |
+| [`VOLUTA` 1.1](https://github.com/AndreasHad04/voluta-pherc0332) | 60.7 % | 30.0 % | **29.0 %** | 95 → **35** and **33** |
+| *the team's fit FR20, which was given all 172* | *10.8 %* | | | *8* |
 
-*Points: the share of each fibre that lies on a wrong winding, averaged over the fibres. The 95 % interval of the gain is 3.6 to 10.2 points for `scrollturns`, 2.2 to 9.6 for `AxWraps`, and begins above 25 for the others. `AxWraps` came out after our last change of a setting, so nothing was chosen with it. (Until 13:00 UTC on 31 December this table gave FR20 17.6 % and 17 fibres. [That was our mistake](docs/RESULTS.md#in-short).) Without a solver, the best of [four simple rules](docs/RESULTS.md#the-teams-benchmark-for-every-unrolling) that copy the given numbers to the places near them reaches 16.1 % with `scrollturns` and 35.8 % with the older `max-unroll`. (The newer one [counts 57 windings here instead of 65](docs/RESULTS.md#max-unroll-of-29-december-57-windings-or-65). `VOLUTA` has since published [a table of offsets](https://github.com/AndreasHad04/voluta-pherc0332/blob/main/number_to_add.csv), which is not included.) Measured again on GitHub's machines on 31 December: 12.3, 21.5, 34.5 and 30.0 % ([all main numbers](docs/CLAIMS.md)).*
+*Points: the share of each fibre that lies on a wrong winding, averaged over the fibres. TurnLinks gives an unrolling back in two ways: as our closed windings, laid onto its surfaces, or [with its own surfaces](docs/SURFACES.md#or-as-it-is-only-renumbered---renumbered), where no vertex moves and only the numbers change. The 95 % interval of the gain is 3.2 to 10.1 points for `scrollturns`, 2.2 to 9.6 for `AxWraps` and 0.3 to 7.0 for `pelurus` in closed windings, and begins above 24 for the others. `AxWraps` and `pelurus` came out after our last change of a setting, so nothing was chosen with them. (The second way is younger: we tried it with `AxWraps` in view.) Without a solver, the best of [four simple rules](docs/RESULTS.md#the-teams-benchmark-for-every-unrolling) that copy the given numbers to the places near them reaches 16.1 % with `scrollturns` and 35.8 % with the older `max-unroll`. (The newer one [counts 57 windings here instead of 65](docs/RESULTS.md#max-unroll-of-29-december-57-windings-or-65). `VOLUTA` has since published [a table of offsets](https://github.com/AndreasHad04/voluta-pherc0332/blob/main/number_to_add.csv), which is not included.) Until 13:00 UTC on 31 December this table gave FR20 17.6 % and 17 fibres; [that was our mistake](docs/RESULTS.md#in-short). All six unrollings were measured on 31 December in [one run on GitHub's machines](docs/CLAIMS.md), and you can start it yourself.*
 
 The fibres that we gave carried their winding numbers, and PHerc. 332 is the only scroll in which people have numbered many. A second test ran on Scroll 1, with the settings of PHerc. 332. Given half of the marks and patches that people have made there, TurnLinks also does better on the other half: a large patch lies on one winding with 87.7 instead of 80.3 % of its area, and 93.2 instead of 92.6 % of the pairs of marks are counted right ([more](docs/RESULTS.md#with-the-marks-of-people)).
 
