@@ -1,7 +1,6 @@
-name: Why does the step say nothing here?
+name: What have the counts at single heights said?
 
-# Third run on few fibres (share.yml), scrollturns, round 1: with 9 and with 17 fibres the step finds nothing. How many points of each fibre lie on a detected
-# sheet, and by how much are the numbers off along it? Only counts and the number of the winding, no positions.
+# Third run on few fibres (share.yml), AxWraps, round 2: with 35 fibres it got worse. What have the counts at single heights said there (step 3)?
 on:
   push:
     branches: [innermost]
@@ -12,7 +11,7 @@ permissions:
 
 env:
   DATA: https://github.com/marttibot/turnlinks-data/raw/main
-  SCROLLTURNS: https://github.com/NikhilGogu/scrollturns/releases/download/v0.1.0/pherc332_surfaces.zip
+  AXWRAPS: https://github.com/axquiles/AxWraps/releases/download/v1.2.0/PHerc0332_sheets.zip
 
 jobs:
   why:
@@ -29,23 +28,6 @@ jobs:
       - run: pip install -r requirements.txt && make -j4
       - run: |
           python turnlinks.py unpack PHerc0332 $DATA/PHerc0332_solved_{1,2,3}.zip; mkdir other
-          curl -sSfL --retry 8 -o other.zip "$SCROLLTURNS" && unzip -q other.zip -d other
-          python src/eval/remake_0332.py PHerc0332 scrollturns=other/pherc332_surfaces/surfaces out --part 0 --until solve --threads 4 --mem 11
-      - run: |
-          python - <<'P'
-          import sys; sys.path[:0] = ["src/eval", "src"]
-          import numpy as np, benchmark_0332 as B, counts, remake_0332 as R, tl_numbered as N
-          from tl_live import Live
-          live = Live("out")
-          for part in range(5):
-              names = sorted(set(B.numbered("train")[2].tolist())); held = {names[i] for i in np.random.default_rng(29).permutation(len(names))[part::5]}
-              _, w, name = B.numbered("train")
-              for n in (9, 17, 35):
-                  some = R.spread(set(names) - held, n, [31, part]); p = counts.Points(live, set(some)); off = p.off(); v, m = np.unique(off, return_counts=True); usual = v[m.argmax()]
-                  rows = []
-                  for f in some:
-                      k = p.fibre == f; d, c = np.unique(off[k] - usual, return_counts=True)
-                      rows.append((round(float(np.median(w[name == f])), 1), int((name == f).sum()), int(k.sum()), dict(zip(d.tolist(), c.tolist()))))
-                  print(f"scrollturns part {part}, {n} fibres; winding, points, on a sheet, off by:", sorted(rows)[:6 if n < 35 else 10], flush=True)
-          live.close()
-          P
+          python .github/correct.py --fetch "$AXWRAPS" other; folder=$(python .github/correct.py --find other "" AxWraps "" configs/PHerc0332.json | sed -n 's/^FOLDER=//p')
+          python src/eval/remake_0332.py PHerc0332 "AxWraps=$folder" out --part 1 --spread 35 --rings --threads 4 --mem 11
+          python -c "import json; q = json.load(open('out/remade.json')); print('RINGS', q['rings']); print('COUNTS', q['counts'])"
