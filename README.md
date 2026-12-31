@@ -24,7 +24,7 @@ Automatic unrollers still slip onto the neighbouring layer of papyrus, a **sheet
 
 ## Do it yourself
 
-Two Python files, nothing else to install or compile (on a Mac or Linux `curl` and `python3`, [the steps in full](docs/INSIDE_VC3D.md#start)):
+[Version 1.0](https://github.com/marttibot/turnlinks/releases/tag/v1.0) for VC3D is two Python files, with nothing else to install or compile (on a Mac or Linux `curl` and `python3`, [the steps in full](docs/INSIDE_VC3D.md#start)):
 
 ```
 curl.exe -O https://raw.githubusercontent.com/marttibot/turnlinks/main/src/tl_vc3d.py -O https://raw.githubusercontent.com/marttibot/turnlinks/main/src/tl_store.py
