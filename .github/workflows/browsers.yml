@@ -1,0 +1,60 @@
+name: In other browsers
+
+# The page that solves, asked as tl_vc3d.py --page asks it, and the page on the web with its example fibre: in Firefox, in WebKit, and in Safari itself.
+on:
+  push:
+    branches: [browsers]
+    paths: ["src/tl_vc3d.py", "web/**", "src/live.html", "tests/in_browsers.py", ".github/workflows/browsers.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browsers-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  try:
+    name: ${{ matrix.v.browser }} on ${{ matrix.v.on }}
+    runs-on: ${{ matrix.v.on }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        v:
+          - {browser: firefox, on: ubuntu-24.04}
+          - {browser: webkit, on: ubuntu-24.04}
+          - {browser: webkit, on: macos-15}
+          - {browser: safari, on: macos-15}
+    env:
+      BROWSER_NAME: ${{ matrix.v.browser }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -q playwright selenium pillow
+      - if: matrix.v.browser != 'safari'
+        run: playwright install --with-deps "$BROWSER_NAME"
+      - if: matrix.v.browser == 'safari'
+        run: sudo safaridriver --enable && safaridriver --version
+      - name: The page as the solver for VC3D
+        if: ${{ !cancelled() }}
+        run: python -u tests/in_browsers.py "$BROWSER_NAME" --pieces 259145 --shot solver.png
+      - name: The page on the web, with its example fibre
+        if: ${{ !cancelled() }}
+        run: python -u tests/in_browsers.py "$BROWSER_NAME" --public https://marttibot.github.io/turnlinks-data/pherc0332/ --shot web.png
+      - name: The pictures in the log
+        if: always()
+        run: |
+          python - <<'END'
+          import base64, glob, io
+          from PIL import Image
+          for f in sorted(glob.glob("*.png")):
+              i = Image.open(f).convert("RGB"); i.thumbnail((1100, 1100)); b = io.BytesIO(); i.save(b, "JPEG", quality=60)
+              print("PICTURE", f); t = base64.b64encode(b.getvalue()).decode()
+              for k in range(0, len(t), 3000): print("B64", t[k:k + 3000])
+          END
