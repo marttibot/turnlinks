@@ -4,6 +4,7 @@ sheet at whatever depth it runs, and where the numbers are right it must change 
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -14,6 +15,9 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import test_join as T  # noqa: E402
+
+sys.path.insert(0, os.path.join(HERE, "..", "src"))
+import tl_marks  # noqa: E402
 
 UM, UNIT, MIDDLE = 2.4, 19.2, 400  # voxels of the fibre and of the run, um; the page wants no places below 0
 
@@ -52,6 +56,9 @@ def main():
         with open(scan + "/3/.zarray", "w") as f:
             json.dump(dict(zarr_format=2, shape=[13 * T.HEIGHT, 2 * MIDDLE, 2 * MIDDLE], chunks=[64] * 3, dtype="|u1", compressor=None, fill_value=0, order="C", filters=None, dimension_separator="/"), f)
         T.label(folder, SC="32")
+        with open(os.path.join(HERE, "..", "web", "in_page.js")) as f:
+            rule = re.search(r"HEIGHT = ([\d.]+), CATCH = A\.um > ([\d.]+) \? ([\d.]+) : HEIGHT,", f.read())
+        check("a piece belongs to a fibre as far from it as in tl_marks.py", bool(rule) and tuple(map(float, rule.groups())) == (tl_marks.TRACED[0], tl_marks.FINE, tl_marks.TRACED[1]))
         web, env, deeper = os.path.join(HERE, "..", "web"), dict(os.environ, SC="32"), (0, 2, -2, 3.5)  # 2 voxels are 40 um
         files = [fibre(f"{folder}/slipped{i}.json", 19, 7, d) for i, d in enumerate(deeper)] + [fibre(f"{folder}/right{i}.json", 19, 7, d, 3.2, 6.2) for i, d in enumerate(deeper)]
         for command in ([sys.executable, web + "/export_live.py", folder, folder + "/page", "--whole", "--tiles", "none"], ["node", web + "/test_depth.mjs", folder + "/page", folder + "/seen.json", *files]):
