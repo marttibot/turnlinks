@@ -33,7 +33,11 @@ python tl_vc3d.py --page
 
 It says how to start VC3D, and opens a page in your browser that does the solving, for whichever scroll is open in VC3D: the whole of PHerc. 332, of the others the 6 to 27 mm around your click or fibre. Then trace as always, or Ctrl + click on a sheet, in whichever volume of the scroll is open, the new scans and reconstructions of December included ([one exception](docs/INSIDE_VC3D.md#which-volume)). Whenever you save a fibre or link two, VC3D shows you their sheet under the new numbers. (After every change of ours GitHub's machines do just this in the VC3D that the team has published last, [on Linux](https://github.com/marttibot/turnlinks/actions/workflows/vc3d.yml), [on Windows](https://github.com/marttibot/turnlinks/actions/workflows/vc3d-windows.yml) and [on a Mac](https://github.com/marttibot/turnlinks/actions/workflows/vc3d-mac.yml).) What is ready: PHerc. 139, 332 and 814 from end to end, Scroll 1 without its lowest 2.4 cm, PHerc. 1451 without 1.7 cm, PHerc. MANB without 5 mm, and all 13 prize scrolls from end to end.
 
-**Without VC3D:** [the whole of PHerc. 332 in the browser](https://marttibot.github.io/turnlinks-data/pherc0332/) (45 MB: press **Take in an example fibre**, click on sheets, or drop a fibre that VC3D has exported), or [18 mm of Scroll 1](https://marttibot.github.io/turnlinks-data/scroll1_slab/) (66 MB: press **7**, then **T**, and a torn sheet closes). [Help, with pictures](docs/WALKTHROUGH.md).
+**Without VC3D:** [the whole of PHerc. 332 in the browser](https://marttibot.github.io/turnlinks-data/pherc0332/) (45 MB: press **Take in an example fibre**, click on sheets, or drop a fibre that VC3D has exported), or [18 mm of Scroll 1](https://marttibot.github.io/turnlinks-data/scroll1_slab/) (66 MB: press **7**, then **T**, and four seconds later a torn sheet closes, and its lines of writing run on). [Help, with pictures](docs/WALKTHROUGH.md).
+
+![6 cm of a sheet of Scroll 1 in this page. At first it is full of holes, with scraps of writing. After the two keys it is nearly whole, and two lines of writing run on](docs/figures/writing_runs_on.jpg)
+
+*6 cm of a sheet of Scroll 1 in that page, at a place that we chose. What the two keys take over is a part of the team's segments of July; the solver then gives 192,599 pieces of sheet another number, and the patches there that people have verified fit better (90.8 → 92.8 % of their area on one winding). Ink: the team's public 3D prediction. A technical test, without any reading of the text.*
 
 ## Used and checked by others
 
