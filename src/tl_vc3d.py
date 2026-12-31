@@ -48,6 +48,7 @@ import re
 import select
 import shutil
 import socket
+import socketserver
 import sqlite3
 import sys
 import tempfile
@@ -348,6 +349,11 @@ class Session:
 
 
 class Server(http.server.ThreadingHTTPServer):
+    def server_bind(self):
+        """Without asking for the full name of this computer, as Python does here: on a Mac the answer can take half a minute"""
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
+
     def handle_error(self, request, address):
         """A page that is closed while something is on its way is no error"""
         if not isinstance(sys.exc_info()[1], OSError):

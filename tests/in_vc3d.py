@@ -96,8 +96,15 @@ def main():
     import tl_vc3d
 
     program = Program("VC3D", [*vc3d, "--agent-bridge"], env=dict(os.environ, QT_QPA_PLATFORM=os.environ.get("QT_QPA_PLATFORM", "offscreen")))
-    program.wait("VC3D-AGENT-BRIDGE: listening")
-    bridge, begun = tl_vc3d.Bridge(), time.time()
+    bridge, begun = None, time.time()
+    while bridge is None:  # on Windows a program with a window says nothing here, so it is asked
+        try:
+            bridge = tl_vc3d.Bridge()
+        except tl_vc3d.Nobody as e:
+            if program.run.poll() is not None or time.time() > begun + 240:
+                raise SystemExit(f"{e}. VC3D: {program.run.poll()}, its last lines: {[*program.lines.queue][-6:]}") from None
+            time.sleep(1)
+    begun = time.time()
     print("VC3D", bridge.about, flush=True)
     bridge.ask("catalog.list_samples", refresh=True)  # as the window of the catalogue does it
     if a.first:
@@ -182,7 +189,7 @@ def main():
         assert np.mean(along < 0.1) > 0.6, along
         if a.pieces:
             assert f": {a.pieces:,} pieces" in line, line
-    ours.run.send_signal(2)
+    ours.run.terminate() if os.name == "nt" else ours.run.send_signal(2)  # on Windows Ctrl-C would reach this program, too
     ours.run.wait(60)
     state = bridge.ask("state.get")
     print("afterwards:", state["routes"], [s["name"] for s in bridge.ask("segments.list")["segments"]], flush=True)

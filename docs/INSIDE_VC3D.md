@@ -18,7 +18,7 @@ curl.exe -O https://raw.githubusercontent.com/marttibot/turnlinks/main/src/tl_vc
 python tl_vc3d.py --page
 ```
 
-(On a Mac or Linux `curl`, `python3`, and `open -a VC3D --args --agent-bridge` or `./VC3D-...-linux-x86_64.AppImage VC3D --agent-bridge`. Which of the two you start first does not matter. If Windows opens its Store when you type `python`, type `py` instead.) A page opens with the solved scroll and the solver in it. Leave it open in the background, and trace in VC3D. TurnLinks chooses the page that fits the scroll open there:
+(On a Mac or Linux `curl`, `python3`, and `open -a VC3D --args --agent-bridge` or `./VC3D-...-linux-x86_64.AppImage VC3D --agent-bridge`. Which of the two you start first does not matter. If Windows opens its Store when you type `python`, type `py` instead.) A page opens with the solved scroll and the solver in it (Chrome, Edge, Firefox and Safari can all do it). Leave it open in the background, and trace in VC3D. TurnLinks chooses the page that fits the scroll open there:
 
 | in VC3D | solved in volume | what the page knows | to load |
 |---|---|---|---:|
