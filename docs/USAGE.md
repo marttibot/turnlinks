@@ -299,7 +299,7 @@ python3 turnlinks.py at PHerc0125 places.csv --out answer.csv
 python3 turnlinks.py at PHercParis4 pairs.csv --pairs --level 2 --out answer.csv
 ```
 
-`places.csv` has x, y, z of one place in a line, in voxels of the full scan. `--level 2`: they are voxels of its level 2. `--volume 20261223220532`: they lie in another scan of this scroll, for example in its new reconstruction of 23 December 2026. The program fetches [our closed windings](DATA.md) of the scroll once (30 to 170 MB, 18 scrolls), needs neither a solved run nor a GPU, and adds to every line:
+`places.csv` has x, y, z of one place in a line, in voxels of the full scan. `--level 2`: they are voxels of its level 2. `--volume 20261223220532`: they lie in another scan of this scroll, for example in its new reconstruction of 23 December 2026. The program fetches [our closed windings](DATA.md) of the scroll once (30 to 170 MB, 19 scrolls), needs neither a solved run nor a GPU, and adds to every line:
 
 | column | what it says |
 |---|---|

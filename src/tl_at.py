@@ -51,7 +51,7 @@ import windings
 
 DATA = "https://raw.githubusercontent.com/marttibot/turnlinks-data/main/"
 BEST = dict(  # the zip files whose names are not just SCROLL_best_windings.zip
-    PHerc0125=["_1", "_2", "_trust"], PHerc0191=["_1", "_2"], PHerc0800=["_1", "_2"], PHerc0826=["", "_trust"], PHercParis4=["_1", "_2"]
+    PHerc0125=["_1", "_2", "_trust"], PHerc0191=["_1", "_2"], PHerc0268=["_1", "_2"], PHerc0800=["_1", "_2"], PHerc0826=["", "_trust"], PHercParis4=["_1", "_2"]
 )
 ALONE = dict(PHercParis4=["_1", "_2"], PHerc0139=["_1", "_2"], PHerc0332=[""], PHerc1447=[""])
 FILE = re.compile(r"[\w.-]+/(windings/w[+-]?\d+)/((?:x|y|z|support|trust)\.tif|meta\.json)")

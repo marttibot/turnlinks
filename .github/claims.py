@@ -83,10 +83,10 @@ for s, parts in scrolls.items():
         touching[s, who] = 100 * sum(n * v["touching"]["one_apart"] for n, v in zip(pairs, u) if n) / sum(pairs)
         far[s, who] = 100 * sum(a * v["far"]["same"] for a, v in zip(area, u) if v["far"]) / sum(a for a, v in zip(area, u) if v["far"])
 done = sorted({s for s, _ in one})
-for values, what, page, ahead in (one, "area of a patch of sheet on one winding", "86.0 → 89.7 %", 12), (touching, "touching patches one winding apart", "94.7 → 95.2 %", 7), \
-        (far, "the same number at 10 to 15 mm", "73.2 → 76.0 %", 9):
+for values, what, page, ahead in (one, "area of a patch of sheet on one winding", "86.0 → 89.7 %", 13), (touching, "touching patches one winding apart", "94.4 → 95.3 %", 8), \
+        (far, "the same number at 10 to 15 mm", "71.8 → 74.1 %", 10):
     m = [statistics.median(values[s, who] for s in done) for who in ("sheetwalk", "TurnLinks")] if done else []
-    row(f"**Whole prize scrolls**, `sheetwalk` → TurnLinks with it as a witness (medians): {what}", f"{page}; ahead in {ahead} of 12",
+    row(f"**Whole prize scrolls**, `sheetwalk` → TurnLinks with it as a witness (medians): {what}", f"{page}; ahead in {ahead} of 13",
         f"{m[0]:.1f} → {m[1]:.1f} %; ahead in {sum(values[s, 'TurnLinks'] > values[s, 'sheetwalk'] for s in done)} of {len(done)}" if m else "–")
 
 text = open(f"{got}/marks.txt").read() if os.path.exists(f"{got}/marks.txt") else ""

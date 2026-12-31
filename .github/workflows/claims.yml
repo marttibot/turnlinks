@@ -105,6 +105,7 @@ jobs:
           - {scroll: PHerc0191, low: 1056, high: 9432, ours: PHerc0191_best_windings_1 PHerc0191_best_windings_2}
           - {scroll: PHerc0211, low: 510, high: 9500, ours: PHerc0211_best_windings}
           - {scroll: PHerc0257, low: 970, high: 8860, ours: PHerc0257_best_windings}
+          - {scroll: PHerc0268, low: 1020, high: 7350, ours: PHerc0268_best_windings_1 PHerc0268_best_windings_2}
           - {scroll: PHerc0358, low: 570, high: 7030, ours: PHerc0358_best_windings}
           - {scroll: PHerc0800, low: 1000, high: 11200, ours: PHerc0800_best_windings_1 PHerc0800_best_windings_2}
           - {scroll: PHerc0813, low: 990, high: 8360, ours: PHerc0813_best_windings}
