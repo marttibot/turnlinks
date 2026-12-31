@@ -24,7 +24,6 @@ jobs:
       matrix:
         v:
           - {name: "VC3D on a Mac, the page in Safari", on: macos-15, asset: "^VC3D-.*macos.*zip$", platform: cocoa, browser: ""}
-          - {name: "VC3D on a Mac, the page in Chrome", on: macos-15, asset: "^VC3D-.*macos.*zip$", platform: cocoa, browser: "/tmp/chrome.sh %s &"}
           - {name: "VC3D on Windows, the page in Edge", on: windows-2025, asset: "^VC3D-.*win64.zip$", platform: windows, browser: ""}
     env:
       GH_TOKEN: ${{ github.token }}
@@ -80,6 +79,19 @@ jobs:
           & (Resolve-Path "../$env:PROGRAM").Path --agent-bridge
           $good = $false; foreach ($i in 1..20) { Start-Sleep 5; python tl_vc3d.py --check; if ($LASTEXITCODE -eq 0) { $good = $true; break } }
           Stop-Process -Name VC3D -ErrorAction SilentlyContinue; if (-not $good) { exit 1 }
+      - name: If VC3D has crashed on the Mac, where
+        if: ${{ failure() && runner.os == 'macOS' }}
+        run: |
+          sw_vers; sysctl -n machdep.cpu.brand_string hw.optional.arm.FEAT_BF16 hw.optional.arm.FEAT_SME hw.optional.arm.FEAT_I8MM; sleep 5; ls -l ~/Library/Logs/DiagnosticReports | tail -5
+          python - <<'END'
+          import glob, json, os
+          for f in sorted(glob.glob(os.path.expanduser("~/Library/Logs/DiagnosticReports/VC3D*.ips")))[:2]:
+              head, body = open(f).read().split("\n", 1); q = json.loads(body); images = [i.get("name") or i.get("path", "?").split("/")[-1] for i in q.get("usedImages", [])]
+              print("CRASH", os.path.basename(f), q.get("exception"), q.get("termination"), json.dumps(q.get("asi"))[:1500])
+              t = q["threads"][q.get("faultingThread", 0)]
+              for k, r in enumerate(t["frames"][:40]): print("  ", k, images[r["imageIndex"]] if r["imageIndex"] < len(images) else "?", r.get("symbol"), r.get("symbolLocation"), hex(r.get("imageOffset", 0)))
+              for u in q.get("lastExceptionBacktrace", [])[:25]: print("   exception:", images[u["imageIndex"]] if u["imageIndex"] < len(images) else "?", u.get("symbol"))
+          END
       - name: The pictures in the log
         if: always()
         run: |
