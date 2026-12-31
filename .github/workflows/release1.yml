@@ -1,0 +1,30 @@
+name: Version 1.0
+
+# Makes the release v1.0 of this repository: the notes beside this file, and the two files that somebody who traces in VC3D needs.
+on:
+  push:
+    branches: [release1]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: "fe0db95c4fef29b6849188a5bee7dbdaa4215a69"
+        run: |
+          set -e
+          mkdir files && for f in tl_vc3d.py tl_store.py; do curl -sS --fail -o "files/$f" "https://raw.githubusercontent.com/${{ github.repository }}/$TARGET/src/$f"; done
+          if gh release view v1.0 >/dev/null 2>&1; then
+            gh release edit v1.0 --title "TurnLinks 1.0" --notes-file .github/release/notes.md --latest
+          else
+            gh release create v1.0 files/tl_vc3d.py files/tl_store.py --target "$TARGET" --title "TurnLinks 1.0" --notes-file .github/release/notes.md --latest
+          fi
+          gh release view v1.0 --json name,tagName,targetCommitish,assets --jq '.name, .tagName, .targetCommitish, (.assets[] | .name)'
