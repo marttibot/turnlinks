@@ -19,11 +19,11 @@ APART, UNIT = 9.0, 8.0  # voxels of the run from sheet to sheet; voxels of the s
 ABOUT = dict(core=[[0, 400, 400], [500, 400, 400]], chirality=1, cut=0, ct="x-2.400um-y.zarr", surface="s-L2-x", level=1)
 
 
-def unrolling(folder, begin, turns, inward):
-    """Windings 6 to 14 of a spiral. Each begins `begin` turns after the cut and runs for so many turns"""
+def unrolling(folder, begin, turns, inward, along=5.0, up=10.0):
+    """Windings 6 to 14 of a spiral. Each begins `begin` turns after the cut and runs for so many turns; voxels between two vertices"""
     for n in range(6, 15):
-        t = n + begin + np.arange(0, turns, 5 / (2 * np.pi * APART * n))
-        z = np.arange(40, 200, 10.0)[:, None]
+        t = n + begin + np.arange(0, turns, along / (2 * np.pi * APART * n))
+        z = np.arange(40, 200, up)[:, None]
         x, y, z = np.broadcast_arrays(400 + APART * t * np.cos(2 * np.pi * t), 400 + APART * t * np.sin(2 * np.pi * t), z)
         name = f"{folder}/w{40 - n if inward else n:+04d}"
         tifxyz.save(name, *((v + 0.5) * UNIT - 0.5 for v in (x, y, z)), np.full(x.shape, 2, np.uint8), {2: "detected"}, 5 * UNIT, 2.4, {})
@@ -59,6 +59,14 @@ def main():
         ok = Windings(folder, ABOUT).steps == w.steps
         print(f"{'ok  ' if ok else 'FAIL'}  a winding of single rows does no harm", flush=True)
         failed += [] if ok else ["a scrap"]
+    many = []
+    for step in (2.5, 4.0, 5.0, 6.0, 8.5):  # voxels: whatever the grid, no place between its vertices is passed over (as 4.9 % were at a step of 5 until 31 December)
+        with tempfile.TemporaryDirectory() as folder:
+            unrolling(folder, 0.0, 1.0, False, step, step)
+            many.append(np.isfinite(Windings(folder, ABOUT).ask(p)[0]).mean())
+    ok = min(many) > max(many) - 0.002
+    print(f"{'ok  ' if ok else 'FAIL'}  coarse and fine grids are read alike: a winding at {', '.join(f'{100 * v:.1f}' for v in many)} % of the places", flush=True)
+    failed += [] if ok else ["coarse grids"]
     sys.exit(f"{len(failed)} failed" if failed else 0)
 
 
