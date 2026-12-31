@@ -3,6 +3,7 @@
 Another unrolling runs exactly in the sheets, but counts inward, begins elsewhere, and in one sector its outer half lies one sheet further
 out. On its surfaces the closed windings must run in the sheets and keep their numbers, in that sector, too."""
 
+import glob
 import json
 import os
 import subprocess
@@ -10,6 +11,7 @@ import sys
 import tempfile
 
 import numpy as np
+import tifffile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -158,6 +160,36 @@ def check_map(check):
     check("where the first of two surfaces has a hole, it lies on the second", on.all() and np.allclose(fine[0, :, 2], 5.5) and np.allclose(fine[-1, :, 2], 6))
 
 
+def check_renumbered(check, was, now, torn=False):
+    """The surfaces of the other unrolling as they are, only with other numbers: read as anybody reads them, they count right everywhere now"""
+    import tl_witness
+
+    def right(folder, some=lambda name: True):
+        """On what share of the vertices a reader finds the true winding, but for one constant; and where they are"""
+        tl_witness.Unrolling.scan, tl_witness.Unrolling.other = 2.4, None
+        u = tl_witness.Unrolling(folder, 2.4, 19.2, np.array([[0, 400, 400], [500, 400, 400]], float), 1)
+        off, places = [], []
+        for w, d in [q for q in u.windings if some(os.path.basename(q[1]))]:
+            x, ok = u.read(d)
+            x = np.where(ok[..., None], x, 0).astype(float)
+            v = u.from_core(x)
+            true = np.hypot(v[..., 0], v[..., 1]) / SPACING  # turns from the middle, exact in this scroll
+            off.append(np.c_[(u.turns(w, x, ok) - true)[ok], true[ok]])
+            places.append(x[ok])
+        (off, true), places = np.concatenate(off).T, np.concatenate(places)
+        asked = (true > 8) & (true < 30)  # further out the run has too few pieces of sheet to know
+        return np.mean(np.abs(off - np.median(off))[asked] < 0.25), places
+
+    before, there = right(was)
+    after, here = right(now, lambda name: "_gap" not in name)
+    place = lambda p: set(map(tuple, np.round(p * 64).astype(int).tolist()))
+    kept = place(here)
+    check(f"renumbered{' though torn' * torn}: {100 * before:.1f} % of the vertices count right before, {100 * after:.1f} % after", before < 0.95 and after > 0.998)
+    check(f"no vertex has moved, {100 * len(kept) / len(place(there)):.1f} % are left", kept <= place(there) and len(kept) > 0.9 * len(place(there)))
+    both, more = right(now)
+    check(f"with our own in its gaps, {len(more) - len(here):,} vertices more: {100 * both:.1f} %", len(more) > len(here) and both > 0.99)
+
+
 def main():
     failed = []
 
@@ -191,7 +223,7 @@ def main():
         some = range(8, 30)
         for n in some:
             closed(folder + "/surfaces", n + more, n)
-        said = run(T.SRC + "/tl_onto.py", folder, "other", "--threads", "2")
+        said = run(T.SRC + "/tl_onto.py", folder, "other", "--threads", "2", "--renumbered", folder + "/renumbered")
         assert said.returncode == 0, said.stderr
         print(said.stdout.strip())
         before = np.concatenate([np.abs(beside(folder + "/surfaces", n + more, n)[0]) for n in some])
@@ -206,6 +238,21 @@ def main():
         area = lambda d: sum((tifxyz.load(f"{folder}/{d}/windings/w{n + more:+04d}")[1] > 0).mean() for n in some) / len(some)
         check(f"gaps are closed from the other one: {100 * area('surfaces'):.1f} % of the vertices before, {100 * area('surfaces_onto_other'):.1f} % after", area("surfaces") < 0.995 and area("surfaces_onto_other") > 0.999)
         check("twice as fine, and it says whose surfaces they are", support.shape == tuple(2 * v - 1 for v in old[1].shape) and meta["scale"][0] == 2 * old[2]["scale"][0] and meta["on_the_surfaces_of"] == "other")
+        check_renumbered(check, folder + "/other", folder + "/renumbered")
+        # a torn winding in two folders with one number, as some lay them (w061 and w061b)
+        for d in sorted(glob.glob(folder + "/other/w*")):
+            os.makedirs(d + "b")
+            for name in "xyz":
+                v = tifffile.imread(f"{d}/{name}.tif")
+                half, inner, outer = v.shape[1] // 2, v.copy(), v.copy()
+                inner[:, half + 1 :], outer[:, :half] = -1, -1
+                tifffile.imwrite(f"{d}/{name}.tif", inner)
+                tifffile.imwrite(f"{d}b/{name}.tif", outer)
+        said = run(T.SRC + "/tl_onto.py", folder, "other", "--threads", "2", "--to", folder + "/torn", "--renumbered", folder + "/renumbered_torn")
+        assert said.returncode == 0, said.stderr
+        torn = np.abs(np.concatenate([beside(folder + "/torn", n + more, n)[0] for n in some]))
+        check_renumbered(check, folder + "/other", folder + "/renumbered_torn", torn=True)
+        check(f"the same if every winding lies in two folders: {torn.mean():.2f} voxels from the sheet, {100 * area('torn'):.1f} % of the vertices", torn.mean() < 0.1 and area("torn") > 0.999)
     print("onto:", "FAILED " + ", ".join(failed) if failed else "ok")
     sys.exit(bool(failed))
 

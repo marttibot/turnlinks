@@ -130,21 +130,22 @@ if sys.argv[1] == "--along":
 
 called, along, benchmark, steps, folder = sys.argv[2:7]
 along, asked, steps = (json.load(open(f)) for f in (along, benchmark, steps))
-before, after = asked[called], asked["corrected"]
+ways = asked[called], asked["corrected"], asked["renumbered"]
 line = {q["name"]: q for q in along["before"]}
 was, now = line[called], line["this run"]
 windings = len(os.listdir(folder + "/windings"))
-row = lambda what, a, b, up: print(f"| {what} {'↑' if up else '↓'} | {a} | {b} |")
-percent = lambda k: (f"{100 * before[k]:.1f} %", f"{100 * after[k]:.1f} %")
+row = lambda what, up, *v: print(f"| {what} {'↑' if up else '↓'} | {' | '.join(map(str, v))} |")
+percent = lambda k: [f"{100 * q[k]:.1f} %" for q in ways]
 print(f"# {called}, corrected with the fibres of the team\n")
-print(f"PHerc. 332: {windings} windings. Given were {steps['fibres']}; the 22 fibres, the lines and the patches of the benchmark were not.\n")
-print(f"| | {called} | corrected |\n|---|---:|---:|")
-row("**the fibres that were given:** so often the winding changes along them", was["changes"], now["changes"], False)
-row("**the team's benchmark, not given:** points of its 22 fibres on a wrong winding", *percent("held_fibre_off"), False)
-row("points of its 51 lines within a quarter winding", *percent("f025"), True)
-row("the same, within half a winding", *percent("f05"), True)
-row("area of its 597 patches that lies on one winding", *percent("held_patches"), True)
-print("\n↓ less is better, ↑ more is better. The corrected windings (`tifxyz`, one folder each) lie on the surfaces of the unrolling that was given, wherever it has the sheet; only the"
-      " numbers are others. How: [remake_0332.py](https://github.com/marttibot/turnlinks/blob/main/src/eval/remake_0332.py). If a line gets worse, the fibres have pulled a winding to"
-      " the wrong place: `turnlinks.py live` shows where. Scan, surface prediction, fibres and benchmark: Vesuvius Challenge, CC BY-NC 4.0; for the unrolling itself the licence of its"
-      " author holds.")
+print(f"PHerc. 332. Given were {steps['fibres']}; the 22 fibres, the lines and the patches of the benchmark were not. You get it back in two ways, with the same numbers:"
+      f"\n\n- `windings`: {windings} closed windings, one surface for each. They lie on yours wherever those have the sheet.\n- `renumbered`: your own surfaces, and no vertex has moved. Only the"
+      " numbers change, and a winding is cut where they do; `renumbered.csv` lists all pieces. Where yours have a gap, a part of ours lies beside them (`_gap`).\n")
+print(f"| | {called} | `windings` | `renumbered` |\n|---|---:|---:|---:|")
+row("**the fibres that were given:** so often the winding changes along them", False, was["changes"], now["changes"], now["changes"])
+row("**the team's benchmark, not given:** points of its 22 fibres on a wrong winding", False, *percent("held_fibre_off"))
+row("points of its 51 lines within a quarter winding", True, *percent("f025"))
+row("the same, within half a winding", True, *percent("f05"))
+row("area of its 597 patches that lies on one winding", True, *percent("held_patches"))
+print("\n↓ less is better, ↑ more is better. All surfaces are `tifxyz`, one folder each. How: [remake_0332.py](https://github.com/marttibot/turnlinks/blob/main/src/eval/remake_0332.py)."
+      " If a line gets worse, the fibres have pulled a winding to the wrong place: `turnlinks.py live` shows where. Scan, surface prediction, fibres and benchmark: Vesuvius Challenge,"
+      " CC BY-NC 4.0; for the unrolling itself the licence of its author holds.")

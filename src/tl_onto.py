@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The closed windings on the surfaces of another unrolling, with the numbers of this run.  Part of TurnLinks, MIT licence.
 
-    python3 tl_onto.py OUT NAME[=WINDINGS[@UM]] [--to FOLDER] [--threads N]
+    python3 tl_onto.py OUT NAME[=WINDINGS[@UM]] [--to FOLDER] [--renumbered FOLDER] [--threads N]
 
 NAME: an unrolling that this run has looked up (tl_witness.py: as a witness, or with --look); WINDINGS, if its folder has moved. It may
 run well inside its sheets and still lose or double a winding here and there. This gives it back with the numbers of this run, so also
@@ -20,6 +20,10 @@ with every mark of people:
 Writes FOLDER (OUT/surfaces_onto_NAME)/windings/ and surfaces.json as tl_surfaces.py does, with half its step. In support.tif 4 says: on
 a surface of the other unrolling, where no sheet with this number was detected. The other values, and trust.tif, are those of the vertex
 before it moved.
+
+--renumbered FOLDER also writes the surfaces of the other unrolling as they are, no vertex moved: only the numbers change, by the same
+map, and where the answer changes within a winding, it is cut (w+012, w+012b ...) and ends 1 mm before that place. Where it has no
+surface with a number any more, the part of the closed winding lies beside it (w+012_gap). renumbered.csv: which piece came from where.
 """
 
 import argparse
@@ -29,6 +33,7 @@ import os
 import re
 import sys
 import time
+from collections import Counter
 
 import numpy as np
 import tifffile
@@ -53,6 +58,7 @@ CLOSE = 3.0  # how far a vertex may move at the end
 FURTHER = 40.0  # how far a place may be moved that is taken from the other surface as a whole
 TURN = 40.0  # a whole winding, as a distance in the tree of the other surfaces
 MARK = 3.0  # voxels of the run: so near a mark a piece is one that people have spoken about
+NONE, SCRAP, MARGIN = -32768, 20, ROW  # no surface there; smaller pieces than so many cells are left out when a winding is cut; and so far from the cut it ends
 KINDS = {**tl_surfaces.KINDS, 4: "witness"}
 
 
@@ -80,7 +86,7 @@ class Other:
         core = np.array([[c[0], c[-2], c[-1]] for c in about["core"]], float)
         tl_witness.Unrolling.scan, tl_witness.Unrolling.other = vesdata.voxel_um(about), None
         self.u = tl_witness.Unrolling(folder, um, unit, core, about["chirality"])
-        self.all, self.kept = self.u.windings, {}
+        self.all, self.kept, self.um = self.u.windings, {}, um
         self.most = len(self.all) - len({w for w, _ in self.all})  # so many folders more than numbers
         self.cut = self.u.sense * float(about.get("cut", 0)) / 360
         self.begin = self.cut % 1 - self.u.seam + np.round(self.u.seam)  # its turns, less its number in our way of counting and the part before a place
@@ -514,12 +520,147 @@ def squeezed(windings, other, threads):
         give_way(k, False)
 
 
+def told(other, x, m, aim):
+    """The number under which a piece of a winding has to lie so that a reader (tl_witness.Unrolling) counts right on it. He takes it to begin within the first turn of its
+    winding. x: positions (rows, columns), m: which of them belong to the piece, aim: the turns that he shall find there"""
+    along, n = other.u.along(x, m) - other.u.seam, m.sum(0)
+    along -= np.floor(np.average(along[n > 0], weights=n[n > 0]))
+    return int(other.u.sign * np.round(np.median((aim - along[None])[m])))
+
+
+def letters(n):
+    """Nothing for the first of several, then b, c ... z, aa, ab ..."""
+    out = ""
+    while n > 0:
+        n, r = divmod(n - 1, 26)
+        out = chr(97 + r) + out
+    return "" if out == "a" else out
+
+
+def whole_cells(m):
+    """The vertices of these that belong to a cell with four of them, and how many cells there are"""
+    cells, out = m[:-1, :-1] & m[:-1, 1:] & m[1:, :-1] & m[1:, 1:], np.zeros(m.shape, bool)
+    for r in (0, 1):
+        for c in (0, 1):
+            out[r : r + cells.shape[0], c : c + cells.shape[1]] |= cells
+    return out, int(cells.sum())
+
+
+class Renumbered:
+    """The surfaces of the other unrolling as they are, with the numbers that this run gives them: no vertex moves. The map says for every cell of its whole sheet how much
+    further it counts. The commonest answer is the difference between the two ways of counting. A winding with another one gets another number, and one on which the
+    answer changes is cut there (w+012, w+012b ...). Where it changes, the other unrolling goes over from one sheet to the next, and the map knows the place to about 1 mm:
+    so its surface ends that far from there. gaps() lays the parts of our closed windings beside it where it has none now with their number (w+012_gap)"""
+
+    def __init__(self, other, map_, to):
+        self.other, self.to, self.used, self.table, self.pieces, u = other, to, Counter(), [], [], other.u
+        self.said, self.kept = {}, {}
+        said = self.said
+        (rows, columns), seen = map_.field.shape, Counter()
+        for w, d in other.all:
+            x, ok = u.read(d)
+            if ok.sum() < 4 or min(ok.shape) < 2:
+                continue
+            x = np.where(ok[..., None], x, 0).astype(float)
+            part = other.part(x)
+            r = np.clip((x[..., 0] / ROW).astype(np.int64) - map_.top, 0, rows - 1)
+            c = np.clip(np.nan_to_num((np.round(u.turns(w, x, ok) - other.begin - part) + part - map_.low) * PER).astype(np.int64), 0, columns - 1)
+            v = said[d] = np.where(ok, map_.field[r, c], NONE).astype(np.int16)
+            seen.update(dict(zip(*(q.tolist() for q in np.unique(v[ok], return_counts=True)))))
+            border = np.zeros(ok.shape, bool)
+            for a, b in ((np.s_[1:], np.s_[:-1]), (np.s_[:, 1:], np.s_[:, :-1])):
+                other_one = (v[a] != v[b]) & ok[a] & ok[b]
+                border[a] |= other_one
+                border[b] |= other_one
+            if border.any():
+                v[ndi.distance_transform_edt(~border) * step_of(np.where(ok[..., None], x, np.nan)) < MARGIN] = NONE
+        self.usual = seen.most_common(1)[0][0]
+        for w, d in other.all:
+            for v in np.unique(said[d][said[d] != NONE]) if d in said else ():
+                if whole_cells(said[d] == v)[1] < SCRAP:
+                    continue
+                (x, m, aim), meta = self.piece(w, d, v), {}
+                if os.path.exists(d + "/meta.json"):
+                    with open(d + "/meta.json") as f:
+                        meta = {k: q for k, q in json.load(f).items() if not k.startswith("area") and k not in ("seen_cm2", "wrap", "winding")}
+                um = meta.get("voxel_size_um") or meta.get("voxel_um") or other.um or u.scan
+                self.pieces.append((float(aim[m].min()), float(aim[m].max()), w, d, v))
+                self.write(x, [tifffile.imread(f"{d}/{a}.tif") for a in "xyz"], m, aim, um, meta, os.path.basename(d), int(u.sign * (self.usual - v)))
+
+    def piece(self, w, d, v):
+        """Of one folder the part with this answer: positions, which vertices belong to it, and the turns that a reader shall find there"""
+        x, ok = self.other.u.read(d)
+        x = np.where(ok[..., None], x, 0).astype(float)
+        return x, whole_cells(self.said[d] == v)[0], self.other.u.turns(w, x, ok) - (v - self.usual)
+
+    def near(self, w, d, v):
+        """Its vertices in a tree, the turns as a fourth coordinate, and how far one of them reaches"""
+        if (d, v) not in self.kept:
+            while len(self.kept) > 7:
+                self.kept.pop(next(iter(self.kept)))
+            x, m, aim = self.piece(w, d, v)
+            self.kept[d, v] = cKDTree(np.c_[x[m], TURN * aim[m]], balanced_tree=False, compact_nodes=False), 0.9 * step_of(np.where(m[..., None], x, np.nan))
+        return self.kept[d, v]
+
+    def write(self, x, xyz, m, aim, um, meta, was, by, end=""):
+        k = told(self.other, x, m, aim)
+        self.used[k, end] += 1
+        name = f"w{k:+04d}{letters(self.used[k, end])}{end}"
+        os.makedirs(f"{self.to}/{name}", exist_ok=True)
+        i, j = (slice(q[0], q[-1] + 1) for q in (np.flatnonzero(m.any(1)), np.flatnonzero(m.any(0))))
+        m, p = m[i, j], [np.where(m, q, -1).astype(np.float32)[i, j] for q in xyz]
+        for a, q in zip("xyz", p):
+            tifffile.imwrite(f"{self.to}/{name}/{a}.tif", q, compression="zlib", predictor=3, photometric="minisblack")
+        area = float(tifxyz.areas(*p, m).sum()) * (um * 1e-4) ** 2
+        meta.update(format="tifxyz", type="seg", uuid=name, name=name, bbox=[[float(f(q[m])) for q in p] for f in (np.min, np.max)], area_cm2=round(area, 4), was=was)
+        with open(f"{self.to}/{name}/meta.json", "w") as f:
+            json.dump(meta, f, indent=1)
+        self.table.append([k, name, was, by, area, end])
+
+    def gaps(self, number, fine, scale, meta, threads):
+        """fine: a winding from lay(); scale: voxels of UM in one of the scan. The parts of it without a vertex of the other unrolling with this number near them"""
+        there = np.isfinite(fine).all(-1)
+        x = np.where(there[..., None], fine, 0).astype(float)
+        part, column = self.other.part(x), np.broadcast_to(np.arange(there.shape[1]), there.shape)
+        first = np.nanmedian(np.where(there, part, np.nan)[:, : max(2, there.shape[1] // 10)]) < 0.5
+        aim = number + self.usual + part + beyond(part, inside(there.shape[1] - 1, column, first)) + self.other.begin
+        free, p = there.copy(), np.c_[x[there], TURN * aim[there]]
+        for low, high, *which in self.pieces:
+            if low < aim[there].max() + 0.1 and high > aim[there].min() - 0.1:
+                tree, far = self.near(*which)
+                free[there] &= ~np.isfinite(tree.query(p, distance_upper_bound=far, workers=threads)[0])
+        m, many = whole_cells(ndi.binary_dilation(free, np.ones((3, 3), bool)) & there)
+        if many >= SCRAP:
+            keep = dict({k: meta[k] for k in ("coordinates", "volume") if k in meta}, voxel_size_um=meta["voxel_size_um"], scale=[2 * v for v in meta["scale"]])
+            self.write(x, np.moveaxis((x[..., ::-1] + 0.5) / scale - 0.5, -1, 0), m, aim, meta["voxel_size_um"], keep, "TurnLinks", 0, "_gap")
+
+    def list(self):
+        """Of several pieces with the same number the largest gets the plain name; then the list of them all"""
+        self.table.sort(key=lambda q: (q[0], q[5], -q[4]))
+        used = Counter()
+        for q in self.table:
+            used[q[0], q[5]] += 1
+            os.rename(f"{self.to}/{q[1]}", f"{self.to}/{q[1]}.now")
+            q.append(f"w{q[0]:+04d}{letters(used[q[0], q[5]])}{q[5]}")
+        for q in self.table:
+            with open(f"{self.to}/{q[1]}.now/meta.json") as f:
+                meta = dict(json.load(f), uuid=q[6], name=q[6])
+            with open(f"{self.to}/{q[1]}.now/meta.json", "w") as f:
+                json.dump(meta, f, indent=1)
+            os.rename(f"{self.to}/{q[1]}.now", f"{self.to}/{q[6]}")
+        with open(self.to + "/renumbered.csv", "w") as f:
+            f.write("name,was,number changed by,cm2\n" + "".join(f"{q[6]},{q[2]},{q[3]:+d},{q[4]:.2f}\n" for q in self.table))
+        theirs = [q for q in self.table if q[2] != "TurnLinks"]
+        return sum(q[4] for q in theirs if q[3]), sum(q[4] for q in theirs), sum(q[4] for q in self.table) - sum(q[4] for q in theirs)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("run")
     ap.add_argument("name")
     ap.add_argument("--to", help="folder for the windings (RUN/surfaces_onto_NAME)")
     ap.add_argument("--surfaces", help="the closed windings of this run (RUN/surfaces)")
+    ap.add_argument("--renumbered", metavar="FOLDER", help="also the surfaces of the other unrolling as they are, only with other numbers where this run counts differently")
     ap.add_argument("--threads", type=int, default=os.cpu_count())
     a = ap.parse_args()
     run, t0 = os.path.abspath(a.run), time.time()
@@ -532,6 +673,8 @@ def main():
     folder, _, um = (folder or known[a.name].get("folder") or "").partition("@")
     if not os.path.isdir(folder):
         sys.exit(f"where are the windings of {a.name}? {a.name}=WINDINGS")
+    if a.renumbered and os.path.isdir(a.renumbered) and os.listdir(a.renumbered):
+        sys.exit(f"{a.renumbered} is not empty: --renumbered wants a new folder")
     tl_surfaces.library(a.threads)
     source = a.surfaces or run + "/surfaces"
     out = a.to or f"{run}/surfaces_onto_{a.name}"
@@ -552,6 +695,7 @@ def main():
     print(f"[{time.time() - t0:5.0f} s] {len(place) / 1e6:.1f} million pieces of sheet lie on a surface of {a.name}", flush=True)
     names = sorted((w for w in os.listdir(source + "/windings") if re.fullmatch(r"w[+-]\d+", w)), key=lambda w: int(w[1:]))
     map_ = Map(place, number, further, sure, marked, other=other, say=lambda *v, **more: print(f"[{time.time() - t0:5.0f} s]", *v, **more))
+    theirs = Renumbered(other, map_, a.renumbered) if a.renumbered else None
     before, report, seen, windings = None, {}, np.zeros(2), {}
     for w in names:
         k = int(w[1:])
@@ -574,6 +718,8 @@ def main():
             continue
         fine, on = windings.pop(k)
         _, support, meta = tifxyz.load(f"{source}/windings/{w}")
+        if theirs:
+            theirs.gaps(k, fine, scan / UM, meta, a.threads)
         trust = tifffile.imread(f"{source}/windings/{w}/trust.tif") if os.path.exists(f"{source}/windings/{w}/trust.tif") else None
         fine = (fine + 0.5) * (UM / scan) - 0.5
         there = np.isfinite(fine).all(-1)
@@ -589,6 +735,9 @@ def main():
         steps = np.linalg.norm(np.diff(fine, axis=1), axis=-1)
         length = np.median(np.nansum(steps[np.isfinite(steps).any(1)], 1)) * scan / 1000
         report[k] = dict(length_mm=round(float(length), 1), area_cm2=round(m["area_cm2"], 3), **m["area_cm2_by_support"], **m.get("area_cm2_by_trust", {}))
+    if theirs:
+        changed, every, more = theirs.list()
+        print(f"[{time.time() - t0:5.0f} s] {a.name} as it is, {every:,.0f} cm2: {changed:,.0f} have another number now, and {more:,.0f} cm2 of our own lie in its gaps: {a.renumbered}", flush=True)
     total = {key: round(sum(r.get(key, 0) for r in report.values()), 2) for key in next(iter(report.values())) if key != "length_mm"}
     old = {}
     if os.path.exists(source + "/surfaces.json"):

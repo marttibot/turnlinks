@@ -72,7 +72,7 @@ jobs:
       - name: What it has done
         run: |
           python src/eval/traced.py out out/fibres_given.json --json along.json
-          mkdir "$CALLED-corrected" && mv out/onto/windings "$CALLED-corrected" && cp out/benchmark.json along.json "$CALLED-corrected"
+          mkdir "$CALLED-corrected" && mv out/onto/windings out/renumbered "$CALLED-corrected" && cp out/benchmark.json along.json "$CALLED-corrected"
           python .github/correct.py --say "$CALLED" along.json out/benchmark.json out/remade.json "$CALLED-corrected" | tee "$CALLED-corrected/README.md" >> "$GITHUB_STEP_SUMMARY"
           cat "$CALLED-corrected/README.md"; zip -qr -1 corrected.zip "$CALLED-corrected" && ls -l corrected.zip
       - uses: actions/upload-artifact@v7

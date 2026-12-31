@@ -1,5 +1,5 @@
 {
- "windings": "https://huggingface.co/datasets/neimasilk/pelurus-fields/resolve/main/surfaces/PHerc0332_x1.5_settled.tar",
- "called": "pelurus",
+ "windings": "https://github.com/NikhilGogu/scrollturns/releases/download/v0.1.0/pherc332_surfaces.zip",
+ "called": "scrollturns",
  "keep": "no"
 }

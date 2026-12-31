@@ -14,7 +14,8 @@ This makes the correction again that docs/RESULTS.md asks on the team's benchmar
      their winding: so from each numbered fibre to the next one further out so many windings are given, too.
   3. Somebody who knows only these numbers counts from the core to the rim at all heights. Where his count and the numbers part by
      the same step at three heights or more, he says so once for all of them (held_back.py), at most twelve times.
-  4. Closed windings, and these laid onto the surfaces of the other unrolling (tl_onto.py).
+  4. Closed windings, and these laid onto the surfaces of the other unrolling (tl_onto.py). And the other unrolling as it is, only renumbered
+     (its --renumbered): no vertex moves, and ours close the gaps.
   5. The team's four questions (benchmark_0332.py).
 
 --part K holds back a fifth of the numbered training fibres, too (K from 0 to 4), and at the end asks at these: how many of their
@@ -164,14 +165,14 @@ def main():
     step("counts", lambda: count_round(out, set(files)))
     step("points", lambda: call("tl_marks.py", out, marks, counts, "--solved"))
     step("surfaces", lambda: call("tl_surfaces.py", out, out + "/surfaces", "--threads", a.threads, "--strip", 0))
-    step("onto", lambda: call("tl_onto.py", out, name, "--to", out + "/onto", "--threads", a.threads))
+    step("onto", lambda: shutil.rmtree(out + "/renumbered", ignore_errors=True) or call("tl_onto.py", out, name, "--to", out + "/onto", "--renumbered", out + "/renumbered", "--threads", a.threads))
     if held:
-        asked = {who: wrong(where, held) for who, where in ((name, folder), ("corrected", out + "/onto/windings"))}
+        asked = {who: wrong(where, held) for who, where in ((name, folder), ("corrected", out + "/onto/windings"), ("renumbered", out + "/renumbered"))}
         with open(out + "/part.json", "w") as f:
             json.dump({who: {n: v for n, v in zip(held, q.tolist())} for who, q in asked.items()}, f)
         for who, q in asked.items():
             print(f"{who:14s} the {len(held)} fibres of part {a.part}: {100 * (q[:, 0] / q[:, 1]).mean():.1f} % of the points on a wrong winding (of all points {100 * q[:, 0].sum() / q[:, 1].sum():.1f} %)", flush=True)
-    call("eval/benchmark_0332.py", f"{name}={folder}", f"corrected={out}/onto/windings", "--json", out + "/benchmark.json")
+    call("eval/benchmark_0332.py", f"{name}={folder}", f"corrected={out}/onto/windings", f"renumbered={out}/renumbered", "--json", out + "/benchmark.json")
 
 
 if __name__ == "__main__":
