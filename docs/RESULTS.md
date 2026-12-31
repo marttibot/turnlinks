@@ -1094,6 +1094,21 @@ So on this scroll read sheetwalk's windings. (The places lie 1 cm apart along th
 
 **Where a fibre has put a sheet right, do the lines of writing run on? We cannot tell.** For Scroll 1 the team has published [a 3D map of the ink](https://scrollprize.org/data_browser/PHercParis4). At every place where one of six published unrollings changes its winding along a traced fibre, [a program](../src/eval/lines_run_on.py) laid the sheet flat on either side, as that unrolling has it and as TurnLinks has it once it has taken in all fibres, and compared the heights of the lines of writing on the two sides. [Plan, rule, forecast and a rehearsal with drawn lines](../.github/writing/PLAN.md) were online before any ink was read; [counts only](https://github.com/marttibot/turnlinks/actions/runs/52911116968), no letter was read and no picture kept. At 213 places the two sides agree by +0.01 before and by −0.01 after the fibres (1 = lines at the same heights; gain −0.01, 95 % −0.08 to +0.06). But where no number changes and nobody doubts the sheet, it is −0.01 as well, and there we had expected 0.4. So the test is blind: the lines in this map are too faint for it. It says nothing for the repair or against it ([what we found when we looked for the reason](../.github/writing/PLAN.md#what-came-out)).
 
+### And the papyrus itself?
+
+**By the rule that we had set it cannot tell. In Scroll 1 it agrees with the repair, by a little.** The fibres of a papyrus run along the winding for centimetres, each at a height of its own. So from top to bottom a sheet has a pattern like a bar code, and where the sheet goes on, so does the pattern. At the places where a published unrolling changes its winding along a traced fibre, [two](../src/eval/runs_on.py) [programs](../src/eval/grain_runs_on.py) laid the sheet flat as that unrolling has it, and as TurnLinks has it once it has taken in all fibres, and compared the pattern on either side of the border. The traced fibres themselves were left out. [Both plans, with rules and forecasts, were online first](../.github/grain/PLAN.md).
+
+| how well the pattern runs on | places | as the unrolling had it | after TurnLinks | gain (95 %) |
+|---|---:|---:|---:|---:|
+| PHerc. 332 and 1451, by which the rule goes | 104 | +0.15 | +0.17 | +0.01 (−0.01 to +0.04) |
+| Scroll 1 | 548 | +0.14 | +0.15 | +0.02 (+0.01 to +0.03) |
+| all three | 652 | +0.14 | +0.16 | +0.02 (+0.01 to +0.03) |
+| *where nobody doubts the sheet* | *1,235* | | *+0.23* | *the sheet next to it: +0.17* |
+
+*1 would be the same pattern on both sides. A sheet from somewhere else in the scroll has about +0.11 at such places.*
+
+In Scroll 1 we had expected nothing, because the measure hardly knew a sheet from the next one there. That is why it was not to count. But at 303 of its places the pattern runs on better after the repair, and at 239 worse. (A first program had usable halves at only 194 places, and found no difference.) So in the sum of hundreds of places the papyrus agrees with the fibre, and at a single one it says nothing. Nor is it a judge between TurnLinks and others where nobody knows the answer: our own wrong sheets look a little righter to it than those of others (+0.18 at 27 places, which may be chance), and our links look at the same papyrus.
+
 ### The lines, and how near the surfaces run
 
 **Does a number stay on its sheet?** 51 lines follow one sheet each for about three windings (windings 49 to 53). This test uses an older program of ours ([lines0332.py](../src/eval/lines0332.py)). It measures the same as the benchmark above does on the lines, but finds the two sheets on either side of a point in another way, so the two differ by 1 to 2 points. The rows of the others are their own published values. The scorer is the team's: share of all points that lie within a quarter and within half a winding of their line's median.
