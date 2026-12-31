@@ -23,9 +23,11 @@ This makes the correction again that docs/RESULTS.md asks on the team's benchmar
 points lie on a wrong winding, in the other unrolling and after the correction? --every STORE gives all fibres and links of a VC3D
 store instead, also the fibres that the team holds back, and all its numbers: the best windings to use, but nothing is left to ask
 them. --share S gives only this share of the fibres, chosen at random: how many does it take? --spread N gives N fibres, all of them
-with a number and at least 3 cm long, spread evenly from the core to the rim. --rings: before the fibres become marks, a winding that
-is missing or too many by their numbers is put right all the way round (src/tl_numbered.py). A step that is done is not done again
-(--until solve: copies of OUT can go on from there, each with other fibres). About 25 minutes on two CPU cores, 4 GB of memory."""
+with a number and at least 3 cm long: the three innermost and the three outermost (two of fewer than twelve), the rest spread evenly
+between. --rings is for few fibres: before they become marks, a winding that is missing or too many by their numbers is put right all
+the way round (src/tl_numbered.py). This takes the place of step 3, whose counts at single heights need many fibres: of a few, one that
+has left its sheet is enough to mislead them. A step that is done is not done again (--until solve: copies of OUT can go on from
+there, each with other fibres). About 25 minutes on two CPU cores, 4 GB of memory."""
 
 import argparse
 import glob
@@ -118,15 +120,22 @@ def rings_first(run, given):
 
 
 def spread(names, many, seed):
-    """So many of these fibres, spread from the core to the rim, as somebody would choose them who has to count for each of them: for every one
-    of so many evenly spaced windings a fibre at random among those that lie within 1.5 windings of it, else the nearest. Only fibres with
-    at least 60 numbered points, 3 cm"""
+    """So many of these fibres, spread from the core to the rim, as somebody would choose them who has to count for each of them. Only fibres
+    with at least 60 numbered points, 3 cm. The three innermost and the three outermost (two of fewer than twelve): what is wrong further in,
+    or further out, than all that are given nobody can find, and one alone may have left its sheet. For the rest as many evenly spaced
+    windings between these, and for each a fibre at random among those that lie within 1.5 windings of it, else the nearest"""
     import benchmark_0332 as B
 
     _, winding, name = B.numbered("train")
     left = {f: float(np.median(winding[name == f])) for f in sorted(names) if (name == f).sum() >= 60}
-    low, high, rng, some = min(left.values()), max(left.values()), np.random.default_rng(seed), []
-    for w in low + (np.arange(min(many, len(left))) + 0.5) / many * (high - low):
+    order, ends, rng = sorted(left, key=left.get), 3 if many >= 12 else 2, np.random.default_rng(seed)
+    if len(order) <= many:
+        return sorted(order)
+    some, rest = order[:ends] + order[-ends:], many - 2 * ends
+    low, high = left[order[ends - 1]], left[order[-ends]]
+    for f in some:
+        del left[f]
+    for w in low + (np.arange(rest) + 1) / (rest + 1) * (high - low):
         mixed = rng.permutation(list(left)).tolist()
         far = np.abs([left[f] - w for f in mixed])
         some.append(mixed[int(np.flatnonzero(far <= max(1.5, far.min()))[0])])
@@ -156,8 +165,8 @@ def main():
     ap.add_argument("--part", type=int, choices=range(5))
     ap.add_argument("--every", metavar="STORE", help="all fibres and links of this VC3D store, also the fibres that the team holds back, and all its numbers: windings to use, not to test")
     ap.add_argument("--share", type=float, default=1, help="give only this share of the fibres, chosen at random; a smaller share is a part of a larger one (1)")
-    ap.add_argument("--spread", type=int, metavar="N", help="give only N fibres, all with the number of their winding, spread evenly from the core to the rim")
-    ap.add_argument("--rings", action="store_true", help="before the fibres become marks: where a winding is missing or too many by their numbers, say so all the way round and at every height. With few fibres nothing moves without this")
+    ap.add_argument("--spread", type=int, metavar="N", help="give only N fibres, all with the number of their winding, spread from the core to the rim")
+    ap.add_argument("--rings", action="store_true", help="for few fibres: before they become marks, where a winding is missing or too many by their numbers, say so all the way round and at every height (instead of step 3)")
     ap.add_argument("--until", choices=("solve",), help="stop after this step, before any fibre is given")
     ap.add_argument("--mem", type=float, default=4)
     ap.add_argument("--threads", type=int, default=os.cpu_count())
@@ -211,7 +220,8 @@ def main():
         step("rings", lambda: rings_first(out, set(files)))
         print(done["rings"], flush=True)
     step("marks", lambda: call("tl_marks.py", out, marks, counts, *["--all-round"] * a.rings, "--mem", a.mem, "--threads", a.threads))
-    step("counts", lambda: count_round(out, None if a.every else set(files)))
+    if not a.rings:
+        step("counts", lambda: count_round(out, None if a.every else set(files)))
     step("points", lambda: call("tl_marks.py", out, marks, counts, "--solved"))
     step("surfaces", lambda: call("tl_surfaces.py", out, out + "/surfaces", "--threads", a.threads, "--strip", 0))
     step("onto", lambda: shutil.rmtree(out + "/renumbered", ignore_errors=True) or call("tl_onto.py", out, name, "--to", out + "/onto", "--renumbered", out + "/renumbered", "--threads", a.threads))

@@ -93,8 +93,8 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
 names, long = [f"fibre {i:02d}" for i in range(40)], [30 if i % 4 == 3 else 80 for i in range(40)]
 winding = np.concatenate([np.full(n, 1.5 * i) for i, n in enumerate(long)])
 benchmark_0332.numbered = lambda part: (None, winding, np.repeat(names, long))
-some = [[int(f[-2:]) for f in remake_0332.spread(names, n, [31, 2])] for n in (5, 5, 30)]
-check(f"five of forty fibres, spread from the core to the rim: {some[0]}", some[0] == some[1] and len(set(some[0])) == 5 and all(abs(1.5 * i - (6 + 11.7 * k)) < 3.1 for k, i in enumerate(some[0])))
-check("none too short, none twice", not any(i % 4 == 3 for q in some for i in q) and len(set(some[2])) == 30)
+some = [[int(f[-2:]) for f in remake_0332.spread(names, n, [31, 2])] for n in (9, 9, 17, 30)]
+check(f"nine of forty fibres from the core to the rim: {some[0]}", some[0] == some[1] and len(set(some[0])) == 9 and {0, 1, 37, 38} < set(some[0]) and max(np.diff(some[0])) < 10)
+check("the three innermost and outermost of seventeen, none too short, none twice", {0, 1, 2, 36, 37, 38} < set(some[2]) and not any(i % 4 == 3 for q in some for i in q) and [len(set(q)) for q in some] == [9, 9, 17, 30])
 print("few: " + ("ok" if not failed else "WRONG"))
 sys.exit(bool(failed))
