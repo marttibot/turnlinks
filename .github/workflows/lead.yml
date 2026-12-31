@@ -17,8 +17,8 @@ jobs:
       fail-fast: false
       matrix:
         one:
-          - {scroll: PHerc0139, ours: "20260102150214", other: "20250820105138"}  # these are known, and show only a part of the scroll: do the matrices of the open data fit everywhere?
-          - {scroll: PHerc0139, ours: "20260102150214", other: "20250822062710"}
+          - {scroll: PHerc0800, ours: "20250521135224", other: "20261230164357"}  # both are new in the open data since 30 December
+          - {scroll: PHerc1451, ours: "20260319101107", other: "20261230165643"}
     steps:
       - uses: actions/checkout@v7
         with: {persist-credentials: false}
@@ -26,3 +26,21 @@ jobs:
         with: {python-version: "3.13", cache: pip}
       - run: pip install -r requirements.txt "vc-delta3d>=0.3" && make -j4
       - run: python src/eval/find_matrix.py ${{ matrix.one.scroll }} ${{ matrix.one.ours }} ${{ matrix.one.other }} | tee -a found.txt && { echo '```'; cat found.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+  list:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.13", cache: pip}
+      - run: pip install -r requirements.txt
+      - name: Which volumes of our scrolls does the open data have, and which of them do we not know yet?
+        run: |
+          python - <<'E'
+          import sys; sys.path[:0] = ["src/eval", "src"]
+          import same_place, tl_vc3d
+          for s in "PHerc0125 PHerc0139 PHerc0191 PHerc0211 PHerc0257 PHerc0268 PHerc0332 PHerc0358 PHerc0800 PHerc0813 PHerc0814 PHerc0826 PHerc1203 PHerc1218 PHerc1447 PHerc1451 PHerc1545 PHercMANB PHercParis4".split():
+              for v, name in sorted(same_place.volumes(s).items()):
+                  ours = tl_vc3d.scan_of(v)[0]; print(s, name, "known" if any(ours == q[0] for q in tl_vc3d.PAGES.values()) else "NEW")
+          E

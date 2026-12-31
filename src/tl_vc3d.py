@@ -101,16 +101,18 @@ PAGES = {  # that can solve: the volume that has to be open in VC3D, where the p
 }
 OTHERS = {  # further volumes of these scrolls -> the one in which our pages count, and the matrix (3 rows of 4 numbers) that leads from that one to
     # the further one, for places x y z in voxels. From the registrations of the open data; for the reconstructions of 23 December 2026 from HARMOS
-    # (https://github.com/AndreasHad04/vctomo-align, MIT licence; we have measured them again, and the two differ by 0.6 voxels at most); and for the finer
-    # scan of PHerc. 1203 from scroll-relink (https://github.com/milosontheGIT/scroll-relink, MIT licence)
+    # (https://github.com/AndreasHad04/vctomo-align, MIT licence; we have measured them again, and the two differ by 0.6 voxels at most); for the finer
+    # scan of PHerc. 1203 from scroll-relink (https://github.com/milosontheGIT/scroll-relink, MIT licence); and where the open data has none, from the
+    # two scans themselves (src/eval/find_matrix.py). Two scrolls have bent between their scans, and no single matrix fits: they have two, and
+    # between them the plane of our scan from which on the second one leads
     "20261202110721": ("20250821151825", "0.999956025 0.000009997 0 0.123 -0.000005832 0.999911807 0.000001234 0.377 -0.000031915 0.00004464 1.002766466 -1.909"),  # PHerc. 125
     "20261223220532": ("20250821151825", "0.999793713 0.000011102 0.00002402 0.858 -0.000011102 0.999816187 0.000002075 1.263 -0.000024091 -0.000002081 1.002752047 -1.594"),  # PHerc. 125
     "20250728140407": ("20260102150214", "-0.256932576 -0.009821996 0.002777975 6680.131 0.009807284 -0.256944329 -0.001402262 6691.562 0.002829475 -0.001295203 0.25711642 622.367"),  # PHerc. 139
     "20250820105138": ("20260102150214", "-1.003140503 -0.0353652 0.009045971 26579.813 0.038591345 -1.001430306 -0.006993071 26628.846 0.008422159 -0.009200896 1.002958283 -9485.599"),  # PHerc. 139
-    "20250822062710": ("20260102150214", "-1.001292239 -0.036756794 0.008814373 26454.948 0.035958782 -1.001480132 -0.007372986 26515.26 0.00950572 -0.007009391 1.002056481 -32299.618"),  # PHerc. 139
+    "20250822062710": ("20260102150214", "-1.002050793 -0.036497285 0.009431793 26436.804 0.036644444 -1.002032413 -0.00730529 26512.972 0.009394476 -0.006918729 1.001839343 -32296.867"),  # PHerc. 139; from the scans themselves: 19 um nearer than the published one
     "20251107132835": ("20260102150214", "-0.256932576 -0.009821996 0.002777975 6680.131 0.009807284 -0.256944329 -0.001402262 6691.562 0.002829475 -0.001295203 0.25711642 622.367"),  # PHerc. 139
     "20251107135911": ("20260102150214", "-0.256932576 -0.009821996 0.002777975 6680.131 0.009807284 -0.256944329 -0.001402262 6691.562 0.002829475 -0.001295203 0.25711642 622.367"),  # PHerc. 139
-    "20260319133050": ("20260102150214", "-1.001292239 -0.036756794 0.008814373 26454.948 0.035958782 -1.001480132 -0.007372986 26515.26 0.00950572 -0.007009391 1.002056481 -32299.618"),  # PHerc. 139
+    "20260319133050": ("20260102150214", "-1.002050793 -0.036497285 0.009431793 26436.804 0.036644444 -1.002032413 -0.00730529 26512.972 0.009394476 -0.006918729 1.001839343 -32296.867"),  # PHerc. 139; from the scans themselves: 19 um nearer than the published one
     "20260319133554": ("20260102150214", "-1.003140503 -0.0353652 0.009045971 26579.813 0.038591345 -1.001430306 -0.006993071 26628.846 0.008422159 -0.009200896 1.002958283 -9485.599"),  # PHerc. 139
     "20260413113053": ("20260102150214", "2.127192961 0.002103345 0.000873356 -12239.462 -0.002633982 2.127135155 -0.003496042 -9812.424 -0.001127386 0.003801402 2.127368258 -24301.155"),  # PHerc. 139
     "20260930100252": ("20260102150214", "1 0 0 0 0 1 0 0 0 0 1 0"),  # PHerc. 139
@@ -131,10 +133,16 @@ OTHERS = {  # further volumes of these scrolls -> the one in which our pages cou
     "20261223201356": ("20250820131727", "1.000083073 0.000007809 -0.000001799 0.287 -0.000007809 1.000014907 -0.000014252 0.771 0.000001803 0.00001429 1.002647733 -2.16"),  # PHerc. 1203
     "20261223210333": ("20250521120456", "0.999893965 0.000019458 0.000003018 0.323 -0.000019459 0.999912528 -0.00000838 0.566 -0.000003029 0.000008408 1.003335105 -74.606"),  # PHerc. 1218
     "20261223155235": ("20250521151220", "0.999961848 0.000013303 0.000000703 0.075 -0.000013304 0.999989416 -0.000001772 0.144 -0.000000705 0.000001778 1.00336294 -78.46"),  # PHerc. 1447
+    "20261223111419": ("20250521151220", "-1.061663887 -0.01127208 0.002917262 8964.429 0.011252 -1.061903712 -0.005772998 9191.747 0.002930367 -0.005429274 1.062324376 -1120.349  10036  -1.061894107 -0.012139288 0.001897656 8977.689 0.012165198 -1.061745075 -0.000401797 9133.139 0.001806192 -0.00028562 1.062375174 -1135.347"),  # PHerc. 1447, the new scan of December 2026; from the scans themselves
+    "20250521151225": ("20260319101107", "-0.278545687 -0.007381597 0.00275083 5816.701 0.00740486 -0.278644554 0.00168147 5402.97 0.002674493 0.00176087 0.278458635 213.669  34810  -0.278708863 -0.00759979 0.000611183 5897.815 0.007602155 -0.278680304 -0.002505115 5542.896 0.000754623 -0.002531246 0.278612725 277.604"),  # PHerc. 1451; from the scans themselves
     "20230205180739": ("20260411134726", "-0.238410718 -0.193624005 0.002133875 11024.044 -0.193695823 0.238500107 -0.003964264 2861.834 -0.000839074 0.004538179 0.306574366 -9057.071"),  # Scroll 1
     "20260310170716": ("20260411134726", "0.052756712 -0.000047521 0.000007197 269.711 0.000026126 0.052746071 -0.00000467 269.344 -0.000006158 0.000022993 0.052705163 68.292"),  # Scroll 1
+    "20260310173927": ("20260411134726", "0.052776002 -0.000038109 -0.000001587 269.564 0.00003157 0.052774426 0.000000402 268.402 0.00000531 0.000002908 0.052711298 68.017"),  # Scroll 1; from the scans themselves
     "20260323153942": ("20260411134726", "0.99896481 -0.013772759 0.000456153 -9142.041 0.012412039 0.999683102 0.000743619 -9802.955 0.000236159 -0.001624615 0.999936665 -42114.321"),  # Scroll 1
     "20260608103018": ("20260411134726", "2.123717915 -0.027526081 -0.00090494 -12151.331 0.027154761 2.123689476 0.004867566 -11960.407 0.000469651 -0.005287501 2.124245821 -59629.885"),  # Scroll 1
+}
+NOT_YET = {  # volumes whose places nobody has led to one of these yet: the scroll, and the volume to open instead
+    "20230206171837": ("Scroll 1", "20260411134726"),
 }
 DIGITS, MANY = 2, 40  # of the positions that are handed over, in voxels of the scan; fibres at a time
 
@@ -144,7 +152,8 @@ def scan_of(volume):
     the matrix that leads there from ours, or none if a place is the same in both"""
     one = str(volume or "")[:14]
     ours, m = OTHERS.get(one, (one, ""))
-    return ours, [float(v) for v in m.split()] or None
+    m = [float(v) for v in m.split()]
+    return ours, (m[:12] + [0, 0, 1] + m[12:] if len(m) > 12 else m) or None
 
 
 def frame_of(state, ours=None):
@@ -160,15 +169,25 @@ def frame_of(state, ours=None):
     return base, *scan_of(base)
 
 
+def holds(m, p):
+    """The matrix that leads the place x y z. If there are two, four numbers a b c d stand between them: the second one leads where ax + by + cz >= d"""
+    return m if len(m) == 12 or m[12] * p[0] + m[13] * p[1] + m[14] * p[2] < m[15] else m[16:]
+
+
 def through(m, p):
-    """A place x y z, led through a matrix"""
+    """A place x y z, led through a matrix, or through that one of two that holds there"""
+    m = m and holds(m, p)
     return [m[i] * p[0] + m[i + 1] * p[1] + m[i + 2] * p[2] + m[i + 3] for i in (0, 4, 8)] if m else list(p)
 
 
 def inverse(m):
-    """The matrix that leads back"""
+    """The matrix that leads back, or both, and the same plane between them"""
     if not m:
         return None
+    if len(m) > 12:
+        below, (a, b, c, d) = inverse(m[:12]), m[12:16]
+        x, y, z, w = (a * below[k] + b * below[k + 4] + c * below[k + 8] for k in range(4))
+        return [*below, x, y, z, d - w, *inverse(m[16:])]
     a, b, c, p, d, e, f, q, g, h, i, r = m
     n = [e * i - f * h, c * h - b * i, b * f - c * e, f * g - d * i, a * i - c * g, c * d - a * f, d * h - e * g, b * g - a * h, a * e - b * d]
     size = a * n[0] + b * n[3] + c * n[6]
@@ -695,7 +714,7 @@ class Desk:
         others as if there were no difference"""
         shown = str((self.state.get("volume") or {}).get("id"))[:14]
         (ours, m), (its, there) = scan_of(shown), scan_of(self.open)
-        if not self.again or not shown.startswith("20261223") or not m or its != ours or shown == str(self.open)[:14]:
+        if not self.again or not shown.startswith("20261223") or not m or len(m) > 12 or its != ours or shown == str(self.open)[:14]:
             return ""
         start, *ends = (through(there, through(inverse(m), p)) for p in ((0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1)))
         rows = " / ".join(" ".join(f"{v:.7f}" for v in (*(e[k] - start[k] for e in ends), start[k])) for k in range(3))
@@ -859,7 +878,7 @@ class Desk:
         new = [through(self.matrix, p) if p[2] > 0 else p for p in zip(*old)]
         for k, values in zip("xyz", zip(*new)):
             raw[k][8:end] = array.array("f", values).tobytes()
-        a, b, c, _, d, e, f, _, g, h, i, _ = self.matrix
+        a, b, c, _, d, e, f, _, g, h, i, _ = self.matrix[:12]
         size = abs(a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g)) ** (1 / 3)  # of a voxel of ours, in voxels there
         there = [q for q, p in zip(new, zip(*old)) if p[2] > 0]
         meta["scale"] = [v / size for v in meta["scale"]]
@@ -1101,7 +1120,10 @@ def page_for(name, bridge):
                 low, high = PAGES[best][2:]
                 print(f"this scroll is ready in {len(parts)} parts, planes {parts[0][0]:,} to {max(q[1] for q in parts):,} of scan {PAGES[best][0]}. This one is planes {low:,} to {high:,}" + ", at the focus point" * bool(focus and low <= focus["z"] <= high) + ". Click or trace in another one, and it is loaded", flush=True)
             return PAGES[best][1]
-        if volume != told:
+        if volume != told and volume in NOT_YET:
+            scroll, better = NOT_YET[volume]
+            print(f"VC3D has the volume {volume} of {scroll} open, and TurnLinks cannot find its places in that one yet. Open {better} instead, and this goes on by itself", flush=True)
+        elif volume != told:
             has = f"VC3D has the volume {volume} open, and there is no page for it" if volume else "No volume is open in VC3D"
             print(f"{has}. As soon as you open one of these, this goes on:", *known(), sep="\n", flush=True)
         told = volume
