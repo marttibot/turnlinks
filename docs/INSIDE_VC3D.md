@@ -76,6 +76,10 @@ Most scrolls have been scanned or reconstructed more than once, and a sheet does
 - **Not yet:** Scroll 1 in 20230206171837, a scan of 2023 that is not in the bucket of the open data. If it is open, `tl_vc3d.py` says which one to open instead.
 - VC3D versions later than 583a11a count in the voxels of the finest volume of a project, whichever is shown. TurnLinks follows them, but so far we could try this only with a stand-in for VC3D: no such version is published.
 
+![Two scrolls that have bent between two scans: with one matrix the blocks on one side of a plane lie further and further off, up to 0.7 mm; with a matrix for either side they fit everywhere](figures/bent_scrolls.png)
+
+*Blocks of 3 mm at random places, 1,338 in PHerc. 1451 and 1,492 in PHerc. 1447, looked up in the other scan. The one matrix is the best for the larger part of the scroll. Close to the bend of PHerc. 1451 some blocks lie up to 0.27 mm off with both.*
+
 **Another part, or another scroll? GitHub makes it for you,** on its own machines, free of charge and without a GPU, from the public files alone. Fork this repository on github.com, open *Actions* in your copy, choose *Make a part of a scroll ready to trace in*, press *Run workflow*, and give the name of a [configuration](../configs) and the planes, as VC3D counts them. When the run is done, its page has a zip file at the bottom. Unpack it, and run `python tl_vc3d.py --page FOLDER`. All 188 parts of whole scrolls in the table were made this way; 18 mm of PHerc. 139 take 9 to 14 minutes.
 
 **For your own scroll: the program does the solving,** in a third of the time, on Linux, on a Mac or in WSL ([installation](../README.md#try-it)). PHerc. 332, PHerc. 1451 and Scroll 1 [are ready to download](DATA.md#solved-scrolls); any other scroll starts with [a slab](USAGE.md#a-new-scroll).
