@@ -1,0 +1,53 @@
+name: The team's own best fit of PHerc. 332, FR20, corrected like any other unrolling
+
+# The spiral fit FR20 has been given these training fibres already, but it still has 8 of the 172 with a number mostly on a wrong winding, and 17 % of the
+# points of the 22 fibres that the team holds back. What does a correction do to it? Its surfaces are drawn from its published weights (src/eval/fr20.py of
+# the main branch), and corrected with the same program and the same 244 training fibres as every other unrolling (src/eval/remake_0332.py). The 22 fibres,
+# the lines and the patches are only asked at the end. Both seeds. Only numbers come out of this run, no surfaces.
+on:
+  push:
+    branches: [correct]
+    paths: [.github/workflows/fit.yml]
+
+permissions:
+  contents: read
+
+env:
+  DATA: https://github.com/marttibot/turnlinks-data/raw/main
+  TEAM: https://dl.ash2txt.org/datasets/spiral_datasets/PHerc0332/20251211183505
+
+jobs:
+  fit:
+    name: FR20, seed ${{ matrix.seed }}, corrected
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [1, 2]
+    env:
+      SEED: ${{ matrix.seed }}
+      CALLED: FR20-s${{ matrix.seed }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt && make -j4
+      - name: Its surfaces, and PHerc. 332 as we have numbered it from the scan alone
+        run: |
+          curl -sSfL --retry 8 -o fit.ckpt "$TEAM/fr20/results/s$SEED/checkpoint_fitted.ckpt"; curl -sSfL --retry 8 -o umbilicus.json "$TEAM/umbilicus/umbilicus.json"
+          python src/eval/fr20.py fit.ckpt umbilicus.json fit; rm fit.ckpt; du -sh fit; ls fit | head -3
+          python turnlinks.py unpack PHerc0332 "$DATA"/PHerc0332_solved_{1,2,3}.zip; df -h . | tail -1
+      - name: Corrected
+        run: python src/eval/remake_0332.py PHerc0332 "$CALLED=fit" out --threads 4 --mem 11
+      - name: What it has done
+        run: |
+          python src/eval/traced.py out out/fibres_given.json --json along.json
+          mkdir kept && mv out/onto/windings out/renumbered kept/
+          python .github/correct.py --say "$CALLED" along.json out/benchmark.json out/remade.json kept | tee said.md >> "$GITHUB_STEP_SUMMARY"
+          cat said.md; cat out/benchmark.json
