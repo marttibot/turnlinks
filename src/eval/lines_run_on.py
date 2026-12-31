@@ -50,6 +50,7 @@ import tl_strip
 import traced
 import vesdata
 from tl_marks import called, fibres as fibres_in, one_sheet
+from vz import address
 
 AROUND = 26.0  # mm around a place are laid flat
 HALF, GAP = 16.0, 2.0  # mm: as wide are the two halves; and so far do they keep from the place, on either side
@@ -101,8 +102,8 @@ class Views(tl_strip.Strips):
         if self.drawn is not None:
             return []
         if "ink" not in self.__dict__:
-            url, k = self.live.about["ink"].rsplit("/", 1)
-            self.ink = vesdata.Array(f"{url}/{int(k) + 1}")
+            group, k = self.live.about["ink"].rsplit("/", 1)
+            self.ink = vesdata.Array(f"{group if os.path.isdir(group) else address(group)}/{int(k) + 1}")  # its pixels are those of the strips, 2 voxels of the run
         return [Nothing(self.ink), self.ink]
 
     def lie(self, place, number=None, by=None):
@@ -110,8 +111,10 @@ class Views(tl_strip.Strips):
         c, k, z = place
         table = self.gather(z)
         at = self.seed(table, c, k)
+        if at is None or by is not None and not table["said"][at, by, 1] > 0:
+            return None
         self.live = self.session if number is None else As(self.session, number)
-        q = None if at is None else self.sheet(table, at, z, by)
+        q = self.sheet(table, at, z, by)
         self.live = self.session
         return q and {n: q[n] if n == "shape" else np.asarray(q[n], np.int32 if n == "mine" else np.float32) for n in ("mine", "col", "row", "shape")}
 
@@ -149,14 +152,16 @@ class Views(tl_strip.Strips):
         table["pictures"] = np.concatenate([before, out])
 
     def pictures(self, z, *views):
-        """The ink of such sheets, 0 to 1, and where there is papyrus, in pixels of 0.15 mm"""
+        """The ink of such sheets, 0 to 1, and how much of a pixel of 0.15 mm is papyrus. The ink is that of the papyrus alone, so that a
+        pixel at the edge of a hole is not paler than the others"""
         table, out = self.gather(z), []
         (self.look if self.drawn is None else self.draw)(table, np.unique(np.concatenate([v["mine"] for v in views])))
         for v in views:
             ink, weight = tl_strip.put(table["pictures"][:, 1:], table["picture"][v["mine"]], v["col"], v["row"], v["shape"])
             ink, there = np.clip((ink[0] - 70) / 110, 0, 1) * (weight > 0), (weight > 0).astype(np.float32)
             h, w = (n // BY for n in ink.shape)
-            out.append([p[: h * BY, : w * BY].reshape(h, BY, w, BY).mean((1, 3)) for p in (ink, there)])
+            ink, there = (p[: h * BY, : w * BY].reshape(h, BY, w, BY).mean((1, 3)) for p in (ink, there))
+            out.append([ink / np.maximum(there, 1e-6), there])
         table["picture"][:], table["pictures"] = -1, None  # the next place has other pieces
         return out
 
@@ -294,11 +299,11 @@ def told(name, rows, chance):
         near = np.array([[abs(q[k]["apart"]) <= MEET for k in ("before", "after")] for q in some]).astype(float)
         mean = lambda v, d=slice(None): float((v[d] * high[d]).sum() / high[d].sum())
 
-        def range_of(v, key):  # 95 %, from drawings of whole areas
-            area = np.array([q[key] for q in some])
+        def range_of(v, key, of=some, high=high):  # 95 %, from drawings of whole areas
+            area = np.array([q[key] for q in of])
             groups, rng = [np.flatnonzero(area == n) for n in np.unique(area)], np.random.default_rng(0)
-            drawn = [mean(v, np.concatenate([groups[k] for k in rng.integers(0, len(groups), len(groups))])) for _ in range(2000)]
-            return np.quantile(drawn, (0.025, 0.975)).round(3).tolist()
+            drawn = [np.concatenate([groups[k] for k in rng.integers(0, len(groups), len(groups))]) for _ in range(2000)]
+            return np.quantile([(v[d] * high[d]).sum() / high[d].sum() for d in drawn], (0.025, 0.975)).round(3).tolist()
 
         gain = t[:, 1] - t[:, 0]
         r = out[what] = dict(places=len(some), areas=len({q["area"] for q in some}), height=float(np.median(high)), together=[round(mean(t[:, k]), 3) for k in (0, 1)],
@@ -306,13 +311,14 @@ def told(name, rows, chance):
                              meet_gain=[round(mean(near[:, 1] - near[:, 0]), 3), *range_of(near[:, 1] - near[:, 0], "area")])
         print(f"{name:34s} {what:13s} {r['places']:4d} places in {r['areas']:4d} areas, {r['height']:.0f} mm high (median); together {r['together'][0]:+.2f} -> {r['together'][1]:+.2f} (gain {r['gain'][0]:+.2f}, {r['gain'][1]:+.2f} to {r['gain'][2]:+.2f};"
               f" by wide areas {r['gain_wide'][0]:+.2f} to {r['gain_wide'][1]:+.2f}); lines meet within {MEET:.0f} mm {100 * r['meet'][0]:.0f} -> {100 * r['meet'][1]:.0f} %", flush=True)
-        pairs = [(q["height"], *v) for q in some for v in q["beside"] if np.isfinite(v).all()]
+        pairs, of = [(q["height"], *v) for q in some for v in q["beside"] if np.isfinite(v).all()], [q for q in some for v in q["beside"] if np.isfinite(v).all()]
         three = [q for q in some if len(q["beside"]) == 2 and np.isfinite(q["beside"]).all()]
         if pairs and three:
             h, new, other = np.array(pairs, float).T
             best = sum(all(v[0] > v[1] for v in q["beside"]) for q in three)
-            r.update(beside=[len(pairs), round(float((new * h).sum() / h.sum()), 3), round(float((other * h).sum() / h.sum()), 3)], best_of_three=[best, len(three)])
-            print(f"{'':34s} {'':13s} beside it, where both have papyrus ({len(pairs)}): the new sheet {r['beside'][1]:+.2f}, the next one {r['beside'][2]:+.2f}; of the three the new one fits best at {best} of {len(three)} places ({100 * best / len(three):.0f} %)", flush=True)
+            r.update(beside=[len(pairs), round(float((new * h).sum() / h.sum()), 3), round(float((other * h).sum() / h.sum()), 3)], beside_lead=range_of(new - other, "wide", of, h), best_of_three=[best, len(three)])
+            print(f"{'':34s} {'':13s} beside it, where both have papyrus ({len(pairs)}): the new sheet {r['beside'][1]:+.2f}, the next one {r['beside'][2]:+.2f} (its lead by wide areas {r['beside_lead'][0]:+.2f} to {r['beside_lead'][1]:+.2f});"
+                  f" of the three the new one fits best at {best} of {len(three)} places ({100 * best / len(three):.0f} %)", flush=True)
     print(f"{'':34s} by chance: together {chance[0]:+.2f}, within {MEET:.0f} mm {100 * chance[1]:.0f} %", flush=True)
     return out
 
