@@ -49,10 +49,10 @@ class Points(tl_numbered.Points):
         off = off if some is None else off[some]
         return [round(100 * float((off == 0).mean()), 1), round(100 * float((np.abs(off) <= 1).mean()), 1)]
 
-    def count(self, height):
+    def count_at(self, height):
         """What somebody finds who counts at this height: the points that say so, the first number, and by how much each one is off"""
         near = np.flatnonzero(np.abs(self.at[:, 0] - height) <= NEAR)
-        return (near, *super().count(near))
+        return (near, *self.count(near))
 
     def pair(self, near, low, way, j):
         """Two points on one ray, one just inside and one just outside of the number j at which the count parts from the numbers"""
@@ -85,7 +85,7 @@ def main():
     for h in a.at:
         done = set()
         while True:
-            near, first, way = points.count(h)
+            near, first, way = points.count_at(h)
             changes = [first + i for i in range(1, len(way)) if way[i] != way[i - 1] and first + i not in done]
             if not changes:
                 break

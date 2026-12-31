@@ -50,7 +50,7 @@ def rings(live, points, most=4):
         for h in HEIGHTS:
             if (np.abs(points.at[:, 0] - h) <= counts.NEAR).sum() < 60:
                 continue
-            near, low, way = points.count(h)
+            near, low, way = points.count_at(h)
             for i in np.flatnonzero(np.diff(way)) + 1:
                 two = points.pair(near, low, way, low + i)
                 if two:

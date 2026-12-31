@@ -17,6 +17,7 @@ sys.path.insert(0, HERE)
 import test_join as T  # noqa: E402
 
 sys.path[:0] = [T.SRC + "/eval", T.SRC]
+import anchors  # noqa: E402
 import benchmark_0332  # noqa: E402
 import remake_0332  # noqa: E402
 import tl_live  # noqa: E402
@@ -83,6 +84,11 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             live.close()
         check(f"{form}: right {before:.1f} -> {got[False][0]:.1f} % as marks alone, {got[True][0]:.1f} and {got[True][1]:.1f} % if they are taken together first", min(got[True]) > max(92, got[False][0] + 10) and np.ptp(got[True]) < 0.5)
         check("and it says so", "1 winding missing at winding" in said.stdout and "said all the way round" in said.stdout)
+    # as the benchmark of PHerc0332 comes to it, with the numbered points of the team
+    anchors.load = lambda: (np.repeat(at, 2, 0), np.repeat(winding + turn % 1 + 0.3, 2), np.repeat(name, 2))
+    os.remove(folder + "/marks.bin")
+    said = remake_0332.rings_first(folder, set(name))
+    check(f"the same as the benchmark comes to it: {said[0]['right'] if said else 'nothing'} % of the points are right", len(said) == 1 and said[0]["more"] == 1 and os.path.exists(folder + tl_numbered.FILE))
 # the choice of fibres from the core to the rim (remake_0332.py --spread), among forty of which every fourth is too short
 names, long = [f"fibre {i:02d}" for i in range(40)], [30 if i % 4 == 3 else 80 for i in range(40)]
 winding = np.concatenate([np.full(n, 1.5 * i) for i, n in enumerate(long)])
