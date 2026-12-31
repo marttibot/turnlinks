@@ -7,7 +7,8 @@ For most scans the open data says how they lie to each other. For some it does n
 can be shown in the other. This turns the second scan about its axis, the right way up and upside down, as it is and mirrored, until the two
 overlap best (voxels of 1.2 and 0.6 mm). Then blocks at random places say where they really lie, in ever smaller voxels down to 19 um, each time
 with one matrix through all of them. If the scroll has bent or broken between the two scans, no single matrix fits. Then it looks for the plane at
-which that happened, and gives a matrix for either side. At last the two are compared at other places, as same_place.py does it. Needs the web
+which that happened, and gives a matrix for either side. (To move files from scan to scan use scroll-relink, which follows small changes of shape
+as well: https://github.com/milosontheGIT/scroll-relink.) At last the two are compared at other places, as same_place.py does it. Needs the web
 and 16 GB, no GPU; for scans in the new compression also pip install vc-delta3d."""
 
 import argparse
