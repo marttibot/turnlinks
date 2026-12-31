@@ -21,6 +21,8 @@ another sheet there, and whatever is written on the sheet breaks off. After the 
    apart:    by how many mm the new half has to be moved up or down to fit best
    written:  how strongly the profile of the half that stays repeats after 4 to 7 mm: is there writing at all?
 By chance: the half that stays, beside the new half of another place.
+Where nobody doubts: the same at places along the fibres where the number does not change for 2 cm on either side, at 10 mm of height
+drawn by lot. So well do the lines of the two halves fit each other on one sheet, in the pictures of either.
 
 No letter is read, and no picture is kept or shown. --rehearse: instead of the ink, lines that are drawn on every sheet at heights of
 its own, by the numbers after all fibres; so everything is tried out before any ink is read.
@@ -28,6 +30,7 @@ its own, by the numbers after all fibres; so everything is tried out before any 
 
 import argparse
 import json
+import multiprocessing
 import os
 import sys
 import time
@@ -51,9 +54,12 @@ FINE, COARSE = 0.35, 4.0  # mm: what is kept of a profile lies between these
 SLOPES = np.arange(-12, 13) / 100  # lines of writing may run up or down a little
 LEAST = 8.0  # mm of height at which the sheet has changed on one side only
 CHANGED, SAME, THERE = 0.6, 0.25, 0.5  # shares of a row of 16 mm: other pieces than before; the same ones; papyrus at all
+CALM = 10  # mm of height at a place where nothing changes
 SHIFT, MEET = 2.6, 1.0  # mm: so far a half is moved up and down; so near two lines meet
 REPEAT = 4.0, 7.0  # mm from line to line
 SURE = 0.3  # written: from here on we say that there is writing
+OURS, OTHERS = "TurnLinks before them", "the others together"  # the numbers of RUN, before any fibre; all other unrollings
+CALMLY = ", no change"  # places where the number does not change
 
 
 class Nothing:
@@ -82,6 +88,7 @@ class Views(tl_strip.Strips):
     def __init__(self, live, drawn=None):
         super().__init__(live, AROUND, AROUND)
         self.session, self.drawn = live, drawn  # drawn: numbers, by which lines are drawn in the place of ink
+        self.last = drawn  # the numbers after all fibres
 
     @property
     def volumes(self):
@@ -134,8 +141,9 @@ class Views(tl_strip.Strips):
 
 
 def places_along(live, fibres, number, most, seed=0):
-    """Where the number changes along the fibres: [fibre, chunk, piece, plane] of the piece beside it on the side where it stays longer"""
-    out = []
+    """Where the number changes along the fibres: [fibre, chunk, piece, plane] of the piece beside it on the side where it stays longer. And
+    some places where it does not: (how many of the first, those that are looked at, the others)"""
+    out, calm = [], []
     for i, f in enumerate(fibres):
         if len(f.points) < 2 * STAYS:
             continue
@@ -154,8 +162,14 @@ def places_along(live, fibres, number, most, seed=0):
                 j = int(on[at - 1] if a >= b else on[at])
                 c, k = f.beside[j][:2]
                 out.append((i, c, int(k[way[j]]), float(f.points[j][0])))
-    many, some = len(out), np.random.default_rng(seed).permutation(len(out))[:most]
-    return many, [out[k] for k in sorted(some)]
+        for a, b in zip(ends, ends[1:]):  # one in every 4 cm of a fibre that keeps its number
+            for at in range(a + 2 * STAYS, b - 2 * STAYS, 4 * STAYS):
+                j = int(on[at])
+                c, k = f.beside[j][:2]
+                calm.append((i, c, int(k[way[j]]), float(f.points[j][0])))
+    lots = np.random.default_rng(seed)
+    some, others = lots.permutation(len(out))[:most], lots.permutation(len(calm))[: most // 2]
+    return len(out), [out[k] for k in sorted(some)], [calm[k] for k in sorted(others)]
 
 
 def cells(v, mm, of=None):
@@ -165,10 +179,11 @@ def cells(v, mm, of=None):
     return np.bincount(r * side + c, None if of is None else of.astype(float), side * side).reshape(side, side)
 
 
-def heights(before, after, mm):
+def heights(before, after, mm, calm=None):
     """At which heights (1 mm each) has the sheet changed on one side of the place and not on the other? Answers these, those at which the
     half that stays can be used, and the side that has changed: 0 left, 1 right; or None. after["known"]: the pieces of which the
-    unrolling before says anything"""
+    unrolling before says anything. calm: a number for the lot, at a place where nothing should have changed: then 10 mm of the height at
+    which this is so"""
     asked = cells(after, mm, after["known"])
     there, was = asked > 0, cells(before, mm) > 0
     share = cells(after, mm, after["known"] & ~np.isin(after["mine"], before["mine"])) / np.maximum(asked, 1)
@@ -176,6 +191,15 @@ def heights(before, after, mm):
     halves = slice(m - h, m), slice(m, m + h)
     changed = np.array([(share[:, s] * there[:, s]).sum(1) / np.maximum(there[:, s].sum(1), 1) for s in halves])
     full = np.array([np.minimum(there[:, s].mean(1), was[:, s].mean(1)) for s in halves])
+    if calm is not None:
+        lots = np.random.default_rng(calm)
+        side = int(lots.integers(2))
+        same = (changed.max(0) <= SAME) & (full.min(0) >= THERE)
+        begins = [i for i in range(len(same) - CALM + 1) if same[i : i + CALM].all()]
+        if not begins:
+            return None
+        at = begins[int(lots.integers(len(begins)))]
+        return (np.arange(len(same)) >= at) & (np.arange(len(same)) < at + CALM), same, side
     side = int(changed[1].sum() > changed[0].sum())
     stays = (changed[1 - side] <= SAME) & (full[1 - side] >= THERE)
     good = (changed[side] >= CHANGED) & (full[side] >= THERE) & stays
@@ -218,6 +242,9 @@ def judge(ink, there, good, stays, side, mm):
                 written=float(np.nanmax(again)) if np.isfinite(again).any() else 0.0, slope=float(slope)), (one, stays, other, good)
 
 
+WORK = ()  # for at_place(): the views, the places, the numbers before the fibres and after them, mm of a pixel
+
+
 def shifts(mm):
     return np.arange(-int(SHIFT / mm), int(SHIFT / mm) + 1)
 
@@ -228,20 +255,20 @@ def told(name, rows, chance):
     for what, some in (("all", rows), ("with writing", [q for q in rows if q["after"]["written"] >= SURE and q["before"]["written"] >= SURE])):
         if len(some) < 5:
             continue
-        fibre, high = np.array([q["fibre"] for q in some]), np.array([q["height"] for q in some], float)
+        area, high = np.array([q["area"] for q in some]), np.array([q["height"] for q in some], float)
         t = np.array([[q[k]["together"] for k in ("before", "after")] for q in some])
         near = np.array([[abs(q[k]["apart"]) <= MEET for k in ("before", "after")] for q in some])
         mean = lambda v, d=slice(None): float((v[d] * high[d]).sum() / high[d].sum())
-        rng, names = np.random.default_rng(0), np.unique(fibre)
-        groups = [np.flatnonzero(fibre == n) for n in names]
+        rng, names = np.random.default_rng(0), np.unique(area)
+        groups = [np.flatnonzero(area == n) for n in names]
         drawn = [np.concatenate([groups[k] for k in rng.integers(0, len(groups), len(groups))]) for _ in range(2000)]
         gain = [mean(t[:, 1] - t[:, 0], d) for d in drawn]
         more = [float(near[d, 1].mean() - near[d, 0].mean()) for d in drawn]
-        r = out[what] = dict(places=len(some), fibres=len(names), height=float(np.median(high)), together=[round(mean(t[:, k]), 3) for k in (0, 1)], gain=[round(mean(t[:, 1] - t[:, 0]), 3), *np.quantile(gain, (0.025, 0.975)).round(3).tolist()],
+        r = out[what] = dict(places=len(some), areas=len(names), height=float(np.median(high)), together=[round(mean(t[:, k]), 3) for k in (0, 1)], gain=[round(mean(t[:, 1] - t[:, 0]), 3), *np.quantile(gain, (0.025, 0.975)).round(3).tolist()],
                              meet=near.sum(0).tolist(), meet_gain=[round(float(near[:, 1].mean() - near[:, 0].mean()), 3), *np.quantile(more, (0.025, 0.975)).round(3).tolist()])
-        print(f"{name:22s} {what:13s} {r['places']:4d} places on {r['fibres']:4d} fibres, {r['height']:.0f} mm high (median); together {r['together'][0]:+.2f} -> {r['together'][1]:+.2f} (gain {r['gain'][0]:+.2f}, {r['gain'][1]:+.2f} to {r['gain'][2]:+.2f});"
+        print(f"{name:34s} {what:13s} {r['places']:4d} places in {r['areas']:4d} areas, {r['height']:.0f} mm high (median); together {r['together'][0]:+.2f} -> {r['together'][1]:+.2f} (gain {r['gain'][0]:+.2f}, {r['gain'][1]:+.2f} to {r['gain'][2]:+.2f});"
               f" lines meet within {MEET:.0f} mm at {r['meet'][0]} -> {r['meet'][1]} ({100 * r['meet'][0] / len(some):.0f} -> {100 * r['meet'][1] / len(some):.0f} %)", flush=True)
-    print(f"{'':22s} by chance: together {chance[0]:+.2f}, within {MEET:.0f} mm {100 * chance[1]:.0f} %", flush=True)
+    print(f"{'':34s} by chance: together {chance[0]:+.2f}, within {MEET:.0f} mm {100 * chance[1]:.0f} %", flush=True)
     return dict(out, chance=chance)
 
 
@@ -257,27 +284,26 @@ def by_chance(kept, mm, times=3000):
     return [round(float(np.mean(fits)), 3), round(float(np.mean(near)), 3)] if near else [0.0, 0.0]
 
 
-def look(views, pairs, mm):
-    """pairs: [name, fibre, (chunk, piece, plane), before, after], each of the last two from Views.lie. Answers a row for every place"""
-    rows, kept = [], {}
-    for name, fibre, place, before, after in sorted(pairs, key=lambda p: p[2][2]):
-        found = heights(before, after, mm / BY)
-        if found is None:
-            continue
-        row = dict(name=name, fibre=fibre, height=int(found[0].sum()))
-        for key, (ink, there) in zip(("before", "after"), views.pictures(place[2], before, after)):
-            row[key], profiles = judge(ink, there, *found, mm)
-        rows.append(row)
-        kept.setdefault(name, []).append(profiles)
-    return rows, kept
+def look(views, name, calm, place, before, after, mm):
+    """One place: what the two views (Views.lie) of it have to say, and their profiles; or None if there is nothing to compare. calm: as for
+    heights(). "area": 3 cm of height, an eighth of a turn of one winding. Places in it are not independent of each other"""
+    found = heights(before, after, mm / BY, calm)
+    if found is None:
+        return None
+    q = views.live.chunk(place[0])
+    turn = float(views.last[q["node"][place[1]]]) + views.live.sense * (float(q["angle"][place[1]]) - views.live.cut) % 1
+    row = dict(name=name, height=int(found[0].sum()), area=int(place[2] * views.live.unit // 30000) * 10000 + int(8 * turn) + 4000)
+    for key, (ink, there) in zip(("before", "after"), views.pictures(place[2], before, after)):
+        row[key], profiles = judge(ink, there, *found, mm)
+    return row, profiles
 
 
 def made_up(live, many, mm):
     """Switches of our own making: from one angle on, within 5 mm of height, all numbers of a run are one too high. Before: these. After:
     the true ones. The lines are drawn by the true ones, so afterwards they must meet, and before only by chance"""
-    number, rng, pairs = np.array(live.number), np.random.default_rng(1), []
+    number, rng, out = np.array(live.number), np.random.default_rng(1), []
     views = Views(live, drawn=number)
-    for i in range(many):
+    for _ in range(many):
         c = live.chunks[int(rng.integers(1, len(live.chunks) - 1))]
         q = live.chunk(c)
         k = int(rng.choice(q["good"]))
@@ -291,8 +317,18 @@ def made_up(live, many, mm):
         before, after = views.lie((c, k, z), wrong), views.lie((c, k, z), number)
         if before and after:
             after["known"] = views.known(z, after, None)
-            pairs.append(("made up", i, (c, k, z), before, after))
-    return look(views, pairs, mm)
+            out.append(look(views, "made up", None, (c, k, z), before, after, mm))
+    return [q for q in out if q]
+
+
+def at_place(k):
+    """The same for place k of WORK, in a process of its own"""
+    views, places, first, last, mm = WORK
+    name, calm, place, by = places[k]
+    before, after = views.lie(place, first if by is None else last, by), views.lie(place, last)
+    if not before or not after:
+        return name, None
+    return name, look(views, name, calm, place, before, dict(after, known=views.known(place[2], after, by)), mm)
 
 
 def main():
@@ -301,6 +337,7 @@ def main():
     ap.add_argument("fibres", nargs="?")
     ap.add_argument("--places", type=int, default=400, help="at most so many places of every unrolling")
     ap.add_argument("--rehearse", action="store_true")
+    ap.add_argument("--jobs", type=int, default=os.cpu_count(), help="processes that lay sheets flat")
     ap.add_argument("--made-up", type=int, metavar="N")
     ap.add_argument("--json")
     a = ap.parse_args()
@@ -309,8 +346,8 @@ def main():
     if a.made_up:
         live = tl_live.Numbered(a.run)
         mm = BY * tl_strip.STEP * live.unit / 1000
-        rows, kept = made_up(live, a.made_up, mm)
-        out = {name: told(name, rows, by_chance(kept[name], mm)) for name in kept}
+        found = made_up(live, a.made_up, mm)
+        rows, out = [q for q, _ in found], dict(made_up=told("made up", [q for q, _ in found], by_chance([p for _, p in found], mm)))
     else:
         live = tl_live.Live(a.run)
         mm = BY * tl_strip.STEP * live.unit / 1000
@@ -318,33 +355,38 @@ def main():
         fibres = [f for f in (traced.Fibre(live, q) for q in found.values()) if len(f.points) > 1]
         traced.look_up(live, fibres)
         print(f"{len(fibres)} fibres, {sum(len(f.points) for f in fibres) / 2000:.1f} m; {since()}", flush=True)
-        views, pairs, first = Views(live), [], np.array(live.number)
+        views, places, first = Views(live), [], np.array(live.number)
         for j, (name, number) in enumerate(traced.ways(live, [])):
-            many, some = places_along(live, fibres, number, a.places)
-            for i, *place in sorted(some, key=lambda q: q[3]):
-                by = j - 1 if j else None
-                before = views.lie(place, None if j else first, by)
-                if before:
-                    pairs.append((name if j else "TurnLinks, before", i, place, before, by))
-            print(f"{name}: the number changes at {many} places along them that count, {sum(p[0] == (name if j else 'TurnLinks, before') for p in pairs)} are looked at; {since()}", flush=True)
+            many, some, others = places_along(live, fibres, number, a.places)
+            name, by = name if j else OURS, j - 1 if j else None
+            places += [(name, None, tuple(q[1:]), by) for q in some] + [(name + CALMLY, n, tuple(q[1:]), by) for n, q in enumerate(others)]
+            print(f"{name}: the number changes at {many} places along them that count; {len(some)} of them are looked at, and {len(others)} where it does not change; {since()}", flush=True)
         given, _ = traced.give(live, fibres, False)
         after = traced.changes("after all fibres", fibres, traced.ways(live, [])[0][1])
-        last = np.array(live.number)
+        views.last = last = np.array(live.number)
         live.close()
         views.drawn = last if a.rehearse else None
-        pairs.sort(key=lambda p: p[2][2])
-        pairs = [(*p, dict(q, known=views.known(p[2][2], q, by))) for *p, by in pairs if (q := views.lie(p[2], last))]
-        enough = {}
-        for name, _, _, before, now in pairs:
-            enough.setdefault(name, []).append(heights(before, now, mm / BY) is not None)
-        print(f"places at which the sheet has changed on one side over {LEAST:.0f} mm of height or more: " + ", ".join(f"{n} {sum(v)} of {len(v)}" for n, v in enough.items()) + f"; {since()}", flush=True)
-        rows, kept = look(views, pairs, mm)
-        print(f"{'drawn lines' if a.rehearse else 'the ink'} on {len(rows)} places; {since()}", flush=True)
-        out = {name: told(name, [q for q in rows if q["name"] == name], by_chance(kept[name], mm)) for name in enough if name in kept}
-        out.update(given={k: v for k, v in given.items() if k != "course"}, left=after["changes"], enough={n: [sum(v), len(v)] for n, v in enough.items()}, rehearsal=a.rehearse)
+        places.sort(key=lambda p: p[2][2])  # from low to high: every process has a few bands of the height
+        global WORK
+        WORK = views, places, first, last, mm
+        with multiprocessing.get_context("fork").Pool(a.jobs) as pool:
+            got = pool.map(at_place, range(len(places)), chunksize=max(1, -(-len(places) // (4 * a.jobs))))
+        names = list(dict.fromkeys(name for name, _ in got))
+        enough = {n: [sum(m == n and q is not None for m, q in got), sum(m == n for m, _ in got)] for n in names}
+        print(f"places with {LEAST:.0f} mm of height or more to compare: " + ", ".join(f"{n} {v[0]} of {v[1]}" for n, v in enough.items()) + f"; {since()}", flush=True)
+        rows = [q[0] for _, q in got if q]
+        print(f"{'drawn lines' if a.rehearse else 'the ink'} on {len(rows)} places", flush=True)
+        of = lambda some: ([q[0] for n, q in got if q and n in some], by_chance([q[1] for n, q in got if q and n in some], mm))
+        out = {name: told(name, *of([name])) for name in names if enough[name][0]}
+        for more in ("", CALMLY):
+            out[OTHERS + more] = told(OTHERS + more, *of([n for n in names if n != OURS + more and n.endswith(CALMLY) == bool(more)]))
+        out.update(given={k: v for k, v in given.items() if k != "course"}, left=after["changes"], enough=enough, rehearsal=a.rehearse)
+    short = lambda q: [round(q[k], 2) for k in ("together", "apart", "written")]
+    out["places"] = [[q["name"], q["height"], *short(q["before"]), *short(q["after"])] for q in rows]  # without saying where they are
+    print("NUMBERS " + json.dumps(out), flush=True)
     if a.json:
         with open(a.json, "w") as f:
-            json.dump(dict(out, places=[{k: v for k, v in q.items() if k != "fibre"} for q in rows]), f)
+            json.dump(out, f)
 
 
 if __name__ == "__main__":
