@@ -286,7 +286,7 @@ python3 turnlinks.py live out/0125 --watch project.vcobj
 
 - **`--z0` and `--z1`** are half the plane number that VC3D shows: for plane 10,600 use 5300. A range of 480 is 8 to 9 mm. Without these two the whole scroll is processed, which takes hours.
 - **The second step** can be left out. The windings of sheetwalk need 0.6 to 2.6 GB of disk space. Do not add `--say 4`, the weight with which PHerc. 139, 332 and 1451 were solved: in PHerc. 125, 826 and 1447 this higher weight took 1 to 6 points off the area on one winding.
-- **`live`** opens a page in the browser and follows the fibres that you save in VC3D ([how](USAGE.md#one-after-the-other-live)). There, open the scan that the prize page lists first. For ten of the scrolls it lists a second one, from 23 December. In that scan the papyrus lies elsewhere, so `live` leaves a fibre out that was traced in it ([programs that move files from one to the other](DATA.md#what-is-in-a-folder)); [inside VC3D](INSIDE_VC3D.md#which-volume) TurnLinks takes either.
+- **`live`** opens a page in the browser and follows the fibres that you save in VC3D ([how](USAGE.md#one-after-the-other-live)). There, open the scan that the prize page lists first. For eleven of the scrolls there is a second one, from 23 December (PHerc. 800: 30 December). In that scan the papyrus lies elsewhere, so `live` leaves a fibre out that was traced in it ([programs that move files from one to the other](DATA.md#what-is-in-a-folder)); [inside VC3D](INSIDE_VC3D.md#which-volume) TurnLinks takes either.
 
 ## What is hard in each of them
 
@@ -303,7 +303,7 @@ In brackets: the area on one winding in the middle 9 mm, with sheetwalk as a wit
 - **PHerc. 826** (88 %). The lower right is crushed. sheetwalk has hardly any windings there, and ours are a guess.
 - **PHerc. 1203** (92 %). The outer part at the top is loose, and over longer distances TurnLinks alone slips.
 - **PHerc. 1218** (92 %). Pressed flat. The cost of the numbers does not settle which way its sheet turns ([more](MORE_RESULTS.md#9-which-way-does-it-turn)). For that we rely on what an AI model saw in the scan and on the team's catalogue.
-- **PHerc. 1447** (97 %). The cleanest. In our result the sheet goes round the core in the opposite direction to the team's segments of September 2026, and we may be the ones who are wrong ([both sides](MORE_RESULTS.md#9-which-way-does-it-turn)).
+- **PHerc. 1447** (97 %). The cleanest. In our result the sheet goes round the core in the opposite direction to the team's segments of September 2026 ([the evidence](MORE_RESULTS.md#9-which-way-does-it-turn)). turnfield has checked this since and agrees ([who else](OTHERS.md#who-has-used-or-checked-turnlinks)).
 - **PHerc. 1545** (91 %). Pressed flat, and folded at the right end. The core is certain only to within three to five sheets.
 
 ## Marks
