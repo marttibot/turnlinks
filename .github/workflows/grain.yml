@@ -43,7 +43,7 @@ jobs:
         run: |
           python turnlinks.py unpack solved $(for k in $(seq "$FILES"); do echo "$DATA/${S}_solved_$k.zip"; done)
           mkdir store && for e in "" -wal; do curl -sS --fail --retry 5 -o "store/s.vcobj$e" "https://dl.ash2txt.org/other/annotators/fibers_db/$S/objects-hosted-v22.vcobj$e" || true; done; ls -l store
-      - run: mkdir got && python src/eval/grain_runs_on.py solved store/s.vcobj --places 400 --json "got/grain-$S.json"
+      - run: mkdir got && touch got/nothing && python src/eval/grain_runs_on.py solved store/s.vcobj --places 500 --look
       - uses: actions/upload-artifact@v7
         with:
           name: grain-${{ matrix.one.scroll }}
