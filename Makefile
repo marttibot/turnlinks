@@ -32,10 +32,13 @@ src/libsurfaces.so: src/tl_surfaces.cpp
 src/libsolver.so: src/tl_solver.cpp src/tl_tension.h
 	$(CXX) $(CXXFLAGS) $(OPENMP) -shared -fPIC -o $@ $<
 
+src/eval/libfr20.so: src/eval/fr20.cpp
+	$(CXX) $(CXXFLAGS) $(OPENMP) -shared -fPIC -o $@ $<
+
 tests/test_tension: tests/test_tension.cpp src/tl_tension.h
 	$(CXX) -O2 -std=gnu++17 $(OPENMP) -o $@ $<
 
-check: all tests/test_tension
+check: all tests/test_tension src/eval/libfr20.so
 	tests/test_tension
 	$(PYTHON) tests/test_solver.py
 	$(PYTHON) tests/test_circulation.py
@@ -64,6 +67,7 @@ check: all tests/test_tension
 	$(PYTHON) tests/test_onto.py
 	$(PYTHON) tests/test_windings.py
 	$(PYTHON) tests/test_no_solver.py
+	$(PYTHON) src/eval/fr20.py --try
 	$(PYTHON) tests/test_by_patches.py
 	$(PYTHON) tests/test_at.py
 	$(PYTHON) tests/test_torn_patches.py
@@ -88,6 +92,6 @@ test: check
 	$(PYTHON) src/eval/selftest.py
 
 clean:
-	rm -f $(PROGRAMS) src/libvolcomp.so src/libsurfaces.so src/libsolver.so tests/test_tension
+	rm -f $(PROGRAMS) src/libvolcomp.so src/libsurfaces.so src/libsolver.so src/eval/libfr20.so tests/test_tension
 
 .PHONY: all check test clean

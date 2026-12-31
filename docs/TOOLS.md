@@ -17,6 +17,7 @@ Most commands take the run folder (`OUT`, with `solve.json` and the `.lab` files
 | see what is in an object store of VC3D, a file or one on a server, or take its fibres out of it | `python3 src/tl_store.py STORE [OUT.json]` |
 | find links between traced fibres that cannot be right, in an object store or an export of VC3D ([what we found](LINKS.md)) | `python3 turnlinks.py live OUT --links STORE links.json` |
 | see which closed winding of any unrolling the traced fibres lie on, in millimetres | `python3 src/eval/along.py OUT STORE NAME=WINDINGS ...` |
+| have the team's spiral fit FR20 of PHerc. 332 as closed windings, without PyTorch and without a GPU | `python3 src/eval/fr20.py checkpoint_fitted.ckpt umbilicus.json FR20`, about 4 minutes on four cores; its head says where the two files lie |
 | find out what a file of marks would change, without changing anything | `python3 src/tl_live.py OUT --try MARKS.json --um 9.6`: each collection on its own, with the time it takes |
 | get another unrolling back with your numbers: its surfaces, corrected by the marks | `python3 turnlinks.py onto OUT NAME`, after `witness OUT NAME=FOLDER` ([how](USAGE.md#their-surfaces-your-numbers-onto)) |
 | let other unrollings of the scroll have a say | `python3 turnlinks.py witness OUT NAME=FOLDER NAME=FOLDER` ([how](USAGE.md#other-unrollings-as-witnesses)) |
