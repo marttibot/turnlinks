@@ -1,0 +1,52 @@
+name: The parts of fine scans, with the rule of 31 December
+
+# How far a piece of sheet may lie from a traced fibre depends on the scan since 31 December (web/in_page.js, docs/CHOICES.md). The parts that
+# are ready to trace in bring their own copy of the page's program. In those of the scans with voxels of 2.4 um this changes the one line.
+on:
+  push:
+    branches: [refresh]
+    paths: [.github/workflows/refresh.yml]
+
+permissions:
+  contents: write  # the release that keeps the parts
+
+jobs:
+  refresh:
+    name: ${{ matrix.scroll }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        scroll: [pherc0139, pherc0814, pherc1451, phercmanb, phercparis4]
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - run: gh release download parts --pattern "${{ matrix.scroll }}_z*.zip" --dir old && ls -l old
+      - run: |
+          cat > new.py <<'P'
+          import os, re, sys, zipfile
+          OLD, NEW = b"HEIGHT = 2.2, CATCH = 3, BESIDE", b"HEIGHT = 2.2, CATCH = A.um > 5 ? 3 : HEIGHT, BESIDE"
+          os.makedirs("new", exist_ok=True)
+          for name in sorted(os.listdir("old")):
+              with zipfile.ZipFile("old/" + name) as a, zipfile.ZipFile("new/" + name, "w", zipfile.ZIP_DEFLATED, compresslevel=1) as b:
+                  done = 0
+                  for one in a.infolist():
+                      data = a.read(one)
+                      if one.filename.endswith("/index.html"):
+                          um = float(re.search(rb'"um": ([\d.]+)', data)[1])
+                          if NEW in data:
+                              print(name, "has it already"); done = 1
+                          else:
+                              assert um < 5 and data.count(OLD) == 1, (name, um, data.count(OLD))
+                              data, done = data.replace(OLD, NEW), 1
+                      b.writestr(one, data)
+                  assert done == 1, name
+              with zipfile.ZipFile("old/" + name) as a, zipfile.ZipFile("new/" + name) as b:  # everything else is as it was
+                  assert a.namelist() == b.namelist() and all(a.read(n) == b.read(n) for n in a.namelist() if not n.endswith("/index.html")), name
+                  assert b.testzip() is None
+              print(name, os.path.getsize("old/" + name), "->", os.path.getsize("new/" + name), flush=True)
+          P
+          python3 new.py
+      - run: for f in new/*.zip; do gh release upload parts "$f" --clobber && echo "$f"; done
