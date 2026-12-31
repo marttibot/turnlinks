@@ -1,6 +1,6 @@
 # Bugs that we found in the team's tools
 
-Two bugs in [villa](https://github.com/ScrollPrize/villa) and one in the scripts of the PHerc. 332 benchmark, which we ran into on 29 December 2026 while building TurnLinks and testing it alongside these tools, with steps to reproduce them; and, since 30 December, two remarks on villa's new exact winding solver: where it is missing, and which of its settings suits a large graph. An AI (Claude) found them and wrote this page. If one of them is already known, or intended, all the better.
+Two bugs in [villa](https://github.com/ScrollPrize/villa) and one in the scripts of the PHerc. 332 benchmark, which we ran into on 29 December 2026 while building TurnLinks and testing it alongside these tools, with steps to reproduce them; since 30 December, two remarks on villa's new exact winding solver: where it is missing, and which of its settings suits a large graph; and, since 31 December, [a package for the Mac that does not start](#vc3ds-package-for-the-mac-does-not-start-on-macos-158-and-267). An AI (Claude) found them and wrote this page. If one of them is already known, or intended, all the better.
 
 ## An open fibre can lose new points after another save to the same store
 
@@ -28,6 +28,41 @@ We tested VC3D 583a11a on PHerc. 332 without TurnLinks running. On Linux an AI a
 The team's `--test-object-store` (with new checks for this), `--test-surface-panel` and `--test-viewer-regressions` pass. VC3D hears of a commit within 0.25 s in a local store and 2 s in a shared one; a click before that still shows the message, and the point is stored with the next automatic save. The fix has 64 lines in `LineAnnotationController.cpp` and `.hpp`, was written by an AI, and nobody has reviewed it. Like volume-cartographer it is under the GPL, so it is not in this repository. We have posted the bug, with the change attached, in the forum #robots of the Vesuvius Challenge on Discord (30 December 2026); if you want it here, [ask us](https://github.com/marttibot/turnlinks/issues).
 
 TurnLinks keeps its surfaces and points in a store of its own. At the end it can copy the annotator's own work back to the original store, but postpones this while a fibre is open.
+
+## VC3D's package for the Mac does not start on macOS 15.8 and 26.7
+
+**What happens.** `VC3D-583a11a-2026-12-29-macos-arm64`, the package that is offered now, ends before its window opens. On GitHub's machines with macOS 15.8.3 and with 26.7.3 (Apple M1, virtual) all 12 starts failed, `VC3D --version` included, with a segmentation fault or a trap ([the log](https://github.com/marttibot/turnlinks/actions/runs/52900962968)). The team tries every package with this same call before it is published, on another machine with macOS 15, and there it had passed. So it may work on some Macs; on how many it fails we do not know. In villa's issues we have found nothing about it.
+
+**Why.** `main()` calls `QApplication::setWindowIcon(QIcon(":/images/logo.png"))` (`VCAppMain.cpp`, line 334). On a Mac Qt makes a picture of the system out of it:
+
+```
+  CoreFoundation   CF_IS_OBJC                      ends here
+  CoreGraphics     CGColorSpaceGetType
+  CoreGraphics     CGImageCreate
+  QtGui            QImage::toCGImage() const
+  QtGui            QGuiApplication::setWindowIcon(QIcon const&)
+  VC3D             main
+```
+
+The package brings Qt 6.11.1. There the colour space that Qt gives to `CGImageCreate` has already been freed: in the debugger its address no longer holds an object. With Qt 6.12.1 the same call with the same picture works on both machines.
+
+**A fix.** On a Mac the icon comes from the package itself (`logo.icns`), so the call can be left out there:
+
+```cpp
+#ifndef Q_OS_MACOS  // the bundle has the icon, and Qt 6.11.1 reads a freed colour space here
+    QApplication::setWindowIcon(QIcon(":/images/logo.png"));
+#endif
+```
+
+Or the package is built again with Qt 6.12.1, which Homebrew has now. We have not built VC3D ourselves. We took the published package and left out this one call, with [a few lines that are loaded before it](../tests/vc3d_no_icon.cpp): then it starts on both systems, and on macOS 15.8.3 TurnLinks works in it as it does on Linux and Windows. The same traced fibre gives the same 259,145 pieces of sheet another number, and VC3D draws the same winding 74 ([the log](https://github.com/marttibot/turnlinks/actions/runs/52901540152); [after every change](https://github.com/marttibot/turnlinks/actions/workflows/vc3d-mac.yml)). On the machine with 26.7.3 VC3D starts, too, but ends when a scroll is opened; it has no graphics card, and VC3D says itself that it does not go with that.
+
+**Until there is another package:** if VC3D does not start on your Mac, this may help. It needs Apple's command line tools (`xcode-select --install`).
+
+```
+curl -O https://raw.githubusercontent.com/marttibot/turnlinks/main/tests/vc3d_no_icon.cpp
+clang++ -dynamiclib -undefined dynamic_lookup -o no_icon.dylib vc3d_no_icon.cpp
+DYLD_INSERT_LIBRARIES=$PWD/no_icon.dylib /Applications/VC3D.app/Contents/MacOS/VC3D --agent-bridge
+```
 
 ## On a Mac and on Windows, VC3D's fibre map is built without its solver
 
