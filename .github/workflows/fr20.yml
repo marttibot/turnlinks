@@ -1,0 +1,91 @@
+name: The team's fit FR20 of PHerc. 332, asked like the unrollings that are surfaces
+
+# docs/RESULTS.md compares closed windings with FR20, the team's best published fit, whose surfaces are not published. They are made here from its published numbers
+# (.github/fr20), on a grid of 48 um, and asked by our programs, which read coarse grids in full since 31 December (src/eval/windings.py). Numbers only.
+on:
+  push:
+    branches: [correct]
+    paths: [.github/workflows/fr20.yml]
+
+permissions:
+  contents: read
+
+env:
+  TEAM: https://dl.ash2txt.org/datasets/spiral_datasets/PHerc0332/20251211183505
+
+jobs:
+  fr20:
+    name: FR20, seed ${{ matrix.seed }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [1, 2]
+    env:
+      SEED: ${{ matrix.seed }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt && make -j4
+      - name: Its surfaces
+        run: |
+          curl -sSfL --retry 8 -o fit.ckpt "$TEAM/fr20/results/s$SEED/checkpoint_fitted.ckpt"; curl -sSfL --retry 8 -o umbilicus.json "$TEAM/umbilicus/umbilicus.json"; curl -sSfL --retry 8 -o anchors.json "$TEAM/anchors/anchors_train_records.json"; ls -l fit.ckpt
+          g++ -O3 -march=x86-64-v3 -fopenmp -shared -fPIC -std=c++17 -o .github/fr20/liblift.so .github/fr20/lift.cpp
+          python .github/fr20/fr20.py --try
+          time python .github/fr20/fr20.py fit.ckpt umbilicus.json fine --step 5 --anchors anchors.json; du -sh fine
+      - name: The team's benchmark, on a fine grid and on a coarse one
+        run: |
+          python - <<'END'
+          import glob, os, json
+          import tifffile
+          for f in glob.glob("fine/*/[xyz].tif"):
+              to = f.replace("fine", "coarse", 1); os.makedirs(os.path.dirname(to), exist_ok=True); tifffile.imwrite(to, tifffile.imread(f)[::2, ::2])
+          for f in glob.glob("fine/*/meta.json"):
+              json.dump(dict(json.load(open(f)), scale=[0.025, 0.025]), open(f.replace("fine", "coarse", 1), "w"))
+          END
+          python src/eval/benchmark_0332.py FR20=fine FR20-coarse=coarse
+      - name: The five parts of the training fibres
+        run: python .github/fr20/parts.py FR20=fine
+      - name: Along the fibres of the annotators
+        run: |
+          GIVEN=$(python .github/correct.py --fibres team fibres PHerc0332 | sed -n 's/^GIVEN=//p')
+          python src/eval/along.py configs/PHerc0332.json "$GIVEN" FR20=fine
+
+  others:
+    name: ${{ matrix.one.name }}, along the fibres of the annotators
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        one:
+          - {name: AxWraps, from: "https://github.com/axquiles/AxWraps/releases/download/v1.2.0/PHerc0332_sheets.zip"}
+          - {name: scrollturns, from: "https://github.com/NikhilGogu/scrollturns/releases/download/v0.1.0/pherc332_surfaces.zip"}
+          - {name: VOLUTA, from: "https://github.com/AndreasHad04/voluta-pherc0332/releases/latest/download/PHerc0332_turns_fine.zip"}
+          - {name: sheetwalk, from: "https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc0332-windings.tar.xz"}
+          - {name: max-unroll-24, from: "https://dl.ash2txt.org/community-uploads/forrest/volcomp/PHerc0332/segments/max-unroll-20261224/segments/"}
+          - {name: max-unroll-29, from: "https://dl.ash2txt.org/community-uploads/forrest/volcomp/PHerc0332/segments/max-unroll-20261229/wraps/"}
+    env:
+      NAME: ${{ matrix.one.name }}
+      FROM: ${{ matrix.one.from }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt && make -j4
+      - run: |
+          python .github/correct.py --fetch "$FROM" it
+          python .github/correct.py --find it "" "$NAME" "" configs/PHerc0332.json | tee -a "$GITHUB_ENV"
+          python .github/correct.py --fibres team fibres PHerc0332 | tee -a "$GITHUB_ENV"
+      - run: python src/eval/along.py configs/PHerc0332.json "$GIVEN" "$NAME=$FOLDER"
+      - run: python .github/fr20/parts.py "$NAME=$FOLDER"
