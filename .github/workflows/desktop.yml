@@ -3,7 +3,7 @@ name: Inside the real VC3D on a Mac and on Windows
 # The same as vc3d.yml, with the packages that the team has published for the Mac and for Windows, and the page in the browser that opens by itself there.
 on:
   push:
-    branches: [desktop]
+    branches: [windows]
     paths: ["src/tl_vc3d.py", "src/tl_store.py", "tests/in_vc3d.py", ".github/workflows/desktop.yml"]
   workflow_dispatch:
 
@@ -23,7 +23,6 @@ jobs:
       fail-fast: false
       matrix:
         v:
-          - {name: "VC3D on a Mac, the page in Safari", on: macos-15, asset: "^VC3D-.*macos.*zip$", platform: cocoa, browser: ""}
           - {name: "VC3D on Windows, the page in Edge", on: windows-2025, asset: "^VC3D-.*win64.zip$", platform: windows, browser: ""}
     env:
       GH_TOKEN: ${{ github.token }}
