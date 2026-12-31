@@ -92,7 +92,8 @@ def main():
     a = ap.parse_args(sys.argv[cut + 1 :])
     os.makedirs(a.out, exist_ok=True)
     home = tempfile.mkdtemp()
-    os.environ.update(HOME=home, XDG_CACHE_HOME=home + "/.cache", XDG_CONFIG_HOME=home + "/.config", XDG_DATA_HOME=home + "/.local/share", USERPROFILE=home)
+    if os.name != "nt":  # there VC3D asks Windows for the home of its user, whatever we say
+        os.environ.update(HOME=home, XDG_CACHE_HOME=home + "/.cache", XDG_CONFIG_HOME=home + "/.config", XDG_DATA_HOME=home + "/.local/share")
     import tl_vc3d
 
     program = Program("VC3D", [*vc3d, "--agent-bridge"], env=dict(os.environ, QT_QPA_PLATFORM=os.environ.get("QT_QPA_PLATFORM", "offscreen")))

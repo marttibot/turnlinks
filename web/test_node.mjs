@@ -18,7 +18,7 @@ const column = (count, size, read) => {
   at += count * size;
   return i => { for (let k = 0; k < size; k++) one[k] = bytes[start + k * count + i]; return one[read](0, size); };
 };
-const label = column(n, 1, "readInt8"), many = column(n, 1, "readUInt8"), far = column(m, 3, "readIntLE"), lo = column(m, 2, "readUInt16LE");
+const label = about.wide ? column(n, 2, "readInt16LE") : column(n, 1, "readInt8"), many = column(n, 1, "readUInt8"), far = column(m, 3, "readIntLE"), lo = column(m, 2, "readUInt16LE");
 const hi = column(m, 2, "readUInt16LE"), force = column(m, 2, "readInt16LE"), rest = column(m, 1, "readInt8");
 const L = x.room(4 * n), a = x.room(4 * m), b = x.room(4 * m), f = x.room(4 * m), l = x.room(2 * m), h = x.room(2 * m), r = x.room(2 * m);
 let M = new DataView(x.memory.buffer);

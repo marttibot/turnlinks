@@ -159,6 +159,12 @@ def in_browser(t, env):
     assert sorted(os.listdir(t + "/bare")) == sorted([*data, "index.html"]) and all(open(f"{t}/bare/{f}", "rb").read() == open(f"{t}/site/{f}", "rb").read() for f in data), os.listdir(t + "/bare")
     with open(t + "/seen_bare.json") as f:
         assert json.load(f)["surface"] == seen["surface"]
+    # with two bytes for every number, as a scroll needs it in which more than 255 are counted: the same surface
+    for command in ([sys.executable, web + "/export_live.py", t + "/rounded", t + "/wide", "--whole", "--tiles", "none", "--wide"], ["node", web + "/test_page.mjs", t + "/wide", *place, t + "/seen_wide"]):
+        said = subprocess.run(command, env=env, capture_output=True, text=True)
+        assert said.returncode == 0, said.stdout[-3000:] + said.stderr[-3000:]
+    with open(t + "/seen_wide.json") as f:
+        assert about("wide")["wide"] == 1 and "wide" not in about("site") and json.load(f)["surface"] == seen["surface"]
     # a page with older code and an older solver becomes this one again (web/renew.py). Its title stays, and what it knows of its run; the data are not touched
     name = t + "/bare/index.html"
     with open(name, encoding="utf-8") as f:
