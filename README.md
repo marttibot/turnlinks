@@ -4,7 +4,7 @@
 
 **Save a fibre in VC3D, and seconds later see its corrected sheet: the winding numbers have been solved again, to the exact minimum, on one CPU core.**
 
-Automatic unrollers still slip onto the neighbouring layer of papyrus, a **sheet switch**, every 10 to 50 cm, and feeding traced fibres back in has meant an offline run, such as a spiral fit on a GPU. TurnLinks comes after any unroller. It gives every detected piece of papyrus its **winding** (which wrap of the scroll it lies on) and keeps this solution open: each fibre that you trace is one more constraint. It works through VC3D's own agent bridge with two Python files. VC3D stays as it is, and your fibres are only read.
+Automatic unrollers still slip onto the neighbouring layer of papyrus, a **sheet switch**, every 10 to 50 cm, and feeding traced fibres back in has meant an offline run: a spiral fit of PHerc. 332, for example, takes [about three hours on an RTX 5090](fit/README.md). TurnLinks comes after any unroller. It gives every detected piece of papyrus its **winding** (which wrap of the scroll it lies on) and keeps this solution open: each fibre that you trace is one more constraint. It works through VC3D's own agent bridge with two Python files. VC3D stays as it is, and your fibres are only read.
 
 ![VC3D: the line of a winding hops to the next sheet, a fibre is traced across the jump, and two seconds later the line stays on its sheet and the flat papyrus is intact](docs/figures/inside_vc3d.webp)
 
