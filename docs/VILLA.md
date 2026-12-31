@@ -44,14 +44,14 @@ TurnLinks keeps its surfaces and points in a store of its own. At the end it can
   VC3D             main
 ```
 
-The package brings Qt 6.11.1. There the colour space that Qt gives to `CGImageCreate` has already been freed: in the debugger its address no longer holds an object. This happens with a picture that has a colour space of its own, and `logo.png` says `sRGB`. We tried the same call with the same picture in Qt as it comes for Python, on both machines ([the log](https://github.com/marttibot/turnlinks/actions/runs/52902179829)):
+The package brings Qt 6.11.1. There the colour space that Qt gives to `CGImageCreate` has already been freed: in the debugger its address no longer holds an object. This happens with a picture that has a colour space of its own, and `logo.png` says `sRGB`. Qt has the fault as QTBUG-147602, and names the same cause in [the change that mended it](https://github.com/qt/qtbase/commit/08e464f85597), which came with 6.11.2. We tried the same call with the same picture in Qt as it comes for Python, on both machines ([the log](https://github.com/marttibot/turnlinks/actions/runs/52902179829)):
 
 | | `logo.png` as it is | without its colour space |
 |---|---|---|
 | Qt 6.11.0 and 6.11.1 | ends in 12 of 12 tries | works in 12 of 12 |
 | Qt 6.10.2, 6.11.2, 6.12.0 and 6.12.1 | works in 24 of 24 | works in 24 of 24 |
 
-**A fix.** One of three is enough: build the package with Qt 6.11.2 or newer (Homebrew has 6.12.1 now), save `logo.png` without its `sRGB` entry, or leave the call out on a Mac, where the icon comes from the package itself (`logo.icns`):
+**A fix.** The best one is to build the package with Qt 6.11.2 or newer (Homebrew has 6.12.1 now): that mends it for every picture. For the start alone it is also enough to save `logo.png` without its `sRGB` entry, or to leave the call out on a Mac, where the icon comes from the package itself (`logo.icns`):
 
 ```cpp
 #ifndef Q_OS_MACOS  // the bundle has the icon, and Qt 6.11.1 reads a freed colour space here
