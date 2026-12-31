@@ -410,7 +410,7 @@ For PHerc. 332, in which the team numbers its fibres and scores its own fits, th
 
 *↓ less is better, ↑ more is better. From one run to the next the numbers can differ by 0.1 or 0.2 points.*
 
-[AxWraps' windings](https://github.com/marttibot/turnlinks/actions/runs/52960876364), published on the morning of 31 December, went through the same program some hours later. Along the given fibres the winding changes once instead of 9 times, and of the points of the held fibres 11.1 instead of 14.0 % lie on a wrong winding. The lines stay as they were (76.0 and 76.5 % within a quarter winding).
+[AxWraps' windings](https://github.com/marttibot/turnlinks/actions/runs/52960876364), published on the morning of 31 December, went through the same program some hours later. Along the given fibres the winding changes once instead of 9 times, and of the points of the held fibres 11.1 instead of 14.0 % lie on a wrong winding. On the lines half a point is lost within a quarter winding (76.5 → 76.0 %), and within half a winding it stays at 92.8 %.
 
 Not every unrolling gains everywhere. In [VOLUTA's windings](https://github.com/marttibot/turnlinks/actions/runs/52953308517) the held fibres improve from 52.9 to 29.1 % on a wrong winding, but the points of the lines within a quarter winding fall from 76.6 to 61.8 %. If the windings are first counted by [the table of offsets](https://github.com/AndreasHad04/voluta-pherc0332/blob/main/number_to_add.csv) that its author has published, [it is](https://github.com/marttibot/turnlinks/actions/runs/52955892267) 33.3 to 26.4 % and 74.8 to 73.5 %. So the nearer an unrolling's own count is to the truth, the less there is to lose.
 
