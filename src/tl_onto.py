@@ -552,7 +552,8 @@ class Renumbered:
     answer changes is cut there (w+012, w+012b ...). Where it changes, the other unrolling goes over from one sheet to the next, and the map knows the place to about 1 mm:
     so its surface ends that far from there. gaps() lays the parts of our closed windings beside it where it has none now with their number (w+012_gap)"""
 
-    def __init__(self, other, map_, to):
+    def __init__(self, other, map_, to, frame):
+        """frame: what our own windings say about the scan of their positions ("coordinates"); one of the other unrolling that says nothing gets it, too"""
         self.other, self.to, self.used, self.table, self.pieces, u = other, to, Counter(), [], [], other.u
         self.said, self.kept = {}, {}
         said = self.said
@@ -584,6 +585,8 @@ class Renumbered:
                     with open(d + "/meta.json") as f:
                         meta = {k: q for k, q in json.load(f).items() if not k.startswith("area") and k not in ("seen_cm2", "wrap", "winding")}
                 um = meta.get("voxel_size_um") or meta.get("voxel_um") or other.um or u.scan
+                if abs(um / u.scan - 1) < 0.005:
+                    meta = {**frame, **meta}
                 self.pieces.append((float(aim[m].min()), float(aim[m].max()), w, d, v))
                 self.write(x, [tifffile.imread(f"{d}/{a}.tif") for a in "xyz"], m, aim, um, meta, os.path.basename(d), int(u.sign * (self.usual - v)))
 
@@ -695,7 +698,8 @@ def main():
     print(f"[{time.time() - t0:5.0f} s] {len(place) / 1e6:.1f} million pieces of sheet lie on a surface of {a.name}", flush=True)
     names = sorted((w for w in os.listdir(source + "/windings") if re.fullmatch(r"w[+-]\d+", w)), key=lambda w: int(w[1:]))
     map_ = Map(place, number, further, sure, marked, other=other, say=lambda *v, **more: print(f"[{time.time() - t0:5.0f} s]", *v, **more))
-    theirs = Renumbered(other, map_, a.renumbered) if a.renumbered else None
+    frame = {k: v for k, v in tifxyz.load(f"{source}/windings/{names[0]}")[2].items() if k == "coordinates"} if names else {}
+    theirs = Renumbered(other, map_, a.renumbered, frame) if a.renumbered else None
     before, report, seen, windings = None, {}, np.zeros(2), {}
     for w in names:
         k = int(w[1:])

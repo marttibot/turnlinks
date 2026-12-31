@@ -254,6 +254,8 @@ python3 turnlinks.py onto OUT scrollturns
 
 `OUT/surfaces_onto_scrollturns/windings/` then holds a tifxyz folder per winding, twice as fine as `OUT/surfaces`. In PHerc0332 this takes about three minutes on two cores, and [on the team's own benchmark](RESULTS.md#the-teams-benchmark-for-every-unrolling) the result is ahead of scrollturns and of the team's best published fit on all four measures, and of our own surfaces on three (on the patches our own are better). [How it works, and when it does not help](SURFACES.md#on-the-surfaces-of-another-unrolling-tl_ontopy).
 
+If the surfaces shall stay exactly as they are, add `--renumbered FOLDER`. Then you also get the other unrolling itself, no vertex moved, with other numbers only where your run counts differently, and cut where they change ([more](SURFACES.md#or-as-it-is-only-renumbered---renumbered)).
+
 ## Where does your own unrolling switch sheets?
 
 Two unrollings of a scroll seldom slip at the same place. So lay yours beside another one (one of ours, one that somebody else has published, or your own from last week), and you get every place where the two part, with its coordinates. For PHerc. 139, beside ours:
@@ -398,19 +400,19 @@ Up to 18 machines share the pieces of sheet (of PHerc. 191 the slowest needed 15
 
 ### Your own unrolling of PHerc. 332, corrected and scored
 
-For PHerc. 332, in which the team numbers its fibres and scores its own fits, there is a button of its own. Choose ***Correct an unrolling of PHerc. 332***, and give the address of a `.zip` or `.tar.xz`, or of a folder on the web with `/` at the end, with one `tifxyz` folder for every winding. One of GitHub's machines corrects it with the 244 fibres that the team trains its fits with, 172 of them with their winding numbers. After about 23 minutes the file `corrected` lies under the run: your surfaces, with other numbers where the fibres say so. The page of the run says what that has done, also by [the team's own benchmark](RESULTS.md#the-teams-benchmark-for-every-unrolling), whose 22 fibres, 51 lines and 597 patches are not used for the correction. (You have to be signed in to GitHub to see both.) [For the windings of scrollturns](https://github.com/marttibot/turnlinks/actions/runs/52964560374) it says:
+For PHerc. 332, in which the team numbers its fibres and scores its own fits, there is a button of its own. Choose ***Correct an unrolling of PHerc. 332***, and give the address of a `.zip` or `.tar.xz`, or of a folder on the web with `/` at the end, with one `tifxyz` folder for every winding. One of GitHub's machines corrects it with the 244 fibres that the team trains its fits with, 172 of them with their winding numbers. After about 25 minutes the file `corrected` lies under the run. It gives your unrolling back in two ways, with the same numbers. `windings` are closed windings, laid onto your surfaces. `renumbered` are your own surfaces: no vertex has moved, only the numbers have changed where the fibres say so ([which to take](SURFACES.md#or-as-it-is-only-renumbered---renumbered)). The page of the run says what that has done, also by [the team's own benchmark](RESULTS.md#the-teams-benchmark-for-every-unrolling), whose 22 fibres, 51 lines and 597 patches are not used for the correction. (You have to be signed in to GitHub to see both.) [For the windings of scrollturns](https://github.com/marttibot/turnlinks/actions/runs/52977780379) it says:
 
-| | scrollturns | corrected |
-|---|---:|---:|
-| **the fibres that were given:** so often the winding changes along them ↓ | 12 | 0 |
-| **the team's benchmark, not given:** points of its 22 fibres on a wrong winding ↓ | 15.3 % | 11.5 % |
-| points of its 51 lines within a quarter winding ↑ | 74.9 % | 75.5 % |
-| the same, within half a winding ↑ | 91.4 % | 93.1 % |
-| area of its 597 patches that lies on one winding ↑ | 81.0 % | 82.3 % |
+| | scrollturns | `windings` | `renumbered` |
+|---|---:|---:|---:|
+| **the fibres that were given:** so often the winding changes along them ↓ | 12 | 0 | 0 |
+| **the team's benchmark, not given:** points of its 22 fibres on a wrong winding ↓ | 15.3 % | 11.2 % | 10.7 % |
+| points of its 51 lines within a quarter winding ↑ | 74.9 % | 75.5 % | 75.2 % |
+| the same, within half a winding ↑ | 91.4 % | 93.1 % | 92.4 % |
+| area of its 597 patches that lies on one winding ↑ | 81.0 % | 82.3 % | 81.1 % |
 
-*↓ less is better, ↑ more is better. From one run to the next the numbers can differ by 0.1 or 0.2 points.*
+*↓ less is better, ↑ more is better. From one run to the next the numbers can differ by up to 0.3 points.*
 
-[AxWraps' windings](https://github.com/marttibot/turnlinks/actions/runs/52960876364), published on the morning of 31 December, went through the same program some hours later. Along the given fibres the winding changes once instead of 9 times, and of the points of the held fibres 11.1 instead of 14.0 % lie on a wrong winding. On the lines half a point is lost within a quarter winding (76.5 → 76.0 %), and within half a winding it stays at 92.8 %.
+[AxWraps' windings](https://github.com/marttibot/turnlinks/actions/runs/52960876364), published on the morning of 31 December, went through the same program some hours later. Along the given fibres the winding changes once instead of 9 times. Of the points of the held fibres 14.0 % lay on a wrong winding; in our closed windings it is 11.1 %, and [with its own surfaces renumbered](https://github.com/marttibot/turnlinks/actions/runs/52974652890) 9.7 %. On the lines nothing is lost in this second way (76.5 % within a quarter winding, 92.8 % within half), and half a point within a quarter winding in the first. The windings of [pelurus](https://github.com/marttibot/turnlinks/actions/runs/52975068819), of the same day, gain less: 15.2 → 14.6 % at the held fibres, in closed windings.
 
 Not every unrolling gains everywhere. In [VOLUTA's windings](https://github.com/marttibot/turnlinks/actions/runs/52953308517) the held fibres improve from 52.9 to 29.1 % on a wrong winding, but the points of the lines within a quarter winding fall from 76.6 to 61.8 %. If the windings are first counted by [the table of offsets](https://github.com/AndreasHad04/voluta-pherc0332/blob/main/number_to_add.csv) that its author has published, [it is](https://github.com/marttibot/turnlinks/actions/runs/52955892267) 33.3 to 26.4 % and 74.8 to 73.5 %. So the nearer an unrolling's own count is to the truth, the less there is to lose.
 

@@ -19,7 +19,7 @@ Most commands take the run folder (`OUT`, with `solve.json` and the `.lab` files
 | see which closed winding of any unrolling the traced fibres lie on, in millimetres | `python3 src/eval/along.py OUT STORE NAME=WINDINGS ...` |
 | have the team's spiral fit FR20 of PHerc. 332 as closed windings, without PyTorch and without a GPU | `python3 src/eval/fr20.py checkpoint_fitted.ckpt umbilicus.json FR20`, about 4 minutes on four cores; its head says where the two files lie |
 | find out what a file of marks would change, without changing anything | `python3 src/tl_live.py OUT --try MARKS.json --um 9.6`: each collection on its own, with the time it takes |
-| get another unrolling back with your numbers: its surfaces, corrected by the marks | `python3 turnlinks.py onto OUT NAME`, after `witness OUT NAME=FOLDER` ([how](USAGE.md#their-surfaces-your-numbers-onto)) |
+| get another unrolling back with your numbers: its surfaces, corrected by the marks | `python3 turnlinks.py onto OUT NAME`, after `witness OUT NAME=FOLDER` ([how](USAGE.md#their-surfaces-your-numbers-onto)); with `--renumbered FOLDER` also just as it is, without moving a vertex ([how](SURFACES.md#or-as-it-is-only-renumbered---renumbered)) |
 | let other unrollings of the scroll have a say | `python3 turnlinks.py witness OUT NAME=FOLDER NAME=FOLDER` ([how](USAGE.md#other-unrollings-as-witnesses)) |
 | see every sheet as other unrollings have it, and take a part over by hand | the same with `--look`, then `python3 turnlinks.py live OUT` |
 | hand on a numbered scroll, so that others can correct it at once | `python3 turnlinks.py pack OUT NAME.zip`; they call `turnlinks.py unpack FOLDER NAME_*.zip` and `turnlinks.py live FOLDER` ([how](USAGE.md#hand-on-a-numbered-scroll-pack-and-unpack)) |

@@ -125,6 +125,16 @@ Do the windings keep their order? On a grid of heights and angles, the next wind
 
 It takes the other surfaces as they are: where they leave their sheet, so do the new ones. So it helps only where they follow the sheets better than ours. With the surfaces of VOLUTA in PHerc1451, 5.3 instead of 2.2 % of the way along the traced fibres lay on another winding: `PHerc1451_best` and `PHerc0139_best` therefore keep our own. To see which are better, compare both along your fibres: `python3 src/eval/along.py OUT project.vcobj ours=OUT/surfaces/windings other=OUT/surfaces_onto_NAME/windings`. And please credit the unrolling that you use, and respect its licence. (Conversely, [scrollturns](https://github.com/NikhilGogu/scrollturns) has a step `settle` that moves the surfaces of other programs into the middle of their sheets, with the winding volume that it makes on a graphics card. It keeps their numbers.)
 
+### Or as it is, only renumbered (`--renumbered`)
+
+If you trust the surfaces of an unrolling, you may not want them touched. `python3 turnlinks.py onto OUT NAME --renumbered FOLDER` also gives them back as they are: no vertex moves, only the numbers change. The same map (step 2) says where the other unrolling counts differently from this run. There its winding gets another number, and where the answer changes within a winding, it is cut. At such a place the other unrolling goes over from one sheet to the next. The map knows the place to about a millimetre, so the surface ends a millimetre before it. Where none of its surfaces has one of our numbers any more, the missing part of our closed winding lies beside it. `FOLDER` has to be new. In it, `w+012` is the largest piece of winding 12, `w+012b` the next one, and `w+012_gap` what we have added. `renumbered.csv` lists all of them: the name, the folder that a piece comes from, by how much its number has changed, and its area.
+
+![AxWraps' surfaces laid flat by their windings: the innermost twelve have the next number now, all others the same, and small parts of ours lie in the gaps](figures/renumbered_map.png)
+
+*[AxWraps](https://github.com/axquiles/AxWraps)' unrolling of PHerc. 332 after `--renumbered`, with all fibres that the team has traced ([to download](DATA.md)). It had counted one winding too many near the core. So everything further in has the next number now, and the cut runs along windings 12 and 13. (Laid out by windings, not by length: the inner ones are short.)*
+
+Which of the two should you take? The closed windings are easier to render and to lay flat, because each of them is one surface. The renumbered ones hold more of what was right already. On [fibres that were held back](RESULTS.md#the-teams-benchmark-for-every-unrolling) both put the same mistakes right. Of the points on the other fibres, 10.7 % are on a wrong winding in AxWraps itself, 12.9 % in the closed windings, and 11.2 % if its surfaces are only renumbered; with scrollturns it is 10.0, 10.6 and 10.3 %.
+
 ## One sheet at once (`tl_segment.py`)
 
 The field depends on the whole scroll. After a mark you want to see and use one sheet without waiting. `turnlinks.py segment`, and the key S in `turnlinks.py live`, make it from its own pieces, in seconds:
