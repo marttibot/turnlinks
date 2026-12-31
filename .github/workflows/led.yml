@@ -1,0 +1,71 @@
+name: Are windings led right from one scan to another?
+
+# The button "Unroll a whole scroll" takes an unrolling of whatever scan of the scroll as a second opinion, and leads it to the scan in which the
+# scroll is numbered (.github/correct.py --find, with the matrices of src/tl_vc3d.py). This does so with max-unroll's windings of prize scrolls, which
+# lie in the reconstructions of 23 December, and asks by how much src/two_scans.py leads them elsewhere, and whether they lie on our surfaces.
+on:
+  push:
+    branches: [judge2]
+    paths: [.github/workflows/led.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  led:
+    name: ${{ matrix.one.scroll }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        one:
+          - {scroll: PHerc0191, strips: max-unroll-20261229-vctomo-RESERVED}
+          - {scroll: PHerc1447, strips: max-unroll-20261227-vctomo-RESERVED}
+          - {scroll: PHerc0257, strips: max-unroll-20261229-vctomo-v2-RESERVED}
+          - {scroll: PHerc0268, strips: max-unroll-20261230-vctomo-RESERVED}
+    env:
+      S: ${{ matrix.one.scroll }}
+      WRAPS: https://dl.ash2txt.org/community-uploads/forrest/volcomp/${{ matrix.one.scroll }}/segments/${{ matrix.one.strips }}/wraps/
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt pillow
+      - name: Fetched and led as the button does it
+        run: |
+          python .github/correct.py --fetch "$WRAPS" other
+          ls other/windings | wc -l; cat "other/windings/$(ls other/windings | sed -n 20p)/meta.json"; echo
+          cp -r other/windings before
+          python .github/correct.py --find other "" max-unroll "" "configs/$S.json"
+      - name: And as two_scans.py does it
+        run: python src/two_scans.py carry "$S" before back --back
+      - name: By how much they differ
+        run: |
+          python - <<'END'
+          import glob, os
+          import numpy as np
+          import tifffile
+          d = []
+          for f in sorted(glob.glob("other/windings/*/z.tif")):
+              n = os.path.basename(os.path.dirname(f))
+              a, b = (np.stack([tifffile.imread(f"{r}/{n}/{c}.tif") for c in "xyz"], -1) for r in ("other/windings", "back"))
+              ok = (a[..., 2] > 0) & (b[..., 2] > 0)
+              d.append((a - b)[ok][::50])
+          d = np.concatenate(d)
+          print(f"{os.environ['S']}: {len(d):,} places; x y z by the button minus by two_scans.py, voxels: median {np.median(d, 0).round(2)}, 1 to 99 % {np.percentile(d, 1, 0).round(2)} to {np.percentile(d, 99, 0).round(2)}; largest distance {np.linalg.norm(d, axis=1).max():.2f}")
+          END
+      - name: Do they lie on our surfaces
+        run: |
+          mkdir ours; for k in 1 2; do curl -sSfL --retry 8 -o o.zip "https://github.com/marttibot/turnlinks-data/raw/main/${S}_best_windings_$k.zip" && unzip -q -o o.zip -d ours && rm o.zip || true; done
+          python - <<'END'  # every third point, or the memory is too small
+          import glob, os
+          import tifffile
+          for f in glob.glob("other/windings/*/[xyz].tif"):
+              tifffile.imwrite(f, tifffile.imread(f)[::3, ::3])
+          END
+          python src/eval/frames.py "$(dirname "$(dirname "$(find ours -name z.tif | head -1)")")" other/windings
