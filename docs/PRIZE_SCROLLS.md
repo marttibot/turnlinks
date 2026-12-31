@@ -143,7 +143,7 @@ Another AI agent (Claude, too), which had written none of our programs, made its
 
 ### A third unrolling, from another network
 
-TurnLinks, sheetwalk and the patches of sheetvote all begin with one surface prediction, so where it is wrong they may be wrong together. On 29 and 30 December SuperOptimizer published [max-unroll](https://dl.ash2txt.org/community-uploads/forrest/) of all 13 scrolls, which follows the papyrus with another network, the team's Winding Surface Model v3. We asked its sheets about the twelve whole scrolls:
+TurnLinks, sheetwalk and the patches of sheetvote all begin with one surface prediction, so where it is wrong they may be wrong together. On 29 and 30 December SuperOptimizer published [max-unroll](https://dl.ash2txt.org/community-uploads/forrest/) of all 13 scrolls, which follows the papyrus with another network, the team's Winding Surface Model v3. We asked its sheets about the 13 whole scrolls:
 
 | | area of a sheet of **max-unroll** on one winding: TurnLinks / sheetwalk (difference, 95 % interval) |
 |---|---|
@@ -151,6 +151,7 @@ TurnLinks, sheetwalk and the patches of sheetvote all begin with one surface pre
 | PHerc.&nbsp;191 | 49.2 / **50.4** (−1.1; −1.5 to −0.8) |
 | PHerc.&nbsp;211 | **47.4** / 46.1 (+1.4; +0.8 to +2.0) |
 | PHerc.&nbsp;257 | **45.4** / 43.3 (+2.0; +1.6 to +2.4) |
+| PHerc.&nbsp;268 | **31.6** / 28.4 (+3.2; +3.0 to +3.4) |
 | PHerc.&nbsp;358 | **50.7** / 47.8 (+2.9; +2.4 to +3.4) |
 | PHerc.&nbsp;800 | 66.2 / **67.2** (−1.0; −1.2 to −0.7) |
 | PHerc.&nbsp;813 | **57.7** / 56.8 (+0.9; +0.5 to +1.3) |
@@ -159,35 +160,36 @@ TurnLinks, sheetwalk and the patches of sheetvote all begin with one surface pre
 | PHerc.&nbsp;1218 | **49.9** / 47.2 (+2.7; +2.2 to +3.1) |
 | PHerc.&nbsp;1447 | 61.8 / 61.7 (+0.0; −0.3 to +0.4) |
 | PHerc.&nbsp;1545 | **57.9** / 56.6 (+1.3; +0.8 to +1.8) |
-| *median* | **57.8** / 56.7 |
+| *median* | **57.7** / 56.6 |
 
-*In %, where both have a winding. TurnLinks: with sheetwalk as a witness, as in the table above. The sheets of max-unroll are its strips where it grades them as trusted or most likely, in 65,036 tiles of up to 20 x 20 mm (137,165 cm²). Where a strip lies in a new reconstruction of 23 December, it was first led back into the volume of the others. ([The program](../src/eval/max_unroll.py); max-unroll's own windings may not be passed on, so only what was measured on them is here.)*
+*In %, where both have a winding. TurnLinks: with sheetwalk as a witness, as in the table above. The sheets of max-unroll are its strips where it grades them as trusted or most likely, in 77,152 tiles of up to 20 x 20 mm (152,799 cm²). Where a strip lies in a new reconstruction of 23 December, it was first led back into the volume of the others. ([The program](../src/eval/max_unroll.py); max-unroll's own windings may not be passed on, so only what was measured on them is here.)*
 
-**Our lead over sheetwalk does not come from the prediction that both share.** The sheets of another network, too, lie more on one winding with TurnLinks than with sheetwalk, in nine of twelve scrolls, by 0.9 to 3.5 points; in PHerc. 191 and 800 it is the other way round, by 1.1 and 1.0; in PHerc. 1447 they are level. (These numbers are lower than on the patches of sheetvote, because the tiles are far larger, and max-unroll changes sheets within them, too.)
+**Our lead over sheetwalk does not come from the prediction that both share.** The sheets of another network, too, lie more on one winding with TurnLinks than with sheetwalk, in ten of 13 scrolls, by 0.9 to 3.5 points; in PHerc. 191 and 800 it is the other way round, by 1.1 and 1.0; in PHerc. 1447 they are level. (These numbers are lower than on the patches of sheetvote, because the tiles are far larger, and max-unroll changes sheets within them, too.)
 
-**And max-unroll itself?** On the patches of sheetvote, the measure of the table further up, it holds together better than TurnLinks along a sheet, and a little worse from sheet to sheet:
+**And max-unroll itself?** On the patches of sheetvote, the measure of the table further up, it holds together a little better than TurnLinks along a sheet, clearly better over 10 to 15 mm, and worse from sheet to sheet:
 
 | | area of a patch on one winding: TurnLinks / max-unroll / sheetwalk | touching patches one apart | the same number at 10 to 15 mm |
 |---|---|---|---|
-| PHerc.&nbsp;125 | 92.1 / **92.5** / 88.3 | 95.4 / 94.7 / **96.0** | 84.4 / **87.2** / 78.7 |
-| PHerc.&nbsp;191 | 89.4 / **90.2** / 86.7 | **93.4** / 93.0 / 92.4 | 73.0 / **75.5** / 72.6 |
-| PHerc.&nbsp;211 | **92.5** / 90.4 / 89.0 | **95.9** / 92.0 / 95.4 | **84.0** / 83.8 / 80.0 |
-| PHerc.&nbsp;257 | 87.6 / **89.4** / 83.2 | **96.1** / 94.8 / 94.8 | 59.3 / **72.7** / 61.3 |
-| PHerc.&nbsp;358 | **88.8** / 86.7 / 83.3 | **90.8** / 85.6 / 88.5 | **73.8** / 70.2 / 64.8 |
-| PHerc.&nbsp;800 | 92.8 / **93.5** / 91.0 | 95.5 / 93.9 / **95.9** | 86.8 / **90.9** / 85.5 |
-| PHerc.&nbsp;813 | 90.0 / **91.6** / 86.3 | 93.0 / **93.5** / 86.0 | 74.3 / **84.4** / 76.1 |
-| PHerc.&nbsp;826 | 89.7 / **91.3** / 86.6 | **94.9** / 93.2 / 94.1 | 78.4 / **81.3** / 71.7 |
-| PHerc.&nbsp;1203 | **91.5** / 91.4 / 88.0 | 92.8 / 92.7 / **93.4** | 82.6 / **83.6** / 78.2 |
-| PHerc.&nbsp;1218 | **89.8** / 86.6 / 85.1 | 93.8 / 90.9 / **93.9** | **72.8** / 65.9 / 69.4 |
-| PHerc.&nbsp;1447 | **94.8** / 93.7 / 92.2 | 95.8 / 92.7 / **96.3** | **91.4** / 91.0 / 87.7 |
-| PHerc.&nbsp;1545 | 90.3 / **90.6** / 86.8 | **95.2** / 94.5 / 94.8 | 73.3 / **76.8** / 72.3 |
-| *median* | 90.1 / **91.0** / 86.7 | **95.1** / 93.1 / 94.4 | 76.4 / **82.5** / 74.3 |
+| PHerc.&nbsp;125 | 92.1 / **92.5** / 88.3 | 95.4 / 94.7 / **96.0** | 84.4 / **87.3** / 78.7 |
+| PHerc.&nbsp;191 | 89.4 / **90.1** / 86.6 | **93.4** / 93.0 / 92.4 | 73.0 / **75.4** / 72.6 |
+| PHerc.&nbsp;211 | **92.5** / 90.3 / 89.0 | **95.9** / 92.2 / 95.4 | **83.9** / 83.7 / 79.9 |
+| PHerc.&nbsp;257 | 87.6 / **89.1** / 83.2 | **96.1** / 90.5 / 94.7 | 59.1 / **72.5** / 61.2 |
+| PHerc.&nbsp;268 | **91.3** / 90.6 / 86.1 | **95.4** / 93.4 / 93.4 | 72.7 / **73.5** / 66.6 |
+| PHerc.&nbsp;358 | **88.8** / 88.1 / 83.2 | **90.9** / 89.3 / 88.7 | 73.8 / **75.0** / 65.1 |
+| PHerc.&nbsp;800 | 92.8 / **93.6** / 91.0 | 95.5 / 94.2 / **95.9** | 86.8 / **90.9** / 85.5 |
+| PHerc.&nbsp;813 | 90.0 / **91.6** / 86.3 | **93.0** / 91.9 / 85.9 | 74.1 / **84.1** / 75.9 |
+| PHerc.&nbsp;826 | 89.7 / **91.5** / 86.5 | **94.9** / 93.2 / 94.0 | 78.4 / **81.9** / 71.7 |
+| PHerc.&nbsp;1203 | 91.5 / **91.6** / 88.0 | 92.8 / 93.1 / **93.4** | 82.6 / **83.9** / 78.2 |
+| PHerc.&nbsp;1218 | **89.8** / 86.7 / 85.1 | 93.8 / 91.6 / **93.9** | **72.8** / 65.8 / 69.3 |
+| PHerc.&nbsp;1447 | **94.8** / 93.8 / 92.2 | 95.8 / 92.8 / **96.3** | **91.4** / 91.1 / 87.7 |
+| PHerc.&nbsp;1545 | 90.3 / **90.6** / 86.8 | **95.2** / 93.8 / 94.8 | 73.3 / **76.9** / 72.3 |
+| *median* | 90.3 / **90.6** / 86.6 | **95.2** / 93.0 / 94.0 | 74.1 / **81.9** / 72.6 |
 
-*In %, where all three have a winding (66 to 88 % of the area; 180,527 patches, 34,691 cm²; measured in four parts of the height, so a patch that crosses a border between two of them counts twice). Bold: the best of the three. TurnLinks: with sheetwalk as a witness, as published. max-unroll: its strips without the points that it calls bridged.*
+*In %, where all three have a winding (61 to 88 % of the area; 186,040 patches, 35,445 cm²; measured in four parts of the height, so a patch that crosses a border between two of them counts twice). Bold: the best of the three. TurnLinks: with sheetwalk as a witness, as published. max-unroll: its author's own windings, without the points that it calls bridged.*
 
-**Along a sheet max-unroll is ahead, from sheet to sheet TurnLinks.** A patch lies on one winding of max-unroll with 91.0 % of its area (median), on one of ours with 90.1 %. It is ahead in seven of twelve scrolls, by 0.7 points or more in PHerc. 191, 257, 800, 813 and 826; we are in five, by a point or more in PHerc. 211, 358, 1218 and 1447. Over 10 to 15 mm its lead is larger: 82.5 to 76.4 %, ahead in eight. Touching patches are one winding apart more often with us than with max-unroll, in eleven of twelve (95.1 to 93.1 %); sheetwalk reaches 94.4 % and is ahead of both in five. So these unrollings come from two networks that know nothing of each other, and each is good at something else. Where they part is where somebody should look first.
+**Along a sheet max-unroll is ahead, from sheet to sheet TurnLinks.** A patch lies on one winding of max-unroll with 90.6 % of its area (median), on one of ours with 90.3 %. It is ahead in eight of 13 scrolls, by 0.7 points or more in PHerc. 191, 257, 800, 813 and 826; we are in five, by a point or more in PHerc. 211, 1218 and 1447. Over 10 to 15 mm its lead is larger: 81.9 to 74.1 %, ahead in ten. Touching patches are one winding apart more often with us than with max-unroll, in twelve of 13 (95.2 to 93.0 %); sheetwalk reaches 94.0 % and is ahead of both in five. So these unrollings come from two networks that know nothing of each other, and each is good at something else. Where they part is where somebody should look first.
 
-*How its windings were cut: max-unroll is one long strip, laid flat, without numbers in between. Our program follows it from point to point and counts how often it has gone round the axis; what lies in one column of the strip belongs to one turn. A piece near the torn outer end that is connected to nothing goes on turning as the strip does beside it, and where this is wrong, it counts against max-unroll. Every third point was taken. (For about half an hour on 30 December a comparison stood here that was unfair to it: some rows near the torn end had been cut into windings one or more turns off.)*
+*How its windings were cut: on 30 December max-unroll was one long strip, and we cut it into windings ourselves, round our centre line. Since 31 December its author offers it cut round a centre line of its own (`wraps/`), and that is what the table shows, every third point. With the same strip the two ways differ by 0.7 points at most, but for touching patches in PHerc. 257 (90.5 % as its author has cut it, 94.8 % as we had) and PHerc. 813 (91.9 and 93.5 %).*
 
 ### With max-unroll as a witness?
 
@@ -202,7 +204,7 @@ If it is good at something else, does it help to listen to it? Three of the scro
 | *max-unroll itself* | 90.3 / 93.0 / 75.6 | 91.4 / 93.3 / 81.3 | 90.7 / 94.5 / 77.0 |
 | *sheetwalk itself* | 86.7 / 92.3 / 72.7 | 86.6 / 94.0 / 71.8 | 86.9 / 94.7 / 72.5 |
 
-*In %: area of a patch on one winding / touching patches one winding apart / the same number at 10 to 15 mm. The 38,841 patches of these scrolls (7,210 cm²), where all six have a winding. All runs were solved to the proven minimum.*
+*In %: area of a patch on one winding / touching patches one winding apart / the same number at 10 to 15 mm. The 38,841 patches of these scrolls (7,210 cm²), where all six have a winding. All runs were solved to the proven minimum. max-unroll: as we had cut it into windings on 30 December.*
 
 **It helps a little.** In place of sheetwalk it adds 0.2 to 0.5 points on one winding; we had expected about 1. Over 10 to 15 mm two of the three scrolls lost by it. With both, or with a weight of 4, it is 0.4 to 1.0 points on one winding, and over distance more in five of six runs. From sheet to sheet that is ahead of max-unroll itself in all three scrolls; along a sheet it is as good in two of them, and in PHerc. 826 max-unroll itself stays 0.9 points ahead, over distance 1.3. So today we would give it a weight of 4. These windings are not in our data: max-unroll's may be used, but not passed on. [`turnlinks.py witness`](USAGE.md#other-unrollings-as-witnesses) takes any unrolling that you have.
 
