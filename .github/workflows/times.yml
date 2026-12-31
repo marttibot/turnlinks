@@ -1,0 +1,49 @@
+name: How long does a fibre take that changes something?
+
+# Most of the fibres of the team's annotators agree with the numbers already, and such a fibre is quick. How long do the others take?
+on:
+  push:
+    branches: [times]
+    paths: [.github/workflows/times.yml]
+
+permissions:
+  contents: read
+
+env:
+  DATA: https://github.com/marttibot/turnlinks-data/raw/main
+
+jobs:
+  given:
+    name: Every fibre of the team in ${{ matrix.one.scroll }}, one after the other
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        one:  # the three scrolls that can be downloaded solved, before any fibre
+          - {scroll: PHerc0332, files: 3}
+          - {scroll: PHerc1451, files: 9}
+          - {scroll: PHercParis4, files: 16}
+    env:
+      S: ${{ matrix.one.scroll }}
+      FILES: ${{ matrix.one.files }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt && make -j4
+      - name: The solved scroll, and the store with the fibres of the team's annotators
+        run: |
+          python turnlinks.py unpack solved $(for k in $(seq "$FILES"); do echo "$DATA/${S}_solved_$k.zip"; done)
+          mkdir store && for e in "" -wal; do curl -sS --fail --retry 5 -o "store/s.vcobj$e" "https://dl.ash2txt.org/other/annotators/fibers_db/$S/objects-hosted-v22.vcobj$e" || true; done; ls -l store
+      - run: mkdir got && python src/eval/traced.py solved store/s.vcobj --give --json "got/given-$S.json"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: given-${{ matrix.one.scroll }}
+          path: got
+          retention-days: 90
+
