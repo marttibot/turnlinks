@@ -54,6 +54,8 @@ from tl_marks import fibres as fibres_in
 HALF, GAP = 3.0, 1.0  # mm: as wide are the two halves; and so far do they keep from the place, on either side
 DEPTHS = (-1.0, -0.5, 0.0)  # voxels of the volume (two of the run) from the middle of a sheet: its inner half, where the fibres run along
 FINE, COARSE = 0.15, 1.5  # mm: what is kept of a profile lies between these
+WIDER = 0.0  # mm: so much of the half that stays says how the fibres slope (0: as much as is compared)
+NEAR = 0.0  # mm: the two may be moved so far up and down to fit
 BY = 2  # so many pixels of a strip together are one here
 SLOPES = np.arange(-24, 25) / 200  # the fibres may run up or down a little
 FREE = 1.0, 0.5  # mm above and below a traced fibre, and to either side of its points
@@ -98,7 +100,7 @@ class Views(lines.Views):
     def pictures(self, z, *views):
         """The scan on such sheets, near the place, and how much of a pixel of 0.08 mm is papyrus that counts"""
         table, mm, out = self.gather(z), tl_strip.STEP * self.live.unit / 1000, []
-        near = [np.abs(v["col"] - v["shape"][1] / 2) * mm < GAP + HALF + 1 for v in views]
+        near = [np.abs(v["col"] - v["shape"][1] / 2) * mm < GAP + max(HALF, WIDER) + 1 for v in views]
         self.look(table, np.unique(np.concatenate([v["mine"][n] for v, n in zip(views, near)])))
         for v, n in zip(views, near):
             p, weight = tl_strip.put(table["pictures"], table["picture"][v["mine"][n]], v["col"][n], v["row"][n], v["shape"])
@@ -116,10 +118,10 @@ class Views(lines.Views):
         return out
 
 
-def profile(p, there, side, slope, mm):
+def profile(p, there, side, slope, mm, half=None):
     """One half, from top to bottom, along lines with this slope through the place: smoothed, less what is around it. And the rows in
     which there is papyrus enough"""
-    rows, m, near, far = len(p), p.shape[1] // 2, round(GAP / mm), round((GAP + HALF) / mm)
+    rows, m, near, far = len(p), p.shape[1] // 2, round(GAP / mm), round((GAP + (half or HALF)) / mm)
     x = np.arange(m - far, m - near) if side == 0 else np.arange(m + near, m + far)
     at = np.arange(rows)[:, None] + np.round(slope * (x + 0.5 - m)).astype(int)[None]
     inside = (at >= 0) & (at < rows)
@@ -144,9 +146,9 @@ def agree(a, b, on_a, on_b, by, mm):
 
 def fits(a, b, mm):
     """together, and at once"""
-    r = int(SHIFT / mm)
+    r, near = int(SHIFT / mm), round(NEAR / mm)
     q = np.array([agree(a[0], b[0], a[1], b[1], s, mm) for s in range(-r, r + 1)])
-    return (float(q[r]), float(abs(int(np.nanargmax(q)) - r) * mm <= ONCE)) if np.isfinite(q[r]) else (np.nan, np.nan)
+    return (float(np.nanmax(q[r - near : r + near + 1])), float(abs(int(np.nanargmax(q)) - r) * mm <= ONCE)) if np.isfinite(q[r]) else (np.nan, np.nan)
 
 
 def judge(stays, before, after, others, good, common, side, mm, fibre=True):
@@ -156,15 +158,16 @@ def judge(stays, before, after, others, good, common, side, mm, fibre=True):
     row = np.minimum((at * mm).astype(int), len(good) - 1)
     clear = np.abs(at * mm - AROUND) > FREE[0] if fibre else True
     good, common = good[row] & clear, common[row] & clear
-    best = (0.0, None, None)
-    for slope in SLOPES:
-        wave, on = profile(*stays, 1 - side, slope, mm)
+    best, slope = 0.0, None
+    for s in SLOPES:
+        wave, on = profile(*stays, 1 - side, s, mm, WIDER)
         on = on & common
-        if on.sum() * mm >= LEAST and wave[on].var() > best[0]:
-            best = wave[on].var(), slope, (wave, on)
-    _, slope, one = best
-    if one is None:
+        if on.sum() * mm >= LEAST and wave[on].var() > best:
+            best, slope = wave[on].var(), s
+    if slope is None:
         return None
+    wave, on = profile(*stays, 1 - side, slope, mm)
+    one = wave, on & common
     both = before[1] * after[1]
 
     def new(p, there):

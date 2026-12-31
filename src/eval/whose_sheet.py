@@ -49,6 +49,7 @@ from vz import address
 
 LONG = 10  # pieces, 2 to 3 mm: so long the difference stays what it is on either side of a border, but for one in five of them
 CALM = 40  # pieces on either side of a place where the two agree
+HIGH = 5  # mm of height at a place where the two agree, about as much as is left at a border
 SURE = 300  # of 1000: a piece lies clearly on a winding
 APART = 2.0  # mm between two borders that are looked at
 
@@ -169,7 +170,7 @@ def at_place(j):
     if not ours or not theirs:
         return calm is None, None
     ours["known"] = part.said[ours["mine"], 1, 1] > 0
-    found = lines.heights(theirs, ours, mm / grain.BY, calm, grain.SIDES, grain.LEAST)
+    found = lines.heights(theirs, ours, mm / grain.BY, calm, grain.SIDES, grain.LEAST, HIGH)
     if found is None:
         return calm is None, None
     both = np.isin(ours["mine"], theirs["mine"])
@@ -185,19 +186,20 @@ def at_place(j):
     return calm is None, (row, said[1])
 
 
-TRIED = list(itertools.product({"inner half": (-1.0, -0.5, 0.0), "middle": (0.0,), "whole": (-1.0, -0.5, 0.0, 0.5, 1.0), "outer half": (0.0, 0.5, 1.0)}.items(), (3.0, 6.0), (1.0,), ((0.1, 0.8), (0.15, 1.5), (0.3, 4.0))))
+DEEP = {"inside": (-2.0, -1.5, -1.0), "inner half": (-1.0, -0.5, 0.0), "outer half": (0.0, 0.5, 1.0), "outer": (0.5, 1.0, 1.5), "outside": (1.0, 1.5, 2.0), "far outside": (1.5, 2.0, 2.5)}  # in the scans of the prize scrolls
+TRIED = list(itertools.product(DEEP.items(), (3.0,), (0.5, 1.0), ((0.15, 1.5), (0.2, 2.5), (0.3, 4.0)), (0.0, 8.0), (0.0, 0.15, 0.3)))  # depth, half, gap, pattern, slope from so many mm, moved so far
 
 
 def looked_at(views, z, stays, ours, found, mm):
     """The two halves by several measures, at a place where nobody doubts"""
     out, (good, common, side) = [], found
     before = None
-    for (_, depths), half, gap, band in TRIED:
+    for (_, depths), half, gap, band, wider, near in TRIED:
         if depths != before:
             tl_strip.PAPYRUS = before = depths
-            grain.HALF = 6.0
+            grain.HALF, grain.GAP, grain.WIDER = 4.0, 1.0, 8.0
             pictures = views.pictures(z, stays, ours, ours)
-        grain.HALF, grain.GAP, (grain.FINE, grain.COARSE) = half, gap, band
+        grain.HALF, grain.GAP, (grain.FINE, grain.COARSE), grain.WIDER, grain.NEAR = half, gap, band, wider, near
         said = grain.judge(*pictures, [], good, common, side, mm, False)
         out.append(said and (said[0]["after"], said[0]["left"], said[1]))
     return out
@@ -267,13 +269,16 @@ def main():
 def choose(tried, mm):
     """Which measure parts best a sheet that runs on from another one?"""
     rng = np.random.default_rng(0)
-    for i, (depth, half, gap, band) in enumerate(TRIED):
+    if len(tried) < 5:
+        return print(f"only {len(tried)} places")
+    for i, (depth, half, gap, band, wider, near) in enumerate(TRIED):
+        grain.NEAR = near
         some = [q[i] for q in tried if q[i]]
         h, same = np.array([q[1] for q in some]), np.array([q[0] for q in some])
         other = [grain.fits(some[j][2][0], some[k][2][1], mm) for j, k in (rng.choice(len(some), 2, replace=False) for _ in range(1500))]
         other = np.array([q for q in other if np.isfinite(q[0])])
         clear = (same[:, 0].mean() - other[:, 0].mean()) / np.sqrt((same[:, 0].var() + other[:, 0].var()) / 2)
-        print(f"MEASURE {depth[0]:11s} half {half:.0f} gap {gap:.0f} band {band[0]:.2f} to {band[1]:.1f}: together {(same[:, 0] * h).sum() / h.sum():+.3f} (another place {other[:, 0].mean():+.3f}), clear by {clear:.2f}, at once {100 * same[:, 1].mean():.0f} % ({100 * other[:, 1].mean():.0f} %); {len(some)} places, {np.median(h):.0f} mm high", flush=True)
+        print(f"MEASURE {depth[0]:11s} half {half:.0f} gap {gap:.1f} band {band[0]:.2f} to {band[1]:.1f} slope {wider:.0f} near {near:.2f}: together {(same[:, 0] * h).sum() / h.sum():+.3f} (another place {other[:, 0].mean():+.3f}), clear by {clear:.2f}, at once {100 * same[:, 1].mean():.0f} % ({100 * other[:, 1].mean():.0f} %); {len(some)} places, {np.median(h):.0f} mm high", flush=True)
 
 
 if __name__ == "__main__":
