@@ -38,7 +38,7 @@ from lines_run_on import CALMLY, OTHERS, OURS, places_along
 from tl_marks import called
 from tl_marks import fibres as fibres_in
 
-TRIED = list(itertools.product((("inside",), ("inner half",), ("outer",), ("outside",), ("inside", "outer"), ("inner half", "outer"), ("inside", "inner half", "outer")), ((0.15, 1.5), (0.2, 2.5), (0.3, 4.0)), (False, True)))
+TRIED = list(itertools.product((("inside",), ("inner half",), ("middle",), ("outer",), ("inside", "outer"), ("inner half", "outer"), ("inside", "inner half", "outer")), ((0.06, 0.4), (0.1, 0.6), (0.1, 1.0), (0.15, 1.5), (0.2, 2.5)), (True,)))
 WORK = ()  # for at_place(): the views, the places, the numbers before the fibres and after them, the measures, mm of a pixel
 
 
@@ -49,7 +49,7 @@ def at_place(k):
     before, after = views.lie(place, first if by is None else last, by), views.lie(place, last)
     if not before or not after:
         return name, None
-    beside = [v for step in (-1, 1) if (v := views.beside(place, last, step))] if len(measures) == 1 else []
+    beside = [v for step in (-1, 1) if (v := views.beside(place, last, step))]
     said = runs_on.compare(views, place[2], after, before, calm, measures, mm, beside)
     q, um = views.live.chunk(place[0]), views.live.unit
     part, turn = views.live.sense * (float(q["angle"][place[1]]) - views.live.cut) % 1, int(views.last[q["node"][place[1]]])

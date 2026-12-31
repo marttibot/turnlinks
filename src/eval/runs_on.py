@@ -44,8 +44,8 @@ BY = 2  # so many pixels of a strip together are one here
 SLOPES = np.arange(-24, 25) / 200  # the fibres may run up or down a little
 FREE = 1.0, 0.5  # mm above and below a traced fibre, and to either side of its points, are left out (grain_runs_on.py)
 SHIFT, ONCE = 0.5, 0.16  # mm
-DEEP = {"inside": (-2.0, -1.5, -1.0), "inner half": (-1.0, -0.5, 0.0), "outer": (0.5, 1.0, 1.5), "outside": (1.0, 1.5, 2.0)}  # voxels of the scan, 0.037 mm, from the middle of a detected sheet; outward is positive
-MEASURE = ("inside", "outer"), (0.2, 2.5), True  # the depths; what is kept of a profile, in mm; and whether all depths together say how the fibres slope
+DEEP = {"middle": (0.0,), "inside": (-2.0, -1.5, -1.0), "inner half": (-1.0, -0.5, 0.0), "outer": (0.5, 1.0, 1.5), "outside": (1.0, 1.5, 2.0)}  # voxels of the scan, 0.037 mm, from the middle of a detected sheet; outward is positive
+MEASURE = ("inside", "inner half", "outer"), (0.2, 2.5), True  # the depths; what is kept of a profile, in mm; and whether all depths together say how the fibres slope
 
 
 class Kept:
@@ -288,12 +288,14 @@ def told(what, first, second, some, chance):
 
 
 def choose(tried, measures, mm):
-    """Which measure parts best a sheet that runs on from another one? tried: for places where nobody doubts, what compare() answers"""
+    """Which measure tells the sheet that runs on from the next one, inward or outward, at the same place? tried: for places where nobody
+    doubts, what compare() answers with the sheets beside it. clear: the mean lead over the next sheet, in standard deviations of the lead"""
     for i, (depths, band, joint) in enumerate(measures):
         some = [q[i] for q in tried if q[i]]
-        if len(some) < 5:
+        pairs = np.array([(q[0]["left"], *v) for q in some for v in q[0]["beside"]]).reshape(-1, 3)
+        if len(some) < 5 or len(pairs) < 5:
             continue
-        h, same, other = np.array([q[0]["left"] for q in some]), np.array([q[0]["ours"] for q in some]), by_chance([q[1] for q in some], mm, 1500)
-        clear = (same[:, 0].mean() - other[:, 0].mean()) / np.sqrt((same[:, 0].var() + other[:, 0].var()) / 2)
-        print(f"MEASURE {' + '.join(depths)} | {band[0]:.2f} to {band[1]:.1f} | {'joint' if joint else 'each'} | together {(same[:, 0] * h).sum() / h.sum():+.3f} (another place {other[:, 0].mean():+.3f}), clear by {clear:.2f},"
-              f" at once {100 * same[:, 1].mean():.0f} % ({100 * other[:, 1].mean():.0f} %); {len(some)} places, {np.median(h):.0f} mm high", flush=True)
+        h, same, other = np.array([q[0]["left"] for q in some]), np.array([q[0]["ours"] for q in some]), by_chance([q[1] for q in some], mm, 1000)
+        lead = pairs[:, 1] - pairs[:, 2]
+        print(f"MEASURE {' + '.join(depths)} | {band[0]:.2f} to {band[1]:.1f} | {'joint' if joint else 'each'} | clear {lead.mean() / lead.std():.3f}, lead {lead.mean():+.3f}, the sheet {pairs[:, 1].mean():+.3f}, the next one {pairs[:, 2].mean():+.3f}, another place {other[:, 0].mean():+.3f},"
+              f" the sheet is ahead at {100 * (lead > 0).mean():.0f} %, at once {100 * same[:, 1].mean():.0f} % ({100 * other[:, 1].mean():.0f} %); {len(some)} places, {len(pairs)} pairs, {np.median(h):.0f} mm high", flush=True)
