@@ -141,7 +141,7 @@ This writes the 200 most doubtful places as points for VC3D, the heaviest first 
 vc_object_ingest --db project.vcobj --author YOU --point-collections places.json
 ```
 
-Or without any file: **N** on the page goes to the next of these places, and **C** copies it for VC3D (below). Trace a fibre across the place, and the numbers follow. [What this order saves in two scrolls](RESULTS.md#which-fibre-first). (Such lists for 14 scrolls are [in the data repository](https://github.com/marttibot/turnlinks-data/tree/main/places), in the five with traced fibres after all of these were used.)
+Or without any file: **N** on the page goes to the next of these places, and **C** copies it for VC3D (below). Trace a fibre across the place, and the numbers follow. [What this order saves in two scrolls](RESULTS.md#which-fibre-first). (Such lists for 15 scrolls are [in the data repository](https://github.com/marttibot/turnlinks-data/tree/main/places), in the six with traced fibres after all of these were used.)
 
 **From one window to the other.** C on the page copies the place under the mouse as VC3D writes it, `x, y, z` in voxels of the full scan. In VC3D paste it into the field *Focus* and press Enter. The button next to this field copies a place there, and Ctrl + V on the page goes to it. This also works in the page that needs no installation.
 

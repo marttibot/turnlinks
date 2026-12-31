@@ -1,14 +1,10 @@
 # TurnLinks inside VC3D
 
-You trace fibres in VC3D as usual. Whenever VC3D saves one, the winding numbers of the whole scroll are solved again, and about two seconds later VC3D itself shows the sheet that the fibre belongs to under the current numbers. No export, no change to VC3D: TurnLinks uses the interface that VC3D offers to other programs, its [agent bridge](https://github.com/ScrollPrize/villa/blob/main/volume-cartographer/apps/VC3D/agent_bridge/SPEC.md).
+You trace fibres in VC3D as usual. Whenever VC3D saves one, the winding numbers are solved again (of the whole scroll in PHerc. 332, of the 11 to 27 mm around it in the others), and about two seconds later VC3D itself shows the sheet that the fibre belongs to under the current numbers. No export, no change to VC3D: TurnLinks uses the interface that VC3D offers to other programs, its [agent bridge](https://github.com/ScrollPrize/villa/blob/main/volume-cartographer/apps/VC3D/agent_bridge/SPEC.md). (No VC3D at hand? [The same in the browser alone](https://marttibot.github.io/turnlinks-data/pherc0332/): press "Take in an example fibre".)
 
 ![Before and after one fibre: the line of a winding in a slice first hops to the next sheet and then stays on its own, and the flat papyrus, at first full of swirls, is intact](figures/before_after.jpg)
 
 *Two views of VC3D, before and after one fibre (green: where the sheet crosses it), from the [film](../README.md) of PHerc. 332. In the rings: winding 56 hopped to the next sheet; now it stays on its own.*
-
-![VC3D's main window with a sheet that TurnLinks has put there: laid flat on the left, and as a line in two slices on the right](figures/vc3d_main_tab.jpg)
-
-*VC3D 583a11a, PHerc. 332. Winding 39, two seconds after Ctrl + click on it (the light blue ring): the orange and yellow on the right are its line in the two slices. This is 12 cm of the sheet, so the line crosses each slice three times. Flat view: the mean of 21 layers, a setting of VC3D.*
 
 ## Start
 
@@ -75,10 +71,11 @@ For the prize scrolls they are [on their own page](PRIZE_SCROLLS.md#trace-in-one
 Most scrolls have been scanned or reconstructed more than once, and a sheet does not lie at the same x, y, z in two volumes. **It does not matter which one you have open.** TurnLinks leads your clicks and fibres to the volume in which the scroll was solved, and the sheets back, with the published registrations. So PHerc. 332 works just as VC3D opens it, in a scan with voxels of 7.91 µm that lies upside down to ours, and so do the copies with "fast" in their names, which load faster. (Tried by an AI agent, Astra, on Windows on 30 December: in that scan the line of the sheet runs 11 µm from the clicked layer, and 2.3 seconds after a fibre was saved its sheet was there.)
 
 - **The new reconstructions of 23 December** (`vctomo`), which the Grand Prize allows as well since 25 December, have no registration in the open data yet. In them everything lies up to 0.6 mm further up or down. TurnLinks takes the matrices of [HARMOS](https://github.com/AndreasHad04/vctomo-align) (MIT licence), one for each scroll; we have measured them again and found the same, to within 0.6 voxels. To move files between the old and the new volumes use HARMOS itself, or [scroll-relink](https://github.com/milosontheGIT/scroll-relink) or [carryover](https://github.com/vidigoat/carryover): they also correct what no single matrix can.
+- **These paths were checked against the scans** on 31 December, 28 of the 32: at 55 to 119 random places in each, a block of 0.8 mm shows the same papyrus in both scans, a median of 0 to 27 µm apart ([same_place.py](../src/eval/same_place.py)). In the new reconstructions nine places in ten lie within 20 µm. The other four are older scans that are not in the open data: three of PHerc. 332, one of which is the one that was tried in VC3D, and one of Scroll 1.
 - **Not yet:** PHerc. 1451 in 20250521151225 (the one that VC3D opens first, so please choose 20260319101107), PHerc. 1447 in 20261223111419, and two old volumes of Scroll 1 (20230206171837 and 20260310173927). One matrix does not fit there, or nobody has published one.
 - VC3D versions later than 583a11a count in the voxels of the finest volume of a project, whichever is shown. TurnLinks follows them, but so far we could try this only with a stand-in for VC3D: no such version is published.
 
-**Another part, or another scroll? GitHub makes it for you,** on its own machines, free of charge and without a GPU, from the public files alone. Fork this repository on github.com, open *Actions* in your copy, choose *Make a part of a scroll ready to trace in*, press *Run workflow*, and give the name of a [configuration](../configs) and the planes, as VC3D counts them. When the run is done, its page has a zip file at the bottom. Unpack it, and run `python tl_vc3d.py --page FOLDER`. The three further parts of PHerc. 139 in the table were made this way, in 9 to 14 minutes each.
+**Another part, or another scroll? GitHub makes it for you,** on its own machines, free of charge and without a GPU, from the public files alone. Fork this repository on github.com, open *Actions* in your copy, choose *Make a part of a scroll ready to trace in*, press *Run workflow*, and give the name of a [configuration](../configs) and the planes, as VC3D counts them. When the run is done, its page has a zip file at the bottom. Unpack it, and run `python tl_vc3d.py --page FOLDER`. All 188 parts of whole scrolls in the table were made this way; 18 mm of PHerc. 139 take 9 to 14 minutes.
 
 **For your own scroll: the program does the solving,** in a third of the time, on Linux, on a Mac or in WSL ([installation](../README.md#try-it)). PHerc. 332, PHerc. 1451 and Scroll 1 [are ready to download](DATA.md#solved-scrolls); any other scroll starts with [a slab](USAGE.md#a-new-scroll).
 
@@ -93,6 +90,10 @@ python src\tl_vc3d.py                                       # and this on Window
 `python tl_vc3d.py --check` tells you whether VC3D answers and what it has open. (Tried on Linux, and by an AI agent (Astra) on Windows 11, with the page as well as with the program in WSL; not with VC3D on a Mac, where the two files start, though.) VC3D listens to other programs only if it was started with `--agent-bridge`. To make this permanent on Windows, right-click its shortcut, choose *Properties*, and add ` --agent-bridge` at the end of *Target*, after the last quotation mark.
 
 ## While you trace
+
+![VC3D's main window with a sheet that TurnLinks has put there: laid flat on the left, and as a line in two slices on the right](figures/vc3d_main_tab.jpg)
+
+*VC3D 583a11a, PHerc. 332. Winding 39, two seconds after Ctrl + click on it (the light blue ring): the orange and yellow on the right are its line in the two slices. This is 12 cm of the sheet, so the line crosses each slice three times. Flat view: the mean of 21 layers, a setting of VC3D.*
 
 | you | VC3D shows |
 |---|---|

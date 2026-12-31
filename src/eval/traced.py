@@ -205,10 +205,10 @@ def ordered(live, fibres, how):
 def give(live, fibres, numbers, ask=None):
     """All fibres as marks; with numbers: only those of the first part, and each is counted against the one before. Answers what came
     of it, and where every fibre runs, for the links. ask: (after so many of them, what to ask then)"""
-    times, missed, steps, moved, last, t0, lines, course = [], 0, 0, 0, None, time.time(), {}, []
+    times, busy, missed, steps, last, t0, lines, course = [], [], 0, 0, None, time.time(), {}, []  # busy: the times of those that changed a number
     for k, f in enumerate(fibres):
         if ask and k % ask[0] == 0:
-            course.append((k, moved, sum(len(q.points) for q in fibres[:k]) / 2, ask[1](f"after {k}")["changes"]))
+            course.append((k, len(busy), sum(len(q.points) for q in fibres[:k]) / 2, ask[1](f"after {k}")["changes"]))
         if numbers and f.part != "train":
             continue
         answers = [live.mark(f.points, None, name=f.name, traced=True, seconds=300)]
@@ -228,9 +228,14 @@ def give(live, fibres, numbers, ask=None):
         for r in answers:
             if r and not r["stopped"]:
                 times.append(r["all_seconds"])
-                missed, steps, moved = missed + len(r["missed"]), steps + r["steps"], moved + (r["changed"] > 0)
-    print(f"{len(times)} marks in {time.time() - t0:.0f} s, {np.median(times):.2f} s in the median, {max(times):.0f} s at most; {moved} changed something; {missed} of {steps} steps not kept", flush=True)
-    return dict(marks=len(times), seconds=time.time() - t0, all_median=float(np.median(times)), all_longest=float(max(times)), changed=moved, missed=missed, steps=steps, course=course), lines
+                busy += [times[-1]] if r["changed"] > 0 else []
+                missed, steps = missed + len(r["missed"]), steps + r["steps"]
+    half, nine = np.percentile(busy or [0], (50, 90)).tolist()
+    out = dict(marks=len(times), seconds=time.time() - t0, all_median=float(np.median(times)), all_longest=float(max(times)), changed=len(busy))
+    out.update(changed_median=half, changed_nine_in_ten=nine, missed=missed, steps=steps, course=course)
+    print(f"{len(times)} marks in {out['seconds']:.0f} s, {out['all_median']:.2f} s in the median, {out['all_longest']:.0f} s at most; {len(busy)} changed something"
+          f" ({half:.2f} s in the median, nine in ten within {nine:.1f} s); {missed} of {steps} steps not kept", flush=True)
+    return out, lines
 
 
 def main():
