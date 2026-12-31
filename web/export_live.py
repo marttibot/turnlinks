@@ -185,6 +185,7 @@ def main():
     ap.add_argument("--near", default="2.6,1.6", help="so many mm wide and high are these pictures. For a coarse scan take more: 5.6,3.8 fills the window")
     ap.add_argument("--credit", default="", help="a line beside the buttons of the other unrollings: who has made them, and their licence, HTML")
     ap.add_argument("--shows", default="", help="the words above the buttons of --example and --take")
+    ap.add_argument("--wide", action="store_true", help="two bytes for each number also where one is enough (for the test)")
     ap.add_argument("--one", metavar="NAME=N", help="which winding the page calls 1: the one that this other unrolling has as number N (in its own way of counting, growing outward). So the parts of a scroll count alike. Without it: the innermost one of the run")
     ap.add_argument("--send", help="with --whole: the page gets a button that opens this form with the marks in it, for example https://github.com/OWNER/REPOSITORY/issues/new")
     ap.add_argument("--flat", type=int, default=4, help="so many sheets on either side of the examples can be laid flat; -1 = none")
@@ -209,12 +210,13 @@ def main():
     if np.abs(label).max() > 127:  # one byte for each number, and only differences count: they are moved to the middle of what fits
         middle = (int(label.min()) + int(label.max())) // 2
         label, live.number = label - middle, live.number - middle
-    assert np.abs(label).max() < 128 and np.abs(t["r"]).max() < 128
+    wide = a.wide or np.abs(label).max() > 127  # two bytes for each, where more than 255 numbers are counted, scraps included
+    assert np.abs(t["r"]).max() < 128
     parts = [column(np.round(place[:, 2] * 8), "<u2"), column(np.round(place[:, 1] * 8), "<u2")]
     parts += [column(np.clip(np.round((place[:, 0] - layer * tl_live.LAYER) * 8), 0, 255), "u1")]
     parts += [column(np.round(normal[:, i] * 127), "i1") for i in range(3)] + [column(layer - first, "u1")]
     bytes_["pieces.bin"] = pack(a.out + "/pieces.bin", parts)
-    parts = [column(label, "i1"), column(np.bincount(t["a"], minlength=n), "u1"), column(t["b"] - t["a"], "<i4", 3)]
+    parts = [column(label, "<i2" if wide else "i1"), column(np.bincount(t["a"], minlength=n), "u1"), column(t["b"] - t["a"], "<i4", 3)]
     parts += [column(t["lo"], "<u2"), column(t["hi"], "<u2"), column(t["force"], "<i2"), column(t["r"], "i1")]
     bytes_["graph.bin"] = pack(a.out + "/graph.bin", parts)
     del t, parts, normal
@@ -262,6 +264,8 @@ def main():
         name, _, at = t.partition("@")
         examples.append(dict(points=[[float(v) for v in at.split(",")]], numbers=None, at=0, take=live.names.index(name)))
     about = dict(scroll=live.about["scroll"], unit=live.unit, z0=planes[0], z1=planes[-1], size=list(size), core=live.core.tolist())
+    if wide:
+        about["wide"] = 1
     about.update(pieces=n, relations=m, layers=int(layer.max() - first + 1), layer0=int(first), tile=TILE, planes=planes)
     about.update(tiles=sorted(levels, reverse=True), fine=fine, sense=live.sense, cut=live.cut, sc=int(os.environ.get("SC", 512)), bytes=bytes_, examples=examples)
     about.update({k: v for k, v in (("credit", a.credit), ("shows", a.shows)) if v})
