@@ -1,0 +1,62 @@
+name: Why does the published VC3D not start on this Mac?
+
+# The package that the team has published for the Mac ends at its start on GitHub's machine with macOS 15 (EXC_BREAKPOINT below QGuiApplication::setWindowIcon).
+# This asks where that comes from. It changes nothing and publishes nothing.
+on:
+  push:
+    branches: [maccrash]
+    paths: [.github/workflows/maccrash.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: maccrash
+  cancel-in-progress: true
+
+jobs:
+  look:
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        on: [macos-15, macos-26]
+    env:
+      GH_TOKEN: ${{ github.token }}
+      QT_FORCE_STDERR_LOGGING: "1"
+    steps:
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: The package
+        run: |
+          sw_vers; tag=$(gh api "repos/ScrollPrize/villa/releases?per_page=100" --jq '[.[] | select(any(.assets[]; .name | test("^VC3D-.*macos.*zip$")))][0].tag_name'); echo "release $tag"
+          mkdir vc3d && gh release download "$tag" -R ScrollPrize/villa --pattern "VC3D-*macos*.zip" -D vc3d && ls -l vc3d && ditto -x -k vc3d/VC3D-*.zip vc3d && xattr -dr com.apple.quarantine vc3d/VC3D.app || true
+          defaults read "$PWD/vc3d/VC3D.app/Contents/Info.plist" LSMinimumSystemVersion || true; ls vc3d/VC3D.app/Contents/Frameworks | head -60; codesign --verify --deep vc3d/VC3D.app && echo "signature fine" || true
+      - name: Does it start at all, as the team tries it (--version)?
+        run: |
+          for i in 1 2 3; do QT_QPA_PLATFORM=cocoa vc3d/VC3D.app/Contents/MacOS/VC3D --version; echo "exit $?"; done || true
+          echo "with what is loaded from outside of the package:"; (DYLD_PRINT_LIBRARIES=1 QT_QPA_PLATFORM=cocoa vc3d/VC3D.app/Contents/MacOS/VC3D --version 2>&1 | grep "dyld" | grep -v "/System/\|/usr/lib/\|VC3D.app" | head -40) || true
+        shell: bash {0}
+      - name: Where it ends
+        run: |
+          QT_QPA_PLATFORM=cocoa timeout 120 xcrun lldb --batch -o run -k 'thread backtrace' -k 'register read' -k 'image list' -- vc3d/VC3D.app/Contents/MacOS/VC3D --version 2>&1 | grep -v "/System/\|/usr/lib/" | head -120
+        shell: bash {0}
+      - name: Without the Homebrew of this machine, as the team's own test does it
+        run: |
+          sudo mv /opt/homebrew /opt/homebrew.hidden; for i in 1 2 3; do QT_QPA_PLATFORM=cocoa vc3d/VC3D.app/Contents/MacOS/VC3D --version; echo "exit $?"; done; sudo mv /opt/homebrew.hidden /opt/homebrew
+        shell: bash {0}
+      - name: The same call from another program with Qt
+        run: |
+          python -m pip install -q PySide6-Essentials && curl -sSfL -o logo.png https://raw.githubusercontent.com/ScrollPrize/villa/main/volume-cartographer/apps/VC3D/logo.png
+          cat > icon.py <<'P'
+          import sys
+          from PySide6.QtGui import QIcon, QImage
+          from PySide6.QtWidgets import QApplication
+          import PySide6
+          print("PySide6", PySide6.__version__); app = QApplication(sys.argv); i = QImage("logo.png"); print(i.format(), i.colorSpace().isValid(), i.colorSpace().description())
+          QApplication.setWindowIcon(QIcon("logo.png")); print("the icon is set")
+          P
+          python icon.py; echo "exit $?"
+        shell: bash {0}
