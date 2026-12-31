@@ -44,9 +44,14 @@ TurnLinks keeps its surfaces and points in a store of its own. At the end it can
   VC3D             main
 ```
 
-The package brings Qt 6.11.1. There the colour space that Qt gives to `CGImageCreate` has already been freed: in the debugger its address no longer holds an object. With Qt 6.12.1 the same call with the same picture works on both machines.
+The package brings Qt 6.11.1. There the colour space that Qt gives to `CGImageCreate` has already been freed: in the debugger its address no longer holds an object. This happens with a picture that has a colour space of its own, and `logo.png` says `sRGB`. We tried the same call with the same picture in Qt as it comes for Python, on both machines ([the log](https://github.com/marttibot/turnlinks/actions/runs/52902179829)):
 
-**A fix.** On a Mac the icon comes from the package itself (`logo.icns`), so the call can be left out there:
+| | `logo.png` as it is | without its colour space |
+|---|---|---|
+| Qt 6.11.0 and 6.11.1 | ends in 12 of 12 tries | works in 12 of 12 |
+| Qt 6.10.2, 6.11.2, 6.12.0 and 6.12.1 | works in 24 of 24 | works in 24 of 24 |
+
+**A fix.** One of three is enough: build the package with Qt 6.11.2 or newer (Homebrew has 6.12.1 now), save `logo.png` without its `sRGB` entry, or leave the call out on a Mac, where the icon comes from the package itself (`logo.icns`):
 
 ```cpp
 #ifndef Q_OS_MACOS  // the bundle has the icon, and Qt 6.11.1 reads a freed colour space here
@@ -54,7 +59,7 @@ The package brings Qt 6.11.1. There the colour space that Qt gives to `CGImageCr
 #endif
 ```
 
-Or the package is built again with Qt 6.12.1, which Homebrew has now. We have not built VC3D ourselves. We took the published package and left out this one call, with [a few lines that are loaded before it](../tests/vc3d_no_icon.cpp): then it starts on both systems, and on macOS 15.8.3 TurnLinks works in it as it does on Linux and Windows. The same traced fibre gives the same 259,145 pieces of sheet another number, and VC3D draws the same winding 74 ([the log](https://github.com/marttibot/turnlinks/actions/runs/52901540152); [after every change](https://github.com/marttibot/turnlinks/actions/workflows/vc3d-mac.yml)). On the machine with 26.7.3 VC3D starts, too, but ends when a scroll is opened; it has no graphics card, and VC3D says itself that it does not go with that.
+We have not built VC3D for the Mac ourselves. We took the published package and left out this one call, with [a few lines that are loaded before it](../tests/vc3d_no_icon.cpp): then it starts on both systems, and on macOS 15.8.3 TurnLinks works in it as it does on Linux and Windows. The same traced fibre gives the same 259,145 pieces of sheet another number, and VC3D draws the same winding 74 ([the log](https://github.com/marttibot/turnlinks/actions/runs/52901540152); [after every change](https://github.com/marttibot/turnlinks/actions/workflows/vc3d-mac.yml)). On the machine with 26.7.3 VC3D starts, too, but ends when a scroll is opened; it has no graphics card, and VC3D says itself that it does not go with that.
 
 **Until there is another package:** if VC3D does not start on your Mac, this may help. It needs Apple's command line tools (`xcode-select --install`).
 
