@@ -1,6 +1,7 @@
 """Which folders of max-unroll have its own windings (wraps/) for the 13 prize scrolls? Lists, for judge.json
 
     python3 wraps.py --fetch ADDRESS OUT     the windings of one, without the places that it calls bridged (grade.tif: 3 trusted, 2 most likely, 1 bridged)"""
+import json
 import os
 import re
 import subprocess
@@ -25,6 +26,7 @@ if sys.argv[1:2] == ["--fetch"]:
     import tifffile
 
     address, out = sys.argv[2:4]
+    EVERY = 3  # of its points, 8 voxels apart: then they are as far apart as in the other two
 
     def one(name):
         to = f"{out}/{name}"
@@ -36,8 +38,12 @@ if sys.argv[1:2] == ["--fetch"]:
         for f in "x.tif", "y.tif", "z.tif":
             v = tifffile.imread(f"{to}/{f}")
             v[grade < 2] = -1
-            tifffile.imwrite(f"{to}/{f}", v)
+            tifffile.imwrite(f"{to}/{f}", v[::EVERY, ::EVERY])
         os.remove(to + "/grade.tif")
+        with open(to + "/meta.json") as f:
+            meta = json.load(f)
+        with open(to + "/meta.json", "w") as f:
+            json.dump(dict(meta, scale=[q / EVERY for q in meta["scale"]], voxel_size_um=meta["voxel_um"]), f)
         return there.sum(), (there & (grade >= 2)).sum()
 
     with ThreadPoolExecutor(8) as pool:
