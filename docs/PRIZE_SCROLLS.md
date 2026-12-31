@@ -239,7 +239,7 @@ Does a traced fibre repair a sheet in a prize scroll, too? A blind test, in the 
 
 - **At all six places in doubt the fibre changed the numbers, and the sheet follows it now. At the three controls next to nothing changed.** Along the six, the number jumps 21 times before and 8 times after.
 - **For the papyrus around them it is a draw.** 44 other patches hold together better afterwards and 39 worse (0.66 cm² won, 0.55 cm² lost). Near place 3 it is clearly better, near place 8 worse. Over the 288 cm² of place 6 it is even: the tear has left the fibre and now runs where the scan speaks against it least. A fibre without a winding number speaks for its own sheet alone. So where a tear has gone, trace the next one, or give a winding number.
-- **It took a change in the program.** Until 30 December only 6, 8 and 12 had an effect: the program expected every fibre at one fixed height in its sheet. Now [each finds its own](CHOICES.md).
+- **It took a change in the program.** Until 30 December only 6, 8 and 12 had an effect: a piece of sheet had to lie within 42 µm of the height at which a fibre usually runs. In such coarse scans it may be 57 µm now ([why](CHOICES.md#how-far-from-a-fibre)), and a fibre that runs at another height is found there.
 - **What this does not show.** Six places are few, and they were chosen because something was wrong there. No person has checked the traces.
 - **Corrected.** In its first hour online this section said that other patches agree better afterwards, or as well as before. That had been asked within 5 mm only, and with lines that the first agent had drawn in place of Astra's. Another AI agent of ours objected, and we asked again as above.
 
