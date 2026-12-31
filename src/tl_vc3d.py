@@ -444,6 +444,7 @@ class Page:
         self.seen, self.which, self.met, self.fresh, self.news = 0.0, None, None, False, dict(turn=0, came=0)
         self.old, self.shut, self.lost = set(), None, {}  # pages in whose place another one has come; since when nobody waits for work any more, and
         # since when the page has gone that had begun with a piece of work
+        self.homes = set()  # the addresses under which the page was fetched here. A tab that is left from an earlier start asks at the same port, too
         for port in range(port, port + 20):
             try:
                 server = Server(("127.0.0.1", port), self.answerer())
@@ -453,7 +454,7 @@ class Page:
         else:
             raise Trouble("no port is free for the page")
         threading.Thread(target=server.serve_forever, daemon=True).start()
-        self.address = f"http://127.0.0.1:{port}/?vc3d"
+        self.address = f"http://127.0.0.1:{port}/?vc3d={uuid.uuid4().hex[:6]}"  # another one for every start
         print(f"open {self.address} in a browser and leave the page open: it does the solving" + " (up to 71 MB come from the web, once)" * ("://" in self.source), flush=True)
         if browser:
             webbrowser.open(self.address)
@@ -528,7 +529,7 @@ class Page:
                 if path == "/vc3d/next":
                     if not self.ours():
                         return self.send({}, 403)
-                    one = page.next(query, self.waits)
+                    one = page.next(query, self.waits, home=self.headers.get("Referer", "").partition("?")[2])
                     self.given = one.get("id")
                     try:
                         return self.send(one)
@@ -536,6 +537,8 @@ class Page:
                         page.back(one, query)
                         raise
                 name = path.strip("/") or "index.html"
+                if name == "index.html":
+                    page.homes.add(query)
                 if not re.fullmatch(r"[\w-][\w./-]*", name) or ".." in name:
                     return self.send({}, 404)
                 try:
@@ -587,11 +590,13 @@ class Page:
                 time.sleep(wait)
         return r.status, dict({"Content-Type": kind}, **{k: r.headers[k] for k in ("Content-Length", "Content-Range", "ETag") if r.headers.get(k)}), r
 
-    def next(self, which, waits=lambda: True, seconds=25):
+    def next(self, which, waits=lambda: True, seconds=25, home=""):
         """Something for the page to do, as soon as there is something. which: says which page asks, it may have been loaded again. waits:
-        whether it still waits for an answer"""
+        whether it still waits for an answer. home: what stands behind the ? in its address, where the browser says it"""
         with self.turn:
             end = time.time() + seconds
+            if home and home not in self.homes:  # left open from an earlier start of this program, perhaps with another scroll
+                self.old.add(which)
             while which in self.old and time.time() < end and waits():  # an older tab, perhaps in another browser, that has not heard of the new one.
                 self.turn.wait(1)  # It gets no work any more: it may show another part
             if which in self.old:

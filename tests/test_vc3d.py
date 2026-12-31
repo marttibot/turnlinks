@@ -583,9 +583,9 @@ def main():
         check("it is noticed when the page is closed", until(closed))
         tl_vc3d.AWAY, tl_vc3d.SHUT = always, 0.5
 
-        def waiting(name):  # a browser that asks for work, and then does nothing more
+        def waiting(name, home=None):  # a browser that asks for work, and then does nothing more
             one = socket.create_connection(("127.0.0.1", int(tabs[0].rsplit(":", 1)[1])))
-            one.sendall(f"GET /vc3d/next?{name} HTTP/1.1\r\nHost: 127.0.0.1\r\nX-TurnLinks: live\r\n\r\n".encode())
+            one.sendall(f"GET /vc3d/next?{name} HTTP/1.1\r\nHost: 127.0.0.1\r\nX-TurnLinks: live\r\n{f'Referer: {tabs[0]}/?{home}' + chr(13) + chr(10) if home else ''}\r\n".encode())
             return one
 
         with waiting("killed"):
@@ -603,6 +603,15 @@ def main():
             time.sleep(0.5)
         time.sleep(1.5)
         check("and that it is closed does not count", page.shut is None and not closed() and page.which == met[0])
+        with waiting("yesterday", "vc3d=0ld0ne"):
+            time.sleep(0.5)
+        check("nor does a tab that is left from an earlier start, perhaps with another scroll", page.which == met[0] and "yesterday" in page.old)
+        check("every start has an address of its own", re.fullmatch(r"http://127\.0\.0\.1:\d+/\?vc3d=[0-9a-f]{6}", page.address))
+        urllib.request.urlopen(tabs[0] + "/?vc3d=0ld0ne").close()  # somebody loads this tab again
+        with waiting("yesterday_again", "vc3d=0ld0ne"):
+            check("until it is loaded again: now it is the page of this start", until(lambda: page.which == "yesterday_again"))
+        page.old.discard(met[0])  # and the one that the test goes on with comes back
+        until(lambda: page.which == met[0])
         gone.add("third")
         until(lambda: page.asks and not page.out)
         with waiting("dies"):  # one that dies in the middle of its work
