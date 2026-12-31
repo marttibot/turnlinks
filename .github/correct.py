@@ -141,7 +141,7 @@ print(f"PHerc. 332. Given were {steps['fibres']}; the 22 fibres, the lines and t
       f"\n\n- `windings`: {windings} closed windings, one surface for each. They lie on yours wherever those have the sheet.\n- `renumbered`: your own surfaces, and no vertex has moved. Only the"
       " numbers change, and a winding is cut where they do; `renumbered.csv` lists all pieces. Where yours have a gap, a part of ours lies beside them (`_gap`).\n")
 print(f"| | {called} | `windings` | `renumbered` |\n|---|---:|---:|---:|")
-row("**the fibres that were given:** so often the winding changes along them", False, was["changes"], now["changes"], now["changes"])
+row("**the fibres that were given:** so often the number changes along them", False, was["changes"], now["changes"], "the same")
 row("**the team's benchmark, not given:** points of its 22 fibres on a wrong winding", False, *percent("held_fibre_off"))
 row("points of its 51 lines within a quarter winding", True, *percent("f025"))
 row("the same, within half a winding", True, *percent("f05"))

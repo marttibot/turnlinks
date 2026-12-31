@@ -36,7 +36,7 @@ It tells you how to start VC3D and opens a page in your browser that runs the so
 
 **Without VC3D:** open [the whole of PHerc. 332 in your browser](https://marttibot.github.io/turnlinks-data/pherc0332/) (45 MB: press **Take in an example fibre**, click on sheets, or drop in a fibre that VC3D has exported), or [18 mm of Scroll 1](https://marttibot.github.io/turnlinks-data/scroll1_slab/) (66 MB: press **7**, then **T**, and four seconds later a torn sheet closes and its lines of writing run on). [Help, with pictures](docs/WALKTHROUGH.md).
 
-**A whole scroll, without a computer of your own:** fork this repository, and [one button](docs/USAGE.md#a-whole-scroll-without-a-computer-of-your-own) unrolls a whole scroll on GitHub's free machines, with or without traced fibres. [Another](docs/USAGE.md#your-own-unrolling-of-pherc-332-corrected-and-scored) takes your own unrolling of PHerc. 332, from any program, corrects it with the team's 244 training fibres, and scores it by the team's benchmark before and after.
+**A whole scroll, without a computer of your own:** fork this repository, and [one button](docs/USAGE.md#a-whole-scroll-without-a-computer-of-your-own) unrolls a whole scroll on GitHub's free machines, with or without traced fibres. [Another](docs/USAGE.md#your-own-unrolling-of-pherc-332-corrected-and-scored) takes your own unrolling of PHerc. 332, from any program, corrects it with the team's 244 training fibres (without moving a vertex, if you like), and scores it by the team's benchmark before and after.
 
 ![6 cm of a sheet of Scroll 1 in this page. At first it is full of holes, with scraps of writing. After the two keys it is nearly whole, and two lines of writing run on](docs/figures/writing_runs_on.jpg)
 

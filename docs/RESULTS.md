@@ -804,7 +804,7 @@ The team measures its spiral fits of this scroll [in four ways](https://dl.ash2t
 
 Four things are not equal here:
 
-- **The network.** scrollturns, VOLUTA, max-unroll, nwc-spiral and AxWraps start from or ask a network that the team published on 18 December, after its fits (FR20 is of 2 December). It learned from cubes of this scan, too. "Some of the fibres measured here may have been among them," writes [the author of scrollturns](https://github.com/NikhilGogu/scrollturns).
+- **The network.** scrollturns, VOLUTA, max-unroll, nwc-spiral, AxWraps and pelurus start from or ask a network that the team published on 18 December, after its fits (FR20 is of 2 December). It learned from cubes of this scan, too. "Some of the fibres measured here may have been among them," writes [the author of scrollturns](https://github.com/NikhilGogu/scrollturns).
 - **Points without a surface.** They count as wrong here. The team leaves them out, which makes no difference for a fit: it has a winding everywhere.
 - **The patches.** A program has grown them from the surface prediction that TurnLinks reads. So TurnLinks alone does best on them, and every step towards what people have traced costs some of that.
 - **Our settings** for this scroll were chosen with the marks of this scroll, these lines and fibres among them ([CHOICES.md](CHOICES.md)). The step `onto`, below, was begun on 29 December with these measures in view; since noon of that day it was chosen by the training fibres alone.
