@@ -1058,7 +1058,7 @@ The counts by themselves, at 7,450 hand-marked pairs ([its page](https://github.
 | sheetwalk | 6,768 | 6,432 | 95.0 % |
 | turncount | 5,911 | 5,598 | 94.7 % |
 
-*Its page does not say which of our files it took. The share of right ones fits the numbers that were made without any human marks (94.9 % in [our own test](#all-unrollings-of-scroll-1)); our best files of Scroll 1 have such marks in them.*
+*Its page does not say which of our files it took. The share of right ones fits the numbers that were made without any human marks (94.9 % in [our own test](#all-unrollings-of-scroll-1)); our best files of Scroll 1 have such marks in them. The team has published [a newer model](https://github.com/ScrollPrize/villa/commit/f1fe84e) on 31 December, which is not in this comparison.*
 
 ### And for the writing?
 

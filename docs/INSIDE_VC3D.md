@@ -1,6 +1,6 @@
 # TurnLinks inside VC3D
 
-You trace fibres in VC3D as usual. Whenever VC3D saves one, the winding numbers are solved again (of the whole scroll in PHerc. 332, of the 11 to 27 mm around it in the others), and about two seconds later VC3D itself shows the sheet that the fibre belongs to under the current numbers. No export, no change to VC3D: TurnLinks uses the interface that VC3D offers to other programs, its [agent bridge](https://github.com/ScrollPrize/villa/blob/main/volume-cartographer/apps/VC3D/agent_bridge/SPEC.md). (No VC3D at hand? [The same in the browser alone](https://marttibot.github.io/turnlinks-data/pherc0332/): press "Take in an example fibre".)
+You trace fibres in VC3D as usual. Whenever VC3D saves one, the winding numbers are solved again (of the whole scroll in PHerc. 332, of the 6 to 27 mm around it in the others), and about two seconds later VC3D itself shows the sheet that the fibre belongs to under the current numbers. No export, no change to VC3D: TurnLinks uses the interface that VC3D offers to other programs, its [agent bridge](https://github.com/ScrollPrize/villa/blob/main/volume-cartographer/apps/VC3D/agent_bridge/SPEC.md). (No VC3D at hand? [The same in the browser alone](https://marttibot.github.io/turnlinks-data/pherc0332/): press "Take in an example fibre".)
 
 ![Before and after one fibre: the line of a winding in a slice first hops to the next sheet and then stays on its own, and the flat papyrus, at first full of swirls, is intact](figures/before_after.jpg)
 
@@ -30,9 +30,9 @@ python tl_vc3d.py --page
 | PHercMANB | 20260323091048 | **the whole scroll** but 5 mm at its upper end, in 7 parts of 25 mm, planes 3,840 to 70,655: likewise | 16 to 23 MB each |
 | PHerc0814 | 20260309142202 | **the whole scroll,** in 7 parts of 26 mm, planes 3,072 to 74,303: solved on 30 December, with sheetwalk as a second opinion and the fibres of the team in its numbers | 30 to 52 MB each |
 | twelve [scrolls of the 2027 Grand Prize](PRIZE_SCROLLS.md) | the one of 2025 | **the whole scroll,** in 10 to 20 parts of 11 to 17 mm: our published windings, numbered from the scan with sheetwalk as a second opinion, without any fibre | 18 to 70 MB each |
-| the other one, PHerc. 268 | the one of 2025 | 9 mm from its middle | 71 MB |
+| the other one, PHerc. 268, the most crushed of all | the one of 2025 | **the whole scroll,** in 18 parts of 6 to 16 mm: numbered from the scan with a strong say of sheetwalk; here every part counts for itself | 29 to 61 MB each |
 
-**A scroll in several parts:** TurnLinks takes the one in which VC3D's focus point lies. Click or trace in another one, and that one is loaded: the page loads itself again, your fibres come in again, and after some seconds VC3D shows the sheet there. Every part comes from the web once and then stays on your computer; the terminal says where. The windings of all parts of a scroll are counted alike, from the innermost one of the whole scroll outward. But near its two ends a part knows less: of the pieces of sheet that two neighbouring parts share, a median of 92 % have the same number in both (59 to 100 % at the 136 borders of the prize scrolls, the lowest in the tangle of PHerc. 813; 93 to 100 % in Scroll 1, PHerc. 139, 1451 and MANB, 82 to 95 % in PHerc. 814). So a number can change when the next part comes. (Tried in the real VC3D 583a11a: by an AI agent on Windows with the parts of PHerc. 139, where another part was there in 5 to 9 seconds, and under Linux with those of PHerc. 358, [after every change of the program](../tests/in_vc3d.py).)
+**A scroll in several parts:** TurnLinks takes the one in which VC3D's focus point lies. Click or trace in another one, and that one is loaded: the page loads itself again, your fibres come in again, and after some seconds VC3D shows the sheet there. Every part comes from the web once and then stays on your computer; the terminal says where. The windings of all parts of a scroll are counted alike, from the innermost one of the whole scroll outward (not in PHerc. 268, where every part counts for itself). But near its two ends a part knows less: of the pieces of sheet that two neighbouring parts share, a median of 92 % have the same number in both (59 to 100 % at the 136 borders of the other twelve prize scrolls, the lowest in the tangle of PHerc. 813; 93 to 100 % in Scroll 1, PHerc. 139, 1451 and MANB, 82 to 95 % in PHerc. 814). So a number can change when the next part comes. (Tried in the real VC3D 583a11a: by an AI agent on Windows with the parts of PHerc. 139, where another part was there in 5 to 9 seconds, and under Linux with those of PHerc. 358, [after every change of the program](../tests/in_vc3d.py).)
 
 <details>
 <summary>Volume and planes of each prize scroll</summary>
@@ -43,7 +43,7 @@ python tl_vc3d.py --page
 | PHerc0191 | 20250821151635 | 14 parts, planes 2,112 to 18,863 | 9,216 to 10,175 | 31 MB |
 | PHerc0211 | 20250821151803 | 11 parts, planes 1,008 to 19,007 | 9,408 to 10,367 | 18 MB |
 | PHerc0257 | 20250821151750 | 10 parts, planes 1,920 to 17,759 | 9,168 to 10,127 | 22 MB |
-| PHerc0268 | 20251110183117 | – | 6,912 to 7,967 | 71 MB |
+| PHerc0268 | 20251110183117 | 18 parts, planes 816 to 14,399 | 6,912 to 7,967 | 71 MB |
 | PHerc0358 | 20250821151737 | 10 parts, planes 1,104 to 14,063 | 6,912 to 7,871 | 29 MB |
 | PHerc0800 | 20250521135224 | 20 parts, planes 1,968 to 22,415 | 11,616 to 12,671 | 40 MB |
 | PHerc0813 | 20250821151723 | 10 parts, planes 1,968 to 16,751 | 8,592 to 9,551 | 25 MB |
@@ -81,7 +81,7 @@ Most scrolls have been scanned or reconstructed more than once, and a sheet does
 
 *Blocks of 3 mm at random places, 1,338 in PHerc. 1451 and 1,492 in PHerc. 1447, looked up in the other scan. The one matrix is the best for the larger part of the scroll. Close to the bend of PHerc. 1451 some blocks lie up to 0.27 mm off with both.*
 
-**Another part, or another scroll? GitHub makes it for you,** on its own machines, free of charge and without a GPU, from the public files alone. Fork this repository on github.com, open *Actions* in your copy, press the green button that allows its workflows, choose *Make a part of a scroll ready to trace in*, press *Run workflow*, and give the name of a [configuration](../configs) and the planes, as VC3D counts them. When the run is done, its page has a zip file at the bottom. Unpack it, and run `python tl_vc3d.py --page FOLDER`. All 188 parts of whole scrolls in the table were made this way; 18 mm of PHerc. 139 take 9 to 14 minutes.
+**Another part, or another scroll? GitHub makes it for you,** on its own machines, free of charge and without a GPU, from the public files alone. Fork this repository on github.com, open *Actions* in your copy, press the green button that allows its workflows, choose *Make a part of a scroll ready to trace in*, press *Run workflow*, and give the name of a [configuration](../configs) and the planes, as VC3D counts them. When the run is done, its page has a zip file at the bottom. Unpack it, and run `python tl_vc3d.py --page FOLDER`. All 206 parts of whole scrolls in the table were made this way; 18 mm of PHerc. 139 take 9 to 14 minutes.
 
 **For your own scroll: the program does the solving,** in a third of the time, on Linux, on a Mac or in WSL ([installation](../README.md#try-it)). PHerc. 332, PHerc. 1451 and Scroll 1 [are ready to download](DATA.md#solved-scrolls); any other scroll starts with [a slab](USAGE.md#a-new-scroll).
 
