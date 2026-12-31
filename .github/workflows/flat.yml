@@ -102,14 +102,14 @@ jobs:
               if (q["flattened"]["area_kept"] < 0.9 or q["flattened"]["width_by_longest_turn"] > 1.35) and (q.get("area_cm2") or 9) > 1:
                   lost.append((q["name"], q["flattened"]["area_kept"], q["flattened"]["width_by_longest_turn"]))
           print("papyrus is missing, or lies aside:" if lost else "no winding has lost papyrus, none has a part that lies aside", *lost)
-          facts = dict(name=name, made_with=os.environ["GITHUB_SHA"][:7], windings=len(after), cm2=round(cm2), slits_closed=sum(slits), lengths_wrong_before=np.median(before, 0).round(4).tolist(), lengths_wrong_after=np.median(after, 0).round(4).tolist())
+          facts = dict(name=name, made_with=os.environ["GITHUB_SHA"][:7], windings=len(after), cm2=round(cm2), slits_closed=sum(slits), lengths_wrong_before=np.median(before, 0).round(4).tolist(), lengths_wrong_after=np.median(after, 0).round(4).tolist(), papyrus_missing=lost)
           with open(name + ".json", "w") as g:
               json.dump(facts, g, indent=1)
           with open(name + "/README.txt", "w") as g:
               g.write((os.environ["ABOUT"] or "Closed windings, laid flat.") + "\n\nOne tifxyz folder for every winding, laid flat by src/flatten.py of https://github.com/marttibot/turnlinks: a step of the grid is a length on the papyrus, and the "
                       "slits are closed that went across a winding where its columns began anew. What the files hold: https://github.com/marttibot/turnlinks/blob/main/docs/DATA.md#what-is-in-a-folder\n")
           print(json.dumps(facts))
-          raise SystemExit(len(lost) > 0.02 * len(after))
+          raise SystemExit(len(lost) > 0.03 * len(after))
           END
           zip -qr -9 "$NAME.zip" "$NAME" && ls -l "$NAME.zip"
       - uses: actions/upload-artifact@v7

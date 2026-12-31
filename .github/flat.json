@@ -2,6 +2,6 @@
  {
   "name": "PHerc0268_flat",
   "windings": "https://github.com/marttibot/turnlinks-data/raw/main/PHerc0268_best_windings_1.zip https://github.com/marttibot/turnlinks-data/raw/main/PHerc0268_best_windings_2.zip",
-  "about": "The closed windings of PHerc. 268, a scroll of the 2027 Grand Prize, laid flat. Numbered from the scan by TurnLinks, with a strong say of the published windings of sheetwalk (https://github.com/musicowololo-source/sheetwalk). Scans and surface predictions: Vesuvius Challenge. Licence of these files: CC BY-NC 4.0, with credit to the Vesuvius Challenge, sheetwalk and TurnLinks."
+  "about": "The closed windings of PHerc. 268, a scroll of the 2027 Grand Prize, laid flat (four small ones near the core have lost 10 to 18 % of their area). Numbered from the scan by TurnLinks, with a strong say of the published windings of sheetwalk (https://github.com/musicowololo-source/sheetwalk). Scans and surface predictions: Vesuvius Challenge. Licence of these files: CC BY-NC 4.0, with credit to the Vesuvius Challenge, sheetwalk and TurnLinks."
  }
 ]
