@@ -1,8 +1,7 @@
 name: Why does the published VC3D not start on this Mac?
 
-# The package that the team has published for the Mac ends at its start on GitHub's machines with macOS 15.8.3 and 26.7.3 (EXC_BREAKPOINT or a bad address below
-# QGuiApplication::setWindowIcon). This asks where that comes from, whether it is the only thing in the way, and then runs our own test in that VC3D.
-# It changes nothing outside of the machine and publishes nothing.
+# VC3D's package for the Mac has Qt 6.11.1 and ends in QImage::toCGImage(), when the icon of its window is set. Here the same call with the same picture, by several
+# versions of Qt as they come for Python: which of them end, and does the colour space of the picture make the difference?
 on:
   push:
     branches: [maccrash]
@@ -18,76 +17,31 @@ concurrency:
 jobs:
   look:
     runs-on: ${{ matrix.on }}
-    timeout-minutes: 45
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         on: [macos-15, macos-26]
-    env:
-      GH_TOKEN: ${{ github.token }}
-      QT_FORCE_STDERR_LOGGING: "1"
-      APP: vc3d/VC3D.app/Contents
     steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
-      - name: The package
+      - name: The same call by several versions of Qt
         run: |
-          sw_vers; tag=$(gh api "repos/ScrollPrize/villa/releases?per_page=100" --jq '[.[] | select(any(.assets[]; .name | test("^VC3D-.*macos.*zip$")))][0].tag_name'); echo "release $tag"
-          mkdir vc3d && gh release download "$tag" -R ScrollPrize/villa --pattern "VC3D-*macos*.zip" -D vc3d && ditto -x -k vc3d/VC3D-*.zip vc3d
-          ls "$APP/Frameworks" | grep -v absl | tr '\n' ' '; for f in QtGui QtCore QtWidgets; do echo "$f $(defaults read "$PWD/$APP/Frameworks/$f.framework/Versions/A/Resources/Info.plist" CFBundleShortVersionString 2>/dev/null)"; done
-          otool -L "$APP/MacOS/VC3D" | grep -i "c++\|unwind\|omp\|QtGui"; otool -L "$APP/Frameworks/QtGui.framework/Versions/A/QtGui" | head -30
-        shell: bash {0}
-      - name: What CoreGraphics is given
-        run: |
-          (QT_QPA_PLATFORM=cocoa xcrun lldb --batch -o "breakpoint set -n CGImageCreate" -o run -o "thread backtrace -c 6" -o "register read x0 x1 x2 x3 x4 x5 x6 x7" -o "memory read --size 8 --format x --count 4 \$x5" -o "expression -l objc -O -- (id)\$x5" -o "disassemble --name QImage::toCGImage" -o c -o "thread backtrace -c 12" -o "register read" -- "$APP/MacOS/VC3D" --version 2>&1 | head -330) & pid=$!; (sleep 200; kill $pid 2>/dev/null) & wait $pid
-          for v in MallocScribble MallocPreScribble; do env $v=1 QT_QPA_PLATFORM=cocoa "$APP/MacOS/VC3D" --version; echo "$v: exit $?"; done
-        shell: bash {0}
-      - name: Without the icon of the window
-        run: |
-          cat > noicon.cpp <<'P'
-          extern void icon(const void *) __asm("__ZN15QGuiApplication13setWindowIconERK5QIcon");
-          static void nothing(const void *) {}
-          __attribute__((used)) static struct { const void *instead, *of; } swap __attribute__((section("__DATA,__interpose"))) = {(const void *)nothing, (const void *)icon};
+          sw_vers; curl -sSfL -o logo.png https://raw.githubusercontent.com/ScrollPrize/villa/main/volume-cartographer/apps/VC3D/logo.png
+          cat > icon.py <<'P'
+          import sys
+          from PySide6.QtCore import qVersion
+          from PySide6.QtGui import QColorSpace, QIcon, QImage, QPixmap
+          from PySide6.QtWidgets import QApplication
+          app = QApplication(sys.argv[:1]); i = QImage("logo.png")
+          if sys.argv[1] == "without": i.setColorSpace(QColorSpace())
+          print("Qt", qVersion(), sys.argv[1], "a colour space:", i.colorSpace().isValid(), end=" ", flush=True)
+          QApplication.setWindowIcon(QIcon(QPixmap.fromImage(i))); print("the icon is set", flush=True)
           P
-          clang++ -dynamiclib -undefined dynamic_lookup -o noicon.dylib noicon.cpp && for i in 1 2 3; do DYLD_INSERT_LIBRARIES="$PWD/noicon.dylib" QT_QPA_PLATFORM=cocoa "$APP/MacOS/VC3D" --version; echo "without the icon: exit $?"; done
-        shell: bash {0}
-      - name: Our test in this VC3D, without its icon
-        timeout-minutes: 20
-        run: |
-          pip install -q numpy tifffile imagecodecs pillow
-          printf '#!/bin/sh\nexport DYLD_INSERT_LIBRARIES="%s/noicon.dylib"\nexec "%s/MacOS/VC3D" "$@"\n' "$PWD" "$PWD/$APP" > run_vc3d.sh; chmod +x run_vc3d.sh
-          QT_QPA_PLATFORM=cocoa python -u tests/in_vc3d.py ./run_vc3d.sh -- --sample PHerc0358 --page pherc0358 --at 3666,2471,7158 --at 3986,4391,7230 --fibre examples/prize_fibres/06_PHerc0358.json --pieces 259145 --out shots/page 2>&1 | grep -v "WARN\|\[lasagna\|avahi"; echo "exit ${PIPESTATUS[0]}"
-        shell: bash {0}
-      - name: Homebrew's Qt alone
-        run: |
-          brew install -q qtbase 2>&1 | tail -3; brew list --versions qtbase; curl -sSfL -o logo.png https://raw.githubusercontent.com/ScrollPrize/villa/main/volume-cartographer/apps/VC3D/logo.png
-          cat > icon.cpp <<'P'
-          #include <QApplication>
-          #include <QColorSpace>
-          #include <QIcon>
-          #include <QImage>
-          #include <cstdio>
-          int main(int n, char **v) {
-            QApplication app(n, v); QImage i("logo.png"); int how = n > 1 ? atoi(v[1]) : 0;
-            if (how == 1) i.setColorSpace(QColorSpace()); if (how == 2) i = i.convertToFormat(QImage::Format_ARGB32_Premultiplied); if (how == 3) i = i.convertToFormat(QImage::Format_RGBA8888_Premultiplied);
-            std::printf("Qt %s, way %d, format %d, colour space %d\n", qVersion(), how, int(i.format()), int(i.colorSpace().isValid())); std::fflush(stdout);
-            QApplication::setWindowIcon(QIcon(QPixmap::fromImage(i))); std::printf("the icon is set\n"); return 0; }
-          P
-          q=$(brew --prefix qtbase); clang++ -std=c++20 -F "$q/lib" -framework QtCore -framework QtGui -framework QtWidgets -I "$q/lib/QtCore.framework/Headers" -I "$q/lib/QtGui.framework/Headers" -I "$q/lib/QtWidgets.framework/Headers" -Wl,-rpath,"$q/lib" icon.cpp -o icon && for k in 0 1 2 3; do QT_QPA_PLATFORM=cocoa ./icon $k; echo "way $k: exit $?"; done
-        shell: bash {0}
-      - name: The picture in the log
-        if: always()
-        run: |
-          python - <<'END'
-          import base64, glob, io
-          from PIL import Image
-          for f in sorted(glob.glob("shots/*/*.png")):
-              i = Image.open(f).convert("RGB"); i.thumbnail((1100, 1100)); b = io.BytesIO(); i.save(b, "JPEG", quality=60)
-              print("PICTURE", f.replace("/", "_")); t = base64.b64encode(b.getvalue()).decode()
-              for k in range(0, len(t), 3000): print("B64", t[k:k + 3000])
-          END
+          python -m pip index versions PySide6-Essentials 2>/dev/null | head -2 | cut -c1-300
+          for v in 6.10.2 6.11.0 6.11.1 6.11.2 6.12.0 6.12.1; do
+            python -m pip install -q --target "qt_$v" "PySide6-Essentials==$v" 2>/dev/null || { echo "Qt $v is not there"; continue; }
+            for how in with without; do for k in 1 2 3; do PYTHONPATH="qt_$v" python icon.py $how; echo "   Qt $v $how: exit $?"; done; done; rm -rf "qt_$v"
+          done
         shell: bash {0}
