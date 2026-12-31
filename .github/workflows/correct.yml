@@ -1,0 +1,72 @@
+name: Correct an unrolling of PHerc. 332
+
+# Started by hand under "Actions", in a fork of yours, this takes an unrolling of PHerc. 332, made by whatever program, and corrects it with the
+# 244 fibres that the Vesuvius Challenge team trains its own fits with, on one of GitHub's own machines (no GPU, free for public repositories,
+# about 25 minutes). Under the finished run lie the corrected windings as tifxyz, for 90 days, and its page says what the correction has done:
+# how often the windings change under a traced fibre, and the team's own benchmark, both before and after. The 22 fibres, the lines and the
+# patches of that benchmark are not used for the correction (src/eval/remake_0332.py). If meta.json names another scan of the scroll, the
+# windings are led to the one in which we have numbered it, 20251211183505, by the matrices of src/tl_vc3d.py.
+on:
+  workflow_dispatch:
+    inputs:
+      windings:
+        description: "Your unrolling: address of a .zip or .tar.xz, or of a folder on the web with / at the end, with one tifxyz folder for every winding, whose name ends in its number (w+012, turn_012)"
+        required: true
+      called:
+        description: What it is called
+        default: mine
+      folder:
+        description: "If there are several unrollings in the file: the path of the folder with the windings, or nothing"
+        default: ""
+      um:
+        description: "The size of a voxel of its positions in um, if meta.json does not say it, or nothing"
+        default: ""
+  push:
+    branches: [correct]
+    paths: [.github/correct.json, .github/workflows/correct.yml, .github/correct.py]
+
+permissions:
+  contents: read
+
+env:
+  DATA: https://github.com/marttibot/turnlinks-data/raw/main
+
+jobs:
+  correct:
+    name: Corrected with the team's fibres
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt && make -j4
+      - name: The unrolling, and PHerc. 332 as we have numbered it from the scan alone
+        env:
+          ONE: ${{ toJSON(inputs) }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then ONE=$(cat .github/correct.json); fi
+          get() { jq -r ".$1 // empty" <<< "$ONE"; }
+          python .github/correct.py --fetch "$(get windings)" mine
+          python .github/correct.py --find mine "$(get folder)" "$(get called)" "$(get um)" configs/PHerc0332.json >> "$GITHUB_ENV"
+          echo "KEEP=$(get keep)" >> "$GITHUB_ENV"
+          python turnlinks.py unpack PHerc0332 "$DATA"/PHerc0332_solved_{1,2,3}.zip
+      - name: Corrected
+        run: python src/eval/remake_0332.py PHerc0332 "$CALLED=$FOLDER" out --threads 4 --mem 11
+      - name: What it has done
+        run: |
+          python src/eval/traced.py out out/fibres_given.json --json along.json
+          mkdir "$CALLED-corrected" && mv out/onto/windings "$CALLED-corrected" && cp out/benchmark.json along.json "$CALLED-corrected"
+          python .github/correct.py --say "$CALLED" along.json out/benchmark.json out/remade.json "$CALLED-corrected" | tee "$CALLED-corrected/README.md" >> "$GITHUB_STEP_SUMMARY"
+          cat "$CALLED-corrected/README.md"; zip -qr -1 corrected.zip "$CALLED-corrected" && ls -l corrected.zip
+      - uses: actions/upload-artifact@v7
+        if: env.KEEP != 'no'  # not in our own trials with windings that may not be passed on
+        with:
+          name: corrected
+          path: corrected.zip
+          compression-level: 0
+          retention-days: 90
