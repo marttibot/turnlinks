@@ -44,3 +44,30 @@ Our sheet fits better than the next ones inward and outward (+0.06 against +0.02
 
 **Why it could not tell.** The two halves had a fixed place, 1 to 4 mm to either side. But the line along which two unrollings part does not run straight up and down. So only 194 of 1,461 places could be used, 5 mm high in the median, and up to 40 % of the half that should have changed was still the same papyrus in both. We saw this only when we drew the pieces of sheet around some places of a prize scroll.
 
+
+## Once more, with a better program
+
+*Planned on 31 December 2026, 09:31 UTC, before the new program was run at any place where a number changes.*
+
+**What is different** ([`runs_on.py`](../../src/eval/runs_on.py)). The line along which the two sheets part is followed up and down from the place, by the pieces of sheet that both unrollings have there and those that only the one or only the other has. The halves begin 1 mm beside this line, farther than our own solver has looked at the fibres (0.9 mm), and are 3 mm wide. In the common half only the pieces count that both have, in the other one only those that the one or the other has alone. Each sheet had been laid flat for itself, so the pieces that both have did not lie at quite the same place in both pictures; now they do.
+
+**The measure was chosen again,** and by a stricter question: at places where no number changes and nobody doubts, does the papyrus of the common half run on in the sheet itself or in the *next* sheet, inward or outward, at the same height? 160 measures and two widths of the halves were tried, at 8 mm of height each, in the 13 prize scrolls ([the run](https://github.com/marttibot/turnlinks/actions/runs/52937744801)) and along the fibres of these three ([the run](https://github.com/marttibot/turnlinks/actions/runs/52937748896)). Taken is the best one in the mean of all 16 scrolls: two depths, just inside the sheet and its outer half; a pattern of 0.06 to 0.4 mm; every half says for itself how its fibres slope; and the best fit within 0.2 mm up and down counts. (So two sheets that have nothing to do with each other have about +0.15 now, not 0.)
+
+| where nobody doubts | places | the sheet itself | the next one | a sheet somewhere else | the sheet is ahead of the next one at | its lead, in standard deviations of a single comparison |
+|---|---:|---:|---:|---:|---:|---:|
+| PHerc. 332 | 143 | +0.29 | +0.18 | +0.16 | 71 % | 0.56 |
+| PHerc. 1451 | 142 | +0.26 | +0.18 | +0.13 | 70 % | 0.45 |
+| Scroll 1 | 93 | +0.18 | +0.17 | +0.14 | 53 % | 0.07 |
+| *the 13 prize scrolls, mean* | *2,328* | *+0.20* | *+0.16* | *+0.15* | *61 %* | *0.28* |
+
+So a single place says little again, and in Scroll 1 this measure hardly knows a sheet from the next one.
+
+**More places.** For PHerc. 332 three more published unrollings are looked at, VOLUTA and the two versions of max-unroll. Their places were not asked in the first test.
+
+**The other places are asked for the second time,** and the first answer is known: no difference. The program was changed without looking at any of them.
+
+**The rule.** For the other unrollings together, in PHerc. 332 and 1451 taken together: *the papyrus agrees with the repair* if the gain (after minus before) is above zero with 95 %, areas of 5 cm of height and a quarter of a turn drawn again as a whole; *disagrees* if it is below; else *cannot tell*. Scroll 1 is run and reported in the same way, but it does not count for this rule, because the measure is nearly blind there. *Void* in a scroll if at the places where nothing changes the two views differ by more than 0.03.
+
+And one question more. TurnLinks looks at the papyrus itself when it links neighbouring pieces of sheet. So where it was wrong before the fibres, its wrong sheet may look right to this test, too. How far, the places of "TurnLinks before them" say. *If the papyrus runs on by more on TurnLinks' own wrong sheets than on those of the other unrollings (95 %), this test is no judge between TurnLinks and somebody else where nobody knows the answer, and we will not use it as one.*
+
+**Forecast.** The other unrollings in PHerc. 332 and 1451: before +0.19, after +0.23, half of the lead that we see where nobody doubts, because sheets are switched where the papyrus is pressed. Scroll 1: no difference that can be seen. TurnLinks' own wrong sheets: a gain of +0.02.

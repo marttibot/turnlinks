@@ -48,7 +48,7 @@ FREE = 1.0, 0.5  # mm above and below a traced fibre, and to either side of its 
 NEAR = 12  # steps of the slope: by so much at most the fibres of the other side may slope otherwise, if they are asked for themselves
 SHIFT, ONCE = 0.5, 0.16  # mm
 DEEP = {"middle": (0.0,), "inside": (-2.0, -1.5, -1.0), "inner half": (-1.0, -0.5, 0.0), "outer": (0.5, 1.0, 1.5), "outside": (1.0, 1.5, 2.0)}  # voxels of the scan, 0.037 mm, from the middle of a detected sheet; outward is positive
-MEASURE = ("inside", "outer"), (0.06, 0.4), False, 0.0  # the depths; what is kept of a profile, in mm; whether each half says for itself how its fibres slope; and how far up and down the best fit is looked for, mm
+MEASURE = ("inside", "outer"), (0.06, 0.4), True, 0.2  # the depths; what is kept of a profile, in mm; whether each half says for itself how its fibres slope; and how far up and down the best fit is looked for, mm
 TRIED = list(itertools.product((("inside",), ("outer",), ("inside", "outer"), ("inner half", "outer"), ("inside", "inner half", "outer")), ((0.06, 0.4), (0.1, 0.6), (0.1, 1.0), (0.15, 1.5)), (False, True), (0.0, 0.1, 0.2, 0.3)))
 
 
