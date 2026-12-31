@@ -1,6 +1,6 @@
 // The solver in the page itself: live.wasm (web/live_wasm.cpp) and the solved problem (web/export_live.py). MIT licence.
 // The same rules as in src/tl_live.py.
-const LAYER = 24, SURE = 100, LIGHT = 12, LINK = 4, PULL = 24000, HEIGHT = 2.2, CATCH = 3, BESIDE = 17, SWITCH = 6, WIDE = 8, RUNG = 4, APART = 64;
+const LAYER = 24, SURE = 100, LIGHT = 12, LINK = 4, PULL = 24000, HEIGHT = 2.2, CATCH = A.um > 5 ? 3 : HEIGHT, BESIDE = 17, SWITCH = 6, WIDE = 8, RUNG = 4, APART = 64;
 let X_, Q, layerOf;  // the program, the pieces of sheet, and which of them lie in every layer
 const gunzip = b => new Response(b.stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
 async function unpack(name, every = 1e4) {  // a file packed with gzip. A connection that breaks off, or brings less than 1 MB in 10 s, is given up, and a new one goes on from there; after a few of them it is the line of this computer
@@ -40,7 +40,7 @@ const loaded = (async () => {
   for (let i = 0; i < n; i++) { Q.z[i] = (A.layer0 + layer[i]) * LAYER + dz[i] / 8; layerOf[layer[i]].push(i); }
   // ---- the problem: relations of every node, then their columns
   const G_ = new Uint8Array(g), m = A.relations; let q = 0; const col = (count, k) => { const v = join(G_.subarray(q, q + count * k), count, k); q += count * k; return v; };
-  const label = new Int8Array(col(n, 1)), many = new Uint8Array(col(n, 1)), far = three(G_.subarray(q, q += 3 * m), m), lo = new Uint16Array(col(m, 2)), hi = new Uint16Array(col(m, 2)), force = new Int16Array(col(m, 2)), r = new Int8Array(col(m, 1));
+  const label = A.wide ? new Int16Array(col(n, 2)) : new Int8Array(col(n, 1)), many = new Uint8Array(col(n, 1)), far = three(G_.subarray(q, q += 3 * m), m), lo = new Uint16Array(col(m, 2)), hi = new Uint16Array(col(m, 2)), force = new Int16Array(col(m, 2)), r = new Int8Array(col(m, 1));
   const at = bytes => X_.room(bytes), L = at(4 * n), a = at(4 * m), bb = at(4 * m), f = at(4 * m), l = at(2 * m), h = at(2 * m), rr = at(2 * m), B_ = X_.memory.buffer;
   new Int32Array(B_, L, n).set(label); new Int32Array(B_, f, m).set(force); new Uint16Array(B_, l, m).set(lo); new Uint16Array(B_, h, m).set(hi); new Int16Array(B_, rr, m).set(r);
   const pa = new Int32Array(B_, a, m), pb = new Int32Array(B_, bb, m);

@@ -35,6 +35,7 @@ import tl_segment
 import tl_vc3d
 from test_live import Picture, keep
 
+LEFT = dict(ignore_cleanup_errors=True) if sys.version_info >= (3, 10) else {}  # the program itself runs with 3.9 as well, the Python of a Mac
 VOLUME, UM = "20250101000000", 2.4
 
 
@@ -270,7 +271,7 @@ def main():
             time.sleep(0.05)
         return bool(what())
 
-    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+    with tempfile.TemporaryDirectory(**LEFT) as folder:
         tl_vc3d.HOME, tl_vc3d.RECORDS, tl_vc3d.BEFORE = folder, folder + "/notes", folder + "/before.json"
         T.artificial_scroll(folder, seed=5, slip=(1.3, 2.7, 130, 200))
         chunks = T.chunks_of(folder)
@@ -355,7 +356,7 @@ def main():
         tl_live.aside, tl_segment.make = lambda *_: 1.7, lambda *a: dict(real[1](*a), apart=0.9)  # the surface runs beside the place
         with contextlib.redirect_stdout(words):
             vc3d.focus = dict(zip("xyz", scan(way[len(way) // 4])))
-            aside = until(lambda: shown("focus, 1.7 mm beside") and "runs 1.7 mm beside this place" in words.getvalue())
+            aside = until(lambda: shown("focus, 1.7 mm beside") and "misses this place by 1.7 mm" in words.getvalue())
             tl_live.aside = lambda grid, at, unit, um: 0 if um > 1 else 0.9 / live.unit  # it goes through it, but would not do so by itself
             vc3d.focus = dict(zip("xyz", scan(place)))
             apart = until(lambda: shown("focus") and not shown("beside") and "with this number lie 0.9 mm beside this place" in words.getvalue())
@@ -529,13 +530,18 @@ def main():
             threading.Thread(target=tab, args=(tabs[-1], ("first", "web")[len(tabs) - 1]), daemon=True).start()
 
         tl_vc3d.MORE = None  # nothing from the web here
-        opens, wait, tl_vc3d.time.sleep = Asked(*(dict(volume=v and dict(id=v)) for v in (None, "other", "other", "20251211183505"))), tl_vc3d.time.sleep, lambda _: None
-        chosen = [tl_vc3d.page_for(name, opens) for name in ("", "pherc1447", folder)]
+        opens, wait, tl_vc3d.time.sleep = Asked(*(dict(volume=v and dict(id=v)) for v in (None, "other", "20230206171837", "20230206171837", "20251211183505"))), tl_vc3d.time.sleep, lambda _: None
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            chosen = [tl_vc3d.page_for(name, opens) for name in ("", "pherc1447", folder)]
         tl_vc3d.time.sleep = wait
+        check("a volume of Scroll 1 is open that it cannot use yet: it names the one to open instead", said.getvalue().count("Open 20260411134726 instead") == 1)
         check(f"the page for the volume that is open: {chosen[0]}", chosen == [tl_vc3d.PAGES["pherc0332"][1], tl_vc3d.PAGES["pherc1447"][1], folder] and not opens.has)
+        listed = {name: ("20260102150214", tl_vc3d.SLABS + name, *planes) for name, *planes in (("low", 14784, 22264), ("middle", 21888, 29368), ("upper", 28992, 36472), ("top", 35136, 43000))}
         parts = [dict(volume=dict(id="20260102150214"), focusPoi=z and dict(position=dict(x=1, y=2, z=z))) for z in (None, 20000, 29100, 36000, 5000)]
-        chosen = [tl_vc3d.page_for("", Asked(q)).rsplit("/", 1)[1] for q in parts]
-        check(f"of a scroll in parts the one at the focus point: {chosen}", chosen == [f"pherc0139_{q}" for q in ("z21888", "z14784", "z21888", "best", "z14784")])
+        chosen = [tl_vc3d.page_for("", Asked(parts[0])).rsplit("/", 1)[1]]
+        tl_vc3d.PAGES.update(listed)  # as from the list on the web
+        chosen += [tl_vc3d.page_for("", Asked(q)).rsplit("/", 1)[1] for q in parts]
+        check(f"of a scroll in parts the one at the focus point: {chosen}", chosen == ["pherc0139_best", "middle", "low", "middle", "top", "low"])
         tl_vc3d.webbrowser.open, vc3d.open_fibre, vc3d.shared = opened, False, "me"  # and others work in the same store
         page = tl_vc3d.Page(folder)
         with urllib.request.urlopen(tabs[0] + "/?vc3d") as r:
@@ -577,9 +583,9 @@ def main():
         check("it is noticed when the page is closed", until(closed))
         tl_vc3d.AWAY, tl_vc3d.SHUT = always, 0.5
 
-        def waiting(name):  # a browser that asks for work, and then does nothing more
+        def waiting(name, home=None):  # a browser that asks for work, and then does nothing more
             one = socket.create_connection(("127.0.0.1", int(tabs[0].rsplit(":", 1)[1])))
-            one.sendall(f"GET /vc3d/next?{name} HTTP/1.1\r\nHost: 127.0.0.1\r\nX-TurnLinks: live\r\n\r\n".encode())
+            one.sendall(f"GET /vc3d/next?{name} HTTP/1.1\r\nHost: 127.0.0.1\r\nX-TurnLinks: live\r\n{f'Referer: {tabs[0]}/?{home}' + chr(13) + chr(10) if home else ''}\r\n".encode())
             return one
 
         with waiting("killed"):
@@ -597,6 +603,15 @@ def main():
             time.sleep(0.5)
         time.sleep(1.5)
         check("and that it is closed does not count", page.shut is None and not closed() and page.which == met[0])
+        with waiting("yesterday", "vc3d=0ld0ne"):
+            time.sleep(0.5)
+        check("nor does a tab that is left from an earlier start, perhaps with another scroll", page.which == met[0] and "yesterday" in page.old)
+        check("every start has an address of its own", re.fullmatch(r"http://127\.0\.0\.1:\d+/\?vc3d=[0-9a-f]{6}", page.address))
+        urllib.request.urlopen(tabs[0] + "/?vc3d=0ld0ne").close()  # somebody loads this tab again
+        with waiting("yesterday_again", "vc3d=0ld0ne"):
+            check("until it is loaded again: now it is the page of this start", until(lambda: page.which == "yesterday_again"))
+        page.old.discard(met[0])  # and the one that the test goes on with comes back
+        until(lambda: page.which == met[0])
         gone.add("third")
         until(lambda: page.asks and not page.out)
         with waiting("dies"):  # one that dies in the middle of its work

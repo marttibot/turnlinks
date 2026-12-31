@@ -276,7 +276,7 @@ Without witnesses or marks, the fibres make the numbers more consistent along th
 **Every fibre finds its own height (since 30 December 2026).** Until then the usual height was all that counted: a fibre that ran 40 µm beside it, or wavered, was tied to the next sheet or to nothing, and changed nothing. We saw it when an AI agent traced fibres in prize scrolls ([the test](PRIZE_SCROLLS.md#the-first-fibres-that-change-something)). In those scans (8.6 and 9.4 µm, another surface prediction, sheets pressed together) nobody knows how high a hand-traced fibre lies. So two things are different now, in `live`, in `tl_marks.py` and in the pages:
 
 - A fibre of six points or more takes the height, from 55 µm inside to 100 µm outside the detected surface, at which its points together fit the detected pieces best, if that is better by 0.2 voxels a point than the usual one (`own_depth`). The numbers of the pieces do not count for this, so its own mark cannot move it.
-- A piece of sheet belongs to the fibre up to 3.0 voxels (55 µm) from this height, not 2.2.
+- In scans with voxels of more than 5 µm a piece of sheet belongs to the fibre up to 3.0 voxels (57 µm) from this height, not 2.2 (42 µm). (For one day this was so in all scans, [see below](#how-far-from-a-fibre).)
 
 How often does a line that is shifted as a whole along the normal of its sheet still change the same pieces as before?
 
@@ -287,4 +287,15 @@ How often does a line that is shifted as a whole along the normal of its sheet s
 
 *287 lines along patches of sheetvote that lie on two numbers, in the 9 mm slabs of the prize scrolls. If the line also wavers by 15 µm: 85 instead of 51 % without a shift. 274 lines on patches whose numbers agree change nothing up to 60 µm. These lines lie on detected sheets and were shifted stiffly, so they are easier than what a hand traces.*
 
-Does it harm the fibres that people have traced? In the five rounds of PHerc. 332, with a fifth of the numbered fibres held back each time, 95.8 % of the points of held-back fibres had the right number before, and 95.6 % have it now; 12 and 13 of 160 fibres lie mostly on a wrong winding. That is no difference. If the given fibres are shifted outward by 38 µm (two rounds), the old program loses all that they bring: 96.8 % of the held-back points are right without fibres, 96.8 with them, and 97.9 if they are not shifted. Now it is 97.3. All other tests on these pages were made before, with the usual height.
+Does it harm the fibres that people have traced? In the five rounds of PHerc. 332, with a fifth of the numbered fibres held back each time, 95.8 % of the points of held-back fibres had the right number before, and 95.6 % have it now; 12 and 13 of 160 fibres lie mostly on a wrong winding. That is no difference. If the given fibres are shifted outward by 38 µm (two rounds), the old program loses all that they bring: 96.8 % of the held-back points are right without fibres, 96.8 with them, and 97.9 if they are not shifted. Now it is 97.3. (This was asked of the numbers of the pieces, with 3.0 voxels.)
+
+<a name="how-far-from-a-fibre"></a>**How far from a fibre may its sheet lie? (31 December)** From 30 December, 07:45 UTC, on a piece counted as one of the fibre up to 3.0 voxels from it, in every scan. Then we asked the closed windings, in the five rounds of the [front page](../README.md) with `scrollturns`, each from the start on GitHub's machines ([the old program](https://github.com/marttibot/turnlinks/actions/runs/52862012982), [the others](https://github.com/marttibot/turnlinks/actions/runs/52861909338)):
+
+| PHerc. 332, a scan with voxels of 2.4 µm | held-back points on a wrong winding | fibres mostly on a wrong winding |
+|---|---:|---:|
+| the program of 29 December: every fibre at the usual height, pieces up to 2.2 voxels | 12.2 % | 2 of 172 |
+| the usual height, pieces up to 3.0 | 13.0 % | 3 |
+| its own height, pieces up to 3.0 (30 December) | 13.3 % | 4 |
+| **its own height, pieces up to 2.2 (now, in fine scans)** | **12.3 %** | **2** |
+
+*3.0 instead of 2.2 at the usual height costs 0.8 points (95 %: 0.1 to 1.9), above all at one fibre in the fifth round; a height of its own costs nothing (0.1, 95 %: −0.2 to +0.5).* In this pressed scroll the next sheet is only 6 voxels away. In the prize scrolls, scanned with voxels of 8.6 and 9.4 µm, a traced line is less exact, and there the wider reach is needed: with 2.2 voxels three of the six fibres of [the blind test](PRIZE_SCROLLS.md#the-first-fibres-that-change-something) (places 3, 7 and 10) would change nothing. So now it depends on the scan (`reach()` in `src/tl_marks.py`; the variable `TRACED` sets another value). PHerc. 814 and the numbers in its parts were solved in between, with 3.0.

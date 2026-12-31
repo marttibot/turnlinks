@@ -57,7 +57,8 @@ def main():
     if len(number) < 2:
         sys.exit("no piece of sheet at the ends has a clear winding there")
     some = np.random.default_rng(1).permutation(len(number))[: a.ties + 1]
-    hub, rest = some[0], some[1:]
+    at = np.abs(2 * number[some] - number[some].min() - number[some].max()).argmin()  # from the middle none is far: a page keeps these steps in one byte
+    hub, rest = some[at], np.delete(some, at)
     r = np.zeros(len(rest), RECORD)
     r["chunk_a"], r["a"], r["chunk_b"], r["b"], r["d"], r["weight"] = chunk[rest], index[rest], chunk[hub], index[hub], number[hub] - number[rest], 1
     r.tofile(a.run + "/marks.bin")

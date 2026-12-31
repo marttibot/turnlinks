@@ -68,7 +68,7 @@ import tl_store
 import tl_vc3d
 import tl_witness
 import vesdata
-from tl_marks import BESIDE, HEIGHT, LINK, OURS, RECORD, SURE, TRACED, WIDER, called, collections, fibres, follow_line, heaviest_link, keep_unmarked, links, nearest, one_sheet, own_depth, points_file, set_by_people, set_points, sign, voxel, way_of
+from tl_marks import BESIDE, HEIGHT, LINK, OURS, RECORD, SURE, WIDER, called, collections, fibres, follow_line, heaviest_link, keep_unmarked, links, nearest, one_sheet, own_depth, points_file, reach, set_by_people, set_points, sign, voxel, way_of
 
 PULL = 24000.0  # of all wishes on one side of a winding that comes in all the way round, in weights of the strongest link
 LIGHT = 12.0  # weight of the points of a traced fibre, in weights of the strongest link, as in tl_marks.py: nobody has looked at each of them. A mark that is set here weighs SURE
@@ -101,7 +101,7 @@ class Numbered:
         self.names = tl_witness.names(self.about)  # other unrollings that have been looked up
         self.pull, self.light = PULL * heaviest_link(self.run), LIGHT * heaviest_link(self.run)
         self.core = np.array([[c[0], c[-2], c[-1]] for c in self.about["core"]], float)
-        self.sense, self.cut = self.about["chirality"], float(self.about.get("cut", 0)) / 360
+        self.sense, self.cut, self.reach = self.about["chirality"], float(self.about.get("cut", 0)) / 360, reach(self.about)
         self.kept, self.marks, self.relations, self.lock, self.room = OrderedDict(), [], [], threading.RLock(), 4
         self.plane_links, self.news, self.line = (None, None), dict(turn=0), None
         self.flat = None  # the sheet that the page shows laid flat
@@ -202,7 +202,7 @@ class Numbered:
     def along_line(self, points):
         """The angle along a line of points, and what lies beside each. Kept for the last line: a fibre is asked before and after its mark"""
         if self.line is None or not np.array_equal(self.line[0], points):
-            self.line = np.array(points), follow_line(self.angle(points)), [self.beside(p, high=TRACED) for p in points]
+            self.line = np.array(points), follow_line(self.angle(points)), [self.beside(p, high=self.reach) for p in points]
         return self.line[1:]
 
     def follow(self, points):
@@ -215,7 +215,7 @@ class Numbered:
         level, cost = np.zeros((len(points), 12), int), np.full((len(points), 12), np.inf)
         for j, (_, k, far, number) in enumerate(there):
             level[j, : len(k)], cost[j, : len(k)] = number, far
-        return [(c, int(k[i])) if i >= 0 else None for (c, k, _, _), i in zip(there, one_sheet(level, cost, TRACED))]
+        return [(c, int(k[i])) if i >= 0 else None for (c, k, _, _), i in zip(there, one_sheet(level, cost, self.reach))]
 
     def parts(self, points):
         """Where the number of the sheet under such a line changes although it must not: [point before, point, by how much]"""
@@ -1225,9 +1225,9 @@ def page(live, scan, port, um=None, browser=True, ready=None):
             self.send(r)
 
     try:
-        server = http.server.ThreadingHTTPServer(("127.0.0.1", port), Answer)
+        server = tl_vc3d.Server(("127.0.0.1", port), Answer)
     except OSError:  # the port is taken, perhaps by another session
-        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Answer)
+        server = tl_vc3d.Server(("127.0.0.1", 0), Answer)
     server.daemon_threads = True
     threading.Thread(target=server.serve_forever, daemon=True).start()
     url = f"http://127.0.0.1:{server.server_address[1]}/"

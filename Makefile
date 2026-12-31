@@ -38,6 +38,7 @@ tests/test_tension: tests/test_tension.cpp src/tl_tension.h
 check: all tests/test_tension
 	tests/test_tension
 	$(PYTHON) tests/test_solver.py
+	$(PYTHON) tests/test_circulation.py
 	$(PYTHON) tests/test_mass.py
 	$(PYTHON) tests/test_place.py
 	$(PYTHON) tests/test_marks.py
@@ -64,6 +65,10 @@ check: all tests/test_tension
 	$(PYTHON) tests/test_windings.py
 	$(PYTHON) tests/test_no_solver.py
 	$(PYTHON) tests/test_by_patches.py
+	$(PYTHON) tests/test_at.py
+	$(PYTHON) tests/test_torn_patches.py
+	$(PYTHON) tests/test_max_unroll.py
+	$(PYTHON) tests/test_find_matrix.py
 	$(PYTHON) tests/test_find_switches.py
 	$(PYTHON) tests/test_look.py
 	$(PYTHON) tests/test_touching.py

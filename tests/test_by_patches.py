@@ -14,6 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(HERE, "..", "src"), os.path.join(HERE, "..", "src", "eval")]
 import by_patches  # noqa: E402
 import tifxyz  # noqa: E402
+import windings  # noqa: E402
 
 APART, UNIT, FIRST, LAST = 6.0, 8.0, 60, 75  # voxels of the run from sheet to sheet (115 um); voxels of the scan in one of the run; sheets
 ABOUT = dict(core=[[0, 500, 500], [300, 500, 500]], chirality=1, ct="x-2.400um-y.zarr", surface="s-L2-x", level=1, z0=20, z1=220)
@@ -43,6 +44,9 @@ def main():
                     box.write(f"{folder}/{f}", os.path.relpath(f"{folder}/{f}", t))
         with open(t + "/run.json", "w") as f:
             json.dump(ABOUT, f)
+        sheet(f"{t}/far/w+005", 5 + way)
+        got, two = windings.turns_at(windings.Windings(t + "/far", ABOUT), np.array([[100.0, 500 + APART * 65, 500]]), 3.0)
+        assert np.isnan(got).all() and not two.any(), "an unrolling that has nothing near a place has no winding there"
         said = []
         three = [f"{k}={t}/{k}" for k in ("odd", "slips", "right")]
         for what in (["patches.zip", *three, "--chance", "--interval"], ["patches", *three, "--chance", "--interval"], ["patches", three[2], "--within", "130"]):

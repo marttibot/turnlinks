@@ -92,6 +92,7 @@ The values of `CUBE` and `FREE` above are those of `tl_parts.py`; called directl
 
 | Name | Default | Meaning |
 |---|---|---|
+| `TRACED` | by the scan | voxels: so far from the height at which a traced fibre runs a piece of sheet still belongs to it, in `turnlinks.py live` and `tl_marks.py`. 2.2 in scans with voxels of up to 5 µm, 3.0 in coarser ones ([why](CHOICES.md#how-far-from-a-fibre)) |
 | `VZ_CACHE` | `cache/zarr` | headers of the public Zarr volumes and the weights of the ink readers are kept there |
 | `TL_EVAL_STORE` | `cache/eval` | public reference data for the evaluation. `TL_MESH_CACHE`, `TL_PATCH_CACHE`, `TL_METADATA`, `TL_PARIS4` and `TL_0332` move single parts of it |
 | `OMP_NUM_THREADS` | set by the stages | threads of the C++ programs |

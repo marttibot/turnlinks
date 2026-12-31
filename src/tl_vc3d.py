@@ -29,7 +29,7 @@ not ours moves to his store, but not while a fibre is open (see Desk). If VC3D i
 go on when it is open again. While a surface is being edited nothing is touched.
 
 If the session does not watch VC3D's store itself (--watch), its fibres are read here (tl_store.py) and handed over. So the two need
-not see the same files. Nothing else is needed but Python 3.10 or newer.
+not see the same files. Nothing else is needed but Python 3.9 or newer.
 """
 
 import argparse
@@ -48,6 +48,7 @@ import re
 import select
 import shutil
 import socket
+import socketserver
 import sqlite3
 import sys
 import tempfile
@@ -74,14 +75,15 @@ MORE = SLABS + "parts.json"  # further parts, so many that a whole scroll is cov
 KEPT = os.path.join(os.environ.get("LOCALAPPDATA") or os.environ.get("XDG_CACHE_HOME") or os.path.join(os.path.expanduser("~"), ".cache"), "turnlinks")  # those that come as one zip file stay here
 AWAY, SHUT = 45, 12  # seconds: the page in the browser has gone; it has not come back after its connection was closed
 PATIENCE = 2, 5, 10, 20  # seconds, one after the other: GitHub says "too many requests" (429) if a network has asked it very often, and answers again soon
-PAGES = {  # that can solve: the volume that has to be open in VC3D, where the page is, and the planes of the scan if a scroll has several parts
+PAGES = {  # that can solve: the volume that has to be open in VC3D, where the page is, and the planes of the scan if a scroll has several parts. The
+    # parts of whole scrolls come from the list on the web (MORE), and go before those here: these are for want of it, or for --page NAME
     "pherc0332": ("20251211183505", SITE + "turnlinks-data/pherc0332"),
     "pherc0332_best": ("20251211183505", SLABS + "pherc0332_best"),
     "scroll1_slab": ("20260411134726", SITE + "turnlinks-data/scroll1_slab"),
-    "pherc0139_best": ("20260102150214", SLABS + "pherc0139_best", 35136, 43000),
-    "pherc0139_z28992": ("20260102150214", SLABS + "pherc0139_z28992", 28992, 36472),
-    "pherc0139_z21888": ("20260102150214", SLABS + "pherc0139_z21888", 21888, 29368),
-    "pherc0139_z14784": ("20260102150214", SLABS + "pherc0139_z14784", 14784, 22264),
+    "pherc0139_best": ("20260102150214", SLABS + "pherc0139_best"),
+    "pherc0139_z28992": ("20260102150214", SLABS + "pherc0139_z28992"),
+    "pherc0139_z21888": ("20260102150214", SLABS + "pherc0139_z21888"),
+    "pherc0139_z14784": ("20260102150214", SLABS + "pherc0139_z14784"),
     "pherc1451_best": ("20260319101107", SLABS + "pherc1451_best"),
     "phercmanb_best": ("20260323091048", SLABS + "phercmanb_best"),
     "pherc0125": ("20250821151825", SLABS + "pherc0125"),
@@ -98,18 +100,20 @@ PAGES = {  # that can solve: the volume that has to be open in VC3D, where the p
     "pherc1447": ("20250521151220", SITE + "turnlinks/pherc1447"),
     "pherc1545": ("20250821151648", SLABS + "pherc1545"),
 }
-OTHERS = {  # further volumes of these scrolls -> the one in which our pages count, and the matrix (3 rows of 4 numbers) that leads there from it, for
-    # places x y z in voxels. From the registrations of the open data; for the reconstructions of 23 December 2026 from HARMOS
-    # (https://github.com/AndreasHad04/vctomo-align, MIT licence; we have measured them again, and the two differ by 0.6 voxels at most); and for the finer
-    # scan of PHerc. 1203 from scroll-relink (https://github.com/milosontheGIT/scroll-relink, MIT licence)
+OTHERS = {  # further volumes of these scrolls -> the one in which our pages count, and the matrix (3 rows of 4 numbers) that leads from that one to
+    # the further one, for places x y z in voxels. From the registrations of the open data; for the reconstructions of 23 December 2026 from HARMOS
+    # (https://github.com/AndreasHad04/vctomo-align, MIT licence; we have measured them again, and the two differ by 0.6 voxels at most); for the finer
+    # scan of PHerc. 1203 from scroll-relink (https://github.com/milosontheGIT/scroll-relink, MIT licence); and where the open data has none, from the
+    # two scans themselves (src/eval/find_matrix.py). Two scrolls have bent between their scans, and no single matrix fits: they have two, and
+    # between them the plane of our scan from which on the second one leads
     "20261202110721": ("20250821151825", "0.999956025 0.000009997 0 0.123 -0.000005832 0.999911807 0.000001234 0.377 -0.000031915 0.00004464 1.002766466 -1.909"),  # PHerc. 125
     "20261223220532": ("20250821151825", "0.999793713 0.000011102 0.00002402 0.858 -0.000011102 0.999816187 0.000002075 1.263 -0.000024091 -0.000002081 1.002752047 -1.594"),  # PHerc. 125
     "20250728140407": ("20260102150214", "-0.256932576 -0.009821996 0.002777975 6680.131 0.009807284 -0.256944329 -0.001402262 6691.562 0.002829475 -0.001295203 0.25711642 622.367"),  # PHerc. 139
     "20250820105138": ("20260102150214", "-1.003140503 -0.0353652 0.009045971 26579.813 0.038591345 -1.001430306 -0.006993071 26628.846 0.008422159 -0.009200896 1.002958283 -9485.599"),  # PHerc. 139
-    "20250822062710": ("20260102150214", "-1.001292239 -0.036756794 0.008814373 26454.948 0.035958782 -1.001480132 -0.007372986 26515.26 0.00950572 -0.007009391 1.002056481 -32299.618"),  # PHerc. 139
+    "20250822062710": ("20260102150214", "-1.002050793 -0.036497285 0.009431793 26436.804 0.036644444 -1.002032413 -0.00730529 26512.972 0.009394476 -0.006918729 1.001839343 -32296.867"),  # PHerc. 139; from the scans themselves: 19 um nearer than the published one
     "20251107132835": ("20260102150214", "-0.256932576 -0.009821996 0.002777975 6680.131 0.009807284 -0.256944329 -0.001402262 6691.562 0.002829475 -0.001295203 0.25711642 622.367"),  # PHerc. 139
     "20251107135911": ("20260102150214", "-0.256932576 -0.009821996 0.002777975 6680.131 0.009807284 -0.256944329 -0.001402262 6691.562 0.002829475 -0.001295203 0.25711642 622.367"),  # PHerc. 139
-    "20260319133050": ("20260102150214", "-1.001292239 -0.036756794 0.008814373 26454.948 0.035958782 -1.001480132 -0.007372986 26515.26 0.00950572 -0.007009391 1.002056481 -32299.618"),  # PHerc. 139
+    "20260319133050": ("20260102150214", "-1.002050793 -0.036497285 0.009431793 26436.804 0.036644444 -1.002032413 -0.00730529 26512.972 0.009394476 -0.006918729 1.001839343 -32296.867"),  # PHerc. 139; from the scans themselves: 19 um nearer than the published one
     "20260319133554": ("20260102150214", "-1.003140503 -0.0353652 0.009045971 26579.813 0.038591345 -1.001430306 -0.006993071 26628.846 0.008422159 -0.009200896 1.002958283 -9485.599"),  # PHerc. 139
     "20260413113053": ("20260102150214", "2.127192961 0.002103345 0.000873356 -12239.462 -0.002633982 2.127135155 -0.003496042 -9812.424 -0.001127386 0.003801402 2.127368258 -24301.155"),  # PHerc. 139
     "20260930100252": ("20260102150214", "1 0 0 0 0 1 0 0 0 0 1 0"),  # PHerc. 139
@@ -122,15 +126,26 @@ OTHERS = {  # further volumes of these scrolls -> the one in which our pages cou
     "20231117143551": ("20251211183505", "-0.156195995 -0.263887077 -0.000038942 5085.418 -0.263633322 0.155952778 0.011618343 2514.186 -0.00986729 0.005922691 -0.305139912 10375.546"),  # PHerc. 332
     "20231201141544": ("20251211183505", "-0.375387873 -0.636104713 -0.000558836 12419.265 -0.635873354 0.375925836 0.028217526 6673.771 -0.023125443 0.014728472 -0.738361225 24938.043"),  # PHerc. 332
     "20261223203033": ("20250821151737", "0.999900411 0.000016597 0.000020488 0.213 -0.000016597 0.999939696 -0.000028801 0.6 -0.000020546 0.000028881 1.002705336 -36.819"),  # PHerc. 358
+    "20261230164357": ("20250521135224", "0.999941001 0.00001609 -0.000002409 -0.296 -0.000019032 0.999920154 -0.000028194 0.598 -0.000021268 0.000056832 1.003312056 -78.211"),  # PHerc. 800; from the scans themselves
     "20261223203449": ("20250821151723", "0.999983145 0.000010493 -0.000003656 1.098 -0.000010493 0.999970313 0.000002666 1.097 0.000003666 -0.000002673 1.00269661 -2.409"),  # PHerc. 813
+    "20250804134230": ("20260309142202", "-0.25646627 -0.017132398 0.003102689 6198.669 0.017156653 -0.256463025 -0.002822518 6172.868 0.003332328 -0.002661766 0.257041552 202.987"),  # PHerc. 814
+    "20260521123630": ("20260309142202", "2.12773263 0.009022654 -0.000757157 -15448.276 -0.007915229 2.126881838 0.003226283 -14440.677 0.000961988 -0.003807929 2.127345706 -8284.496"),  # PHerc. 814
+    "20261223201937": ("20260309142202", "-0.256575686 -0.017154276 0.003104626 6201.764 0.017156346 -0.256579171 -0.002831048 6176.482 0.003337467 -0.002677843 0.257711257 153.009"),  # PHerc. 814
     "20260319130212": ("20250820131727", "3.896688376 -0.001471013 -0.001443138 95.801 0.001650114 3.896684688 0.005365572 -136.708 0.000978594 -0.004550011 3.896203611 -30916.523"),  # PHerc. 1203
     "20261223201356": ("20250820131727", "1.000083073 0.000007809 -0.000001799 0.287 -0.000007809 1.000014907 -0.000014252 0.771 0.000001803 0.00001429 1.002647733 -2.16"),  # PHerc. 1203
     "20261223210333": ("20250521120456", "0.999893965 0.000019458 0.000003018 0.323 -0.000019459 0.999912528 -0.00000838 0.566 -0.000003029 0.000008408 1.003335105 -74.606"),  # PHerc. 1218
     "20261223155235": ("20250521151220", "0.999961848 0.000013303 0.000000703 0.075 -0.000013304 0.999989416 -0.000001772 0.144 -0.000000705 0.000001778 1.00336294 -78.46"),  # PHerc. 1447
+    "20261223111419": ("20250521151220", "-1.061663887 -0.01127208 0.002917262 8964.429 0.011252 -1.061903712 -0.005772998 9191.747 0.002930367 -0.005429274 1.062324376 -1120.349  10036  -1.061894107 -0.012139288 0.001897656 8977.689 0.012165198 -1.061745075 -0.000401797 9133.139 0.001806192 -0.00028562 1.062375174 -1135.347"),  # PHerc. 1447, the new scan of December 2026; from the scans themselves
+    "20250521151225": ("20260319101107", "-0.278545687 -0.007381597 0.00275083 5816.701 0.00740486 -0.278644554 0.00168147 5402.97 0.002674493 0.00176087 0.278458635 213.669  34810  -0.278708863 -0.00759979 0.000611183 5897.815 0.007602155 -0.278680304 -0.002505115 5542.896 0.000754623 -0.002531246 0.278612725 277.604"),  # PHerc. 1451; from the scans themselves
+    "20261230165643": ("20260319101107", "-0.278540929 -0.007390617 0.002747462 5817.375 0.00741392 -0.278627515 0.001682736 5403.164 0.002672969 0.001798024 0.27938476 156.86  34810  -0.278702471 -0.007565857 0.00060689 5898.221 0.007603731 -0.278620133 -0.002511675 5543.025 0.000718823 -0.002489702 0.279526571 221.483"),  # PHerc. 1451, the same scan as the one above, reconstructed anew; from the scans themselves
     "20230205180739": ("20260411134726", "-0.238410718 -0.193624005 0.002133875 11024.044 -0.193695823 0.238500107 -0.003964264 2861.834 -0.000839074 0.004538179 0.306574366 -9057.071"),  # Scroll 1
     "20260310170716": ("20260411134726", "0.052756712 -0.000047521 0.000007197 269.711 0.000026126 0.052746071 -0.00000467 269.344 -0.000006158 0.000022993 0.052705163 68.292"),  # Scroll 1
+    "20260310173927": ("20260411134726", "0.052776002 -0.000038109 -0.000001587 269.564 0.00003157 0.052774426 0.000000402 268.402 0.00000531 0.000002908 0.052711298 68.017"),  # Scroll 1; from the scans themselves
     "20260323153942": ("20260411134726", "0.99896481 -0.013772759 0.000456153 -9142.041 0.012412039 0.999683102 0.000743619 -9802.955 0.000236159 -0.001624615 0.999936665 -42114.321"),  # Scroll 1
     "20260608103018": ("20260411134726", "2.123717915 -0.027526081 -0.00090494 -12151.331 0.027154761 2.123689476 0.004867566 -11960.407 0.000469651 -0.005287501 2.124245821 -59629.885"),  # Scroll 1
+}
+NOT_YET = {  # volumes whose places nobody has led to one of these yet: the scroll, and the volume to open instead
+    "20230206171837": ("Scroll 1", "20260411134726"),
 }
 DIGITS, MANY = 2, 40  # of the positions that are handed over, in voxels of the scan; fibres at a time
 
@@ -140,7 +155,8 @@ def scan_of(volume):
     the matrix that leads there from ours, or none if a place is the same in both"""
     one = str(volume or "")[:14]
     ours, m = OTHERS.get(one, (one, ""))
-    return ours, [float(v) for v in m.split()] or None
+    m = [float(v) for v in m.split()]
+    return ours, (m[:12] + [0, 0, 1] + m[12:] if len(m) > 12 else m) or None
 
 
 def frame_of(state, ours=None):
@@ -156,15 +172,25 @@ def frame_of(state, ours=None):
     return base, *scan_of(base)
 
 
+def holds(m, p):
+    """The matrix that leads the place x y z. If there are two, four numbers a b c d stand between them: the second one leads where ax + by + cz >= d"""
+    return m if len(m) == 12 or m[12] * p[0] + m[13] * p[1] + m[14] * p[2] < m[15] else m[16:]
+
+
 def through(m, p):
-    """A place x y z, led through a matrix"""
+    """A place x y z, led through a matrix, or through that one of two that holds there"""
+    m = m and holds(m, p)
     return [m[i] * p[0] + m[i + 1] * p[1] + m[i + 2] * p[2] + m[i + 3] for i in (0, 4, 8)] if m else list(p)
 
 
 def inverse(m):
-    """The matrix that leads back"""
+    """The matrix that leads back, or both, and the same plane between them"""
     if not m:
         return None
+    if len(m) > 12:
+        below, (a, b, c, d) = inverse(m[:12]), m[12:16]
+        x, y, z, w = (a * below[k] + b * below[k + 4] + c * below[k + 8] for k in range(4))
+        return [*below, x, y, z, d - w, *inverse(m[16:])]
     a, b, c, p, d, e, f, q, g, h, i, r = m
     n = [e * i - f * h, c * h - b * i, b * f - c * e, f * g - d * i, a * i - c * g, c * d - a * f, d * h - e * g, b * g - a * h, a * e - b * d]
     size = a * n[0] + b * n[3] + c * n[6]
@@ -323,10 +349,31 @@ class Session:
 
 
 class Server(http.server.ThreadingHTTPServer):
+    def server_bind(self):
+        """Without asking for the full name of this computer, as Python does here: on a Mac the answer can take half a minute"""
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
+
     def handle_error(self, request, address):
         """A page that is closed while something is on its way is no error"""
         if not isinstance(sys.exc_info()[1], OSError):
             super().handle_error(request, address)
+
+
+def why(e):
+    """What has gone wrong on the web, and what helps where Python knows no certificates: the one of python.org on a Mac, at first"""
+    more = '. This Python knows no certificates yet: open "Install Certificates.command" in its folder under Applications once, or start with /usr/bin/python3'
+    return f"{e}{more if sys.platform == 'darwin' and 'CERTIFICATE_VERIFY_FAILED' in str(e) else ''}"
+
+
+@contextlib.contextmanager
+def passing(folder):
+    """A folder in this one that goes away afterwards. On Windows a virus scanner may still look into a file of it, and then that stays"""
+    new = tempfile.mkdtemp(dir=folder)
+    try:
+        yield new
+    finally:
+        shutil.rmtree(new, ignore_errors=True)
 
 
 def at_hand(source):
@@ -347,7 +394,7 @@ def at_hand(source):
         return folder
     try:
         os.makedirs(KEPT, exist_ok=True)
-        with tempfile.TemporaryDirectory(dir=KEPT, ignore_cleanup_errors=True) as new:  # on Windows a virus scanner may still look into a file
+        with passing(KEPT) as new:
             file = fetched(source, name, os.path.join(new, "zip")) if web else source
             with zipfile.ZipFile(file) as z:
                 z.extractall(os.path.join(new, "page"))
@@ -387,7 +434,7 @@ def fetched(source, name, file):
             return file
         except (OSError, http.client.HTTPException) as e:
             if wait is None or getattr(e, "code", 429) not in (429, 500, 502, 503, 504):
-                raise Trouble(f"{source} does not come: {e}") from None
+                raise Trouble(f"{source} does not come: {why(e)}") from None
             time.sleep(wait)
 
 
@@ -403,6 +450,7 @@ class Page:
         self.seen, self.which, self.met, self.fresh, self.news = 0.0, None, None, False, dict(turn=0, came=0)
         self.old, self.shut, self.lost = set(), None, {}  # pages in whose place another one has come; since when nobody waits for work any more, and
         # since when the page has gone that had begun with a piece of work
+        self.homes = set()  # the addresses under which the page was fetched here. A tab that is left from an earlier start asks at the same port, too
         for port in range(port, port + 20):
             try:
                 server = Server(("127.0.0.1", port), self.answerer())
@@ -412,7 +460,7 @@ class Page:
         else:
             raise Trouble("no port is free for the page")
         threading.Thread(target=server.serve_forever, daemon=True).start()
-        self.address = f"http://127.0.0.1:{port}/?vc3d"
+        self.address = f"http://127.0.0.1:{port}/?vc3d={uuid.uuid4().hex[:6]}"  # another one for every start
         print(f"open {self.address} in a browser and leave the page open: it does the solving" + " (up to 71 MB come from the web, once)" * ("://" in self.source), flush=True)
         if browser:
             webbrowser.open(self.address)
@@ -431,7 +479,8 @@ class Page:
         self.met = self.which
         if "z0" in self.about:
             low, high = (round((self.about[k] + e) * self.about["unit"] / self.about["um"]) - e for k, e in (("z0", 0), ("z1", 1)))
-            print(f"the page is ready: {self.about['scroll']}, planes {low:,} to {high:,}, {self.about['pieces']:,} pieces of sheet", flush=True)
+            scan = re.search(r"\d{14}", str(self.about.get("volume")))  # another one may be open in VC3D, whose planes are counted differently
+            print(f"the page is ready: {self.about['scroll']}, planes {low:,} to {high:,}{f' of scan {scan[0]}' * bool(scan)}, {self.about['pieces']:,} pieces of sheet", flush=True)
 
     def turn_to(self, source):
         """The same address shows another part of the scroll. The page loads itself again; if it is too old to know how, a new one opens"""
@@ -486,7 +535,7 @@ class Page:
                 if path == "/vc3d/next":
                     if not self.ours():
                         return self.send({}, 403)
-                    one = page.next(query, self.waits)
+                    one = page.next(query, self.waits, home=self.headers.get("Referer", "").partition("?")[2])
                     self.given = one.get("id")
                     try:
                         return self.send(one)
@@ -494,6 +543,8 @@ class Page:
                         page.back(one, query)
                         raise
                 name = path.strip("/") or "index.html"
+                if name == "index.html":
+                    page.homes.add(query)
                 if not re.fullmatch(r"[\w-][\w./-]*", name) or ".." in name:
                     return self.send({}, 404)
                 try:
@@ -502,8 +553,8 @@ class Page:
                     code = getattr(e, "code", 502 if "://" in page.source else 404)
                     if name != "index.html":
                         return self.send({}, code)
-                    print(f"the page does not come from {page.source}: {e}", flush=True)
-                    return self.send(f"The page does not come from {page.source}: {e}. Load it again.".encode(), code, **{"Content-Type": "text/plain; charset=utf-8"})
+                    print(f"the page does not come from {page.source}: {why(e)}", flush=True)
+                    return self.send(f"The page does not come from {page.source}: {why(e)}. Load it again.".encode(), code, **{"Content-Type": "text/plain; charset=utf-8"})
                 with source:  # in parts: the page shows how much has come, and if nothing more comes, it asks again from there (unpack() in web/in_page.js)
                     self.send_response(code)
                     for k, v in dict({"Cache-Control": "no-cache", "Connection": "close"}, **more).items():
@@ -545,11 +596,13 @@ class Page:
                 time.sleep(wait)
         return r.status, dict({"Content-Type": kind}, **{k: r.headers[k] for k in ("Content-Length", "Content-Range", "ETag") if r.headers.get(k)}), r
 
-    def next(self, which, waits=lambda: True, seconds=25):
+    def next(self, which, waits=lambda: True, seconds=25, home=""):
         """Something for the page to do, as soon as there is something. which: says which page asks, it may have been loaded again. waits:
-        whether it still waits for an answer"""
+        whether it still waits for an answer. home: what stands behind the ? in its address, where the browser says it"""
         with self.turn:
             end = time.time() + seconds
+            if home and home not in self.homes:  # left open from an earlier start of this program, perhaps with another scroll
+                self.old.add(which)
             while which in self.old and time.time() < end and waits():  # an older tab, perhaps in another browser, that has not heard of the new one.
                 self.turn.wait(1)  # It gets no work any more: it may show another part
             if which in self.old:
@@ -674,7 +727,7 @@ class Desk:
         others as if there were no difference"""
         shown = str((self.state.get("volume") or {}).get("id"))[:14]
         (ours, m), (its, there) = scan_of(shown), scan_of(self.open)
-        if not self.again or not shown.startswith("20261223") or not m or its != ours or shown == str(self.open)[:14]:
+        if not self.again or not shown.startswith("20261223") or not m or len(m) > 12 or its != ours or shown == str(self.open)[:14]:
             return ""
         start, *ends = (through(there, through(inverse(m), p)) for p in ((0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1)))
         rows = " / ".join(" ".join(f"{v:.7f}" for v in (*(e[k] - start[k] for e in ends), start[k])) for k in range(3))
@@ -838,7 +891,7 @@ class Desk:
         new = [through(self.matrix, p) if p[2] > 0 else p for p in zip(*old)]
         for k, values in zip("xyz", zip(*new)):
             raw[k][8:end] = array.array("f", values).tobytes()
-        a, b, c, _, d, e, f, _, g, h, i, _ = self.matrix
+        a, b, c, _, d, e, f, _, g, h, i, _ = self.matrix[:12]
         size = abs(a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g)) ** (1 / 3)  # of a voxel of ours, in voxels there
         there = [q for q, p in zip(new, zip(*old)) if p[2] > 0]
         meta["scale"] = [v / size for v in meta["scale"]]
@@ -1028,7 +1081,10 @@ def more_parts():
                     PAGES.update({name: (volume, where, low, high) for name, low, high, where in parts})
             MORE = None
         except (OSError, http.client.HTTPException, ValueError) as e:
-            MORE = None if getattr(e, "code", 0) == 404 else MORE  # else it is asked for again the next time
+            if getattr(e, "code", 0) == 404:
+                MORE = None
+            else:  # it is asked for again the next time
+                print(f"the list with all parts of the whole scrolls does not come: {why(e)}", flush=True)
 
 
 def part_at(volume, z=None):
@@ -1051,7 +1107,7 @@ def once_there(place=None):
             return Bridge(place)
         except Nobody:
             if not told:
-                how = '& "C:\\...\\VC3D.exe" --agent-bridge' if WINDOWS else "open -a VC3D --args --agent-bridge" if sys.platform == "darwin" else "./VC3D-...-linux-x86_64.AppImage VC3D --agent-bridge"
+                how = '& "C:\\...\\VC3D.exe" --agent-bridge     (in PowerShell)' if WINDOWS else "open -a VC3D --args --agent-bridge" if sys.platform == "darwin" else "./VC3D-...-linux-x86_64.AppImage VC3D --agent-bridge"
                 print(f"No VC3D with a bridge is running yet. Start it like this, and this goes on by itself (if it is open without --agent-bridge, close it first):\n  {how}", flush=True)
             told = True
             time.sleep(1)
@@ -1075,9 +1131,12 @@ def page_for(name, bridge):
             parts = sorted(PAGES[key][2:] for key in own if PAGES[key][2:])
             if len(PAGES[best]) > 2 and len(parts) > 1:
                 low, high = PAGES[best][2:]
-                print(f"this scroll is ready in {len(parts)} parts, planes {parts[0][0]:,} to {max(q[1] for q in parts):,}. This one is planes {low:,} to {high:,}" + ", at the focus point" * bool(focus and low <= focus["z"] <= high) + ". Click or trace in another one, and it is loaded", flush=True)
+                print(f"this scroll is ready in {len(parts)} parts, planes {parts[0][0]:,} to {max(q[1] for q in parts):,} of scan {PAGES[best][0]}. This one is planes {low:,} to {high:,}" + ", at the focus point" * bool(focus and low <= focus["z"] <= high) + ". Click or trace in another one, and it is loaded", flush=True)
             return PAGES[best][1]
-        if volume != told:
+        if volume != told and volume in NOT_YET:
+            scroll, better = NOT_YET[volume]
+            print(f"VC3D has the volume {volume} of {scroll} open, and TurnLinks cannot find its places in that one yet. Open {better} instead, and this goes on by itself", flush=True)
+        elif volume != told:
             has = f"VC3D has the volume {volume} open, and there is no page for it" if volume else "No volume is open in VC3D"
             print(f"{has}. As soon as you open one of these, this goes on:", *known(), sep="\n", flush=True)
         told = volume
@@ -1227,9 +1286,9 @@ def follow(address, place=None, wide=60.0, high=12.0, flat=True, folder=None, do
                 more, note = left_it(sheet.get("leaves") or ())  # now is the best moment to look at a trace again
                 if not more and far > ASIDE:
                     note = f", {far:.1f} mm beside"
-                    more = f". It runs {far:.1f} mm beside this place: the numbers do not fit together here, because of a fold or a wrong one"
+                    more = f". It misses this place by {far:.1f} mm, because the numbers do not fit together here: look for a fold, or a wrong winding number"
                 elif not more and apart > ASIDE:
-                    more = f". Most pieces of sheet with this number lie {apart:.1f} mm beside this place: a fold, or a wrong number"
+                    more = f". Most pieces of sheet with this number lie {apart:.1f} mm beside this place: a fold, or a wrong winding number"
                 desk.show(f"winding {sheet['winding_shown']} {name}", sheet.pop("files"), at, flat, note)
                 say(f"winding {sheet['winding_shown']}, {sheet['area_cm2']:.0f} cm2 of it{what} (surface {made:.1f} s, VC3D {time.time() - t - made:.1f} s){more}")
                 if dots and last:
@@ -1285,7 +1344,9 @@ def main():
             print(why or desk.end() or "the project is as it was before. Only our store is still in its list of stores, empty")
             return
         bridge = once_there(a.bridge)
-        follow(a.live if a.page is None else Page(page_for(a.page, bridge)), a.bridge, a.wide, a.high, not a.lines, a.folder, a.dots, a.next)
+        page = a.live if a.page is None else Page(page_for(a.page, bridge))
+        bridge.line.close()  # follow() opens one of its own
+        follow(page, a.bridge, a.wide, a.high, not a.lines, a.folder, a.dots, a.next)
     except Trouble as e:
         sys.exit(str(e))
     except KeyboardInterrupt:

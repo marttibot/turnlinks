@@ -92,12 +92,20 @@ def main():
     a = ap.parse_args(sys.argv[cut + 1 :])
     os.makedirs(a.out, exist_ok=True)
     home = tempfile.mkdtemp()
-    os.environ.update(HOME=home, XDG_CACHE_HOME=home + "/.cache", XDG_CONFIG_HOME=home + "/.config", XDG_DATA_HOME=home + "/.local/share", USERPROFILE=home)
+    if os.name != "nt":  # there VC3D asks Windows for the home of its user, whatever we say
+        os.environ.update(HOME=home, XDG_CACHE_HOME=home + "/.cache", XDG_CONFIG_HOME=home + "/.config", XDG_DATA_HOME=home + "/.local/share")
     import tl_vc3d
 
     program = Program("VC3D", [*vc3d, "--agent-bridge"], env=dict(os.environ, QT_QPA_PLATFORM=os.environ.get("QT_QPA_PLATFORM", "offscreen")))
-    program.wait("VC3D-AGENT-BRIDGE: listening")
-    bridge, begun = tl_vc3d.Bridge(), time.time()
+    bridge, begun = None, time.time()
+    while bridge is None:  # on Windows a program with a window says nothing here, so it is asked
+        try:
+            bridge = tl_vc3d.Bridge()
+        except tl_vc3d.Nobody as e:
+            if program.run.poll() is not None or time.time() > begun + 240:
+                raise SystemExit(f"{e}. VC3D: {program.run.poll()}, its last lines: {[*program.lines.queue][-6:]}") from None
+            time.sleep(1)
+    begun = time.time()
     print("VC3D", bridge.about, flush=True)
     bridge.ask("catalog.list_samples", refresh=True)  # as the window of the catalogue does it
     if a.first:
@@ -126,7 +134,7 @@ def main():
         print("chosen:", bridge.ask("state.get")["volume"]["id"], flush=True)
     state = bridge.ask("state.get")
     base, ours, m = tl_vc3d.frame_of(state)  # places and fibre are given in the voxels of the volume in which our page counts, and VC3D may count in others
-    size = lambda m: abs(np.linalg.det(np.reshape(m, (3, 4))[:, :3])) ** (1 / 3) if m else 1.0
+    size = lambda m: abs(np.linalg.det(np.reshape(m[:12], (3, 4))[:, :3])) ** (1 / 3) if m else 1.0
     um = state["volume"]["voxelSize"] * size(tl_vc3d.scan_of(state["volume"]["id"])[1]) / size(m)
     there = lambda q: tl_vc3d.through(m, q)
     print(f"VC3D counts in the voxels of {base} ({um:.3f} um), our page in those of {ours}", flush=True)
@@ -182,7 +190,7 @@ def main():
         assert np.mean(along < 0.1) > 0.6, along
         if a.pieces:
             assert f": {a.pieces:,} pieces" in line, line
-    ours.run.send_signal(2)
+    ours.run.terminate() if os.name == "nt" else ours.run.send_signal(2)  # on Windows Ctrl-C would reach this program, too
     ours.run.wait(60)
     state = bridge.ask("state.get")
     print("afterwards:", state["routes"], [s["name"] for s in bridge.ask("segments.list")["segments"]], flush=True)
