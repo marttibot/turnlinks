@@ -1,0 +1,37 @@
+name: How far apart are the numbered points?
+
+# How many millimetres of fibre are 60 of the numbered points of the team (src/tl_numbered.py)? Only aggregated numbers.
+on:
+  push:
+    branches: [spacing]
+    paths: [.github/workflows/spacing.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  spacing:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: |
+          python - <<'P'
+          import sys; sys.path[:0] = ["src/eval", "src"]
+          import numpy as np, anchors
+          p, w, name = anchors.load()
+          far, long, many = [], [], []
+          for f in np.unique(name):
+              q = p[name == f]; d = np.linalg.norm(np.diff(q, axis=0), axis=1) * 19.2e-3
+              far += d.tolist(); long.append(d[d < 5].sum()); many.append(len(q))
+          far, long, many = np.array(far), np.array(long), np.array(many)
+          print(len(p), "points,", len(many), "fibres; mm from one point to the next: quartiles", np.percentile(far, [5, 25, 50, 75, 95]).round(3), "over 5 mm:", int((far > 5).sum()))
+          print("mm of fibre with a number:", long.sum().round(), "in all,", np.median(long).round(1), "median;", "points for a fibre: median", np.median(many), "; mm for a point:", (long.sum() / many.sum()).round(3))
+          P
