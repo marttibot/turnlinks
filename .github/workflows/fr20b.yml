@@ -1,0 +1,60 @@
+name: Why our program had put the team's fit FR20 too low
+
+# Until noon of 31 December our benchmark had read coarse grids with gaps. Here the surfaces of FR20 on three grids (48, 96 and 192 um), by the program as it was (d39bfb4)
+# and as it is. Numbers only.
+on:
+  push:
+    branches: [correct]
+    paths: [.github/workflows/fr20b.yml]
+
+permissions:
+  contents: read
+
+env:
+  TEAM: https://dl.ash2txt.org/datasets/spiral_datasets/PHerc0332/20251211183505
+
+jobs:
+  fr20:
+    name: FR20, seed ${{ matrix.seed }}, before and after
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [1]
+    env:
+      SEED: ${{ matrix.seed }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt && make -j4
+      - name: Its surfaces
+        run: |
+          curl -sSfL --retry 8 -o fit.ckpt "$TEAM/fr20/results/s$SEED/checkpoint_fitted.ckpt"; curl -sSfL --retry 8 -o umbilicus.json "$TEAM/umbilicus/umbilicus.json"; curl -sSfL --retry 8 -o anchors.json "$TEAM/anchors/anchors_train_records.json"; ls -l fit.ckpt
+          g++ -O3 -march=x86-64-v3 -fopenmp -shared -fPIC -std=c++17 -o .github/fr20/liblift.so .github/fr20/lift.cpp
+          python .github/fr20/fr20.py --try
+          time python .github/fr20/fr20.py fit.ckpt umbilicus.json fine --step 5; du -sh fine
+      - name: By the program as it was and as it is, on three grids
+        run: |
+          python - <<'END'
+          import glob, os, json
+          import tifffile
+          for f in glob.glob("fine/*/[xyz].tif"):
+              x = tifffile.imread(f)
+              for n in (2, 4):
+                  to = f.replace("fine", f"by{n}", 1); os.makedirs(os.path.dirname(to), exist_ok=True); tifffile.imwrite(to, x[::n, ::n])
+          for f in glob.glob("fine/*/meta.json"):
+              for n in (2, 4):
+                  json.dump(dict(json.load(open(f)), scale=[0.05 / n] * 2), open(f.replace("fine", f"by{n}", 1), "w"))
+          END
+          git fetch -q --depth 1 origin d39bfb458bf03559288647fdcf9aba27d31672e0
+          cp src/eval/windings.py now.py; git show d39bfb4:src/eval/windings.py > was.py; diff was.py now.py || true
+          cp was.py src/eval/windings.py
+          python src/eval/benchmark_0332.py was-96um=by2 was-192um=by4 & python .github/fr20/parts.py was-96um=by2 | grep -v EVERY; wait
+          cp now.py src/eval/windings.py
+          python src/eval/benchmark_0332.py now-192um=by4 & python .github/fr20/parts.py now-96um=by2 | grep -v EVERY; wait
