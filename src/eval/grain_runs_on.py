@@ -149,11 +149,12 @@ def fits(a, b, mm):
     return (float(q[r]), float(abs(int(np.nanargmax(q)) - r) * mm <= ONCE)) if np.isfinite(q[r]) else (np.nan, np.nan)
 
 
-def judge(stays, before, after, others, good, common, side, mm):
-    """As in lines_run_on.py. Answers what the two halves have in common, and their profiles; or None if too little is left"""
+def judge(stays, before, after, others, good, common, side, mm, fibre=True):
+    """As in lines_run_on.py. Answers what the two halves have in common, and their profiles; or None if too little is left. fibre: the
+    place itself lies on a traced fibre, and is left out"""
     at = np.arange(len(stays[0]))
     row = np.minimum((at * mm).astype(int), len(good) - 1)
-    clear = np.abs(at * mm - AROUND) > FREE[0]  # the place itself lies on a fibre
+    clear = np.abs(at * mm - AROUND) > FREE[0] if fibre else True
     good, common = good[row] & clear, common[row] & clear
     best = (0.0, None, None)
     for slope in SLOPES:

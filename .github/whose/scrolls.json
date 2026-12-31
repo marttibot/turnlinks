@@ -1,0 +1,80 @@
+[
+ {
+  "scroll": "PHerc0125",
+  "volume": "20250821151825",
+  "ours": "https://github.com/marttibot/turnlinks-data/raw/main/PHerc0125_best_windings_1.zip https://github.com/marttibot/turnlinks-data/raw/main/PHerc0125_best_windings_2.zip",
+  "theirs": "https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc0125-windings.tar.xz"
+ },
+ {
+  "scroll": "PHerc0191",
+  "volume": "20250821151635",
+  "ours": "https://github.com/marttibot/turnlinks-data/raw/main/PHerc0191_best_windings_1.zip https://github.com/marttibot/turnlinks-data/raw/main/PHerc0191_best_windings_2.zip",
+  "theirs": "https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc0191-windings.tar.xz"
+ },
+ {
+  "scroll": "PHerc0211",
+  "volume": "20250821151803",
+  "ours": "https://github.com/marttibot/turnlinks-data/raw/main/PHerc0211_best_windings.zip",
+  "theirs": "https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc0211-windings.tar.xz"
+ },
+ {
+  "scroll": "PHerc0257",
+  "volume": "20250821151750",
+  "ours": "https://github.com/marttibot/turnlinks-data/raw/main/PHerc0257_best_windings.zip",
+  "theirs": "https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc0257-windings.tar.xz"
+ },
+ {
+  "scroll": "PHerc0268",
+  "volume": "20251110183117",
+  "ours": "https://github.com/marttibot/turnlinks/releases/download/whole/PHerc0268_windings.zip",
+  "theirs": "https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc0268-windings.tar.xz"
+ },
+ {
+  "scroll": "PHerc0358",
+  "volume": "20250821151737",
+  "ours": "https://github.com/marttibot/turnlinks-data/raw/main/PHerc0358_best_windings.zip",
+  "theirs": "https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc0358-windings.tar.xz"
+ },
+ {
+  "scroll": "PHerc0800",
+  "volume": "20250521135224",
+  "ours": "https://github.com/marttibot/turnlinks-data/raw/main/PHerc0800_best_windings_1.zip https://github.com/marttibot/turnlinks-data/raw/main/PHerc0800_best_windings_2.zip",
+  "theirs": "https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc0800-windings.tar.xz"
+ },
+ {
+  "scroll": "PHerc0813",
+  "volume": "20250821151723",
+  "ours": "https://github.com/marttibot/turnlinks-data/raw/main/PHerc0813_best_windings.zip",
+  "theirs": "https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc0813-windings.tar.xz"
+ },
+ {
+  "scroll": "PHerc0826",
+  "volume": "20250821151701",
+  "ours": "https://github.com/marttibot/turnlinks-data/raw/main/PHerc0826_best_windings.zip",
+  "theirs": "https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc0826-windings.tar.xz"
+ },
+ {
+  "scroll": "PHerc1203",
+  "volume": "20250820131727",
+  "ours": "https://github.com/marttibot/turnlinks-data/raw/main/PHerc1203_best_windings.zip",
+  "theirs": "https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc1203-windings.tar.xz"
+ },
+ {
+  "scroll": "PHerc1218",
+  "volume": "20250521120456",
+  "ours": "https://github.com/marttibot/turnlinks-data/raw/main/PHerc1218_best_windings.zip",
+  "theirs": "https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc1218-windings.tar.xz"
+ },
+ {
+  "scroll": "PHerc1447",
+  "volume": "20250521151220",
+  "ours": "https://github.com/marttibot/turnlinks-data/raw/main/PHerc1447_best_windings.zip",
+  "theirs": "https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc1447-windings.tar.xz"
+ },
+ {
+  "scroll": "PHerc1545",
+  "volume": "20250821151648",
+  "ours": "https://github.com/marttibot/turnlinks-data/raw/main/PHerc1545_best_windings.zip",
+  "theirs": "https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc1545-windings.tar.xz"
+ }
+]

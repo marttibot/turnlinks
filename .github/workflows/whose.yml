@@ -1,0 +1,53 @@
+name: Where two unrollings part, on whose sheet does the papyrus run on?
+
+# First only at places where the two agree, to choose the measure. Numbers only.
+on:
+  push:
+    branches: [whose]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: whose
+  cancel-in-progress: true
+
+jobs:
+  list:
+    runs-on: ubuntu-24.04
+    outputs:
+      scrolls: ${{ steps.s.outputs.scrolls }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: s
+        run: echo "scrolls=$(jq -c . .github/whose/scrolls.json)" >> "$GITHUB_OUTPUT"
+
+  ask:
+    name: ${{ matrix.s.scroll }}
+    needs: list
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        s: ${{ fromJSON(needs.list.outputs.scrolls) }}
+    env:
+      S: ${{ matrix.s.scroll }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt && make -j4
+      - name: Both unrollings
+        run: |
+          mkdir ours theirs got
+          for a in ${{ matrix.s.ours }}; do curl -sSfL --retry 8 -o o.zip "$a" && unzip -q -o o.zip -d ours && rm o.zip; done
+          curl -sSfL --retry 8 -o t.tar.xz "${{ matrix.s.theirs }}" && tar -xf t.tar.xz -C theirs && rm t.tar.xz
+          for f in ours theirs; do echo "$f=$(dirname "$(dirname "$(find $f -name z.tif | head -n 1)")")" >> "$GITHUB_ENV"; done; df -h . | tail -1
+      - run: python src/eval/whose_sheet.py "TurnLinks=$ours" "sheetwalk=$theirs" --parts $(python .github/whose/parts.py ${{ matrix.s.volume }} 3) --places 90 --look
