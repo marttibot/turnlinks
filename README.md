@@ -13,13 +13,13 @@ Automatic unrollers still slip onto the neighbouring layer of papyrus, a **sheet
 | | |
 |---|---|
 | **Fibres that it was not given** | Of 172 numbered fibres of PHerc. 332, a fifth held back at a time, 2 instead of 19 lie mostly on a wrong winding when it corrects `scrollturns`, and 18 instead of 109 when it corrects `max-unroll` ([the test](#how-good-is-it)) |
-| **The team's own spiral fit** | A fit with the inputs of `scrollturns` passes the team's `promote.py`, against its present recipe, only after TurnLinks has corrected their winding numbers. Most of the gain is the work of `scrollturns` ([the fits](#in-the-teams-own-spiral-fit)) |
+| **The team's own spiral fit** | With the rays, patches and winding numbers of `scrollturns` the team's fit of PHerc. 332 does not pass its own `promote.py` against the present recipe. Once TurnLinks has corrected these numbers, it does. Most of the gain is the work of `scrollturns` ([the fits](#in-the-teams-own-spiral-fit)) |
 | **What the team asks for** | [Winding constraints](https://scrollprize.org/open_problems/winding_annotations) that are accurate or know how sure they are, fast enough for entire scrolls, easy to verify, and fit for the spiral fit ([how TurnLinks meets each of these](#the-winding-constraints-that-the-team-asks-for)) |
 | **In the hands of others** | Seven projects of this month have used or checked it, and nothing of this was arranged with us ([who, and what came out](#used-and-checked-by-others)) |
 | **Ready to trace in** | PHerc. 139, 332, 814, 1451, MANB, Scroll 1, and all 13 scrolls of the 2027 Grand Prize, from end to end or nearly so |
 | **For VC3D and villa** | A fix for points that VC3D loses when something else is saved into the same store, the reason why its present package for the Mac does not start on macOS 15.8 and 26.7, an exact winding solver without a library, and the bend of two scrolls between their scans ([all of it](#for-people-who-work-on-vc3d-villa-or-programs-of-their-own)) |
 | **To check** | One workflow measures our main numbers again from public files, free of charge: [what came out on 31 December, and how to start yours](docs/CLAIMS.md) |
-| **To download** | The closed windings of these 18 scrolls as `tifxyz` ([files](docs/DATA.md)), the prize scrolls also laid flat for an ink model |
+| **To download** | The closed windings of all these scrolls but PHerc. 268 as `tifxyz` ([files](docs/DATA.md)), the prize scrolls also laid flat for an ink model |
 | **Limits** | By itself it is not the best unroller, and no person has traced with it yet, only AI agents ([all limits](#limits)) |
 
 ## Do it yourself
@@ -37,7 +37,7 @@ It says how to start VC3D, and opens a page in your browser that does the solvin
 
 ![6 cm of a sheet of Scroll 1 in this page. At first it is full of holes, with scraps of writing. After the two keys it is nearly whole, and two lines of writing run on](docs/figures/writing_runs_on.jpg)
 
-*6 cm of a sheet of Scroll 1 in that page, at a place that we chose. What the two keys take over is a part of the team's segments of July; the solver then gives 192,599 pieces of sheet another number, and the patches there that people have verified fit better (90.8 → 92.8 % of their area on one winding). Ink: the team's public 3D prediction. A technical test, without any reading of the text.*
+*6 cm of a sheet of Scroll 1 in that page, at a place that we chose (the percentages are for 3 cm to either side of it). What the two keys take over is a part of the team's segments of July; the solver then gives 192,599 pieces of sheet another number, and the patches there that people have verified fit better (90.8 → 92.8 % of their area on one winding). Ink: the team's public 3D prediction. A technical test, without any reading of the text.*
 
 ## Used and checked by others
 
@@ -126,9 +126,9 @@ The team [writes](https://scrollprize.org/open_problems/winding_annotations) tha
 
 ## For people who work on VC3D, villa or programs of their own
 
-- **VC3D can lose an annotator's points** when something else is saved into the same store while a fibre is open, by a colleague or by themselves: in 0 of 15 trials the new point was saved, with [our fix of 64 lines](docs/VILLA.md) in 15 of 15. On the same page: [why VC3D's present package for the Mac does not start on macOS 15.8 and 26.7](docs/VILLA.md#vc3ds-package-for-the-mac-does-not-start-on-macos-158-and-267), and what helps; a crash when a store is detached; and a benchmark script that silently drops one of its tests.
+- **VC3D can lose an annotator's points** when something else is saved into the same store while a fibre is open, by a colleague or by themselves. In the real VC3D the new point was saved in 0 of 15 trials, and with [our fix of 64 lines](docs/VILLA.md), which is not in villa yet, in 15 of 15. On the same page: [why VC3D's present package for the Mac does not start on macOS 15.8 and 26.7](docs/VILLA.md#vc3ds-package-for-the-mac-does-not-start-on-macos-158-and-267), and what helps; a crash when a store is detached; and a benchmark script that silently drops one of its tests.
 - **An exact winding solver without a library.** `villa` solves windings exactly with the library LEMON since 29 December, and is built without this solver where LEMON is missing ([on a Mac and on Windows](docs/VILLA.md#on-a-mac-and-on-windows-vc3ds-fibre-map-is-built-without-its-solver)). [Our two headers](docs/SOLVER.md#in-the-place-of-lemon-in-villa) take the same arcs and reach the same minimum, to the last digit. Ten million relations take 5.5 minutes on one core, as long as LEMON with cost scaling, and 0.7 instead of 2.1 GB; on four cores 3.4 minutes. One more link afterwards takes 0.1 ms instead of a new solve.
-- **The winding of any place, for your own program:** `python3 turnlinks.py at PHerc0125 places.csv` adds [the winding](docs/USAGE.md#the-winding-of-any-place-for-a-program-of-your-own) to your list of x, y, z, in all 18 scrolls and their new reconstructions. Of 8,156 pairs of human marks in Scroll 1 it counts 91.4 % right without having seen any mark of a person, and 98.3 % where its own trust is 90 or more.
+- **The winding of any place, for your own program:** `python3 turnlinks.py at PHerc0125 places.csv` adds [the winding](docs/USAGE.md#the-winding-of-any-place-for-a-program-of-your-own) to your list of x, y, z, in the 18 scrolls with closed windings and in their new reconstructions. Of 8,156 pairs of human marks in Scroll 1 it counts 91.4 % right without having seen any mark of a person, and 98.3 % where its own trust is 90 or more.
 - **Where one scan of a scroll lies in another:** PHerc. 1451 and PHerc. 1447 have changed their shape between their scans, and no single matrix fits. [`scroll-relink`](https://github.com/milosontheGIT/scroll-relink) and others follow that with a smooth field. [`find_matrix.py`](docs/INSIDE_VC3D.md#which-volume) finds from the two scans that each of these scrolls has one bend, and that a matrix for either side of it is enough.
 - **Rays for the spiral fit, without any mark of a person:** 1.3 million for Scroll 1, [as accurate as those of the team's `winding_model_9um`](docs/RESULTS.md#3-rays-for-the-spiral-fit-next-to-two-neural-winding-models) (its newer model v3 counts a little better, see PatchTies above).
 
