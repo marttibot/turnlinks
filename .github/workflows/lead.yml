@@ -5,24 +5,25 @@ name: Where does one scan lie in another?
 on:
   push:
     branches: [lead]
-    paths: [.github/workflows/lead.yml, .github/where.py]
+    paths: [.github/workflows/lead.yml]
 permissions:
   contents: read
 jobs:
-  where:
-    name: ${{ matrix.one.scroll }}, ${{ matrix.one.other }}, where
+  find:
+    name: ${{ matrix.one.scroll }}, ${{ matrix.one.other }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
         one:
-          - {scroll: PHerc1451, ours: "20260319101107", other: "20250521151225", m: "-0.278544922 -0.007381954 0.002751214 5816.694 0.007388737 -0.278639729 0.001679069 5403.107 0.002677695 0.001755864 0.278461124 213.66"}
-          - {scroll: PHerc1447, ours: "20250521151220", other: "20261223111419", m: "-1.061874786 -0.012036805 0.001894278 8977.179 0.012265697 -1.061467077 -0.000559329 9134.461 0.001766377 -0.000500826 1.062444873 -1135.524"}
+          - {scroll: PHerc1451, ours: "20260319101107", other: "20250521151225"}
+          - {scroll: PHerc1447, ours: "20250521151220", other: "20261223111419"}
+          - {scroll: PHercParis4, ours: "20260411134726", other: "20260310173927"}
     steps:
       - uses: actions/checkout@v7
         with: {persist-credentials: false}
       - uses: actions/setup-python@v7
         with: {python-version: "3.13", cache: pip}
       - run: pip install -r requirements.txt "vc-delta3d>=0.3" && make -j4
-      - run: python .github/where.py ${{ matrix.one.scroll }} ${{ matrix.one.ours }} ${{ matrix.one.other }} "${{ matrix.one.m }}" 1500
+      - run: python src/eval/find_matrix.py ${{ matrix.one.scroll }} ${{ matrix.one.ours }} ${{ matrix.one.other }} | tee -a found.txt && { echo '```'; cat found.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
