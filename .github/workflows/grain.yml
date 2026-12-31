@@ -1,6 +1,6 @@
-name: Does the papyrus itself know a sheet again across a gap?
+name: Does the papyrus itself run on where a fibre has put a sheet right?
 
-# To choose a measure, only at places where no number changes. Numbers only: no places and no pictures.
+# The plan and its rule: .github/grain/PLAN.md. Numbers only: no places and no pictures.
 on:
   push:
     branches: [grain]
@@ -16,10 +16,10 @@ env:
   DATA: https://github.com/marttibot/turnlinks-data/raw/main
 
 jobs:
-  look:
+  ask:
     name: ${{ matrix.one.scroll }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 300
     strategy:
       fail-fast: false
       matrix:
@@ -43,4 +43,9 @@ jobs:
         run: |
           python turnlinks.py unpack solved $(for k in $(seq "$FILES"); do echo "$DATA/${S}_solved_$k.zip"; done)
           mkdir store && for e in "" -wal; do curl -sS --fail --retry 5 -o "store/s.vcobj$e" "https://dl.ash2txt.org/other/annotators/fibers_db/$S/objects-hosted-v22.vcobj$e" || true; done; ls -l store
-      - run: python .github/grain/look.py solved store/s.vcobj 100
+      - run: mkdir got && python src/eval/grain_runs_on.py solved store/s.vcobj --places 400 --json "got/grain-$S.json"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: grain-${{ matrix.one.scroll }}
+          path: got
+          retention-days: 90
