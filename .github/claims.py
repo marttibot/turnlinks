@@ -47,7 +47,8 @@ def read(pattern):
 
 
 def row(what, page, now):
-    rows.append(f"| {what} | {page} | {now} |")
+    less = any(k in what for k in ("wrong winding", "sheet switches", "seconds"))
+    rows.append(f"| {what} {'↓' if less else '↑'} | {page} | {now} |")  # less is better, or more
 
 
 # A fifth of the 172 numbered training fibres of PHerc. 332 is held back, five times: [points on a wrong winding, all] of every fibre
@@ -94,7 +95,7 @@ for start, what, page in ("all ", "all", "91.4 % of 8,156"), ("trust 90", "where
     row(f"**Pairs of human marks in Scroll 1** counted right, without having seen one: {what}", page, (f"{m[3]} % of {m[1]}" if start == "all " else f"{m[3]} %, {m[2]} % of them") if m else "–")
 
 page = dict(PHerc0332=("306", "113 → 2, with the links 1", "0.05, 9"), PHerc1451=("759", "187 → 0", "0.10, 44"), PHercParis4=("910", "182 → 4", "0.39, 47"))
-changing = dict(PHerc0332="0.4, 2", PHerc1451="0.3, 1", PHercParis4="1.4, 8")
+changing = dict(PHerc0332="0.4, 2.0", PHerc1451="0.3, 1.4", PHercParis4="1.4, 7.9")
 given = {name[6:-5]: q for name, q in read("given-*.json").items()}
 for s, (many, switches, seconds) in page.items():
     q, now, took, busy = given.get(s), "–", "–", "–"
@@ -102,10 +103,10 @@ for s, (many, switches, seconds) in page.items():
         links = f", with the links {q['after_links']['changes']}" if "after_links" in q else ""
         now = f"{q['before'][0]['changes']} → {q['after']['changes']}{links} ({q['fibres']} fibres)"
         took = f"{q['given']['all_median']:.2f}, {q['given']['all_longest']:.0f}"
-        busy = f"{q['given']['changed_median']:.1f}, {q['given']['changed_nine_in_ten']:.0f}" if "changed_median" in q["given"] else "–"
+        busy = f"{q['given']['changed_median']:.1f}, {q['given']['changed_nine_in_ten']:.1f}" if "changed_median" in q["given"] else "–"
     row(f"**The team's fibres of {s}**, given one by one: sheet switches along them", f"{switches} ({many} fibres)", now)
     row("seconds for a fibre: half of them within, the slowest", seconds, took)
     row("seconds for one that changes a number: half of them within, nine in ten within", changing[s], busy)
 
 print("| | on the pages (30 December 2026) | measured in this run |\n|---|---|---|\n" + "\n".join(rows))
-print("\n*The stores of the team's fibres grow, so there can be more fibres now. Seconds depend on the machine.*")
+print("\n*↓ less is better, ↑ more is better. The stores of the team's fibres grow, so there can be more fibres now. Seconds depend on the machine.*")
