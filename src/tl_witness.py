@@ -83,7 +83,8 @@ class Unrolling:
             sys.exit(f"{folder} has no folders of tifxyz windings with a number in their name")
         self.sign, self.seam = 1, 0.0
         begin, radius = [], []
-        for w, d in self.windings[:: max(1, len(self.windings) // 40)]:  # where the windings begin, and which way they are counted
+        some = [q for q in self.windings if not q[1].endswith("_gap")] or self.windings  # without the parts of ours that tl_onto.py has laid into gaps
+        for w, d in some[:: max(1, len(some) // 40)]:  # where the windings begin, and which way they are counted
             x, ok = self.read(d)
             c = np.flatnonzero(ok.sum(0) > 0.2 * ok.sum(0).max(initial=1))
             if len(c) < 3:

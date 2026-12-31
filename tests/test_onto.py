@@ -188,6 +188,14 @@ def check_renumbered(check, was, now, torn=False):
     check(f"no vertex has moved, {100 * len(kept) / len(place(there)):.1f} % are left", kept <= place(there) and len(kept) > 0.9 * len(place(there)))
     both, more, _ = right(now)
     check(f"a reader knows where the count begins anew: at {360 * begins:.2f} degrees, and {360 * still:.2f} from the pieces", abs((still - begins + 0.5) % 1 - 0.5) < 1e-5)
+    for f in glob.glob(now + "/*/meta.json"):  # as in the first files of this kind, which did not say it
+        with open(f) as g:
+            about = json.load(g)
+        about.pop("numbering")
+        with open(f, "w") as g:
+            json.dump(about, g)
+    guess = right(now)[2]
+    check(f"without this word it takes {360 * guess:.2f}, from the pieces that are not ours", abs((guess - begins + 0.5) % 1 - 0.5) < 0.01)
     check(f"with our own in its gaps, {len(more) - len(here):,} vertices more: {100 * both:.1f} %", len(more) > len(here) and both > 0.99)
 
 
