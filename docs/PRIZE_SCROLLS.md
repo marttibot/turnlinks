@@ -140,7 +140,7 @@ TurnLinks, sheetwalk and the patches of sheetvote all begin with one surface pre
 
 **Our lead over sheetwalk does not come from the prediction that both share.** The sheets of another network, too, lie more on one winding with TurnLinks than with sheetwalk, in nine of twelve scrolls, by 0.9 to 3.5 points; in PHerc. 191 and 800 it is the other way round, by 1.1 and 1.0; in PHerc. 1447 they are level. (These numbers are lower than on the patches of sheetvote, because the tiles are far larger, and max-unroll changes sheets within them, too.)
 
-**And max-unroll itself?** On the patches of sheetvote, the measure of the table further up, it holds together a little better than TurnLinks along a sheet, and a little worse from sheet to sheet:
+**And max-unroll itself?** On the patches of sheetvote, the measure of the table further up, it holds together better than TurnLinks along a sheet, and a little worse from sheet to sheet:
 
 | | area of a patch on one winding: TurnLinks / max-unroll / sheetwalk | touching patches one apart | the same number at 10 to 15 mm |
 |---|---|---|---|
@@ -158,11 +158,28 @@ TurnLinks, sheetwalk and the patches of sheetvote all begin with one surface pre
 | PHerc.&nbsp;1545 | 90.3 / **90.6** / 86.8 | **95.2** / 94.5 / 94.8 | 73.3 / **76.8** / 72.3 |
 | *median* | 90.1 / **91.0** / 86.7 | **95.1** / 93.1 / 94.4 | 76.4 / **82.5** / 74.3 |
 
-*In %, where all three have a winding (66 to 88 % of the area; 180,527 patches, 34,691 cm²). Bold: the best of the three. TurnLinks: with sheetwalk as a witness, as published.*
+*In %, where all three have a winding (66 to 88 % of the area; 180,527 patches, 34,691 cm²; measured in four parts of the height, so a patch that crosses a border between two of them counts twice). Bold: the best of the three. TurnLinks: with sheetwalk as a witness, as published. max-unroll: its strips without the points that it calls bridged.*
 
-**Along a sheet max-unroll is ahead, from sheet to sheet TurnLinks.** A patch lies on one winding of max-unroll with 91.0 % of its area (median), on one of ours with 90.1 %. It is ahead in seven of twelve scrolls, clearly in PHerc. 257, 800, 813 and 826; we are in five, clearly in PHerc. 211, 358, 1218 and 1447. Over 10 to 15 mm it is ahead in eight. Touching patches are one winding apart more often with us, in eleven of twelve. So the two come from two networks that know nothing of each other, and each is good at something else. Where they part is where somebody should look first.
+**Along a sheet max-unroll is ahead, from sheet to sheet TurnLinks.** A patch lies on one winding of max-unroll with 91.0 % of its area (median), on one of ours with 90.1 %. It is ahead in seven of twelve scrolls, by 0.7 points or more in PHerc. 191, 257, 800, 813 and 826; we are in five, by a point or more in PHerc. 211, 358, 1218 and 1447. Over 10 to 15 mm its lead is larger: 82.5 to 76.4 %, ahead in eight. Touching patches are one winding apart more often with us than with max-unroll, in eleven of twelve (95.1 to 93.1 %); sheetwalk reaches 94.4 % and is ahead of both in five. So these unrollings come from two networks that know nothing of each other, and each is good at something else. Where they part is where somebody should look first.
 
 *How its windings were cut: max-unroll is one long strip, laid flat, without numbers in between. Our program follows it from point to point and counts how often it has gone round the axis; what lies in one column of the strip belongs to one turn. A piece near the torn outer end that is connected to nothing goes on turning as the strip does beside it, and where this is wrong, it counts against max-unroll. Every third point was taken. (For about half an hour on 30 December a comparison stood here that was unfair to it: some rows near the torn end had been cut into windings one or more turns off.)*
+
+### With max-unroll as a witness?
+
+If it is good at something else, does it help to listen to it? Three of the scrolls, those whose pieces were still stored, were solved again from the same pieces and links, only the witness was another one. (In all three max-unroll had been ahead of us along a sheet.) [The plan](https://github.com/marttibot/turnlinks/blob/339ffc04941c5a072939bd2940d49dd03f8ccb65/.github/second.md) was online before the runs.
+
+| Witness, and its weight | PHerc.&nbsp;191 | PHerc.&nbsp;826 | PHerc.&nbsp;1545 |
+|---|---|---|---|
+| sheetwalk, 0.5: as published | 89.6 / 93.3 / 73.2 | 89.9 / 95.0 / 78.6 | 90.4 / 95.4 / 73.5 |
+| **max-unroll, 0.5: what we had asked** | 89.8 / 94.7 / 71.1 | 90.4 / 94.0 / 79.4 | 90.7 / 95.9 / 71.3 |
+| both, 0.5 each | 90.5 / 94.2 / 76.3 | 90.9 / 95.0 / 81.5 | 90.8 / 95.8 / 71.6 |
+| max-unroll, 4 | 90.3 / 95.7 / 75.0 | 90.5 / 94.5 / 80.0 | 90.8 / 96.2 / 77.0 |
+| *max-unroll itself* | 90.3 / 93.0 / 75.6 | 91.4 / 93.3 / 81.3 | 90.7 / 94.5 / 77.0 |
+| *sheetwalk itself* | 86.7 / 92.3 / 72.7 | 86.6 / 94.0 / 71.8 | 86.9 / 94.7 / 72.5 |
+
+*In %: area of a patch on one winding / touching patches one winding apart / the same number at 10 to 15 mm. The 38,841 patches of these scrolls (7,210 cm²), where all six have a winding. All runs were solved to the proven minimum.*
+
+**It helps a little.** In place of sheetwalk it adds 0.2 to 0.5 points on one winding; we had expected about 1. Over 10 to 15 mm two of the three scrolls lost by it. With both, or with a weight of 4, it is 0.4 to 1.0 points on one winding, and over distance more in five of six runs. From sheet to sheet that is ahead of max-unroll itself in all three scrolls; along a sheet it is as good in two of them, and in PHerc. 826 max-unroll itself stays 0.9 points ahead, over distance 1.3. So today we would give it a weight of 4. These windings are not in our data: max-unroll's may be used, but not passed on. [`turnlinks.py witness`](USAGE.md#other-unrollings-as-witnesses) takes any unrolling that you have.
 
 ### A blind test in the scan
 
@@ -239,7 +256,7 @@ Does a traced fibre repair a sheet in a prize scroll, too? A blind test, in the 
 
 - **At all six places in doubt the fibre changed the numbers, and the sheet follows it now. At the three controls next to nothing changed.** Along the six, the number jumps 21 times before and 8 times after.
 - **For the papyrus around them it is a draw.** 44 other patches hold together better afterwards and 39 worse (0.66 cm² won, 0.55 cm² lost). Near place 3 it is clearly better, near place 8 worse. Over the 288 cm² of place 6 it is even: the tear has left the fibre and now runs where the scan speaks against it least. A fibre without a winding number speaks for its own sheet alone. So where a tear has gone, trace the next one, or give a winding number.
-- **It took a change in the program.** Until 30 December only 6, 8 and 12 had an effect: the program expected every fibre at one fixed height in its sheet. Now [each finds its own](CHOICES.md).
+- **It took a change in the program.** Until 30 December only 6, 8 and 12 had an effect: a piece of sheet had to lie within 42 µm of the height at which a fibre usually runs. In such coarse scans it may be 57 µm now ([why](CHOICES.md#how-far-from-a-fibre)), and a fibre that runs at another height is found there.
 - **What this does not show.** Six places are few, and they were chosen because something was wrong there. No person has checked the traces.
 - **Corrected.** In its first hour online this section said that other patches agree better afterwards, or as well as before. That had been asked within 5 mm only, and with lines that the first agent had drawn in place of Astra's. Another AI agent of ours objected, and we asked again as above.
 

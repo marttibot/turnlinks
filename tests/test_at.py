@@ -62,9 +62,15 @@ def main():
         assert (np.floor(a + round_it) != np.floor(a)).sum() > 200, "some of them lie across the cut"
         # other levels and scans
         assert (scroll.at((place(turns, z) - 1.5) / 4, level=2)["winding"] == np.floor(turns)).all()
-        tl_vc3d.OTHERS[OTHER] = (VOLUME, "0 0.5 0 7 0.5 0 0 -3 0 0 0.5 11")
-        there = (place(turns, z) - [7, -3, 11])[:, [1, 0, 2]] * 2
+        tl_vc3d.OTHERS[OTHER] = (VOLUME, "0 0.5 0 7 0.5 0 0 -3 0 0 0.5 11")  # from the scan of the windings to the other one, as VC3D needs it
+        there = place(turns, z)[:, [1, 0, 2]] * 0.5 + [7, -3, 11]
+        assert np.allclose(there[0], tl_vc3d.through(tl_vc3d.scan_of(OTHER)[1], place(turns, z)[0])), "the same place as VC3D would show it"
         assert (scroll.at(there, volume=OTHER)["winding"] == np.floor(turns)).all()
+        height = place(turns, z)[:, 2]
+        middle, far = float(np.median(height)), np.abs(height - np.median(height)) > 30
+        tl_vc3d.OTHERS[OTHER] = (VOLUME, f"0 0.5 0 7 0.5 0 0 -3 0 0 0.5 11 {middle} 0 0.5 0 19 0.5 0 0 -40 0 0 0.5 12")  # the upper part has moved
+        there += np.where(height[:, None] < middle, 0, [12, -37, 1])
+        assert (scroll.at(there, volume=OTHER)["winding"] == np.floor(turns))[far].all() and far.sum() > 100, "either side is led back by its own matrix"
 
         def asked(text, *more):
             with open(t + "/places.csv", "w") as f:

@@ -17,9 +17,12 @@ import tl_vc3d
 
 OURS, AGAIN, FAST, OTHER = "20250101000000", "20261223000000", "20250101000000-2.4um-masked-fast-q1.zarr-4578df97", "20240101000000"
 FINE, LOOSE = "20260401000000", "20260402000000"  # two finer scans: one with a registration, and one without
+BENT = "20260501000000"  # and one in which the upper part of the scroll, from plane 5405 of ours on, has turned a little
 LEANS = [0.9998, 0.0003, 0, 1.5, -0.0002, 1.0001, 0, -0.7, 0, 0.0008, 1.003, -2.0]
 TURNED = [2.1, 0.02, 0, 500, 0.02, -2.1, 0.01, 90000, 0.0002, -0.01, -2.1, 40000]  # upside down, and its voxels are smaller by 2.1
-LEAD = {OURS: None, FAST: None, AGAIN: LEANS, FINE: TURNED, LOOSE: None}
+PART = [2.1, 0.02, 0.003, 490, 0.02, -2.1, 0.02, 89950, -0.004, -0.012, -2.1, 40020]  # the upper part of the scroll in BENT
+BOTH = [*TURNED, 0, 0, 1, 5405, *PART]
+LEAD = {OURS: None, FAST: None, AGAIN: LEANS, FINE: TURNED, LOOSE: None, BENT: BOTH}
 
 
 def tiff(values):  # as web/surface.js writes it
@@ -68,14 +71,20 @@ def near(a, b, far=0.02):
 
 def main():
     lead = {k: m and " ".join(map(str, m)) for k, m in LEAD.items()}
-    tl_vc3d.OTHERS = {AGAIN: (OURS, lead[AGAIN]), FINE: (OURS, lead[FINE])}
+    tl_vc3d.OTHERS = {AGAIN: (OURS, lead[AGAIN]), FINE: (OURS, lead[FINE]), BENT: (OURS, " ".join(map(str, [*TURNED, 5405, *PART])))}
     tl_vc3d.PAGES, tl_vc3d.BEFORE, tl_vc3d.MORE = {"low": (OURS, "low", 0, 5005), "high": (OURS, "high", 4980, 9999)}, os.devnull, None
     assert [tl_vc3d.scan_of(v)[0] for v in (OURS, AGAIN, FAST, FINE, LOOSE, OTHER, None)] == [OURS, OURS, OURS, OURS, LOOSE, OTHER, ""]
+    assert tl_vc3d.scan_of(BENT) == (OURS, BOTH)
     assert near(tl_vc3d.through(tl_vc3d.inverse(TURNED), tl_vc3d.through(TURNED, [1234, 5678, 9012])), [1234, 5678, 9012], 1e-6)
+    for z, m in ((5400, TURNED), (5410, PART)):  # each side has its own matrix, there and back
+        place = tl_vc3d.through(BOTH, [1234, 5678, z])
+        assert near(place, tl_vc3d.through(m, [1234, 5678, z]), 1e-9) and near(tl_vc3d.through(tl_vc3d.inverse(BOTH), place), [1234, 5678, z], 1e-6)
+        assert near(tl_vc3d.through(tl_vc3d.inverse(tl_vc3d.inverse(BOTH)), [1234, 5678, z]), place, 1e-6)
     assert [tl_vc3d.part_at(v, 9000)[0] for v in (OURS, AGAIN, FAST, FINE, OTHER)] == ["high", "high", "high", "high", None]
 
     # what VC3D shows, in whose voxels it counts (None: an old one that does not say so), and the matrix that leads there from ours
-    cases = [(OURS, None, None), (OURS, OURS, None), (AGAIN, AGAIN, LEANS), (FAST, FAST, None), (FINE, FINE, TURNED), (OURS, FINE, TURNED), (AGAIN, FINE, TURNED), (AGAIN, OURS, None), (OURS, LOOSE, None), (AGAIN, LOOSE, LEANS)]
+    cases = [(OURS, None, None), (OURS, OURS, None), (AGAIN, AGAIN, LEANS), (FAST, FAST, None), (FINE, FINE, TURNED), (OURS, FINE, TURNED), (AGAIN, FINE, TURNED), (AGAIN, OURS, None), (OURS, LOOSE, None), (AGAIN, LOOSE, LEANS),
+             (BENT, BENT, BOTH)]
     for shown, base, m in cases:
         place = tl_vc3d.through(m, [1500, 2500, 5400])
         bridge, state = Bridge(shown, base), (shown, base)
@@ -105,12 +114,12 @@ def main():
         assert came["coordinates"] == dict(volume_uuid=base or shown, scale_factor=1), (state, came)
         assert all(near(p, q) for p, q in zip(bridge.points, want)) and near([bridge.looked[k] for k in "xyz"], place), (state, bridge.points, want)
         assert near(came["bbox"][0], [min(v) for v in zip(want[0], want[2])]) and near(came["bbox"][1], [max(v) for v in zip(want[0], want[2])]), (state, came)
-        size = abs(np.linalg.det(np.reshape(m, (3, 4))[:, :3])) ** (1 / 3) if m else 1  # of a voxel of ours, in voxels there
+        size = abs(np.linalg.det(np.reshape(m[:12], (3, 4))[:, :3])) ** (1 / 3) if m else 1  # of a voxel of ours, in voxels there
         assert near(came["scale"], [0.05 / size] * 2, 1e-4) and abs(came["voxel_size_um"] * size - 2.4) < 1e-3 and abs(came["area_vx2"] - 100 * size**2) < 0.5, (state, came)
 
         # fibres, traced in several volumes. Those that VC3D binds to a volume without a registration belong to the one that is shown
-        some = [dict(uuid=v, voxel_size_um=1.2, coordinates=dict(volume_uuid=v, scale_factor=2), line_points=[[2 * c for c in tl_vc3d.through(LEAD.get(v), [10, 20, 2000])]], control_points=[dict(position=[2 * c for c in tl_vc3d.through(LEAD.get(v), [10, 20, 2000])])]) for v in (OURS, AGAIN, FAST, FINE, LOOSE, OTHER)]
-        for q, other in zip(some, (FINE, OURS, OTHER, AGAIN, OURS, OURS)):  # each is linked to another one, that may have been traced elsewhere
+        some = [dict(uuid=v, voxel_size_um=1.2, coordinates=dict(volume_uuid=v, scale_factor=2), line_points=[[2 * c for c in tl_vc3d.through(LEAD.get(v), [10, 20, 2000])]], control_points=[dict(position=[2 * c for c in tl_vc3d.through(LEAD.get(v), [10, 20, 2000])])]) for v in (OURS, AGAIN, FAST, FINE, LOOSE, OTHER, BENT)]
+        for q, other in zip(some, (FINE, OURS, OTHER, AGAIN, OURS, OURS, AGAIN)):  # each is linked to another one, that may have been traced elsewhere
             q["branches"] = [dict(target_uuid=other, branch_file=other + ".json", control_point_position=list(q["line_points"][0]), branch_control_point_position=[2 * c for c in tl_vc3d.through(LEAD.get(other), [10, 20, 2000])])]
         if base == LOOSE:
             for q in (some[4]["line_points"][0], some[4]["control_points"][0]["position"], some[4]["branches"][0]["control_point_position"]):
@@ -121,7 +130,7 @@ def main():
             hand.tool, hand.live, hand.store, hand.me, hand.stamp, hand.known, hand.frame = store, page, "", None, None, {}, (desk.open, desk.matrix)
             hand.over()
             ours = [q["uuid"] for q in page.had if q["coordinates"]["volume_uuid"] == OURS]
-            assert ours == ([OURS, AGAIN, FAST, FINE] + [LOOSE] * (base == LOOSE) if again else [OURS]), (state, again, ours)
+            assert ours == ([OURS, AGAIN, FAST, FINE] + [LOOSE] * (base == LOOSE) + [BENT] if again else [OURS]), (state, again, ours)
             for q in page.had if again else ():
                 if q["uuid"] in ours:
                     per = q["coordinates"]["scale_factor"]

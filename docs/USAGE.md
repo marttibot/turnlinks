@@ -141,7 +141,7 @@ This writes the 200 most doubtful places as points for VC3D, the heaviest first 
 vc_object_ingest --db project.vcobj --author YOU --point-collections places.json
 ```
 
-Or without any file: **N** on the page goes to the next of these places, and **C** copies it for VC3D (below). Trace a fibre across the place, and the numbers follow. [What this order saves in two scrolls](RESULTS.md#which-fibre-first). (Such lists for 14 scrolls are [in the data repository](https://github.com/marttibot/turnlinks-data/tree/main/places), in the five with traced fibres after all of these were used.)
+Or without any file: **N** on the page goes to the next of these places, and **C** copies it for VC3D (below). Trace a fibre across the place, and the numbers follow. [What this order saves in two scrolls](RESULTS.md#which-fibre-first). (Such lists for 15 scrolls are [in the data repository](https://github.com/marttibot/turnlinks-data/tree/main/places), in the six with traced fibres after all of these were used.)
 
 **From one window to the other.** C on the page copies the place under the mouse as VC3D writes it, `x, y, z` in voxels of the full scan. In VC3D paste it into the field *Focus* and press Enter. The button next to this field copies a place there, and Ctrl + V on the page goes to it. This also works in the page that needs no installation.
 
@@ -299,7 +299,7 @@ python3 turnlinks.py at PHerc0125 places.csv --out answer.csv
 python3 turnlinks.py at PHercParis4 pairs.csv --pairs --level 2 --out answer.csv
 ```
 
-`places.csv` has x, y, z of one place in a line, in voxels of the full scan. `--level 2`: they are voxels of its level 2. `--volume 20261223220532`: they lie in another scan of this scroll, for example in its new reconstruction of 23 December 2026. The program fetches [our closed windings](DATA.md) of the scroll once (30 to 170 MB, 17 scrolls), needs neither a solved run nor a GPU, and adds to every line:
+`places.csv` has x, y, z of one place in a line, in voxels of the full scan. `--level 2`: they are voxels of its level 2. `--volume 20261223220532`: they lie in another scan of this scroll, for example in its new reconstruction of 23 December 2026. The program fetches [our closed windings](DATA.md) of the scroll once (30 to 170 MB, 18 scrolls), needs neither a solved run nor a GPU, and adds to every line:
 
 | column | what it says |
 |---|---|
@@ -311,6 +311,8 @@ python3 turnlinks.py at PHercParis4 pairs.csv --pairs --level 2 --out answer.csv
 | `second` | 1: another winding is within the distance, too |
 
 With `--pairs` a line holds two places, and `apart` says how many windings the second one lies further out, seen from one side of the roll.
+
+> **Corrected on 30 December, 23:00 UTC.** For three and a half hours before, `--volume` led the places of another scan the wrong way, so its answers were wrong: in the new reconstructions the places were up to 1 mm off. If you have used `--volume`, fetch the program again and ask again. Without `--volume` nothing was wrong, and neither was anything in VC3D.
 
 **How often is it right?** In Scroll 1 people have marked rows of sheets, one number for every sheet. We take all pairs of marks in a row that lie one to six windings apart, and ask how many windings lie between them:
 
@@ -382,7 +384,7 @@ A few chunks are numbered with both directions, and the right one costs less. Th
 
 ## A whole scroll without a computer of your own
 
-GitHub lends its machines (four cores, 16 GB, no graphics card) free of charge to public repositories, and that is enough for a whole prize scroll. PHerc. 191 went from the public files to 108 closed windings there in 5.3 hours, with nobody watching, and nothing had to be installed. PHerc. 826, [started with the button](https://github.com/marttibot/turnlinks/actions/runs/52798192443) that is described here, took 1 hour 55 minutes, with sheetwalk as a second opinion and to the exact minimum.
+GitHub lends its machines (four cores, 16 GB, no graphics card) free of charge to public repositories, and that is enough for a whole prize scroll. PHerc. 191 went from the public files to 108 closed windings there in 5.3 hours, with nobody watching, and nothing had to be installed. PHerc. 826, [started with the button](https://github.com/marttibot/turnlinks/actions/runs/52798192443) that is described here, took 1 hour 55 minutes, with sheetwalk as a second opinion and to the exact minimum. PHerc. 814, for which there had been no configuration before that day, took three hours.
 
 1. **Fork this repository** on github.com; a free account will do. Leave the copy public (in a private one the machines are not free). Open *Actions* in it, and press the green button that allows its workflows.
 2. Choose ***Unroll a whole scroll*** in the list on the left. *Run workflow* on the right opens a small form. Give the name of a [configuration](../configs), for example `PHerc0191`, and press the green button in the form; a few seconds later the run stands in the list. (The other fields can stay as they are: *machines*, how many share the work, and *solve*, which is explained below.) For a second opinion give the address of another unrolling as well, one `tifxyz` folder per winding in a `.zip` or `.tar.xz`. [sheetwalk](https://github.com/musicowololo-source/sheetwalk)'s of this scroll is `https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc0191-windings.tar.xz`, and those of the other scrolls are called alike.

@@ -1,0 +1,224 @@
+name: The main numbers, measured again
+
+# The numbers on the front page (31 December 2026), measured from the start on GitHub's own machines (four cores, no GPU), from files that anybody can fetch: this
+# repository, turnlinks-data, the data of the Vesuvius Challenge, and the releases of the unrollings that are compared. At the end of the run is a
+# table: what the pages say, and what has come out this time.
+# To run it yourself: fork this repository, open "Actions", choose this workflow, press "Run workflow". It costs nothing and takes about an hour and a half.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claims]
+    paths: [.github/workflows/claims.yml, .github/claims.py]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: claims-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DATA: https://github.com/marttibot/turnlinks-data/raw/main
+  SCROLLTURNS: https://github.com/NikhilGogu/scrollturns/releases/download/v0.1.0/pherc332_surfaces.zip
+  VOLUTA: https://github.com/AndreasHad04/voluta-pherc0332/releases/latest/download/PHerc0332_turns_fine.zip
+  MAX: https://dl.ash2txt.org/community-uploads/forrest/volcomp/PHerc0332/segments
+  SHEETWALK: https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0
+  SHEETVOTE: https://github.com/samvsnvsn/sheetvote/releases/download/patches-v1
+
+jobs:
+  held:
+    name: Fibres held back, ${{ matrix.who }}, round ${{ matrix.round }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        who: [scrollturns, max-unroll-24, max-unroll-29, VOLUTA]
+        round: [1, 2, 3, 4, 5]
+    env:
+      WHO: ${{ matrix.who }}
+      ROUND: ${{ matrix.round }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt && make -j4
+      - name: PHerc. 332, numbered from the scan alone, and the unrolling that is corrected
+        run: |
+          python turnlinks.py unpack PHerc0332 $DATA/PHerc0332_solved_{1,2,3}.zip; mkdir other
+          case "$WHO" in
+            scrollturns) curl -sSfL --retry 8 -o other.zip "$SCROLLTURNS" && unzip -q other.zip -d other; folder=other/pherc332_surfaces/surfaces;;
+            VOLUTA) curl -sSfL --retry 8 -o other.zip "$VOLUTA" && unzip -q other.zip -d other; folder=other/turns;;  # beside it lie second_layers
+            max-unroll-24) python .github/claims.py --fetch "$MAX/max-unroll-20261224/segments/" other/windings; folder=other/windings;;
+            max-unroll-29) python src/eval/max_unroll.py configs/PHerc0332.json "$MAX/max-unroll-20261229/" other --every 1 --least 1 | tail -n 3; folder=other/windings;;
+          esac
+          rm -f other.zip; [ "$(ls "$folder" | wc -l)" -gt 40 ]; echo "FOLDER=$folder" | tee -a "$GITHUB_ENV"; ls "$folder" | wc -l
+      - name: Corrected from the start with four fifths of the fibres, and asked at the others
+        run: |
+          python src/eval/remake_0332.py PHerc0332 "$WHO=$FOLDER" out --part $((ROUND - 1)) --threads 4 --mem 11
+          python -c "import json; print({k: [sum(2 * w > n for w, n in q.values()), len(q)] for k, q in json.load(open('out/part.json')).items()}, 'fibres mostly on a wrong winding, of all')"
+          python -c "import json; print('EACH', json.dumps(json.load(open('out/part.json'))))"
+      - run: mkdir got && cp out/part.json "got/held-$WHO-$ROUND.json"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: held-${{ matrix.who }}-${{ matrix.round }}
+          path: got
+          retention-days: 90
+
+  benchmark:
+    name: The team's benchmark of PHerc. 332
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt && make -j4
+      - run: |
+          for one in "$SCROLLTURNS" "$DATA/PHerc0332_benchmark_windings.zip"; do curl -sSfL --retry 8 -o one.zip "$one" && unzip -q one.zip && rm one.zip; done
+          mkdir got && python src/eval/benchmark_0332.py scrollturns=pherc332_surfaces/surfaces corrected=PHerc0332_benchmark/windings --json got/benchmark.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: benchmark
+          path: got
+          retention-days: 90
+
+  prize:
+    name: ${{ matrix.one.scroll }}, whole
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        one:  # the planes of the surface level between the lowest and the highest winding, and the files
+          - {scroll: PHerc0125, low: 870, high: 10360, ours: PHerc0125_best_windings_1 PHerc0125_best_windings_2}
+          - {scroll: PHerc0191, low: 1056, high: 9432, ours: PHerc0191_best_windings_1 PHerc0191_best_windings_2}
+          - {scroll: PHerc0211, low: 510, high: 9500, ours: PHerc0211_best_windings}
+          - {scroll: PHerc0257, low: 970, high: 8860, ours: PHerc0257_best_windings}
+          - {scroll: PHerc0358, low: 570, high: 7030, ours: PHerc0358_best_windings}
+          - {scroll: PHerc0800, low: 1000, high: 11200, ours: PHerc0800_best_windings_1 PHerc0800_best_windings_2}
+          - {scroll: PHerc0813, low: 990, high: 8360, ours: PHerc0813_best_windings}
+          - {scroll: PHerc0826, low: 700, high: 8450, ours: PHerc0826_best_windings}
+          - {scroll: PHerc1203, low: 510, high: 9240, ours: PHerc1203_best_windings}
+          - {scroll: PHerc1218, low: 760, high: 11070, ours: PHerc1218_best_windings}
+          - {scroll: PHerc1447, low: 960, high: 11480, ours: PHerc1447_best_windings}
+          - {scroll: PHerc1545, low: 510, high: 10380, ours: PHerc1545_best_windings}
+    env:
+      S: ${{ matrix.one.scroll }}
+      LOW: ${{ matrix.one.low }}
+      HIGH: ${{ matrix.one.high }}
+      OURS: ${{ matrix.one.ours }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt && make -j4
+      - name: Our windings, those of sheetwalk, and the patches of sheetvote
+        run: |
+          mkdir ours sw && for one in $OURS; do curl -sSfL --retry 8 -o one.zip "$DATA/$one.zip" && unzip -q -o one.zip -d ours && rm one.zip; done
+          curl -sSfL --retry 8 -o sw.tar.xz "$SHEETWALK/$S-windings.tar.xz" && tar -xf sw.tar.xz -C sw && rm sw.tar.xz
+          curl -sSfL --retry 8 -o patches.zip "$SHEETVOTE/${S}_s2.zip"
+          for one in ours sw; do echo "$one=$(dirname "$(dirname "$(find $one -name z.tif | head -n 1)")")" | tee -a "$GITHUB_ENV"; done
+      - name: On how many windings does a patch lie
+        run: |
+          mkdir got; q=$(( (HIGH - LOW + 3) / 4 ))  # in four parts of the height, for the memory
+          for k in 0 1 2 3; do
+            python src/eval/by_patches.py "configs/$S.json" patches.zip "TurnLinks=$ours" "sheetwalk=$sw" --planes "$((LOW + k * q)):$((LOW + (k + 1) * q))" --json "got/prize-$S-$k.json"
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: prize-${{ matrix.one.scroll }}
+          path: got
+          retention-days: 90
+
+  marks:
+    name: Pairs of human marks in Scroll 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt && make -j4
+      - run: |
+          python src/eval/marked_pairs.py make pairs.csv
+          python turnlinks.py at PHercParis4 pairs.csv --pairs --level 2 --alone --out answer.csv
+          mkdir got && python src/eval/marked_pairs.py score answer.csv | tee got/marks.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: marks
+          path: got
+          retention-days: 90
+
+  given:
+    name: Every fibre of the team in ${{ matrix.one.scroll }}, one after the other
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        one:  # the three scrolls that can be downloaded solved, before any fibre
+          - {scroll: PHerc0332, files: 3}
+          - {scroll: PHerc1451, files: 9}
+          - {scroll: PHercParis4, files: 16}
+    env:
+      S: ${{ matrix.one.scroll }}
+      FILES: ${{ matrix.one.files }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt && make -j4
+      - name: The solved scroll, and the store with the fibres of the team's annotators
+        run: |
+          python turnlinks.py unpack solved $(for k in $(seq "$FILES"); do echo "$DATA/${S}_solved_$k.zip"; done)
+          mkdir store && for e in "" -wal; do curl -sS --fail --retry 5 -o "store/s.vcobj$e" "https://dl.ash2txt.org/other/annotators/fibers_db/$S/objects-hosted-v22.vcobj$e" || true; done; ls -l store
+      - run: mkdir got && python src/eval/traced.py solved store/s.vcobj --give --json "got/given-$S.json"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: given-${{ matrix.one.scroll }}
+          path: got
+          retention-days: 90
+
+  table:
+    name: What the pages say, and what has come out
+    if: ${{ !cancelled() }}
+    needs: [held, benchmark, prize, marks, given]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          path: got
+          merge-multiple: true
+      - run: python3 .github/claims.py got | tee table.md && cat table.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: table
+          path: table.md
+          retention-days: 90
