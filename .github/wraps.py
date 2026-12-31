@@ -1,7 +1,12 @@
-"""Which folders of max-unroll have its own windings (wraps/) for the 13 prize scrolls? Lists, for judge.json"""
-import json
+"""Which folders of max-unroll have its own windings (wraps/) for the 13 prize scrolls? Lists, for judge.json
+
+    python3 wraps.py --fetch ADDRESS OUT     the windings of one, without the places that it calls bridged (grade.tif: 3 trusted, 2 most likely, 1 bridged)"""
+import os
 import re
+import subprocess
+import sys
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 BASE = "https://dl.ash2txt.org/community-uploads/forrest/volcomp/"
 
@@ -15,6 +20,31 @@ def get(url):
 
 
 hrefs = lambda t: [n for n in dict.fromkeys(re.findall(r'href="(?:\./)?([^"?]+)"', t)) if not n.startswith(("/", ".", "http"))]
+if sys.argv[1:2] == ["--fetch"]:
+    import numpy as np
+    import tifffile
+
+    address, out = sys.argv[2:4]
+
+    def one(name):
+        to = f"{out}/{name}"
+        os.makedirs(to)
+        for f in "x.tif", "y.tif", "z.tif", "grade.tif", "meta.json":
+            subprocess.run(["curl", "-sSf", "--retry", "8", "-o", f"{to}/{f}", f"{address}{name}/{f}"], check=True)
+        grade = tifffile.imread(to + "/grade.tif")
+        there = tifffile.imread(to + "/z.tif") > 0
+        for f in "x.tif", "y.tif", "z.tif":
+            v = tifffile.imread(f"{to}/{f}")
+            v[grade < 2] = -1
+            tifffile.imwrite(f"{to}/{f}", v)
+        os.remove(to + "/grade.tif")
+        return there.sum(), (there & (grade >= 2)).sum()
+
+    with ThreadPoolExecutor(8) as pool:
+        many = np.array(list(pool.map(one, [w.strip("/") for w in hrefs(get(address)) if w.endswith("/")])))
+    print(f"{len(many)} windings of max-unroll, {100 * many[:, 1].sum() / many[:, 0].sum():.0f} % of their points not bridged")
+    sys.exit()
+
 for s in "0125 0191 0211 0257 0268 0358 0800 0813 0826 1203 1218 1447 1545 0332 1451".split():
     there = f"{BASE}PHerc{s}/segments/"
     for name in hrefs(get(there)):
