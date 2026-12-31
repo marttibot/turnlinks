@@ -164,6 +164,23 @@ TurnLinks, sheetwalk and the patches of sheetvote all begin with one surface pre
 
 *How its windings were cut: max-unroll is one long strip, laid flat, without numbers in between. Our program follows it from point to point and counts how often it has gone round the axis; what lies in one column of the strip belongs to one turn. A piece near the torn outer end that is connected to nothing goes on turning as the strip does beside it, and where this is wrong, it counts against max-unroll. Every third point was taken. (For about half an hour on 30 December a comparison stood here that was unfair to it: some rows near the torn end had been cut into windings one or more turns off.)*
 
+### With max-unroll as a witness?
+
+If it is good at something else, does it help to listen to it? Three of the scrolls were solved again from the same pieces and links, only the witness was another one. [The plan](https://github.com/marttibot/turnlinks/blob/339ffc04941c5a072939bd2940d49dd03f8ccb65/.github/second.md) was online before the runs.
+
+| Witness, and its weight | PHerc.&nbsp;191 | PHerc.&nbsp;826 | PHerc.&nbsp;1545 |
+|---|---|---|---|
+| sheetwalk, 0.5: as published | 89.6 / 93.3 / 73.2 | 89.9 / 95.0 / 78.6 | 90.4 / 95.4 / 73.5 |
+| **max-unroll, 0.5: what we had asked** | 89.8 / 94.7 / 71.1 | 90.4 / 94.0 / 79.4 | 90.7 / 95.9 / 71.3 |
+| both, 0.5 each | 90.5 / 94.2 / 76.3 | 90.9 / 95.0 / 81.5 | 90.8 / 95.8 / 71.6 |
+| max-unroll, 4 | 90.3 / 95.7 / 75.0 | 90.5 / 94.5 / 80.0 | 90.8 / 96.2 / 77.0 |
+| *max-unroll itself* | 90.3 / 93.0 / 75.6 | 91.4 / 93.3 / 81.3 | 90.7 / 94.5 / 77.0 |
+| *sheetwalk itself* | 86.7 / 92.3 / 72.7 | 86.6 / 94.0 / 71.8 | 86.9 / 94.7 / 72.5 |
+
+*In %: area of a patch on one winding / touching patches one winding apart / the same number at 10 to 15 mm. The 38,841 patches of these scrolls (7,210 cm²), as above. All runs were solved to the proven minimum.*
+
+**It helps a little.** In place of sheetwalk it adds 0.2 to 0.5 points on one winding; we had expected about 1. Over 10 to 15 mm two of the three scrolls lost by it. With both, or with a weight of 4, it is 0.4 to 1.0 points on one winding, and over distance more in five of six runs. That is about as good as max-unroll itself along a sheet, and ahead of it from sheet to sheet, in all three scrolls. So today we would give it a weight of 4. These windings are not in our data: max-unroll's may be used, but not passed on. [`turnlinks.py witness`](USAGE.md#other-unrollings-as-witnesses) takes any unrolling that you have.
+
 ### A blind test in the scan
 
 Patches say whether numbers hold together, not who follows the papyrus. So we asked the scan itself, at the places where TurnLinks (with sheetwalk as a witness) and sheetwalk part: which one keeps to its sheet? We drew 120 such places at random in PHerc. 211, 1203 and 1545, by [a plan](blind/PLAN.md) written before any of them was seen. Two AI readers followed the sheet by eye, 3 to 5 mm far, without knowing which mark belonged to which program.
