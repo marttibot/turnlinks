@@ -154,12 +154,14 @@ def first(ours, other, say):
             best.append((alike, (angle, *rest)))
     say("the whole scans in voxels of 1.2 mm; best turns: " + ", ".join(f"{alike:.3f} at {angle} degrees{' upside down' if up < 0 else ''}{' mirrored' if mirror < 0 else ''}" for alike, (angle, up, mirror) in best[:4]))
     (a, of_a), (b, of_b) = ours.whole(600), other.whole(600)
-    a, there = tell(a, 600)
-    over = Overlap(a, tell(b, 600)[0])
+    (a, there), (b, too) = tell(a, 600), tell(b, 600)
+    over = Overlap(a, b)
     again = sorted(((*over.ask(turned(angle + d, *rest)), (angle + d, *rest)) for _, (angle, *rest) in best[:4] for d in range(-3, 4)), key=lambda t: -t[0])
     say(f"in voxels of 0.6 mm: {again[0][0]:.3f} at {again[0][2][0]} degrees; the best of another turn {max((q[0] for q in again if abs(q[2][0] - again[0][2][0]) > 9 or q[2][1:] != again[0][2][1:]), default=0):.3f}")
-    inside = through(of_a, np.argwhere(ndi.binary_erosion(there, iterations=2))[:, ::-1].astype(float))
-    return chain(of_b, chain(again[0][1], back(of_a))), inside
+    inside = np.argwhere(ndi.binary_erosion(there, iterations=2))[:, ::-1].astype(float)
+    x, y, z = np.round(through(again[0][1], inside)).astype(int).T  # and in the other scan, which may show only a part of the scroll
+    inside = inside[(np.array([z, y, x]).T >= 0).all(1) & (np.array([z, y, x]).T < b.shape).all(1) & too.take(np.ravel_multi_index((z, y, x), b.shape, mode="clip"))]
+    return chain(of_b, chain(again[0][1], back(of_a))), through(of_a, inside)
 
 
 def match(a, b, far):
@@ -255,6 +257,8 @@ def bent(found, way, um):
     good = lambda way: np.linalg.norm(q - lead(way, p), axis=1) * um < BENT[0]
     alone, best = good([fit(found, way[0], BENT[0] / um)[0]]).sum(), (0, None)
     for z in np.percentile(p[:, 2], range(14, 87, 4)):
+        if min((p[:, 2] < z).sum(), (p[:, 2] >= z).sum()) < 15:
+            continue
         two = fits(found, [way[0], z, way[0]], BENT[0] / um)[0]
         best = max(best, (good(two).sum(), two), key=lambda t: t[0])
     return best[1] if best[0] > alone + BENT[1] * len(found) else way

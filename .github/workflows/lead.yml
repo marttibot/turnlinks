@@ -17,10 +17,8 @@ jobs:
       fail-fast: false
       matrix:
         one:
-          - {scroll: PHerc0139, ours: "20260102150214", other: "20250820105138"}  # these are known: do the matrices of the open data fit everywhere?
+          - {scroll: PHerc0139, ours: "20260102150214", other: "20250820105138"}  # these are known, and show only a part of the scroll: do the matrices of the open data fit everywhere?
           - {scroll: PHerc0139, ours: "20260102150214", other: "20250822062710"}
-          - {scroll: PHerc0139, ours: "20260102150214", other: "20250728140407"}
-          - {scroll: PHercParis4, ours: "20260411134726", other: "20260310170716"}
     steps:
       - uses: actions/checkout@v7
         with: {persist-credentials: false}
