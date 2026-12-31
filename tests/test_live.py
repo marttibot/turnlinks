@@ -363,7 +363,7 @@ def main():
         check("the numbers without marks are kept", np.array_equal(numbers(folder + "/unmarked"), before))
         again.tofile(folder + "/again.bin")
         os.makedirs(folder + "/alone")
-        shutil.copytree(folder, folder + "/alone/run", ignore=shutil.ignore_patterns("alone", "live", "*.lab"))
+        shutil.copytree(folder, folder + "/alone/run", ignore=shutil.ignore_patterns("alone", "live", "*.lab", "*.vcobj*"))  # the store of the fibres may just be closing
         env = dict(os.environ, MARKS=folder + "/again.bin", OMP_NUM_THREADS="1")
         for name in ("START", "INIT", "KEEP", "LIVE"):
             env.pop(name, None)
