@@ -13,7 +13,7 @@ Automatic unrollers still slip onto the neighbouring layer of papyrus (a **sheet
 | | |
 |---|---|
 | **On fibres it was not given** | We held back the 172 numbered fibres of PHerc. 332, a fifth at a time. When TurnLinks corrects `scrollturns`, 2 of them lie mostly on a wrong winding instead of 19; when it corrects `max-unroll`, 18 instead of 109 ([the test](#how-good-is-it)) |
-| **In the team's own spiral fit** | With the rays, patches and winding numbers of `scrollturns`, the team's fit of PHerc. 332 does not pass its own `promote.py` against the present recipe. With the same numbers corrected by TurnLinks it does. Most of the gain comes from `scrollturns`, our part is one fibre near the core ([the fits](#in-the-teams-own-spiral-fit)) |
+| **In the team's own spiral fit** | With the rays, patches and winding numbers of `scrollturns`, the team's fit of PHerc. 332 does not pass its own `promote.py` against the present recipe. With the same numbers corrected by TurnLinks it does. Most of the gain comes from `scrollturns`; our part is one fibre near the core ([the fits](#in-the-teams-own-spiral-fit)) |
 | **What the team asks for** | [Winding constraints](https://scrollprize.org/open_problems/winding_annotations) that are accurate or know how sure they are, fast enough for entire scrolls, easy to verify, and fit for the spiral fit ([point by point](#the-winding-constraints-that-the-team-asks-for)) |
 | **Used by others** | Seven other projects have used or checked it this month, and we arranged none of this with them ([who, and with what result](#used-and-checked-by-others)) |
 | **Ready to trace in** | PHerc. 139, 332, 814, 1451, MANB, Scroll 1, and all 13 scrolls of the 2027 Grand Prize, from end to end or nearly so |
@@ -91,7 +91,7 @@ Most of the gain comes from `scrollturns`. `promote.py`, which decides whether a
 
 ### The winding constraints that the team asks for
 
-To unroll scrolls at scale, the team [asks for](https://scrollprize.org/open_problems/winding_annotations) winding constraints that are precise and fast enough to be used widely, and names four things that they should be. TurnLinks' constraints follow every fibre that somebody traces, and this is how they do:
+To unroll scrolls at scale, the team [asks for](https://scrollprize.org/open_problems/winding_annotations) winding constraints that are precise and fast enough to be used widely, and names four things that they should be. This is where TurnLinks stands (its constraints follow every fibre that somebody traces):
 
 | what the team asks for | TurnLinks |
 |---|---|

@@ -410,6 +410,8 @@ For PHerc. 332, in which the team numbers its fibres and scores its own fits, th
 
 *↓ less is better, ↑ more is better. From one run to the next the numbers can differ by 0.1 or 0.2 points.*
 
+Not every unrolling gains everywhere. In [VOLUTA's windings](https://github.com/marttibot/turnlinks/actions/runs/52953308517) the held fibres improve from 52.9 to 29.1 % on a wrong winding, but the points of the lines within a quarter winding fall from 76.6 to 61.8 %.
+
 The name of every folder has to end in the number of its winding, as in `w+012` or `turn_012`; a long strip has to be cut into windings first. If `meta.json` does not say how large a voxel is, give it under *um*. If there are several unrollings in one file, name the folder. What runs there is [`remake_0332.py`](../src/eval/remake_0332.py), and you can run it on your own computer as well.
 
 ## Requirements
