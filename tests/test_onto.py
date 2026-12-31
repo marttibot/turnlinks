@@ -178,15 +178,16 @@ def check_renumbered(check, was, now, torn=False):
             places.append(x[ok])
         (off, true), places = np.concatenate(off).T, np.concatenate(places)
         asked = (true > 8) & (true < 30)  # further out the run has too few pieces of sheet to know
-        return np.mean(np.abs(off - np.median(off))[asked] < 0.25), places
+        return np.mean(np.abs(off - np.median(off))[asked] < 0.25), places, u.seam
 
-    before, there = right(was)
-    after, here = right(now, lambda name: "_gap" not in name)
+    before, there, begins = right(was)
+    after, here, still = right(now, lambda name: "_gap" not in name)
     place = lambda p: set(map(tuple, np.round(p * 64).astype(int).tolist()))
     kept = place(here)
     check(f"renumbered{' though torn' * torn}: {100 * before:.1f} % of the vertices count right before, {100 * after:.1f} % after", before < 0.95 and after > 0.998)
     check(f"no vertex has moved, {100 * len(kept) / len(place(there)):.1f} % are left", kept <= place(there) and len(kept) > 0.9 * len(place(there)))
-    both, more = right(now)
+    both, more, _ = right(now)
+    check(f"a reader knows where the count begins anew: at {360 * begins:.2f} degrees, and {360 * still:.2f} from the pieces", abs((still - begins + 0.5) % 1 - 0.5) < 1e-5)
     check(f"with our own in its gaps, {len(more) - len(here):,} vertices more: {100 * both:.1f} %", len(more) > len(here) and both > 0.99)
 
 

@@ -16,6 +16,8 @@ name: How many fibres does it take?
 # the next, with at least 60 points (3 cm of fibre) behind it, this is said all the way round and at every height, before the fibres become marks. How it
 # decides was fixed before this second run, and tried only with fibres that were made up from closed windings. This run gives the same shares of the same
 # fibres, and all of them, with this step. It will be told as well, whatever comes out.
+# (Begun again at 19:45 UTC: the renumbered pieces now say at which angle their windings begin to count, src/tl_onto.py. A reader had to guess it from the
+# pieces, and in two of the first rounds with pelurus it guessed wrong, so that half of the points seemed to lie on a wrong winding.)
 on:
   push:
     branches: [share]

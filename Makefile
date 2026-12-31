@@ -65,6 +65,7 @@ check: all tests/test_tension src/eval/libfr20.so
 	$(PYTHON) tests/test_links.py
 	$(PYTHON) tests/test_serve_marks.py
 	$(PYTHON) tests/test_onto.py
+	$(PYTHON) tests/test_few.py
 	$(PYTHON) tests/test_windings.py
 	$(PYTHON) tests/test_no_solver.py
 	$(PYTHON) src/eval/fr20.py --try

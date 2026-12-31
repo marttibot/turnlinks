@@ -65,6 +65,13 @@ def said(run, chunk, about):
     return np.concatenate([np.fromfile(f"{run}/{chunk}{end}", np.int16).reshape(-1, n, 2) for end, n in parts if n], 1)
 
 
+def begins(folder):
+    """The angle in degrees at which this unrolling begins to count anew, if the folder of a winding says so"""
+    if os.path.exists(folder + "/meta.json"):
+        with open(folder + "/meta.json") as f:
+            return (json.load(f).get("numbering") or {}).get("begins_deg")
+
+
 class Unrolling:
     """The windings of one folder: number, positions (z y x in voxels of the run), and the turns since the first beginning"""
 
@@ -87,6 +94,9 @@ class Unrolling:
             radius.append((w, np.nanmean(np.hypot(*self.from_core(x[ok]).T))))
         if begin:
             self.seam = float(np.angle(np.exp(2j * np.pi * np.array(begin)).mean()) / (2 * np.pi))
+        said = [q for q in (begins(d) for _, d in self.windings) if q is not None]
+        if said:  # pieces of windings may begin anywhere, so they say it (tl_onto.py --renumbered)
+            self.seam = (sense * max(set(said), key=said.count) / 360 + 0.5) % 1 - 0.5
         if len(radius) > 2 and np.corrcoef(np.array(radius).T)[0, 1] < 0:
             self.sign = -1
 
