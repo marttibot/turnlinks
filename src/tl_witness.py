@@ -6,7 +6,7 @@ usage: tl_witness.py RUN NAME=FOLDER[@UM] [NAME=FOLDER[@UM] ...] [--um 2.4] [--b
 
 FOLDER holds one unrolling as tifxyz, one folder for every winding. The last whole number in the name of such a folder is
 the number of its winding (w+012, turn_012, w-30). The numbers may begin anywhere, and may also fall on the way outward.
-UM is the voxel size of the positions. Without it the meta.json files say it ("voxel_size_um" or "scale_factor"), else --um,
+UM is the voxel size of the positions. Without it the meta.json files say it ("voxel_size_um", "voxel_um" or "scale_factor"), else --um,
 else it is that of the scan. All positions must belong to the scan of the run.
 
 Every piece of sheet of the run is looked up on every unrolling: is there a surface within 2 voxels, how near does it lie,
@@ -98,7 +98,7 @@ class Unrolling:
                 meta = json.load(f)
         if um is None:
             factor = meta.get("scale_factor") or (meta.get("coordinates") or {}).get("scale_factor")
-            um = meta.get("voxel_size_um") or (self.scan / float(factor) if factor else None)
+            um = meta.get("voxel_size_um") or meta.get("voxel_um") or (self.scan / float(factor) if factor else None)
         self.size = um or self.other or self.scan
         each = max(1, int(finest * float(np.min(meta.get("scale") or 0)) / self.size))
         thin = slice(None, None, each), slice(None, None, each)

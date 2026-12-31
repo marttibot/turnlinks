@@ -1,5 +1,5 @@
-"""For correct.yml: fetches the windings that somebody has named (--fetch), finds them in there (--find), and says what the correction has done (--say). For whole.yml: what
-the fibres have changed (--along)"""
+"""For correct.yml and whole.yml: fetches windings (--fetch) and fibres (--fibres) from the address that somebody has given, finds the windings
+in there and leads them to the scan in which we have numbered the scroll (--find), and says what the correction has done (--say) and what the fibres have changed (--along)"""
 import glob
 import json
 import os
@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 import urllib.request
+import zipfile
 from concurrent.futures import ThreadPoolExecutor
 
 if sys.argv[1] == "--fetch":  # an address and a folder: an archive, or a folder on the web (with / at the end) that holds a folder for every winding
@@ -16,12 +17,13 @@ if sys.argv[1] == "--fetch":  # an address and a folder: an archive, or a folder
     try:
         if address.endswith("/"):
             with urllib.request.urlopen(address, timeout=60) as r:
-                names = [n for n in re.findall(r'href="(?:\./)?([^"/?]+)/"', r.read().decode()) if n not in ("..", ".")]
+                names = [n for n in re.findall(r'href="(?:\./)?([^"/?]+)/"', r.read().decode()) if re.search(r"\d\D*$", n)]
 
             def one(name):
                 os.makedirs(f"{root}/windings/{name}", exist_ok=True)
-                for file in "x.tif", "y.tif", "z.tif", "meta.json":
+                for file in "x.tif", "y.tif", "z.tif":
                     curl(f"{address}{name}/{file}", f"{root}/windings/{name}/{file}")
+                subprocess.run(["curl", "-sfL", "--retry", "3", "-o", f"{root}/windings/{name}/meta.json", f"{address}{name}/meta.json"])
 
             with ThreadPoolExecutor(8) as pool:
                 list(pool.map(one, names))
@@ -35,8 +37,27 @@ if sys.argv[1] == "--fetch":  # an address and a folder: an archive, or a folder
         sys.exit(f"::error::{address} could not be fetched and unpacked ({e}). It has to be the address of a .zip or .tar.xz, or of a folder on the web with / at the end")
     sys.exit()
 
-if sys.argv[1] == "--find":
-    root, folder, called, um = sys.argv[2:6]
+if sys.argv[1] == "--fibres":  # an address, or the word team; a folder; and the name of the configuration
+    address, root, scroll = sys.argv[2:5]
+    os.makedirs(root, exist_ok=True)
+    source = f"https://dl.ash2txt.org/other/annotators/fibers_db/{scroll.split('_')[0]}/objects-hosted-v22.vcobj" if address == "team" else address
+    to = root + "/" + (os.path.basename(source.partition("?")[0]) or "fibres")
+    if subprocess.run(["curl", "-sSfL", "--retry", "5", "-o", to, source]).returncode:
+        sys.exit(f"::error::There are no fibres at {source}" + ". The team has public ones of PHerc. 139, 332, 814, 1451, MANB and Scroll 1" * (address == "team"))
+    if zipfile.is_zipfile(to):
+        with zipfile.ZipFile(to) as z:
+            z.extractall(root)
+        some = [f for end in (".vcobj", ".json") for f in glob.glob(f"{root}/**/*{end}", recursive=True)]
+        if not some:
+            sys.exit(f"::error::{source} holds neither a VC3D store (.vcobj) nor an export (.json)")
+        to = some[0]
+    elif to.endswith(".vcobj"):  # what the store has not yet taken into its file
+        subprocess.run(["curl", "-sfL", "--retry", "5", "-o", to + "-wal", source + "-wal"])
+    print(f"GIVEN={to}")
+    sys.exit()
+
+if sys.argv[1] == "--find":  # a folder, which one in it (or nothing), what it is called, um of a voxel (or nothing), and the configuration of the scroll
+    root, folder, called, um, config = sys.argv[2:7]
     many = {}
     for z in glob.glob(f"{root}/**/z.tif", recursive=True):
         many.setdefault(os.path.dirname(os.path.dirname(z)), []).append(os.path.basename(os.path.dirname(z)))
@@ -45,13 +66,58 @@ if sys.argv[1] == "--find":
     if not many:
         sys.exit("::error::There is no folder with tifxyz surfaces in this file (x.tif, y.tif, z.tif and meta.json in a folder for every winding)" + f", or none that is called {folder}" * bool(folder))
     numbered = lambda names: {q[1] for q in (re.search(r"(\d+)\D*$", n) for n in names) if q}
-    where, names = max(many.items(), key=lambda q: (len(numbered(q[1])), len(q[1])))  # the most windings, not the most surfaces: some lay a second layer beside them
-    numbers = numbered(names)
-    print(f"{len(names)} surfaces in {where}, for example {sorted(names)[0]}", file=sys.stderr)
-    if len(numbers) < 20:
-        sys.exit(f"::error::{where} has {len(numbers)} numbered windings. One tifxyz folder for every winding is needed, with its number at the end of the name, as in w+012 or turn_012")
+    likely = lambda q: (len(numbered(q[1])) >= 10 and re.search("wind|turn|wrap|surface", os.path.basename(q[0]), re.I) is not None, len(numbered(q[1])), len(q[1]))
+    for k, v in sorted(many.items(), key=likely, reverse=True):
+        print(f"{k}: {len(v)} surfaces with {len(numbered(v))} numbers, for example {sorted(v)[0]}", file=sys.stderr)
+    where, names = max(many.items(), key=likely)  # the most windings, not the most surfaces: some lay a second layer beside them, or patches
+    if len(numbered(names)) < 10:
+        sys.exit(f"::error::{where} has {len(numbered(names))} numbered windings. One tifxyz folder for every winding is needed, with its number at the end of the name, as in w+012 or turn_012. A long strip has to be cut into windings first")
+    if len(many) > 1:
+        print(f"::notice::Taken are the {len(names)} surfaces in {os.path.basename(where)}. If these are not the windings, name the folder", file=sys.stderr)
+
+    # the scan in which their positions lie: if it is another one of this scroll, they are led to the one in which we have numbered it
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
+    import numpy as np
+    import tifffile
+
+    import tl_vc3d
+    import vesdata
+
+    with open(config) as f:
+        about = json.load(f)
+    scan, ours = vesdata.voxel_um(about), re.search(r"\d{14}", about["ct"])[0]
+    for n in names:
+        at = f"{where}/{n}"
+        meta = json.load(open(at + "/meta.json")) if os.path.exists(at + "/meta.json") else {}
+        said = json.dumps([meta.get(k) for k in ("volume", "volume_uuid", "volume_id", "coordinates", "source")])
+        volume = (re.search(r"\d{14}", said) or [ours])[0]
+        its, m = tl_vc3d.scan_of(volume)
+        if its != ours:
+            sys.exit(f"::error::These windings lie in the volume {volume}. The scroll is numbered in {ours}, and no matrix between the two is known here (OTHERS in src/tl_vc3d.py)")
+        factor = meta.get("scale_factor") or (meta.get("coordinates") or {}).get("scale_factor")
+        size = float(um or meta.get("voxel_size_um") or meta.get("voxel_um") or 0)
+        if m:
+            full = float((re.search(volume + r"-([\d.]+)um", said) or [0, 0])[1])  # a voxel of that volume
+            per = size / full if size and full else 1 / float(factor or 1)
+            back, p = tl_vc3d.inverse(m), [tifffile.imread(f"{at}/{c}.tif").astype(np.float32) for c in "xyz"]
+            there = np.isfinite(sum(p)) & (p[0] > 0) & (p[2] > 0)
+            q = [(v.astype(float) + 0.5) * per - 0.5 for v in p]
+            led = [np.asarray(v) for v in tl_vc3d.through(back[:12], q)]
+            if len(back) > 12:
+                led = [np.where(back[12] * q[0] + back[13] * q[1] + back[14] * q[2] < back[15], v, w) for v, w in zip(led, tl_vc3d.through(back[16:], q))]
+            for c, v in zip("xyz", led):
+                tifffile.imwrite(f"{at}/{c}.tif", np.where(there, v, -1).astype(np.float32))
+            meta.update(voxel_size_um=scan, volume=ours, led_from=volume)
+            for k in "scale_factor", "coordinates", "voxel_um":
+                meta.pop(k, None)
+        elif size:
+            meta["voxel_size_um"] = size
+        with open(at + "/meta.json", "w") as f:
+            json.dump(meta, f)
+    if m:
+        print(f"::notice::The windings lie in the volume {volume}; they have been led to {ours}, in which the scroll is numbered", file=sys.stderr)
     called = re.sub(r"[^\w.-]+", "-", called).strip("-.") or "mine"
-    print(f"FOLDER={where}{f'@{float(um)}' if um else ''}\nCALLED={'mine' if called == 'corrected' else called}")
+    print(f"FOLDER={where}\nCALLED={'mine' if called == 'corrected' else called}")
     sys.exit()
 
 if sys.argv[1] == "--along":

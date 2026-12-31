@@ -4,7 +4,8 @@ name: Correct an unrolling of PHerc. 332
 # 244 fibres that the Vesuvius Challenge team trains its own fits with, on one of GitHub's own machines (no GPU, free for public repositories,
 # about 25 minutes). Under the finished run lie the corrected windings as tifxyz, for 90 days, and its page says what the correction has done:
 # how often the windings change under a traced fibre, and the team's own benchmark, both before and after. The 22 fibres, the lines and the
-# patches of that benchmark are not used for the correction (src/eval/remake_0332.py).
+# patches of that benchmark are not used for the correction (src/eval/remake_0332.py). If meta.json names another scan of the scroll, the
+# windings are led to the one in which we have numbered it, 20251211183505, by the matrices of src/tl_vc3d.py.
 on:
   workflow_dispatch:
     inputs:
@@ -51,7 +52,7 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = push ]; then ONE=$(cat .github/correct.json); fi
           get() { jq -r ".$1 // empty" <<< "$ONE"; }
           python .github/correct.py --fetch "$(get windings)" mine
-          python .github/correct.py --find mine "$(get folder)" "$(get called)" "$(get um)" >> "$GITHUB_ENV"
+          python .github/correct.py --find mine "$(get folder)" "$(get called)" "$(get um)" configs/PHerc0332.json >> "$GITHUB_ENV"
           echo "KEEP=$(get keep)" >> "$GITHUB_ENV"
           python turnlinks.py unpack PHerc0332 "$DATA"/PHerc0332_solved_{1,2,3}.zip
       - name: Corrected
