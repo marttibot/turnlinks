@@ -1079,17 +1079,17 @@ So the corrected windings can be read by an ink network as they are. Does the co
 | Our windings laid flat with sheetwalk's program (looked at afterwards) | | 41 of 100 | not read |
 | Control, layers in reverse order: first; mended; sheetwalk's layout; sheetwalk's program | 1 | 2; 1; 0; 1 | 1; 0 |
 
-**Once more, with two changes: nearer, and still behind.** Since then the slits across our closed windings are closed before they are laid flat, and our numbers can be put on sheetwalk's own surfaces (`onto`), which these pages advised for reading. [Plan, rule and forecast](https://github.com/marttibot/turnlinks/blob/ink/.github/ink/PLAN.md) were online before any ink was read, and GitHub's machines read it with sheetwalk's program ([the run](https://github.com/marttibot/turnlinks/actions/runs/52832847973)). They printed counts only; no picture of ink was kept, and no letter was read. (Two of the ten jobs met a processor that is three times slower and ran out of time; the same two halves were read again on others, [`onto`](https://github.com/marttibot/turnlinks/actions/runs/52881079702) and [ours](https://github.com/marttibot/turnlinks/actions/runs/52885323504).)
+**Once more, with two changes: nearer, and still behind.** Since then the slits across our closed windings are closed before they are laid flat, and our numbers can be put on sheetwalk's own surfaces (`onto`), which these pages advised for reading. [Plan, rule and forecast](https://github.com/marttibot/turnlinks/blob/bde35ec04b881e6ee7762e9c9627271d9295b6e4/.github/ink/PLAN.md) were online before any ink was read, and GitHub's machines read it with sheetwalk's program ([the run](https://github.com/marttibot/turnlinks/actions/runs/52832847973)). They printed counts only; no picture of ink was kept, and no letter was read. (Two of the ten jobs met a processor that is three times slower and ran out of time; the same two halves were read again on others, [`onto`](https://github.com/marttibot/turnlinks/actions/runs/52881079702) and [ours](https://github.com/marttibot/turnlinks/actions/runs/52885323504).)
 
-| PHerc. 125, windings 41 to 49, 30 December | sheetwalk, read again | our numbers on its surfaces (`onto`) | ours as published |
+| PHerc. 125, windings 41 to 49, 30 and 31 December | sheetwalk, read again | our numbers on its surfaces (`onto`) | ours as published |
 |---|---:|---:|---:|
 | Places where rows stand out | 57 of 97 (59 %) | 44 of 98 (45 %) | 48 of 99 (48 %) |
 | Expected beforehand | 57 to 59 % | 53 % | 42 % |
 | Share of the ink that repeats, less sheetwalk's (95 %) | | −0.026 (−0.040 to −0.013) | −0.019 (−0.034 to −0.004) |
 | By the rule of the plan | | worse | worse |
-| Control, layers in reverse order | | 0 of 98 | 2 of 99 |
+| Control, layers in reverse order | not read again (1 of 100 before) | 0 of 98 | 2 of 99 |
 
-So on this scroll read sheetwalk's windings. Closing the slits has helped ours (37 of 100 before, in the same test). Our numbers on sheetwalk's surfaces did not do better than on our own, although we had expected it: over 83 % of the area they are its surfaces unchanged, and where the two counts part they go over to another one. Every such seam is a step for a line of writing. Whether the seams do the harm or the numbers, this test cannot tell.
+So on this scroll read sheetwalk's windings. (The places lie 1 cm apart along the strip, so their number depends on its length. The differences are taken at the 96 and 97 places that both have.) With the slits closed ours have rows at more places than before, 48 of 99 after 37 of 100. Our numbers on sheetwalk's surfaces did not do better than on our own, although we had expected it: over 83 % of the area they are its surfaces unchanged, and where the two counts part they go over to another one. Every such seam is a step for a line of writing. Whether the seams do the harm or the numbers, this test cannot tell.
 
 ### The lines, and how near the surfaces run
 
