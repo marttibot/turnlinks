@@ -3,6 +3,7 @@
 Another unrolling runs exactly in the sheets, but counts inward, begins elsewhere, and in one sector its outer half lies one sheet further
 out. On its surfaces the closed windings must run in the sheets and keep their numbers, in that sector, too."""
 
+import glob
 import json
 import os
 import subprocess
@@ -10,6 +11,7 @@ import sys
 import tempfile
 
 import numpy as np
+import tifffile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -206,6 +208,19 @@ def main():
         area = lambda d: sum((tifxyz.load(f"{folder}/{d}/windings/w{n + more:+04d}")[1] > 0).mean() for n in some) / len(some)
         check(f"gaps are closed from the other one: {100 * area('surfaces'):.1f} % of the vertices before, {100 * area('surfaces_onto_other'):.1f} % after", area("surfaces") < 0.995 and area("surfaces_onto_other") > 0.999)
         check("twice as fine, and it says whose surfaces they are", support.shape == tuple(2 * v - 1 for v in old[1].shape) and meta["scale"][0] == 2 * old[2]["scale"][0] and meta["on_the_surfaces_of"] == "other")
+        # a torn winding in two folders with one number, as some lay them (w061 and w061b)
+        for d in sorted(glob.glob(folder + "/other/w*")):
+            os.makedirs(d + "b")
+            for name in "xyz":
+                v = tifffile.imread(f"{d}/{name}.tif")
+                half, inner, outer = v.shape[1] // 2, v.copy(), v.copy()
+                inner[:, half + 1 :], outer[:, :half] = -1, -1
+                tifffile.imwrite(f"{d}/{name}.tif", inner)
+                tifffile.imwrite(f"{d}b/{name}.tif", outer)
+        said = run(T.SRC + "/tl_onto.py", folder, "other", "--threads", "2", "--to", folder + "/torn")
+        assert said.returncode == 0, said.stderr
+        torn = np.abs(np.concatenate([beside(folder + "/torn", n + more, n)[0] for n in some]))
+        check(f"the same if every winding lies in two folders: {torn.mean():.2f} voxels from the sheet, {100 * area('torn'):.1f} % of the vertices", torn.mean() < 0.1 and area("torn") > 0.999)
     print("onto:", "FAILED " + ", ".join(failed) if failed else "ok")
     sys.exit(bool(failed))
 

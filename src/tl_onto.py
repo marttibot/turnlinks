@@ -81,6 +81,7 @@ class Other:
         tl_witness.Unrolling.scan, tl_witness.Unrolling.other = vesdata.voxel_um(about), None
         self.u = tl_witness.Unrolling(folder, um, unit, core, about["chirality"])
         self.all, self.kept = self.u.windings, {}
+        self.most = len(self.all) - len({w for w, _ in self.all})  # so many folders more than numbers
         self.cut = self.u.sense * float(about.get("cut", 0)) / 360
         self.begin = self.cut % 1 - self.u.seam + np.round(self.u.seam)  # its turns, less its number in our way of counting and the part before a place
 
@@ -95,13 +96,13 @@ class Other:
         return np.mod(self.u.angle(p) - self.cut, 1)
 
     def vertices(self, w, folder):
-        if w not in self.kept:
-            while len(self.kept) > 5:
+        if folder not in self.kept:  # by its folder, not by its number: some lay a torn winding in several folders with one number (w061, w061b)
+            while len(self.kept) > 5 + self.most:
                 self.kept.pop(next(iter(self.kept)))
             self.u.windings = [(w, folder)]
-            self.kept[w] = self.u.vertices(-1e9, 1e9)
+            self.kept[folder] = self.u.vertices(-1e9, 1e9)
             self.u.windings = self.all
-        return self.kept[w]
+        return self.kept[folder]
 
     def tree(self, low, high):
         """All vertices of the windings between two counts of turns, their normals and counts; the count is a fourth coordinate, so that a
