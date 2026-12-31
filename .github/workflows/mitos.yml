@@ -1,0 +1,59 @@
+name: PHerc. 332 with the automatic fibres of mitos
+
+# https://github.com/AndreasHad04/mitos has published 14,052 lines along the fibres of PHerc. 332 that a net has found on the windings of VOLUTA 1.1, as a VC3D store. No person
+# has traced them, and the net has not seen this scroll. Do our numbers get better if TurnLinks takes them in like fibres that people have traced? Asked at the team's own
+# fibres, none of which is given: how often the winding changes along them, how many points have the right number, and the team's benchmark. Numbers only.
+on:
+  push:
+    branches: [correct]
+    paths: [.github/workflows/mitos.yml]
+
+permissions:
+  contents: read
+
+env:
+  DATA: https://github.com/marttibot/turnlinks-data/raw/main
+  MITOS: https://github.com/AndreasHad04/mitos/releases/latest/download/PHerc0332_fibres.zip
+
+jobs:
+  mitos:
+    name: weight ${{ matrix.weight }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        weight: [12, 4, 1]
+    env:
+      WEIGHT: ${{ matrix.weight }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          path: beside
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt && make -j4
+      - run: |
+          python turnlinks.py unpack out $DATA/PHerc0332_solved_{1,2,3}.zip
+          python .github/correct.py --fibres team team PHerc0332
+          curl -sSfL --retry 8 -o m.zip "$MITOS" && unzip -q m.zip -d mitos && rm m.zip; ls -l mitos team; ls out | head -5; [ -d out/surfaces ] || python turnlinks.py run configs/PHerc0332.json out --threads 4 --mem 11 --stages surfaces; cp -r out/surfaces/windings alone
+          python src/eval/traced.py out team/objects-hosted-v22.vcobj --numbers --json before.json
+      - name: The numbers follow the automatic fibres
+        run: |
+          time python turnlinks.py marks out mitos/PHerc0332_fibres.vcobj --threads 4 --mem 11 --weight "$WEIGHT"
+      - name: Asked at the fibres of the team
+        run: |
+          python src/eval/traced.py out team/objects-hosted-v22.vcobj --numbers --json after.json
+          python .github/correct.py --along before.json after.json
+          python src/eval/traced.py out mitos/PHerc0332_fibres.vcobj --json own.json | tail -5
+      - name: The team's benchmark, and its 172 training fibres
+        run: |
+          python src/eval/benchmark_0332.py alone=alone with-mitos=out/surfaces/windings
+          cp beside/.github/fr20/parts.py src/eval/parts.py; for q in alone=alone with-mitos=out/surfaces/windings; do python src/eval/parts.py $q | grep -v EVERY; done
