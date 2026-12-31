@@ -56,36 +56,3 @@ jobs:
         run: |
           GIVEN=$(python .github/correct.py --fibres team fibres PHerc0332 | sed -n 's/^GIVEN=//p')
           python src/eval/along.py configs/PHerc0332.json "$GIVEN" FR20=fine
-
-  others:
-    name: ${{ matrix.one.name }}, along the fibres of the annotators
-    runs-on: ubuntu-24.04
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        one:
-          - {name: AxWraps, from: "https://github.com/axquiles/AxWraps/releases/download/v1.2.0/PHerc0332_sheets.zip"}
-          - {name: scrollturns, from: "https://github.com/NikhilGogu/scrollturns/releases/download/v0.1.0/pherc332_surfaces.zip"}
-          - {name: VOLUTA, from: "https://github.com/AndreasHad04/voluta-pherc0332/releases/latest/download/PHerc0332_turns_fine.zip"}
-          - {name: sheetwalk, from: "https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc0332-windings.tar.xz"}
-          - {name: max-unroll-24, from: "https://dl.ash2txt.org/community-uploads/forrest/volcomp/PHerc0332/segments/max-unroll-20261224/segments/"}
-          - {name: max-unroll-29, from: "https://dl.ash2txt.org/community-uploads/forrest/volcomp/PHerc0332/segments/max-unroll-20261229/wraps/"}
-    env:
-      NAME: ${{ matrix.one.name }}
-      FROM: ${{ matrix.one.from }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.13"
-          cache: pip
-      - run: pip install -r requirements.txt && make -j4
-      - run: |
-          python .github/correct.py --fetch "$FROM" it
-          python .github/correct.py --find it "" "$NAME" "" configs/PHerc0332.json | tee -a "$GITHUB_ENV"
-          python .github/correct.py --fibres team fibres PHerc0332 | tee -a "$GITHUB_ENV"
-      - run: python src/eval/along.py configs/PHerc0332.json "$GIVEN" "$NAME=$FOLDER"
-      - run: python .github/fr20/parts.py "$NAME=$FOLDER"

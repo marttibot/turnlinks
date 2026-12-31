@@ -7,7 +7,7 @@
 #include <vector>
 
 struct Lattice { const float* v; int64_t nz, all; const int64_t *n, *off; int rings; };
-struct Model { double lo[3], range[3], dr; const float* linear; int linears; Lattice lat[2]; const float* gap; int gz, gx; const int64_t* first; int windings; const double* axis; int az0, azn; };
+struct Model { double lo[3], range[3], dr; const float* linear; int linears; Lattice lat[2]; const float* gap; int gz, gx; const double* first; int windings; const double* axis; int az0, azn; };
 
 static inline void weights(double f, double w[4]) {
   double g = 1 - f;
@@ -57,10 +57,10 @@ extern "C" void lift(const Model* mm, int64_t n, const double* z, const double* 
     // the radius of this winding at this height and angle
     double v = std::min(std::max((z[i] - m.lo[0]) / m.range[0] * (m.gz - 1), 0.0), double(m.gz - 1));
     int vi = std::min(int(v), m.gz - 2), ki = int(std::floor(k[i]));
-    double r = m.dr * f[i], last = double(m.first[m.windings - 1]), part = k[i] - ki;
+    double r = m.dr * f[i], last = m.first[m.windings - 1], part = k[i] - ki;
     for (int w = 0; w <= ki; w++) {
       if (w == ki && part == 0) break;
-      double x = (m.first[w] + f[i] * double(m.first[w + 1] - m.first[w])) * (m.gx - 1) / last;
+      double x = (m.first[w] + f[i] * (m.first[w + 1] - m.first[w])) * (m.gx - 1) / last;
       int xi = std::min(std::max(int(x), 0), m.gx - 2);
       auto at = [&](int row) { return double(m.gap[int64_t(row) * m.gx + xi]) * (1 - x + xi) + double(m.gap[int64_t(row) * m.gx + xi + 1]) * (x - xi); };
       double u = (at(vi) * (1 - v + vi) + at(vi + 1) * (v - vi)) * 0.3, e = 4 + scale * u, soft = e > 0 ? e + std::log1p(std::exp(-e)) : std::log1p(std::exp(e));

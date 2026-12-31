@@ -150,7 +150,7 @@ def read(path):
             raw.seek(info.header_offset)
             head = raw.read(30)
             assert head[:4] == b"PK\x03\x04"
-            kind = "<i8" if n in (2, 3, 4, 5, 9) else "<f4"
+            kind = "<i8" if n in (2, 3, 4, 5) else "<f4"
             out.append(np.memmap(path, kind, "r", info.header_offset + 30 + sum(struct.unpack_from("<HH", head, 26)), info.file_size // int(kind[2:])))
     print("numbers in the ten arrays:", [len(v) for v in out], flush=True)
     rings = [len(out[2]), len(out[3])]
@@ -160,6 +160,8 @@ def read(path):
         assert len(out[4 + i]) == rings[i] + 1 and (np.diff(out[4 + i]) == out[2 + i]).all()
         out[6 + i] = out[6 + i].reshape(2, 3, -1, every[i])
     out[8] = out[8].reshape(1, 1, 334, -1)
+    out[9] = np.asarray(out[9], np.float64)
+    assert (np.diff(out[9]) > 0).all() and np.isfinite(out[9]).all()
     return out
 
 
@@ -170,7 +172,7 @@ def made_up():
         n = 4 + 6 * np.arange(r)
         t[2 + i], t[4 + i] = n.astype(np.int64), np.r_[0, np.cumsum(n)].astype(np.int64)
         t[6 + i] = rng.normal(0, 0.01, (2, 3, z, n.sum())).astype(np.float32)
-    t[9] = np.r_[0, np.cumsum(20 + 6 * np.arange(29))].astype(np.int64)
+    t[9] = np.r_[0, np.cumsum(20 + 6 * np.arange(29))].astype(np.float64)
     t[8] = rng.normal(0, 2e-3, (1, 1, 34, int(t[9][-1]) + 5)).astype(np.float32)
     return Fit(t, np.array([[0, 700, 800], [5000, 760, 850], [9000, 720, 900]], float))
 
