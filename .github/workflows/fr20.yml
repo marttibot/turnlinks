@@ -1,7 +1,7 @@
 name: The team's fit FR20 of PHerc. 332, asked like the unrollings that are surfaces
 
-# docs/RESULTS.md compares closed windings with FR20, the team's best published fit, whose surfaces are not published. They are made here from its published numbers
-# (.github/fr20), on a grid of 48 um, and asked by our programs, which read coarse grids in full since 31 December (src/eval/windings.py). Numbers only.
+# docs/RESULTS.md compares closed windings with FR20, the team's best published fit, whose surfaces are not published. Here they are made from its published numbers by
+# src/eval/fr20.py of the main branch, and asked by our programs: the team's benchmark, the five parts of the training fibres, and along the fibres of the annotators.
 on:
   push:
     branches: [correct]
@@ -27,6 +27,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          path: beside
           persist-credentials: false
       - uses: actions/setup-python@v7
         with:
@@ -35,24 +40,13 @@ jobs:
       - run: pip install -r requirements.txt && make -j4
       - name: Its surfaces
         run: |
-          curl -sSfL --retry 8 -o fit.ckpt "$TEAM/fr20/results/s$SEED/checkpoint_fitted.ckpt"; curl -sSfL --retry 8 -o umbilicus.json "$TEAM/umbilicus/umbilicus.json"; curl -sSfL --retry 8 -o anchors.json "$TEAM/anchors/anchors_train_records.json"; ls -l fit.ckpt
-          g++ -O3 -march=x86-64-v3 -fopenmp -shared -fPIC -std=c++17 -o .github/fr20/liblift.so .github/fr20/lift.cpp
-          python .github/fr20/fr20.py --try
-          time python .github/fr20/fr20.py fit.ckpt umbilicus.json fine --step 5 --anchors anchors.json; du -sh fine
-      - name: The team's benchmark, on a fine grid and on a coarse one
-        run: |
-          python - <<'END'
-          import glob, os, json
-          import tifffile
-          for f in glob.glob("fine/*/[xyz].tif"):
-              to = f.replace("fine", "coarse", 1); os.makedirs(os.path.dirname(to), exist_ok=True); tifffile.imwrite(to, tifffile.imread(f)[::2, ::2])
-          for f in glob.glob("fine/*/meta.json"):
-              json.dump(dict(json.load(open(f)), scale=[0.025, 0.025]), open(f.replace("fine", "coarse", 1), "w"))
-          END
-          python src/eval/benchmark_0332.py FR20=fine FR20-coarse=coarse
+          curl -sSfL --retry 8 -o checkpoint_fitted.ckpt "$TEAM/fr20/results/s$SEED/checkpoint_fitted.ckpt"; curl -sSfL --retry 8 -o umbilicus.json "$TEAM/umbilicus/umbilicus.json"; curl -sSfL --retry 8 -o anchors.json "$TEAM/anchors/anchors_train_records.json"
+          time python src/eval/fr20.py checkpoint_fitted.ckpt umbilicus.json FR20 --anchors anchors.json; rm checkpoint_fitted.ckpt; du -sh FR20
+      - name: The team's benchmark
+        run: python src/eval/benchmark_0332.py FR20=FR20
       - name: The five parts of the training fibres
-        run: python .github/fr20/parts.py FR20=fine
+        run: cp beside/.github/fr20/parts.py src/eval/parts.py && python src/eval/parts.py FR20=FR20 | grep -v EVERY
       - name: Along the fibres of the annotators
         run: |
-          GIVEN=$(python .github/correct.py --fibres team fibres PHerc0332 | sed -n 's/^GIVEN=//p')
-          python src/eval/along.py configs/PHerc0332.json "$GIVEN" FR20=fine
+          python .github/correct.py --fibres team fibres PHerc0332
+          python src/eval/along.py configs/PHerc0332.json fibres/objects-hosted-v22.vcobj FR20=FR20
