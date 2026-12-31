@@ -131,8 +131,9 @@ class Scroll:
             if base != self.volume:
                 raise SystemExit(f"no way is known from volume {volume} to {self.volume}, in which these windings lie")
             if lead:
-                m = np.array(tl_vc3d.inverse(lead)).reshape(3, 4)
-                p = p @ m[:, :3].T + m[:, 3]
+                way = np.array(tl_vc3d.inverse(lead))
+                p = np.where(p @ way[12:15] < way[15], *((p @ m[:, :3].T + m[:, 3]).T for m in (way[:12].reshape(3, 4), way[16:].reshape(3, 4)))).T \
+                    if len(way) > 12 else p @ way.reshape(3, 4)[:, :3].T + way.reshape(3, 4)[:, 3]
         return ((p + 0.5) / self.unit - 0.5)[:, ::-1]
 
     def at(self, places, volume=None, level=0, within=windings.HIGH):

@@ -62,6 +62,10 @@ jobs:
         if: always()
         run: timeout 1200 python -u tests/in_vc3d.py $VC3D -- --sample PHerc0332 --at 5014,7323,10483 --fibre tests/fibres/along_winding_332.json --out shots/p332 2>&1 | grep -v "WARN\|\[lasagna\|avahi" ; exit ${PIPESTATUS[0]}
         shell: bash
+      - name: PHerc. 1451 as the catalogue opens it, in an older scan since which the scroll has bent, below and above the bend
+        if: ${{ !cancelled() }}
+        run: timeout 1200 python -u tests/in_vc3d.py $VC3D -- --sample PHerc1451 --at 9898,11135,25643 --at 6954,12728,50121 --out shots/p1451 2>&1 | grep -v "WARN\|\[lasagna\|avahi" ; exit ${PIPESTATUS[0]}
+        shell: bash
       - name: PHerc. 139 in its scan with voxels of 9.362 um
         if: always()
         run: timeout 1200 python -u tests/in_vc3d.py $VC3D -- --sample PHerc0139 --volume 20250728140407 --at 16924,13278,22084 --fibre tests/fibres/along_winding_139.json --out shots/p139 2>&1 | grep -v "WARN\|\[lasagna\|avahi" ; exit ${PIPESTATUS[0]}

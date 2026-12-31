@@ -89,7 +89,8 @@ def ask(ours, other, matrix, about):
         z = rng.uniform(*np.percentile(core[:, 0], (4, 96)))
         r, turn = rng.uniform(*AWAY) * 1000 / (unit * ours.um), rng.uniform(0, 2 * np.pi)
         x, y = (np.interp(z, core[:, 0], core[:, k]) + r * way(turn) for k, way in ((1, np.cos), (2, np.sin)))
-        return compare(ours, other, matrix, [(v + 0.5) * unit - 0.5 for v in (x, y, z)])
+        place = [(v + 0.5) * unit - 0.5 for v in (x, y, z)]
+        return compare(ours, other, tl_vc3d.holds(matrix, place), place)
 
     with ThreadPoolExecutor(8) as pool:
         for lot in range(LOTS):
@@ -109,6 +110,12 @@ def said(found):
     return text
 
 
+def volumes(scroll):
+    """The scans of a scroll in the open data: their names, by their numbers"""
+    page = vesdata.fetch(f"{BUCKET}?list-type=2&delimiter=/&prefix={scroll}/volumes/") or b""
+    return {name[:14]: name for name in re.findall(r"<Prefix>[^<]*/volumes/([^</]+)/</Prefix>", page.decode())}
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("volume", nargs="*")
@@ -120,8 +127,7 @@ def main():
         base, matrix = tl_vc3d.scan_of(volume)
         about = next(c for c in configs if base in c["ct"])
         scroll = about["ct"].split("/")[0]
-        page = vesdata.fetch(f"{BUCKET}?list-type=2&delimiter=/&prefix={scroll}/volumes/") or b""
-        names = {name[:14]: name for name in re.findall(r"<Prefix>[^<]*/volumes/([^</]+)/</Prefix>", page.decode())}
+        names = volumes(scroll)
         if volume not in names:
             print(f"{volume} of {scroll} is not in the open data", flush=True)
             continue

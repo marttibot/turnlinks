@@ -126,7 +126,7 @@ def main():
         print("chosen:", bridge.ask("state.get")["volume"]["id"], flush=True)
     state = bridge.ask("state.get")
     base, ours, m = tl_vc3d.frame_of(state)  # places and fibre are given in the voxels of the volume in which our page counts, and VC3D may count in others
-    size = lambda m: abs(np.linalg.det(np.reshape(m, (3, 4))[:, :3])) ** (1 / 3) if m else 1.0
+    size = lambda m: abs(np.linalg.det(np.reshape(m[:12], (3, 4))[:, :3])) ** (1 / 3) if m else 1.0
     um = state["volume"]["voxelSize"] * size(tl_vc3d.scan_of(state["volume"]["id"])[1]) / size(m)
     there = lambda q: tl_vc3d.through(m, q)
     print(f"VC3D counts in the voxels of {base} ({um:.3f} um), our page in those of {ours}", flush=True)
