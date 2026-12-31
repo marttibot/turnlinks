@@ -17,6 +17,8 @@ sys.path.insert(0, HERE)
 import test_join as T  # noqa: E402
 
 sys.path[:0] = [T.SRC + "/eval", T.SRC]
+import benchmark_0332  # noqa: E402
+import remake_0332  # noqa: E402
 import tl_live  # noqa: E402
 import tl_numbered  # noqa: E402
 
@@ -60,8 +62,12 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
     check("nothing more to say", not tl_numbered.few(live, points, price=12) and right() == after)
     live.close()
 
-    # from files: every point five times, since three centimetres of fibre have to say that a winding is missing
-    at, winding, name = np.repeat(points.at, 5, 0), np.repeat(points.want, 5), np.repeat(points.fibre, 5)
+    # from files. Three centimetres of fibre have to say that a winding is missing, so this scroll has large voxels now
+    with open(folder + "/run.json") as f:
+        about = json.load(f)
+    with open(folder + "/run.json", "w") as f:
+        json.dump(dict(about, ct="x-40.000um-y.zarr"), f)
+    at, winding, name = points.at, points.want, points.fibre
     turn = np.arctan2(at[:, 1], at[:, 2]) / (2 * np.pi)
     records = [dict(p=q[::-1].tolist(), w_cont=float(w + t % 1 + 0.3), source_fiber=f) for q, w, t, f in zip(at, winding, turn, name)]  # it begins somewhere else
     line = lambda f: {str(i): dict(p=at[i][::-1].tolist(), wind_a=int(winding[i])) for i in np.flatnonzero(name == f)}
@@ -77,5 +83,12 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             live.close()
         check(f"{form}: right {before:.1f} -> {got[False][0]:.1f} % as marks alone, {got[True][0]:.1f} and {got[True][1]:.1f} % if they are taken together first", min(got[True]) > max(92, got[False][0] + 10) and np.ptp(got[True]) < 0.5)
         check("and it says so", "1 winding missing at winding" in said.stdout and "said all the way round" in said.stdout)
+# the choice of fibres from the core to the rim (remake_0332.py --spread), among forty of which every fourth is too short
+names, long = [f"fibre {i:02d}" for i in range(40)], [30 if i % 4 == 3 else 80 for i in range(40)]
+winding = np.concatenate([np.full(n, 1.5 * i) for i, n in enumerate(long)])
+benchmark_0332.numbered = lambda part: (None, winding, np.repeat(names, long))
+some = [[int(f[-2:]) for f in remake_0332.spread(names, n, [31, 2])] for n in (5, 5, 30)]
+check(f"five of forty fibres, spread from the core to the rim: {some[0]}", some[0] == some[1] and len(set(some[0])) == 5 and all(abs(1.5 * i - (6 + 11.7 * k)) < 3.1 for k, i in enumerate(some[0])))
+check("none too short, none twice", not any(i % 4 == 3 for q in some for i in q) and len(set(some[2])) == 30)
 print("few: " + ("ok" if not failed else "WRONG"))
 sys.exit(bool(failed))

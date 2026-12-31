@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A few fibres with the number of their winding put the count of a whole scroll right.  Part of TurnLinks, MIT licence.
 
-usage: tl_numbered.py RUN NUMBERED [NUMBERED ...] [--um 9.6] [--points 60] [--most 12]
+usage: tl_numbered.py RUN NUMBERED [NUMBERED ...] [--um 9.6] [--long 28] [--most 12]
 
 Where an unrolling is wrong, it has mostly lost a winding or counted one twice, and everything outside of that place is off by one. A
 fibre further out whose winding somebody knows says so. But as a mark of its own it only tears the sheet beside itself a little: that
@@ -16,8 +16,8 @@ NUMBERED holds points along fibres, each with its winding, counted through the w
   {"p": [x, y, z], "w_cont": 23.41, "source_fiber": "NAME"}. w_cont grows along the sheet, by one for every time round.
 - Point collections of VC3D whose winding numbers are absolute; each collection counts as one fibre.
 --um is the voxel size of the positions, if the file does not say it ("voxel_size_um") and it is not that of the surface level.
---points: so many points have to say that a winding is missing. 60 are 3 cm of fibre with a point every half millimetre, as in the
-records of the team; if yours lie further apart, say less. --most: so many windings are put right at most.
+--long: so many millimetres of fibre have to say that a winding is missing (28; that is 60 points of the team, which lie 0.47 mm apart).
+--most: so many windings are put right at most.
 
 It writes RUN/marks_all_round.bin and changes nothing else. "turnlinks.py marks RUN MARKS --rings NUMBERED" does this first, then takes in
 the marks, finds all numbers again with both and makes the surfaces. How few fibres are enough? docs/RESULTS.md, "How many fibres
@@ -37,6 +37,7 @@ from tl_live import LAYER
 from tl_marks import numbered_in, wanted
 
 STEP = 12.0  # points: so many must agree that the count changes at a winding
+LONG = 28.0  # mm of fibre: so much has to say that a winding is missing or too many all the way round, 60 points of the records of the team
 FILE = "/marks_all_round.bin"  # of a run: relations that are said before any mark, tl_marks.py takes them in
 
 
@@ -78,6 +79,12 @@ class Points:
     def agree(self):
         """Share of the points with the right number; one constant for all is free"""
         return float(np.unique(self.off(), return_counts=True)[1].max() / len(self.at))
+
+    def many(self, long=LONG):
+        """How many of these points are so many millimetres of fibre? At least three"""
+        step = [np.linalg.norm(np.diff(self.at[self.fibre == f], axis=0), axis=1) for f in np.unique(self.fibre)]
+        step = np.concatenate(step)[np.concatenate(step) > 0] if step else []
+        return max(3, round(long * 1000 / (float(np.median(step)) * self.live.unit))) if len(step) else 3
 
     def count(self, near, price=None):
         """What somebody finds who counts along these points: for every number of the run by how much it is off, with as few changes as
@@ -167,11 +174,13 @@ def few(live, points, most=12, price=60):
     return said
 
 
-def first(run, points, most=12, price=60):
-    """few() on a finished run, which stays as it is. points(live): the numbered points. The relations go into the FILE of the run"""
+def first(run, points, most=12, price=None, long=LONG):
+    """few() on a finished run, which stays as it is. points(live): the numbered points. price: so many of them have to say that a winding is
+    missing (default: as many as make so many mm of fibre). The relations go into the FILE of the run"""
     live = tl_live.Live(run)
     points = points(live)
-    about = dict(points=len(points.at), fibres=len(np.unique(points.fibre)), innermost=live.innermost)
+    price = price or points.many(long)
+    about = dict(points=len(points.at), fibres=len(np.unique(points.fibre)), price=price, innermost=live.innermost)
     said = few(live, points, most, price)
     about["right"] = round(100 * points.agree(), 1) if len(points.at) else 0
     some = [r for m, r in zip(live.marks, live.relations) if m]
@@ -194,7 +203,7 @@ def from_files(files, um=None):
 
 def tell(said, about):
     """In words"""
-    print(f"  {about['points']} numbered points of {about['fibres']} fibres on the sheets of this run", flush=True)
+    print(f"  {about['points']} numbered points of {about['fibres']} fibres on the sheets of this run; {about['price']} have to say that a winding is missing or too many", flush=True)
     for q in said:
         many, (inner, outer) = abs(q["more"]), q["between"]
         what = f"{many} winding{'s' * (many > 1)} {'missing' if q['more'] > 0 else 'too many'} at winding {q['winding'] - about['innermost'] + 1}"
@@ -209,10 +218,10 @@ def main():
     ap.add_argument("run")
     ap.add_argument("numbered", nargs="+")
     ap.add_argument("--um", type=float, help="voxel size of the positions (default: that of the surface level)")
-    ap.add_argument("--points", type=float, default=60, help="so many points have to say that a winding is missing or too many")
+    ap.add_argument("--long", type=float, default=LONG, help="so many mm of fibre have to say that a winding is missing or too many")
     ap.add_argument("--most", type=int, default=12)
     a = ap.parse_args()
-    said, about = first(os.path.abspath(a.run), from_files(a.numbered, a.um), a.most, a.points)
+    said, about = first(os.path.abspath(a.run), from_files(a.numbered, a.um), a.most, long=a.long)
     if not about["points"]:
         sys.exit("none of these points has a number that counts through the whole scroll, or none lies on a sheet of this run")
     tell(said, about)

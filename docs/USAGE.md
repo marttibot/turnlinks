@@ -213,6 +213,21 @@ For a few dozen marks `live` is quicker, for thousands of patches `marks` is: it
 
 To add more marks later with `marks`, give all of them again, including `OUT/live/marks.json`. What marks gain on Scroll 1 is in [RESULTS.md](RESULTS.md#with-the-marks-of-people).
 
+### If you know the winding of a few fibres: `--rings`
+
+A handful of fibres whose windings somebody has counted can put the count of a whole scroll right. Give their numbers with `--rings`:
+
+```
+python3 turnlinks.py marks OUT project.vcobj --rings numbered.json --um 9.6
+```
+
+`numbered.json` holds points along these fibres, each with its winding, counted through the whole scroll. Where the count begins does not matter. Two forms are read:
+
+- the records that the team makes for its spiral fit of PHerc. 332 ([`anchors_train_records.json`](https://dl.ash2txt.org/datasets/spiral_datasets/PHerc0332/20251211183505/)): a list of `{"p": [x, y, z], "w_cont": 23.41, "source_fiber": "NAME"}`. `w_cont` grows along the sheet, by one for every time round;
+- point collections of VC3D whose winding numbers are absolute, one collection for each fibre.
+
+All numbered fibres are first taken together, from the core outward: by how much is the count off along each of them? Where that changes from one fibre to the next, a winding is missing or counted twice between the two. If at least 3 cm of fibre say so, it is put right all the way round and at every height. Only then the fibres and other marks go in, as above. Without `--rings` a few numbered fibres do next to nothing, because each of them is content with a small tear in the sheet beside it. (If the numbers are all that you have, give the file twice: `marks OUT numbered.json --rings`.) `python3 src/tl_numbered.py OUT numbered.json` changes nothing and says where windings are missing or too many. [How few fibres are enough?](RESULTS.md#how-many-fibres-does-it-take)
+
 ### Hand on a numbered scroll: `pack` and `unpack`
 
 Numbering a whole scroll takes hours, correcting it does not. So one person can number it, and others can continue from there:
