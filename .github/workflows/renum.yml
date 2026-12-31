@@ -2,6 +2,7 @@ name: The surfaces of another unrolling as they are, only renumbered
 
 # PHerc. 332, AxWraps and scrollturns, corrected with the training fibres as in claims.yml, and asked in four ways (.github/renum/ask.py): does it hold more of what was right
 # already if the surfaces stay where they are and only their numbers change?
+# (Second time: where the numbers change, the other surface ends a millimetre before, and ours closes the gap.)
 on:
   push:
     branches: [renum]
