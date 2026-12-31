@@ -64,7 +64,7 @@ jobs:
         shell: bash
       - name: PHerc. 1451 as the catalogue opens it, in an older scan since which the scroll has bent, below and above the bend
         if: ${{ !cancelled() }}
-        run: timeout 1200 python -u tests/in_vc3d.py $VC3D -- --sample PHerc1451 --at 9898,11135,25643 --at 6954,12728,50121 --out shots/p1451 2>&1 | grep -v "WARN\|\[lasagna\|avahi" ; exit ${PIPESTATUS[0]}
+        run: timeout 1200 python -u tests/in_vc3d.py $VC3D -- --sample PHerc1451 --at 13179,13188,25610 --at 6954,12728,50121 --out shots/p1451 2>&1 | grep -v "WARN\|\[lasagna\|avahi" ; exit ${PIPESTATUS[0]}
         shell: bash
       - name: PHerc. 139 in its scan with voxels of 9.362 um
         if: always()
