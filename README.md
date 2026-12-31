@@ -14,6 +14,7 @@ Automatic unrollers still slip onto the neighbouring layer of papyrus, a **sheet
 |---|---|
 | **Fibres that it was not given** | Of 172 numbered fibres of PHerc. 332, a fifth held back at a time, 2 instead of 19 lie mostly on a wrong winding when it corrects `scrollturns`, and 18 instead of 109 when it corrects `max-unroll` ([the test](#how-good-is-it)) |
 | **The team's own spiral fit** | A fit with the inputs of `scrollturns` passes the team's `promote.py`, against its present recipe, only after TurnLinks has corrected their winding numbers. Most of the gain is the work of `scrollturns` ([the fits](#in-the-teams-own-spiral-fit)) |
+| **What the team asks for** | [Winding constraints](https://scrollprize.org/open_problems/winding_annotations) that are accurate or know how sure they are, fast enough for entire scrolls, easy to verify, and fit for the spiral fit ([how TurnLinks meets each of these](#the-winding-constraints-that-the-team-asks-for)) |
 | **In the hands of others** | Six projects of this month have used or checked it, and nothing of this was arranged with us ([who, and what came out](#used-and-checked-by-others)) |
 | **Ready to trace in** | PHerc. 139, 332, 814, 1451, MANB, Scroll 1, and twelve of the 13 scrolls of the 2027 Grand Prize, from end to end or nearly so |
 | **For VC3D and villa** | A fix for points that VC3D loses when something else is saved into the same store, an exact winding solver without a library, and the bend of two scrolls between their scans ([all three](#for-people-who-work-on-vc3d-villa-or-programs-of-their-own)) |
@@ -81,6 +82,17 @@ To the team's own fitter, with its present recipe, inputs and scorer, we added t
 Most of the gain is the work of `scrollturns`. `promote.py`, which decides whether a new fit may replace an old one, promotes the second row over FR20, the team's best published fit, just as the last, and none of these three rows over another. What the correction adds is one held-back fibre near the core, where `scrollturns` counts a winding too many: 81 % of its points are wrong in the fit with the numbers as released, 7 % with the corrected ones. On a whole prize scroll without fibres, a fit on our automatic inputs came out [worse than the closed windings behind them](docs/FIT.md#what-came-out). [Every run and every measure](docs/RESULTS.md#in-the-teams-own-spiral-fit), and [how to do it again](fit/README.md).
 
 Without any fit, the closed windings of `scrollturns`, corrected in 25 minutes on two CPU cores, are ahead of FR20 on all four measures of [the team's benchmark](docs/RESULTS.md#the-teams-benchmark-for-every-unrolling). Points of its held fibres on a wrong winding: 11.5 against 20.6 %. (With `scrollturns` as it is 15.6 %; this difference comes from a single one of the 22 fibres.)
+
+### The winding constraints that the team asks for
+
+The team [writes](https://scrollprize.org/open_problems/winding_annotations) that in its view the fastest way to unroll scrolls at scale is to develop methods for winding constraints that are precise and fast enough to be used widely, and names four things that such a method should be. TurnLinks is one, and its constraints follow every fibre that somebody traces:
+
+| what the team asks for | TurnLinks |
+|---|---|
+| accurate, or able to say how accurate it is | Of 8,156 pairs of human marks in Scroll 1 it counts 91.4 % right, without having seen a mark of a person. For 55 % of them it is sure (its own trust is 90 or more), and there 98.3 % are right ([more](docs/USAGE.md#the-winding-of-any-place-for-a-program-of-your-own)) |
+| fast enough for entire scrolls | A whole prize scroll takes 2 to 8 hours without a GPU, the fastest on [GitHub's free machines](docs/USAGE.md#a-whole-scroll-without-a-computer-of-your-own) 1 hour 55 minutes. One more fibre mostly takes less than half a second |
+| easy to verify | Ctrl + click on a sheet in VC3D: its winding runs through the slices as a line, and lies flat beside them. [Lists for 15 scrolls](https://github.com/marttibot/turnlinks-data/tree/main/places) say where to look first |
+| general enough for global fitters like the spiral fit | [`fit-inputs`](docs/INTERFACE.md#inputs-for-the-spiral-fit) writes rays, patches, relative windings and the outer shell as the spiral fit reads them. What came out of fits with our numbers stands above, for [PHerc. 332](#in-the-teams-own-spiral-fit) and for [Scroll 1](#used-and-checked-by-others) |
 
 ## The 13 scrolls of the 2027 Grand Prize
 
