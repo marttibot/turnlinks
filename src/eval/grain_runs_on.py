@@ -19,7 +19,6 @@ Where nobody doubts: places along the fibres where the number does not change fo
 """
 
 import argparse
-import itertools
 import json
 import multiprocessing
 import os
@@ -38,7 +37,6 @@ from lines_run_on import CALMLY, OTHERS, OURS, places_along
 from tl_marks import called
 from tl_marks import fibres as fibres_in
 
-TRIED = list(itertools.product((("inside",), ("inner half",), ("middle",), ("outer",), ("inside", "outer"), ("inner half", "outer"), ("inside", "inner half", "outer")), ((0.06, 0.4), (0.1, 0.6), (0.1, 1.0), (0.15, 1.5), (0.2, 2.5)), (True,)))
 WORK = ()  # for at_place(): the views, the places, the numbers before the fibres and after them, the measures, mm of a pixel
 
 
@@ -91,7 +89,7 @@ def main():
     live.close()
     places.sort(key=lambda p: p[2][2])  # from low to high: every process has a few bands of the height
     global WORK
-    measures = TRIED if a.look else [runs_on.MEASURE]
+    measures = runs_on.TRIED if a.look else [runs_on.MEASURE]
     WORK = views, places, first, last, measures, mm
     with multiprocessing.get_context("fork").Pool(a.jobs) as pool:
         got = pool.map(at_place, range(len(places)), chunksize=max(1, -(-len(places) // (16 * a.jobs))))
@@ -103,7 +101,7 @@ def main():
 
     def tell(what, some):
         q = [q[0] for n, q in got if q and n in some]
-        return runs_on.told(what, "TurnLinks after them", what.removesuffix(CALMLY), [v[0] for v in q], runs_on.by_chance([v[1] for v in q], mm).mean(0))
+        return runs_on.told(what, "TurnLinks after them", what.removesuffix(CALMLY), [v[0] for v in q], runs_on.by_chance([v[1] for v in q], mm, runs_on.MEASURE[-1]).mean(0))
 
     out = dict(measure=measures[0], given={k: v for k, v in given.items() if k != "course"}, enough=enough)
     for name in names:

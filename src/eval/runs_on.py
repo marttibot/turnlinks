@@ -18,6 +18,8 @@ At a place where the two agree there is no border. There the line goes straight 
 have, and as much of the height counts as a border has, drawn by lot. So well does the papyrus run on where nobody doubts the sheet.
 """
 
+import itertools
+import json
 import os
 import sys
 import threading
@@ -34,7 +36,7 @@ import vesdata
 from vz import address
 
 AROUND = lines.AROUND  # mm around a place are laid flat
-GAP, HALF = 0.5, 3.0  # mm: so far from the border the two halves begin, and as wide they are
+GAP, HALF = 1.0, float(os.environ.get("TL_HALF", 3.0))  # mm: so far from the border the two halves begin (our own solver has looked at the fibres up to 0.9 mm from it), and as wide they are
 ROW, COL = 0.5, 0.25  # mm: cells in which the pieces are counted when the border is followed
 ASIDE = 5.0  # mm: so far to either side of the place it may go
 LEAN = 2  # cells to the side from one row to the next at most
@@ -43,9 +45,11 @@ LEAST, HIGH = 4.0, 8.0  # mm of height: so much at least must be left at a borde
 BY = 2  # so many pixels of a strip together are one here
 SLOPES = np.arange(-24, 25) / 200  # the fibres may run up or down a little
 FREE = 1.0, 0.5  # mm above and below a traced fibre, and to either side of its points, are left out (grain_runs_on.py)
+NEAR = 12  # steps of the slope: by so much at most the fibres of the other side may slope otherwise, if they are asked for themselves
 SHIFT, ONCE = 0.5, 0.16  # mm
 DEEP = {"middle": (0.0,), "inside": (-2.0, -1.5, -1.0), "inner half": (-1.0, -0.5, 0.0), "outer": (0.5, 1.0, 1.5), "outside": (1.0, 1.5, 2.0)}  # voxels of the scan, 0.037 mm, from the middle of a detected sheet; outward is positive
-MEASURE = ("inside", "inner half", "outer"), (0.2, 2.5), True  # the depths; what is kept of a profile, in mm; and whether all depths together say how the fibres slope
+MEASURE = ("inside", "outer"), (0.06, 0.4), False, 0.0  # the depths; what is kept of a profile, in mm; whether each half says for itself how its fibres slope; and how far up and down the best fit is looked for, mm
+TRIED = list(itertools.product((("inside",), ("outer",), ("inside", "outer"), ("inner half", "outer"), ("inside", "inner half", "outer")), ((0.06, 0.4), (0.1, 0.6), (0.1, 1.0), (0.15, 1.5)), (False, True), (0.0, 0.1, 0.2, 0.3)))
 
 
 class Kept:
@@ -111,8 +115,25 @@ def only(v, w, same):
     return dict(v, **{n: v[n][some] for n in ("mine", "col", "row")})
 
 
-def border(ours, theirs, mm):
-    """Where do the two part, row by row? The pieces that both have lie on one side, those of the one and of the other on the other side.
+def level(layer, ours, theirs, mm):
+    """Each view has laid its sheet flat for itself, so the pieces that both have lie at other columns in the one than in the other: by a
+    little, and layer by layer by another way. Both are moved by half of it. Answers the pieces that both have, those of the first alone
+    and those of the second alone. layer: of every piece in the table"""
+    _, i, j = np.intersect1d(ours["mine"], theirs["mine"], assume_unique=True, return_indices=True)
+    off, at = ours["col"][i] - theirs["col"][j], layer[ours["mine"][i]]
+    near = np.abs((ours["col"][i] + theirs["col"][j] - ours["shape"][1]) / 2) * mm < 2 * ASIDE
+    first, last = min(layer[v["mine"]].min() for v in (ours, theirs)), max(layer[v["mine"]].max() for v in (ours, theirs))
+    known = [(k, np.median(off[near & (at == k)])) for k in range(first, last + 1) if (near & (at == k)).sum() > 4]
+    if not known:
+        return None
+    way = np.interp(np.arange(first, last + 1), *np.array(known).T)
+    ours, theirs = (dict(v, col=(v["col"] + sign * way[layer[v["mine"]] - first] / 2).astype(np.float32)) for v, sign in ((ours, -1), (theirs, 1)))
+    both = dict(ours, mine=ours["mine"][i], row=ours["row"][i], col=(ours["col"][i] + theirs["col"][j]) / 2)
+    return both, only(ours, theirs, False), only(theirs, ours, False)
+
+
+def border(common, first, second, mm):
+    """Where do two unrollings part, row by row? The pieces that both have lie on one side, those of the one and of the other on the other side.
     Answers the border in mm from the place for every row of ROW mm, and the side on which they differ (1 right, -1 left). It is the way
     up and down from the place that has the fewest pieces on the wrong side and the most on the right one (dynamic programming)"""
     rows, cols = int(2 * AROUND / ROW), int(2 * (ASIDE + GAP + HALF + 1) / COL)
@@ -123,7 +144,7 @@ def border(ours, theirs, mm):
         n = np.bincount(r[there] * cols + c[there], minlength=rows * cols).reshape(rows, cols)
         return np.cumsum(np.pad(n, ((0, 0), (1, 0))), 1)
 
-    common, first, second = count(only(ours, theirs, True)), count(only(ours, theirs, False)), count(only(theirs, ours, False))
+    common, first, second = count(common), count(first), count(second)
     wide, far = int((GAP + HALF) / COL), int(ASIDE / COL)
     ways = np.arange(-far, far + 1)
     within = lambda n, a, b: n[:, ways + cols // 2 + b] - n[:, ways + cols // 2 + a]
@@ -151,19 +172,48 @@ def border(ours, theirs, mm):
     return (best[2] - far) * COL, best[1]
 
 
-def half(p, there, x0, side, slope, band, mm):
-    """The profile of one half, from top to bottom, along lines with this slope through the border (x0, pixels from the middle, for every
-    row): smoothed, less what is around it. And the rows in which there is papyrus enough"""
-    rows = len(p)
-    d = np.arange(round(GAP / mm), round((GAP + HALF) / mm)) + 0.5
-    x = np.floor(p.shape[1] / 2 + x0[:, None] + side * d[None]).astype(int)
-    y = np.arange(rows)[:, None] + np.round(slope * side * d).astype(int)[None]
-    inside = (y >= 0) & (y < rows) & (x >= 0) & (x < p.shape[1])
-    x, y = np.clip(x, 0, p.shape[1] - 1), np.clip(y, 0, rows - 1)
-    w = there[y, x] * inside
-    much, sheet = (p[y, x] * w).sum(1), w.sum(1)
-    fine, coarse = (gaussian_filter1d(much, s / mm) / np.maximum(gaussian_filter1d(sheet, s / mm), 0.05 * len(d)) for s in band)
-    return fine - coarse, sheet > THERE * len(d)
+class Halves:
+    """The profiles of the halves beside one border. pictures: depth -> (scan, papyrus) of the half that both have, of that which only the
+    second has, only the first, and of the sheets beside the first, if they are asked. x0: the border, pixels from the middle, for every row"""
+
+    def __init__(self, pictures, x0, side, use, mm):
+        self.pictures, self.x0, self.side, self.use, self.mm, self.kept = pictures, x0, side, use, mm, {}
+
+    def sums(self, d, which, there):
+        """Along lines of every slope through the border: the scan, summed over the papyrus that all of these have (there), and how much that is"""
+        if (d, which, there) not in self.kept:
+            p, on = self.pictures[d][which][0], np.prod([self.pictures[d][t][1] for t in there], 0)
+            rows, side = len(p), self.side if which else -self.side
+            far = np.arange(round(GAP / self.mm), round((GAP + HALF) / self.mm)) + 0.5
+            x = np.floor(p.shape[1] / 2 + self.x0[:, None] + side * far[None]).astype(int)[None]
+            y = np.arange(rows)[None, :, None] + np.round(SLOPES[:, None] * side * far[None]).astype(int)[:, None]
+            inside = (y >= 0) & (y < rows) & (x >= 0) & (x < p.shape[1])
+            x, y = np.clip(x, 0, p.shape[1] - 1), np.clip(y, 0, rows - 1)
+            w = on[y, x] * inside
+            self.kept[d, which, there] = (p[y, x] * w).sum(2), w.sum(2), len(far)
+        return self.kept[d, which, there]
+
+    def profiles(self, d, which, there, band):
+        """For every slope: the scan along such lines, from top to bottom, smoothed, less what is around it; and the rows with papyrus enough"""
+        if (d, which, there, band) not in self.kept:
+            much, sheet, wide = self.sums(d, which, there)
+            fine, coarse = (gaussian_filter1d(much, s / self.mm, axis=1) / np.maximum(gaussian_filter1d(sheet, s / self.mm, axis=1), 0.05 * wide) for s in band)
+            self.kept[d, which, there, band] = fine - coarse, (sheet > THERE * wide) & self.use
+        return self.kept[d, which, there, band]
+
+    def slope(self, depths, which, there, band, near=None):
+        """How the fibres of a half run: the slope with which its profile is clearest, all depths together. near: not far from this one"""
+        clear = np.zeros(len(SLOPES))
+        for d in depths:
+            wave, on = self.profiles(d, which, there, band)
+            high = np.array([w[o].var() if o.sum() * self.mm >= LEAST else 0 for w, o in zip(wave, on)])
+            clear += high / max(high.max(), 1e-9)
+        if near is not None:
+            clear[np.abs(np.arange(len(SLOPES)) - near) > NEAR] = 0
+        return int(clear.argmax()) if clear.any() else None
+
+    def of(self, depths, which, there, band, k):
+        return [tuple(q[k] for q in self.profiles(d, which, there, band)) for d in depths]
 
 
 def agree(a, b, by, mm):
@@ -179,50 +229,64 @@ def agree(a, b, by, mm):
 
 
 def fits(a, b, mm):
-    """together, and at once: a, b: for every depth a profile and the rows that count"""
+    """How well two halves go on in each other, for every step up and down within SHIFT. a, b: for every depth a profile and the rows that count"""
     r = int(SHIFT / mm)
-    q = np.mean([[agree(p, o, s, mm) for s in range(-r, r + 1)] for p, o in zip(a, b)], 0)
-    return (float(q[r]), float(abs(int(np.nanargmax(q)) - r) * mm <= ONCE)) if np.isfinite(q[r]) else (np.nan, np.nan)
+    return np.mean([[agree(p, o, s, mm) for s in range(-r, r + 1)] for p, o in zip(a, b)], 0)
 
 
-def judge(pictures, x0, side, use, measure, mm):
-    """pictures: depth -> those of the half that both have, of that which only the second has, only the first, and of the sheets beside the
-    first, if they are asked. Answers how well each continues the common half, and the profiles; or None if too little is left"""
-    depths, band, joint = measure
-    known = {d: [(wave, on & use) for wave, on in (half(*pictures[d][0], x0, -side, s, band, mm) for s in SLOPES)] for d in depths}  # for every slope
-    clear = np.zeros((len(depths), len(SLOPES)))
-    for n, d in enumerate(depths):
-        high = np.array([wave[on].var() if on.sum() * mm >= LEAST else 0 for wave, on in known[d]])
-        clear[n] = high / max(high.max(), 1e-9)
-    if not clear.any(1).all():
+def best(q, mm, reach=0.0):
+    """together, and at once. reach: the best of so many mm up and down"""
+    r = len(q) // 2
+    few = int(round(reach / mm))
+    return (float(np.nanmax(q[r - few : r + few + 1])), float(abs(int(np.nanargmax(q)) - r) * mm <= ONCE)) if np.isfinite(q[r]) else (np.nan, np.nan)
+
+
+def asked(halves, depths, band, own):
+    """How the common half goes on in each of the two sheets and in those beside the first. None if too little is left"""
+    k, mm = halves.slope(depths, 0, (0,), band), halves.mm
+    if k is None:
         return None
-    best = [int(clear.sum(0).argmax())] * len(depths) if joint else clear.argmax(1)
-    one = [known[d][k] for d, k in zip(depths, best)]
+    one = halves.of(depths, 0, (0,), band, k)
 
     def new(which, *there):  # the profiles of a half, where all of these have papyrus
-        out = []
-        for d, k in zip(depths, best):
-            wave, on = half(pictures[d][which][0], np.prod([pictures[d][t][1] for t in there], 0), x0, side, SLOPES[k], band, mm)
-            out.append((wave, on & use))
-        return out
+        slope = halves.slope(depths, which, there, band, k) if own else k
+        return None if slope is None else halves.of(depths, which, there, band, slope)
 
     second, first = new(1, 1, 2), new(2, 1, 2)
-    said = dict(theirs=fits(one, second, mm), ours=fits(one, first, mm), left=float((first[0][1] & one[0][1]).sum() * mm), beside=[])
-    if said["left"] < LEAST or not np.isfinite([said["theirs"][0], said["ours"][0]]).all():
+    left = float((first[0][1] & one[0][1]).sum() * mm) if first and second else 0
+    if left < LEAST:
         return None
-    for t in range(3, len(pictures[depths[0]])):
-        q = fits(one, new(2, 2, t), mm)[0], fits(one, new(t, 2, t), mm)[0]
-        if np.isfinite(q).all():
-            said["beside"].append(q)
-    return said, (one, first)
+    beside = [(new(2, 2, t), new(t, 2, t)) for t in range(3, len(halves.pictures[depths[0]]))]
+    return dict(theirs=fits(one, second, mm), ours=fits(one, first, mm), left=left, next=[tuple(fits(one, v, mm) for v in q) if all(q) else None for q in beside]), (one, first)
+
+
+def judge(halves, measure):
+    """Answers how well each of the two sheets, and each of those beside the first, continues the common half, and the profiles; or None if too
+    little is left"""
+    *what, reach = measure
+    if (key := ("asked", *what)) not in halves.kept:
+        halves.kept[key] = asked(halves, *what)
+    if halves.kept[key] is None:
+        return None
+    q, profiles = halves.kept[key]
+    said = dict(theirs=best(q["theirs"], halves.mm, reach), ours=best(q["ours"], halves.mm, reach), left=q["left"])
+    if not np.isfinite([said["theirs"][0], said["ours"][0]]).all():
+        return None
+    said["next"] = [v and tuple(best(w, halves.mm, reach)[0] for w in v) for v in q["next"]]  # ours and the sheet beside it, where both have papyrus
+    said["next"] = [v if v and np.isfinite(v).all() else None for v in said["next"]]
+    said["beside"] = [v for v in said["next"] if v]
+    return said, profiles
 
 
 def compare(views, z, ours, theirs, calm, measures, mm, beside=()):
     """What the papyrus says at one place, by one measure or more: for each what judge() answers. calm: a number for the lot, at a place where
     the two agree. beside: views of the sheets beside ours"""
-    both = only(ours, theirs, True)
+    sheets = level(views.gather(z)["layer"], ours, theirs, mm / BY)
+    if sheets is None:
+        return [None] * len(measures)
+    both, first, second = sheets
     if calm is None:
-        (way, side), sheets = border(ours, theirs, mm / BY), (both, only(theirs, ours, False), only(ours, theirs, False))
+        (way, side), sheets = border(both, first, second, mm / BY), (both, second, first)
     else:
         way, side, sheets = np.zeros(int(2 * AROUND / ROW)), 1 if np.random.default_rng(calm).integers(2) else -1, (both, both, both)
     if min(len(v["mine"]) for v in sheets) < 20:
@@ -235,21 +299,23 @@ def compare(views, z, ours, theirs, calm, measures, mm, beside=()):
     x0 = gaussian_filter1d(np.interp((np.arange(high) + 0.5) * mm / ROW - 0.5, np.arange(len(way)), way), 0.5 / mm) / mm
     use = np.ones(high, bool)
     if calm is not None:
-        there = [half(*pictures[d][0], x0, q, 0.0, (0.2, 2.5), mm)[1] for q in (1, -1)]
-        on = np.flatnonzero(there[0] & there[1])
+        middle = len(SLOPES) // 2
+        there = [Halves(pictures, x0, q, use, mm).sums(d, 0, (0,)) for q in (1, -1)]
+        on = np.flatnonzero(np.all([sheet[middle] > THERE * wide for _, sheet, wide in there], 0))
         if not len(on):
             return [None] * len(measures)
         begin = on[0] + int(np.random.default_rng(calm + 1000).integers(max(on[-1] - on[0] - int(HIGH / mm), 0) + 1))
         use = (np.arange(high) >= begin) & (np.arange(high) < begin + int(HIGH / mm))
-    return [judge(pictures, x0, side, use, m, mm) for m in measures]
+    halves = Halves(pictures, x0, side, use, mm)
+    return [judge(halves, m) for m in measures]
 
 
-def by_chance(kept, mm, times=3000):
+def by_chance(kept, mm, reach=0.0, times=3000):
     """The common half of one place, beside the continuation (ours) at another: together and at once, every pair"""
     rng, out = np.random.default_rng(0), []
     for _ in range(times if len(kept) > 1 else 0):
         i, j = rng.choice(len(kept), 2, replace=False)
-        q = fits(kept[i][0], kept[j][1], mm)
+        q = best(fits(kept[i][0], kept[j][1], mm), mm, reach)
         if np.isfinite(q[0]):
             out.append(q)
     return np.array(out) if out else np.zeros((1, 2))
@@ -290,12 +356,14 @@ def told(what, first, second, some, chance):
 def choose(tried, measures, mm):
     """Which measure tells the sheet that runs on from the next one, inward or outward, at the same place? tried: for places where nobody
     doubts, what compare() answers with the sheets beside it. clear: the mean lead over the next sheet, in standard deviations of the lead"""
-    for i, (depths, band, joint) in enumerate(measures):
+    for i, (depths, band, own, reach) in enumerate(measures):
         some = [q[i] for q in tried if q[i]]
         pairs = np.array([(q[0]["left"], *v) for q in some for v in q[0]["beside"]]).reshape(-1, 3)
         if len(some) < 5 or len(pairs) < 5:
             continue
-        h, same, other = np.array([q[0]["left"] for q in some]), np.array([q[0]["ours"] for q in some]), by_chance([q[1] for q in some], mm, 1000)
+        h, same, other = np.array([q[0]["left"] for q in some]), np.array([q[0]["ours"] for q in some]), by_chance([q[1] for q in some], mm, reach, 300)
         lead = pairs[:, 1] - pairs[:, 2]
-        print(f"MEASURE {' + '.join(depths)} | {band[0]:.2f} to {band[1]:.1f} | {'joint' if joint else 'each'} | clear {lead.mean() / lead.std():.3f}, lead {lead.mean():+.3f}, the sheet {pairs[:, 1].mean():+.3f}, the next one {pairs[:, 2].mean():+.3f}, another place {other[:, 0].mean():+.3f},"
+        print(f"MEASURE {' + '.join(depths)} | {band[0]:.2f} to {band[1]:.1f} | {'own' if own else 'one'} slope | {reach:.1f} | clear {lead.mean() / lead.std():.3f}, lead {lead.mean():+.3f}, the sheet {pairs[:, 1].mean():+.3f}, the next one {pairs[:, 2].mean():+.3f}, another place {other[:, 0].mean():+.3f},"
               f" the sheet is ahead at {100 * (lead > 0).mean():.0f} %, at once {100 * same[:, 1].mean():.0f} % ({100 * other[:, 1].mean():.0f} %); {len(some)} places, {len(pairs)} pairs, {np.median(h):.0f} mm high", flush=True)
+    of = lambda q, t, k: round(1000 * q[0]["next"][t][k]) if q and len(q[0]["next"]) > t and q[0]["next"][t] else None
+    print("PAIRS " + json.dumps(dict(measures=[f"{' + '.join(d)} | {b[0]} | {int(o)} | {r}" for d, b, o, r in measures], pairs=[[[of(q[i], t, k) for i in range(len(measures))] for k in (0, 1)] for q in tried for t in (0, 1)])), flush=True)

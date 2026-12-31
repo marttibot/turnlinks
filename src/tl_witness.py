@@ -164,10 +164,10 @@ class Unrolling:
         return [np.concatenate(v) for v in zip(*parts)] if parts else None
 
 
-def ask(u, vertices, tree, place, normal, cut):
+def ask(u, vertices, tree, place, normal, cut, many=8):
     """For pieces of sheet: their number on this unrolling, in our way of counting, and how sure that is, 0 (none) to 1"""
     p, n, turns = vertices
-    d, k = tree.query(place, k=8, distance_upper_bound=BESIDE)
+    d, k = tree.query(place, k=many, distance_upper_bound=BESIDE)
     ok, k = np.isfinite(d), np.where(np.isfinite(d), k, 0)
     high = np.abs(((place[:, None] - p[k]) * n[k]).sum(2))
     level = np.abs((normal[:, None] * n[k]).sum(2))

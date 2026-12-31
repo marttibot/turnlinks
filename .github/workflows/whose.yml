@@ -25,16 +25,18 @@ jobs:
         run: echo "scrolls=$(jq -c . .github/whose/scrolls.json)" >> "$GITHUB_OUTPUT"
 
   ask:
-    name: ${{ matrix.s.scroll }}
+    name: ${{ matrix.s.scroll }}, ${{ matrix.half }} mm
     needs: list
     runs-on: ubuntu-24.04
     timeout-minutes: 340
     strategy:
       fail-fast: false
       matrix:
+        half: [3, 5]
         s: ${{ fromJSON(needs.list.outputs.scrolls) }}
     env:
       S: ${{ matrix.s.scroll }}
+      TL_HALF: ${{ matrix.half }}
     steps:
       - uses: actions/checkout@v7
         with:

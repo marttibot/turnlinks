@@ -25,7 +25,6 @@ the papyrus run on where nobody doubts. By chance: beside the continuation at an
 import argparse
 import glob
 import gzip
-import itertools
 import json
 import multiprocessing
 import os
@@ -45,9 +44,8 @@ from tl_witness import Unrolling, ask
 
 LONG = 10  # pieces, 2 to 3 mm: so long the difference stays what it is on either side of a border, but for one in five of them
 CALM = 40  # pieces on either side of a place where the two agree
-SURE = 300  # of 1000: a piece lies clearly on a winding
+SURE, FAINT = 300, 100  # of 1000: a piece lies clearly on a winding; and less than this does not count
 APART = 2.0  # mm between two borders that are looked at
-TRIED = list(itertools.product((("inside",), ("inner half",), ("middle",), ("outer",), ("inside", "outer"), ("inner half", "outer"), ("inside", "inner half", "outer")), ((0.06, 0.4), (0.1, 0.6), (0.1, 1.0), (0.15, 1.5), (0.2, 2.5)), (True,)))
 
 
 class Part:
@@ -86,7 +84,8 @@ class Part:
             for k in range(0, len(out), 50000):
                 s = slice(k, k + 50000)
                 normal = self.normal[s] / (np.linalg.norm(self.normal[s], axis=1, keepdims=True) + 1e-9)
-                out[s] = np.stack(ask(u, v, tree, self.place[s], normal, self.cut), 1)
+                out[s] = np.stack(ask(u, v, tree, self.place[s], normal, self.cut, 24), 1)
+        out[out[:, 1] < FAINT] = 0
         self.names.append(name)
         self.said = np.concatenate([self.said, out[:, None]], 1)
         return float((out[:, 1] > 0).mean())
@@ -201,7 +200,7 @@ def main():
     ap.add_argument("--json")
     a = ap.parse_args()
     t0, found, about = time.time(), {True: [], False: []}, []
-    names, measures = [u.partition("=")[0] for u in a.unrolling], TRIED if a.look else [runs_on.MEASURE]
+    names, measures = [u.partition("=")[0] for u in a.unrolling], runs_on.TRIED if a.look else [runs_on.MEASURE]
     global WORK
     for address in a.parts:
         folder = fetched(address, a.keep)
@@ -227,7 +226,7 @@ def main():
     out = dict(names=names, measure=measures[0], parts=about)
     for which, what in ((True, "where the two part"), (False, "where they agree")):
         some = [q[0] for q in found[which]]
-        out[what] = runs_on.told(what, *names, [q[0] for q in some], runs_on.by_chance([q[1] for q in some], mm).mean(0))
+        out[what] = runs_on.told(what, *names, [q[0] for q in some], runs_on.by_chance([q[1] for q in some], mm, runs_on.MEASURE[-1]).mean(0))
     out["places"] = [[int(which), q[0][0]["part"], q[0][0]["wide"], q[0][0]["area"], round(q[0][0]["left"], 1), *(round(v, 3) for k in ("theirs", "ours") for v in q[0][0][k])] for which in (True, False) for q in found[which]]
     print("NUMBERS " + json.dumps(out), flush=True)
     if a.json:
