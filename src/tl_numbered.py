@@ -195,7 +195,7 @@ def first(run, points, most=12, price=None, long=LONG):
 def from_files(files, um=None):
     """points(live) of these files"""
     def points(live):
-        some = [numbered_in(f, um or live.unit, live.unit, live.angle, live.sense) for f in files]
+        some = [(np.zeros((0, 3), np.float32), np.zeros(0), np.zeros(0, str)), *(numbered_in(f, um or live.unit, live.unit, live.angle, live.sense) for f in files)]
         return Points(live, *(np.concatenate([q[k] for q in some]) for k in range(3)))
 
     return points
@@ -203,13 +203,15 @@ def from_files(files, um=None):
 
 def tell(said, about):
     """In words"""
+    if not about["points"]:
+        return print("  no point that says which winding of the whole scroll it lies on is on a sheet of this run", flush=True)
     print(f"  {about['points']} numbered points of {about['fibres']} fibres on the sheets of this run; {about['price']} have to say that a winding is missing or too many", flush=True)
     for q in said:
         many, (inner, outer) = abs(q["more"]), q["between"]
         what = f"{many} winding{'s' * (many > 1)} {'missing' if q['more'] > 0 else 'too many'} at winding {q['winding'] - about['innermost'] + 1}"
         where = f"between {inner} and {outer}" if inner != outer else f"on the way along {inner}"
         print(f"  {what}, {where}: said all the way round, {q['changed']} numbers follow, {q['right'][0]} -> {q['right'][1]} % of the points are right", flush=True)
-    if about["points"] and not said:
+    if not said:
         print(f"  no winding is missing or too many between them ({about['right']} % of the points are right)", flush=True)
 
 
@@ -221,10 +223,7 @@ def main():
     ap.add_argument("--long", type=float, default=LONG, help="so many mm of fibre have to say that a winding is missing or too many")
     ap.add_argument("--most", type=int, default=12)
     a = ap.parse_args()
-    said, about = first(os.path.abspath(a.run), from_files(a.numbered, a.um), a.most, long=a.long)
-    if not about["points"]:
-        sys.exit("none of these points has a number that counts through the whole scroll, or none lies on a sheet of this run")
-    tell(said, about)
+    tell(*first(os.path.abspath(a.run), from_files(a.numbered, a.um), a.most, long=a.long))
 
 
 if __name__ == "__main__":
