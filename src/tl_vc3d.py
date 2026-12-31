@@ -136,6 +136,12 @@ OTHERS = {  # further volumes of these scrolls -> the one in which our pages cou
     "20260323153942": ("20260411134726", "0.99896481 -0.013772759 0.000456153 -9142.041 0.012412039 0.999683102 0.000743619 -9802.955 0.000236159 -0.001624615 0.999936665 -42114.321"),  # Scroll 1
     "20260608103018": ("20260411134726", "2.123717915 -0.027526081 -0.00090494 -12151.331 0.027154761 2.123689476 0.004867566 -11960.407 0.000469651 -0.005287501 2.124245821 -59629.885"),  # Scroll 1
 }
+NOT_YET = {  # volumes whose places nobody has led to one of these yet: the scroll, and the volume to open instead
+    "20250521151225": ("PHerc. 1451", "20260319101107"),
+    "20261223111419": ("PHerc. 1447", "20250521151220 or 20261223155235"),
+    "20230206171837": ("Scroll 1", "20260411134726"),
+    "20260310173927": ("Scroll 1", "20260411134726"),
+}
 DIGITS, MANY = 2, 40  # of the positions that are handed over, in voxels of the scan; fibres at a time
 
 
@@ -1101,7 +1107,10 @@ def page_for(name, bridge):
                 low, high = PAGES[best][2:]
                 print(f"this scroll is ready in {len(parts)} parts, planes {parts[0][0]:,} to {max(q[1] for q in parts):,} of scan {PAGES[best][0]}. This one is planes {low:,} to {high:,}" + ", at the focus point" * bool(focus and low <= focus["z"] <= high) + ". Click or trace in another one, and it is loaded", flush=True)
             return PAGES[best][1]
-        if volume != told:
+        if volume != told and volume in NOT_YET:
+            scroll, better = NOT_YET[volume]
+            print(f"VC3D has the volume {volume} of {scroll} open, and TurnLinks cannot find its places in that one yet. Open {better} instead, and this goes on by itself", flush=True)
+        elif volume != told:
             has = f"VC3D has the volume {volume} open, and there is no page for it" if volume else "No volume is open in VC3D"
             print(f"{has}. As soon as you open one of these, this goes on:", *known(), sep="\n", flush=True)
         told = volume
