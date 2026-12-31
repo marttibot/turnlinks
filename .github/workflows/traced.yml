@@ -34,15 +34,13 @@ jobs:
         run: |
           curl -sSfL --retry 8 -o fit.ckpt "$TEAM/fr20/results/s1/checkpoint_fitted.ckpt"; curl -sSfL --retry 8 -o umbilicus.json "$TEAM/umbilicus/umbilicus.json"
           python src/eval/fr20.py fit.ckpt umbilicus.json FR20; rm fit.ckpt
-          python .github/correct.py --fetch https://github.com/NikhilGogu/scrollturns/releases/download/v0.1.0/pherc332_surfaces.zip st
           python .github/correct.py --fetch https://github.com/axquiles/AxWraps/releases/download/v1.2.0/PHerc0332_sheets.zip ax
-          python .github/correct.py --find st "" scrollturns "" configs/PHerc0332.json | sed 's/^FOLDER=/ST=/' | grep '^ST=' >> "$GITHUB_ENV"
           python .github/correct.py --find ax "" AxWraps "" configs/PHerc0332.json | sed 's/^FOLDER=/AX=/' | grep '^AX=' >> "$GITHUB_ENV"
       - name: Looked up in the run
         run: |
           python turnlinks.py unpack out $DATA/PHerc0332_solved_{1,2,3}.zip
           python .github/correct.py --fibres team team PHerc0332
-          python turnlinks.py witness out FR20=FR20 scrollturns="$ST" AxWraps="$AX" --look
+          python turnlinks.py witness out FR20=FR20 AxWraps="$AX" --look  # scrollturns has been looked up in it before
       - name: Along the fibres and at the links
         run: python src/eval/traced.py out team/objects-hosted-v22.vcobj
       - name: The number itself
