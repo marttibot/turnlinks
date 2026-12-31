@@ -1,4 +1,4 @@
-name: The 22 held fibres of PHerc. 332, one by one, before and after the correction of AxWraps
+name: The 22 held fibres of PHerc. 332, one by one, scrollturns before and after
 
 on:
   push:
@@ -8,16 +8,11 @@ on:
 permissions:
   contents: read
 
-env:
-  DATA: https://github.com/marttibot/turnlinks-data/raw/main
-  WINDINGS: https://github.com/axquiles/AxWraps/releases/download/v1.2.0/PHerc0332_sheets.zip
-  WHO: AxWraps
-
 jobs:
-  held:
+  each:
     name: One by one
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
         with:
@@ -27,19 +22,14 @@ jobs:
           python-version: "3.13"
           cache: pip
       - run: pip install -r requirements.txt && make -j4
-      - name: PHerc. 332, numbered from the scan alone, and the unrolling that is corrected
-        run: |
-          python turnlinks.py unpack PHerc0332 $DATA/PHerc0332_solved_{1,2,3}.zip
-          python .github/correct.py --fetch "$WINDINGS" other
-          python .github/correct.py --find other "" "$WHO" "" configs/PHerc0332.json | tee -a "$GITHUB_ENV"
-      - name: Corrected with all training fibres, and asked at the 22 that are held back
-        run: |
-          python src/eval/remake_0332.py PHerc0332 "$CALLED=$FOLDER" out --threads 4 --mem 11
+      - run: |
+          for one in https://github.com/NikhilGogu/scrollturns/releases/download/v0.1.0/pherc332_surfaces.zip https://github.com/marttibot/turnlinks-data/raw/main/PHerc0332_benchmark_windings.zip; do curl -sSfL --retry 8 -o one.zip "$one" && unzip -q one.zip && rm one.zip; done
+          python src/eval/benchmark_0332.py scrollturns=pherc332_surfaces/surfaces corrected=PHerc0332_benchmark/windings --json b.json
           python - <<'END'
-          import json, os
-          q = json.load(open("out/benchmark.json")); a, b = q[os.environ["CALLED"]]["per_fibre"], q["corrected"]["per_fibre"]
-          v = sorted(((100 * a[k][0] / a[k][1], 100 * b[k][0] / b[k][1], a[k][1], k) for k in a), reverse=True)
-          for x in v: print(f"{x[0]:5.1f} -> {x[1]:5.1f} %  of {x[2]} points" + ("   the fibre near the core, kb_..._000020" if x[3].endswith("_000020") else ""))
-          rest = [x for x in v if not x[3].endswith("_000020")]
+          import json
+          q = json.load(open("b.json")); a, b = q["scrollturns"]["per_fibre"], q["corrected"]["per_fibre"]
+          v = sorted(((100 * a[k][0] / a[k][1], 100 * b[k][0] / b[k][1], a[k][1]) for k in a), reverse=True)
+          for x in v: print(f"{x[0]:5.1f} -> {x[1]:5.1f} %  of {x[2]} points")
+          rest = v[1:]
           print("the others", round(sum(x[0] for x in rest) / len(rest), 2), "->", round(sum(x[1] for x in rest) / len(rest), 2), "| better, worse by more than 2 %:", sum(x[0] - x[1] > 2 for x in v), sum(x[1] - x[0] > 2 for x in v))
           END
