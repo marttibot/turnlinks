@@ -89,7 +89,7 @@ def main():
     live.close()
     places.sort(key=lambda p: p[2][2])  # from low to high: every process has a few bands of the height
     global WORK
-    measures = runs_on.TRIED if a.look else [runs_on.MEASURE]
+    measures = runs_on.TRIED if a.look else [runs_on.MEASURE, runs_on.PLAIN]
     WORK = views, places, first, last, measures, mm
     with multiprocessing.get_context("fork").Pool(a.jobs) as pool:
         got = pool.map(at_place, range(len(places)), chunksize=max(1, -(-len(places) // (16 * a.jobs))))
@@ -99,16 +99,19 @@ def main():
     enough = {n: [sum(m == n and q is not None for m, q in got), sum(m == n for m, _ in got)] for n in names}
     print("places that can be asked: " + ", ".join(f"{n} {v[0]} of {v[1]}" for n, v in enough.items()) + f"; {since()}", flush=True)
 
-    def tell(what, some):
-        q = [q[0] for n, q in got if q and n in some]
-        return runs_on.told(what, "TurnLinks after them", what.removesuffix(CALMLY), [v[0] for v in q], runs_on.by_chance([v[1] for v in q], mm, runs_on.MEASURE[-1]).mean(0))
+    def tell(what, some, i):
+        q = [q[i] for n, q in got if q and n in some and q[i]]
+        return runs_on.told(what, "TurnLinks after them", what.removesuffix(CALMLY), [v[0] for v in q], runs_on.by_chance([v[1] for v in q], mm, measures[i][-1]).mean(0))
 
     out = dict(measure=measures[0], given={k: v for k, v in given.items() if k != "course"}, enough=enough)
-    for name in names:
-        out[name] = tell(name, [name])
-    for more in ("", CALMLY):
-        out[OTHERS + more] = tell(OTHERS + more, [n for n in names if n != OURS + more and n.endswith(CALMLY) == bool(more)])
-    out["places"] = [[n, round(q[0][0]["left"], 1), q[0][0]["wide"], *(round(v, 3) for k in ("theirs", "ours") for v in q[0][0][k]), [[round(w, 2) for w in v] for v in q[0][0]["beside"]]] for n, q in got if q]  # without saying where they are
+    for i, key in enumerate(("places", "plain")):
+        print("The measure of the plan:" if not i else "For comparison, with one slope for all and nothing looked for up or down:", flush=True)
+        told = {name: tell(name, [name], i) for name in names}
+        for more in ("", CALMLY):
+            told[OTHERS + more] = tell(OTHERS + more, [n for n in names if n != OURS + more and n.endswith(CALMLY) == bool(more)], i)
+        if not i:
+            out.update(told)
+        out[key] = [[n, round(q[i][0]["left"], 1), q[i][0]["wide"], *(round(v, 3) for k in ("theirs", "ours") for v in q[i][0][k]), [[round(w, 2) for w in v] for v in q[i][0]["beside"]]] for n, q in got if q and q[i]]  # without saying where they are
     print("NUMBERS " + json.dumps(out), flush=True)
     if a.json:
         with open(a.json, "w") as f:
