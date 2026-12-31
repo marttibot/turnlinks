@@ -205,30 +205,29 @@ def cells(v, mm, of=None):
     return np.bincount(r * side + c, None if of is None else of.astype(float), side * side).reshape(side, side)
 
 
-def heights(before, after, mm, calm=None, sides=SIDES, least=LEAST, high=CALM):
+def heights(before, after, mm, calm=None):
     """At which heights (1 mm each) has the sheet changed on one side of the place and not on the other? Answers these, those at which the
     half that stays can be used, and the side that has changed: 0 left, 1 right; or None. after["known"]: the pieces of which the
     unrolling before says anything. calm: a number for the lot, at a place where nothing should have changed: then 10 mm of the height at
-    which this is so. sides: the two halves in cells of 1 mm. least: so many mm are enough. high: mm of height at a
-    place without a change"""
+    which this is so"""
     asked = cells(after, mm, after["known"])
     there, was = asked > 0, cells(before, mm) > 0
     share = cells(after, mm, after["known"] & ~np.isin(after["mine"], before["mine"])) / np.maximum(asked, 1)
-    changed = np.array([(share[:, s] * there[:, s]).sum(1) / np.maximum(there[:, s].sum(1), 1) for s in sides])
-    full = np.array([(there[:, s] & was[:, s]).mean(1) for s in sides])
+    changed = np.array([(share[:, s] * there[:, s]).sum(1) / np.maximum(there[:, s].sum(1), 1) for s in SIDES])
+    full = np.array([(there[:, s] & was[:, s]).mean(1) for s in SIDES])
     if calm is not None:
         lots = np.random.default_rng(calm)
         side = int(lots.integers(2))
         same = (changed.max(0) <= SAME) & (full.min(0) >= THERE)
-        begins = [i for i in range(len(same) - high + 1) if same[i : i + high].all()]
+        begins = [i for i in range(len(same) - CALM + 1) if same[i : i + CALM].all()]
         if not begins:
             return None
         at = begins[int(lots.integers(len(begins)))]
-        return (np.arange(len(same)) >= at) & (np.arange(len(same)) < at + high), same, side
+        return (np.arange(len(same)) >= at) & (np.arange(len(same)) < at + CALM), same, side
     side = int(changed[1].sum() > changed[0].sum())
     stays = (changed[1 - side] <= SAME) & (full[1 - side] >= THERE)
     good = (changed[side] >= CHANGED) & (full[side] >= THERE) & stays
-    return (good, stays, side) if good.sum() >= least else None
+    return (good, stays, side) if good.sum() >= LEAST else None
 
 
 def waves(ink, there, side, slope, mm):
