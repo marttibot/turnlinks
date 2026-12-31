@@ -26,7 +26,7 @@ on:
         description: "The number of its winding that shall be called 1, so that all parts of a scroll count alike, or nothing"
         default: ""
   push:
-    branches: [parts]
+    branches: [parts, parts-wide]
     paths: [.github/parts.json]
 
 permissions:
