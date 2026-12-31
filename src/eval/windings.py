@@ -106,9 +106,12 @@ class Windings:
             self.folders.append(d)
             self.above.append(above)  # rows of the file that are left out here
             self.height.append((np.nanmin(x[..., 0]), np.nanmax(x[..., 0])))
-        apart = [np.linalg.norm(x[1:] - x[:-1], axis=-1) for _, x, _ in self.sheets[:: max(1, len(self.sheets) // 8)]]
-        apart = [np.median(d[np.isfinite(d)]) for d in apart if np.isfinite(d).any()]  # of a scrap there may be single rows only
-        self.steps = max(1, int(round(float(np.median(apart)) / FINE))) if apart else 1  # samples along a cell
+        apart = []
+        for axis in (0, 1):  # of a scrap there may be single rows only
+            d = [np.linalg.norm(np.diff(x, axis=axis), axis=-1) for _, x, _ in self.sheets[:: max(1, len(self.sheets) // 8)]]
+            d = [np.median(v[np.isfinite(v)]) for v in d if np.isfinite(v).any()]
+            apart += [float(np.median(d))] if d else []
+        self.steps = max(1, int(np.ceil(max(apart) / FINE - 1e-3))) if apart else 1  # samples along a cell: none further than FINE from the next
 
     def way(self, p):
         """Part of a turn since the cut at which this unrolling begins to count anew, growing outward along the sheet"""

@@ -1,7 +1,7 @@
 name: Fibres of PHerc. 332 held back, for one more unrolling
 
 # As the first part of claims.yml (docs/CLAIMS.md): a fifth of the 172 numbered training fibres is held back, an unrolling is corrected with the
-# others, from the start, and asked at those that were held back. Five rounds, each with another fifth.
+# others, from the start, and asked at those that were held back. Five rounds, each with another fifth. (Second time: coarse grids are read in full now.)
 on:
   push:
     branches: [correct]

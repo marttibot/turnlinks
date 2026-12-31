@@ -1,0 +1,55 @@
+name: The team's benchmark of PHerc. 332, unrollings as they are
+
+# docs/RESULTS.md, "The team's benchmark, for every unrolling", once more for the published ones, after a flaw in reading coarse grids was mended
+# (src/eval/windings.py: of a grid of 96 um 4.9 % of the surface had been passed over).
+on:
+  push:
+    branches: [correct]
+    paths: [.github/workflows/asis.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  ask:
+    name: ${{ matrix.one.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        one:
+          - {name: AxWraps, from: "https://github.com/axquiles/AxWraps/releases/download/v1.2.0/PHerc0332_sheets.zip"}
+          - {name: scrollturns, from: "https://github.com/NikhilGogu/scrollturns/releases/download/v0.1.0/pherc332_surfaces.zip"}
+          - {name: VOLUTA, from: "https://github.com/AndreasHad04/voluta-pherc0332/releases/latest/download/PHerc0332_turns_fine.zip"}
+          - {name: max-unroll-24, from: "https://dl.ash2txt.org/community-uploads/forrest/volcomp/PHerc0332/segments/max-unroll-20261224/segments/"}
+          - {name: max-unroll-29, from: "https://dl.ash2txt.org/community-uploads/forrest/volcomp/PHerc0332/segments/max-unroll-20261229/wraps/"}
+          - {name: sheetwalk, from: "https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc0332-windings.tar.xz"}
+          - {name: TurnLinks-on-scrollturns, from: "https://github.com/marttibot/turnlinks-data/raw/main/PHerc0332_benchmark_windings.zip"}
+    env:
+      NAME: ${{ matrix.one.name }}
+      FROM: ${{ matrix.one.from }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt && make -j4
+      - run: |
+          python .github/correct.py --fetch "$FROM" it
+          python .github/correct.py --find it "" "$NAME" "" configs/PHerc0332.json | tee -a "$GITHUB_ENV"
+      - run: |
+          python - <<'END'
+          import json, os, sys
+          sys.path[:0] = ["src/eval", "src"]
+          import numpy as np
+          from windings import Windings
+          w = Windings(os.environ["FOLDER"], json.load(open("configs/PHerc0332.json")), (1000, 1100))
+          for axis in (0, 1):
+              d = np.concatenate([np.linalg.norm(np.diff(x, axis=axis), axis=-1).ravel() for _, x, _ in w.sheets]); print("axis", axis, "voxels of 19.2 um between two vertices:", np.nanmedian(d).round(2))
+          print("samples along a cell:", w.steps)
+          END
+          python src/eval/benchmark_0332.py "$NAME=$FOLDER"
