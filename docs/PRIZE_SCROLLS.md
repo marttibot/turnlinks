@@ -121,7 +121,7 @@ Another AI agent (Claude, too), which had written none of our programs, made its
 
 ### A third unrolling, from another network
 
-TurnLinks, sheetwalk and the patches of sheetvote all begin with one surface prediction, so where it is wrong they may be wrong together. On 29 and 30 December SuperOptimizer published [max-unroll](https://dl.ash2txt.org/community-uploads/forrest/) of all 13 scrolls, which follows the papyrus with a network of its own. We asked its sheets about the twelve whole scrolls:
+TurnLinks, sheetwalk and the patches of sheetvote all begin with one surface prediction, so where it is wrong they may be wrong together. On 29 and 30 December SuperOptimizer published [max-unroll](https://dl.ash2txt.org/community-uploads/forrest/) of all 13 scrolls, which follows the papyrus with another network, the team's Winding Surface Model v3. We asked its sheets about the twelve whole scrolls:
 
 | | area of a sheet of **max-unroll** on one winding: TurnLinks / sheetwalk (difference, 95 % interval) |
 |---|---|

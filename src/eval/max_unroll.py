@@ -8,7 +8,7 @@ max-unroll-...), or a folder of this computer with its strip-NNN. SuperOptimizer
 pieces of 50 cm, as tifxyz with a point every 8 voxels, and grade.png beside it: 3 trusted, 2 most likely, 1 bridged (no papyrus was followed).
 
 OUT/patches    every connected piece of the strip that is graded --least or better, in tiles of 20 x 20 mm: each is a piece of one sheet as
-               max-unroll sees it. It comes from a network of its own (the Winding Surface Model v3), not from the detected sheets that sheetwalk
+               max-unroll sees it. It comes from another network (the team's Winding Surface Model v3), not from the detected sheets that sheetwalk
                and TurnLinks start from. So these patches are a second opinion on both
 OUT/windings   the same places of the strip, cut into turns and numbered from the innermost one outward, to compare max-unroll itself, or as a
                witness for tl_witness.py
