@@ -45,7 +45,7 @@ SLOPES = np.arange(-24, 25) / 200  # the fibres may run up or down a little
 FREE = 1.0, 0.5  # mm above and below a traced fibre, and to either side of its points, are left out (grain_runs_on.py)
 SHIFT, ONCE = 0.5, 0.16  # mm
 DEEP = {"inside": (-2.0, -1.5, -1.0), "inner half": (-1.0, -0.5, 0.0), "outer": (0.5, 1.0, 1.5), "outside": (1.0, 1.5, 2.0)}  # voxels of the scan, 0.037 mm, from the middle of a detected sheet; outward is positive
-MEASURE = ("inside", "outer"), (0.2, 2.5), True  # the depths; what is kept of a profile, in mm; and whether all depths together say how the fibres slope
+MEASURE = ("inside", "inner half", "outer"), (0.2, 2.5), True  # the depths; what is kept of a profile, in mm; and whether all depths together say how the fibres slope
 
 
 class Kept:

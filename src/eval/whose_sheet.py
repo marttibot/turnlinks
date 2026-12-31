@@ -71,7 +71,7 @@ class Part:
         self.normal = np.stack(normal, 1).astype(np.float32) / 127
         self.name, self.unit, self.sense, self.cut = os.path.basename(os.path.dirname(page)), head["unit"], head["sense"], head["cut"]
         self.core, self.um = np.array(head["core"], float), head["um"]
-        self.about = dict(scroll=head["scroll"], ct=head["volume"], level=round(np.log2(head["ratio"])), page="high" if head["down"] else "low")
+        self.about = dict(scroll=head["scroll"], ct=head["volume"], surface="", level=round(np.log2(head["ratio"])), page="high" if head["down"] else "low")
         x, y = (self.place[:, k] - np.interp(self.place[:, 0], self.core[:, 0], self.core[:, j]) for k, j in ((2, 1), (1, 2)))
         self.past = ((self.sense * (np.arctan2(y, x) / (2 * np.pi) - self.cut)) % 1).astype(np.float32)
         self.names, self.said, self.number = [], np.zeros((n, 0, 2), np.int16), None
