@@ -50,4 +50,4 @@ jobs:
           for a in ${{ matrix.s.ours }}; do curl -sSfL --retry 8 -o o.zip "$a" && unzip -q -o o.zip -d ours && rm o.zip; done
           curl -sSfL --retry 8 -o t.tar.xz "${{ matrix.s.theirs }}" && tar -xf t.tar.xz -C theirs && rm t.tar.xz
           for f in ours theirs; do echo "$f=$(dirname "$(dirname "$(find $f -name z.tif | head -n 1)")")" >> "$GITHUB_ENV"; done; df -h . | tail -1
-      - run: python src/eval/whose_sheet.py "TurnLinks=$ours" "sheetwalk=$theirs" --parts $(python .github/whose/parts.py ${{ matrix.s.volume }} 4) --places 180 --look
+      - run: python src/eval/whose_sheet.py "TurnLinks=$ours" "sheetwalk=$theirs" --parts $(python .github/whose/parts.py ${{ matrix.s.volume }} 5) --places 180 --look
