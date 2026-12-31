@@ -1,0 +1,46 @@
+name: Does the papyrus itself know a sheet again across a gap?
+
+# To choose a measure, only at places where no number changes. Numbers only: no places and no pictures.
+on:
+  push:
+    branches: [grain]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: grain
+  cancel-in-progress: true
+
+env:
+  DATA: https://github.com/marttibot/turnlinks-data/raw/main
+
+jobs:
+  look:
+    name: ${{ matrix.one.scroll }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        one:
+          - {scroll: PHerc0332, files: 3}
+          - {scroll: PHerc1451, files: 9}
+          - {scroll: PHercParis4, files: 16}
+    env:
+      S: ${{ matrix.one.scroll }}
+      FILES: ${{ matrix.one.files }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt && make -j4
+      - name: The solved scroll, and the store with the fibres of the team's annotators
+        run: |
+          python turnlinks.py unpack solved $(for k in $(seq "$FILES"); do echo "$DATA/${S}_solved_$k.zip"; done)
+          mkdir store && for e in "" -wal; do curl -sS --fail --retry 5 -o "store/s.vcobj$e" "https://dl.ash2txt.org/other/annotators/fibers_db/$S/objects-hosted-v22.vcobj$e" || true; done; ls -l store
+      - run: python .github/grain/look.py solved store/s.vcobj 100
