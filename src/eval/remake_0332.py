@@ -108,18 +108,11 @@ def count_round(run, given):
 
 def rings_first(run, given):
     """Where a winding is missing or too many by these numbered fibres, said all the way round and at every height, before they become marks
-    (few() in held_back.py). The relations go into RUN/marks_all_round.bin, which tl_marks.py takes in"""
+    (src/tl_numbered.py)"""
     import counts
-    import held_back
-    from tl_live import Live
+    import tl_numbered
 
-    live = Live(run)
-    said = held_back.few(live, counts.Points(live, given))
-    some = [r for m, r in zip(live.marks, live.relations) if m]
-    live.close()
-    if some:
-        np.concatenate(some).tofile(run + "/marks_all_round.bin")
-    return said
+    return tl_numbered.first(run, lambda live: counts.Points(live, given))[0]
 
 
 def wrong(folder, held, known=None):
@@ -195,7 +188,7 @@ def main():
     if a.rings and not a.every:
         step("rings", lambda: rings_first(out, set(files)))
         print(done["rings"], flush=True)
-    step("marks", lambda: call("tl_marks.py", out, marks, counts, "--mem", a.mem, "--threads", a.threads))
+    step("marks", lambda: call("tl_marks.py", out, marks, counts, *["--all-round"] * a.rings, "--mem", a.mem, "--threads", a.threads))
     step("counts", lambda: count_round(out, None if a.every else set(files)))
     step("points", lambda: call("tl_marks.py", out, marks, counts, "--solved"))
     step("surfaces", lambda: call("tl_surfaces.py", out, out + "/surfaces", "--threads", a.threads, "--strip", 0))

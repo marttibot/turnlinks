@@ -26,35 +26,20 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.dirname(HERE)]
 import anchors
 import tl_counts
-import traced
-from live_marks import Judge
+import tl_numbered
 from tl_live import Live, answer
 
 NEAR = 200.0  # planes: points that say what somebody counts at this height
 FAR = 250.0
-STEP = 12.0  # points: so many must agree that the count changes at a winding
 
 
-class Points:
-    """The numbered points, each on the piece of sheet under it, and the number that this piece should have; given: those of these fibres alone"""
+class Points(tl_numbered.Points):
+    """The numbered points of PHerc0332; given: those of these fibres alone"""
 
     def __init__(self, live, given=None):
-        self.live = live
         p, winding, name = anchors.load()
         some = np.isin(name, sorted(given)) if given is not None else slice(None)
-        p, winding = p[some].astype(np.float32), winding[some]
-        judge = Judge.__new__(Judge)
-        judge.live = live
-        self.angle = live.angle(p)
-        self.node, _ = judge.pieces(p, self.angle)
-        x = winding - live.sense * ((self.angle - live.cut) % 1)
-        part = traced.begins_beside(x)
-        ok = self.node >= 0
-        self.at, self.angle, self.node, self.want = p[ok], self.angle[ok], self.node[ok], np.round(x - part).astype(int)[ok]
-        self.fibre = name[some][ok]
-
-    def off(self):
-        return self.want - np.asarray(self.live.number)[self.node]
+        super().__init__(live, p[some], winding[some], name[some])
 
     def right(self, some=None):
         """Share of the points with the right number, and with the right one or one beside; one constant for all is free"""
@@ -64,24 +49,10 @@ class Points:
         off = off if some is None else off[some]
         return [round(100 * float((off == 0).mean()), 1), round(100 * float((np.abs(off) <= 1).mean()), 1)]
 
-    def count(self, height, near=None, price=None):
-        """What somebody finds who counts at this height: for every number of the run by how much it is off, with as few changes as
-        pay, and the points that say so. near: these points instead of those at one height. price: so many points have to say it"""
-        near = np.flatnonzero(np.abs(self.at[:, 0] - height) <= NEAR) if near is None else near
-        n, off = np.asarray(self.live.number)[self.node[near]], self.off()[near]
-        low, steps = n.min(), np.arange(off.min(), off.max() + 1)
-        cost = np.zeros((n.max() - low + 1, len(steps)))
-        for k, o in zip(n - low, off):
-            cost[k] += steps != o
-        price, best, back = price or max(STEP, 0.02 * len(near)), cost[0].copy(), []
-        for row in cost[1:]:
-            j = int(best.argmin())
-            back.append(np.where(best <= best[j] + price, np.arange(len(steps)), j))
-            best = np.minimum(best, best[j] + price) + row
-        way = [int(best.argmin())]
-        for b in reversed(back):
-            way.append(int(b[way[-1]]))
-        return near, low, steps[np.array(way[::-1])]
+    def count(self, height):
+        """What somebody finds who counts at this height: the points that say so, the first number, and by how much each one is off"""
+        near = np.flatnonzero(np.abs(self.at[:, 0] - height) <= NEAR)
+        return (near, *super().count(near))
 
     def pair(self, near, low, way, j):
         """Two points on one ray, one just inside and one just outside of the number j at which the count parts from the numbers"""

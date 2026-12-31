@@ -22,6 +22,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.dirname(HERE)]
 import handmade
+import tl_numbered
 from tl_live import Live
 from tl_marks import follow_line
 
@@ -34,7 +35,7 @@ class Judge:
     def __init__(self, live, lines, folder):
         self.live, self.lines = live, []
         for name, p, w in lines:
-            node, sheet = self.pieces(p, follow_line(live.angle(p)))
+            node, sheet = tl_numbered.pieces(live, p, follow_line(live.angle(p)))
             self.lines.append((node, sheet, w))
         d = np.load(os.path.join(folder, "patches.npz"))
         p, patch = d["points"], d["patch"]
@@ -43,30 +44,10 @@ class Judge:
         ok = ok[np.lexsort((d["column"][ok], d["row"][ok], patch[ok]))]
         p, patch, row, column = p[ok].astype(np.float32), patch[ok], d["row"][ok], d["column"][ok]
         part, angle = handmade.follow(patch, row, column, live.angle(p), 12)
-        self.node, self.sheet = self.pieces(p, angle)
+        self.node, self.sheet = tl_numbered.pieces(live, p, angle)
         good = self.node >= 0
         self.node, self.sheet, self.part, self.large = self.node[good], self.sheet[good], part[good], d["large"][patch[good]]
         self.weight = (d["area"] / np.maximum(np.bincount(d["patch"], minlength=len(d["area"])), 1))[patch[good]]
-
-    def pieces(self, p, angle):
-        """For many points: the piece under each (its place in live.number, -1 = none) and what its steps at the cut add"""
-        live, node, add = self.live, np.full(len(p), -1), np.zeros(len(p), np.int64)
-        chunk = np.array([live.chunks.index(live.near(z)) for z in np.unique(p[:, 0] // 24) * 24 + 12])
-        which = chunk[np.searchsorted(np.unique(p[:, 0] // 24), p[:, 0] // 24)]
-        for c in np.unique(which):
-            q, i = live.chunk(live.chunks[c]), np.flatnonzero(which == c)
-            d, k = q["tree"].query(p[i], k=10, distance_upper_bound=16)
-            ok, k = np.isfinite(d), q["good"][np.where(np.isfinite(d), k, 0)]
-            way = p[i][:, None] - q["place"][k]
-            h = np.abs((way * q["normal"][k]).sum(2))
-            cost = np.where(ok & (h < 2.2), h + 0.05 * np.sqrt(np.maximum((way * way).sum(2) - h * h, 0)), np.inf)
-            best, row = cost.argmin(1), np.arange(len(i))
-            good = np.isfinite(cost[row, best])
-            k = k[row, best]
-            off = q["angle"][k] - angle[i]
-            node[i[good]] = q["node"][k[good]]
-            add[i] = live.steps(angle[i] + off - np.round(off))
-        return node, add
 
     def ask(self):
         n = np.asarray(self.live.number)
