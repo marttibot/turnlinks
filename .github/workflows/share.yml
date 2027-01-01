@@ -47,13 +47,19 @@ name: How many fibres does it take?
 # the other runs they were marks only as counts from each numbered fibre to the next one. It was tried with made-up fibres only: there the table and the numbers
 # at every point put right the same windings. It will be told, whatever comes out.
 #
+# Added on 1 January 2027, 02:24 UTC, when nineteen of the twenty jobs of the fifth run were done. One number for each of nine fibres does as much as numbers all
+# along them: with scrollturns and AxWraps 4 and 4 of the 172 held-back fibres are left mostly on a wrong winding (6 and 4 in the fourth run), with pelurus 11 (10),
+# with max-unroll, of which one round is missing, fewer than before. A sixth run gives 17 and 35 fibres in the same way, the same ones as in the fourth run, so that
+# we can show for all three how the command does that everybody has. The program only says more than before (it names the fibres whose numbers the others
+# contradict); it decides the same. It will be told, whatever comes out.
+#
 # What has come out of these runs is told in docs/RESULTS.md, "How many fibres does it take?". To run it yourself: fork this repository, open "Actions", choose this
-# workflow, press "Run workflow". It costs nothing, and takes about an hour for the table, two for 9, 17 and 35 fibres with the numbers of the team ("spread").
+# workflow, press "Run workflow". It costs nothing, and takes about an hour and a half.
 on:
   workflow_dispatch:
     inputs:
       given:
-        description: "table: nine fibres, one number each. spread: 9, 17 and 35 with all numbers. shares: chosen at random"
+        description: "table: 9, 17 and 35 fibres, one number each. spread: the same, numbered all along. shares: chosen at random"
         type: choice
         options: [table, spread, shares]
         default: table
@@ -128,13 +134,17 @@ jobs:
             python -c "import json; print({k: [sum(2 * w > n for w, n in q.values()), len(q)] for k, q in json.load(open('one/part.json')).items()}, 'fibres mostly on a wrong winding, of all')"
             rm -rf one
           done
-      - name: Corrected with nine fibres and one number for each, in a table, and asked at the others
+      - name: Corrected with 9, 17 and 35 fibres and one number for each, in a table, and asked at the others
         if: matrix.given == 'table'
         run: |
           mkdir got
-          python src/eval/remake_0332.py PHerc0332 "$WHO=$FOLDER" out --part $((ROUND - 1)) --spread 9 --table --threads 4 --mem 11
-          for f in part benchmark remade; do cp out/$f.json "got/$f-$WHO-$ROUND-table9.json"; done
-          python -c "import json; print({k: [sum(2 * w > n for w, n in q.values()), len(q)] for k, q in json.load(open('out/part.json')).items()}, 'fibres mostly on a wrong winding, of all')"
+          for n in ${{ github.event_name == 'push' && '17 35' || '9 17 35' }}; do
+            echo "=== $n fibres, $(date -u +%H:%M)"; cp -a out one
+            python src/eval/remake_0332.py PHerc0332 "$WHO=$FOLDER" one --part $((ROUND - 1)) --spread $n --table --threads 4 --mem 11
+            for f in part benchmark remade; do cp one/$f.json "got/$f-$WHO-$ROUND-table$n.json"; done
+            python -c "import json; print({k: [sum(2 * w > n for w, n in q.values()), len(q)] for k, q in json.load(open('one/part.json')).items()}, 'fibres mostly on a wrong winding, of all')"
+            rm -rf one
+          done
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -163,7 +173,7 @@ jobs:
           print("|---|---:|---:|---:|---:|---:|---:|---:|---:|")
           for who in ("scrollturns", "AxWraps", "pelurus", "max-unroll-24"):
               base = {}
-              for n in ("table9", "spread35", "spread17", "spread9", 1, 2, 4, 8, 16):
+              for n in ("table35", "table17", "table9", "spread35", "spread17", "spread9", 1, 2, 4, 8, 16):
                   parts = sorted(glob.glob(f"got/part-{who}-*-{n}.json")); got, bench, given = {}, {}, []
                   for f in parts:
                       for k, q in json.load(open(f)).items():
