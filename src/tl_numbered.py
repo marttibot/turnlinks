@@ -129,7 +129,7 @@ def along(live, points):
 
 
 def lone(order, usual, few=3, most=6):
-    """Fibres, fewer than that side by side, that are off by themselves: by more, or by less, than both those further in and those further out. They
+    """Fibres, fewer than that side by side, that are off by themselves: those further in and those further out agree with each other. They
     have left their sheet, or somebody has miscounted, and that is no reason to move all others. As few of them as possible. Mostly there is one
     way to explain the numbers like this, but where a winding is missing right beside such a fibre there can be two: [fibres of the one, of the other]"""
     ways, seen, todo = [], set(), [()]
@@ -142,8 +142,7 @@ def lone(order, usual, few=3, most=6):
                 runs[-1].append(f)
             else:
                 runs.append([f])
-        by = [usual[q[0]] for q in runs]
-        off = [k for k in range(1, len(runs) - 1) if len(runs[k]) < few and not min(by[k - 1], by[k + 1]) <= by[k] <= max(by[k - 1], by[k + 1])]
+        off = [k for k in range(1, len(runs) - 1) if len(runs[k]) < few and usual[runs[k - 1][-1]] == usual[runs[k + 1][0]]]
         off = [k for k in off if len(runs[k]) == min(len(runs[j]) for j in off)]
         clear = [k for k in off if k - 1 not in off and k + 1 not in off]
         if not off:
@@ -210,13 +209,14 @@ def few(live, points, most=12, price=60):
     """Takes all numbered fibres together, from the core outward: by how much are the numbers of the run off along each of them? Where
     that changes, with at least so many points behind it, a winding is missing or too many between the last fibre before and the first one
     after, and this is said all the way round and at every height. Not for fibres that are off by themselves (lone). If there are two ways to
-    explain the numbers, the one against which less speaks in the scan. What does not make more of the points right is taken back"""
+    explain the numbers, the one with fewer such places, else the one against which less speaks in the scan. What does not make more of the points
+    right is taken back"""
     said, vain, name = [], set(), points.fibre
     while len(points.at) and len(said) < most:
         usual, order = along(live, points)
         ways = [[q for q in steps(live, points, out, price) if (name[q[2]], name[q[3]]) not in vain] for out in lone(order, usual)]
-        ways = [found for found in ways if found]
-        if not ways:
+        ways = [found for found in ways if len(found) == min(map(len, ways))]  # the one that needs the fewest places; it may be none
+        if not ways[0]:
             break
         same = [q for q in ways[0] if all(q[1:] in [v[1:] for v in found] for found in ways)]  # whichever fibres are left out
         one = same[0] if same else ways[0][0] if len(ways) == 1 else min((found[0] for found in ways), key=lambda q: against(live, points, *q[2:]))

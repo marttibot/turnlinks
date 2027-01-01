@@ -62,6 +62,14 @@ name: How many fibres does it take?
 # numbers: is the same put right as in the fifth and the sixth run? With right numbers nothing should change; if it does, those runs are made again. It
 # will be told, whatever comes out.
 #
+# Added on 1 January 2027, 03:33 UTC. An eighth run (53081398878, on the branch before) has asked the same of the rule as it was. Nine of its jobs were done, and the
+# seventeen of the seventh, when we compared them. The change helps where the fourth or the fifth number is wrong: there the old rule put the winding in far
+# from its place. But it harms where the third is wrong, which lies right beside the place, and with pelurus the seventh. So one part of it is taken back: a fibre
+# counts as off by itself again only if those further in and further out agree with each other. And one is added: of two ways to explain the numbers the one
+# that needs fewer places comes first, before the scan is asked; it can be that nothing is missing at all. A ninth run asks this rule the same. The rule has now
+# been chosen by looking at what comes out if one of these numbers is wrong, so the ninth run shows that it does what it should, not how it does on another
+# scroll. It will be told, whatever comes out.
+#
 # What has come out of these runs is told in docs/RESULTS.md, "How many fibres does it take?". To run it yourself: fork this repository, open "Actions", choose this
 # workflow, press "Run workflow". It costs nothing, and takes about an hour and a half.
 on:
