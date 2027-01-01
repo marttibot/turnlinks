@@ -1,0 +1,58 @@
+name: sheetwalk's five rounds, in the columns of docs/RESULTS.md
+
+# Only reads what the run before (more332.yml) has written, and prints it in the columns of the two tables in docs/RESULTS.md, "Does it hold along fibres that it was
+# not given?": sums over the held-back fibres.
+on:
+  push:
+    branches: [nine]
+    paths: [.github/workflows/more332b.yml]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  told:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: more-sheetwalk-*
+          merge-multiple: true
+          path: got
+          run-id: 53092903231
+          github-token: ${{ github.token }}
+      - run: pip install -q numpy
+      - run: |
+          python - <<'END'
+          import glob, json
+          import numpy as np
+          for given in ("all", "nine"):
+              got, rounds = {}, {}
+              for f in sorted(glob.glob(f"got/part-sheetwalk-*-{given}.json")):
+                  for k, q in json.load(open(f)).items():
+                      k = k if k in ("corrected", "renumbered") else "published"
+                      got.setdefault(k, {}).update(q)
+                      rounds.setdefault(k, []).append(round(100 * float(np.mean([a / b for a, b in q.values()])), 1))
+              names = sorted(got["published"])
+              share = {k: np.array([q[n][0] / q[n][1] for n in names]) for k, q in got.items()}
+              right = share["published"] <= 0.5
+              print(given, len(names), "fibres, rounds", rounds)
+              for k, w in share.items():
+                  gain = share["published"] - w
+                  pick = np.random.default_rng(1).integers(0, len(w), (20000, len(w)))
+                  low, high = np.percentile(gain[pick].mean(1), [2.5, 97.5])
+                  every = sum(got[k][n][0] for n in names) / sum(got[k][n][1] for n in names)
+                  print(f"{given} {k}: mean {100 * w.mean():.1f} %, of all points {100 * every:.1f} %, mostly {(w > 0.5).sum()}, those right before {100 * share['published'][right].mean():.1f} -> {100 * w[right].mean():.1f} %, better {(gain > 0.02).sum()}, worse {(gain < -0.02).sum()}, gain {100 * low:.1f} to {100 * high:.1f}, new wrong ones {((w > 0.5) & right).sum()}")
+              bench = {}
+              for f in sorted(glob.glob(f"got/benchmark-sheetwalk-*-{given}.json")):
+                  for k, q in json.load(open(f)).items():
+                      for m, v in q.items():
+                          if isinstance(v, (int, float)):
+                              bench.setdefault((k, m), []).append(v)
+              for (k, m), v in bench.items():
+                  print(f"{given} benchmark {k} {m}: {100 * np.mean(v):.1f}  ({', '.join(f'{100 * x:.1f}' for x in v)})")
+          END
