@@ -800,7 +800,7 @@ The team measures its spiral fits of this scroll [in four ways](https://dl.ash2t
 | **the surfaces of scrollturns as they are, only [renumbered](SURFACES.md#or-as-it-is-only-renumbered---renumbered)** | 75.2 % | 92.4 % | 81.0 % | 10.8 % | 9.0 % |
 | **the surfaces of AxWraps, only renumbered** | 76.5 % | 92.8 % | 81.4 % | **9.7 %** | **7.7 %** |
 
-*Bold: the best of what our program has evaluated. AxWraps asks surfaces in the same way with [a program of its own](https://github.com/axquiles/AxWraps/blob/main/docs/measurements.md#the-four-figures-by-which-the-team-judges-its-spiral-fits). For scrollturns that gives 75.4, 91.6, 81.6 and 15.0 %, within 0.6 points of ours, and for its own sheets 79.4, 93.7, 81.0 and 14.3 %; within a quarter winding that is 2.9 points more than our program finds on the published files. Between two surfaces, the winding of a point is read off from the distances to both. One constant is free for each unrolling, because its numbers may begin anywhere and its surfaces may run through any layer of their sheets; it is taken from the training fibres. On the lines scrollturns has no surface at 2.9 % of the points, max-unroll of 24 December at 8.7 %, AxWraps and the corrected ones at 0.1 %. The best values among the eleven fits in the team's list are 60.0, 88.0, 75.9 and 17.2 % (fits FR20 and NTW; NTW is not published separately).*
+*Bold: the best of what our program has evaluated. AxWraps asks surfaces in the same way with [a program of its own](https://github.com/axquiles/AxWraps/blob/main/docs/measurements.md#the-four-figures-by-which-the-team-judges-its-spiral-fits). (Of its version 1.3.0, which came out on 1 January, it says that the surfaces of this scroll to download are [still those of 1.2.0](https://github.com/axquiles/AxWraps/blob/main/docs/releases/v1.3.0.md).) For scrollturns that gives 75.4, 91.6, 81.6 and 15.0 %, within 0.6 points of ours, and for its own sheets 79.4, 93.7, 81.0 and 14.3 %; within a quarter winding that is 2.9 points more than our program finds on the published files. Between two surfaces, the winding of a point is read off from the distances to both. One constant is free for each unrolling, because its numbers may begin anywhere and its surfaces may run through any layer of their sheets; it is taken from the training fibres. On the lines scrollturns has no surface at 2.9 % of the points, max-unroll of 24 December at 8.7 %, AxWraps and the corrected ones at 0.1 %. The best values among the eleven fits in the team's list are 60.0, 88.0, 75.9 and 17.2 % (fits FR20 and NTW; NTW is not published separately).*
 
 Four things are not equal here:
 
@@ -957,6 +957,20 @@ How the new step itself decides was fixed with made-up fibres before the second 
 | *PHerc. 332, for comparison* | 167 | −42 to 19 | −46 to 27 |
 
 A winding that is missing further out than the outermost fibre cannot be found in this way. In MANB 23 of our windings lie out there, in PHerc. 1451 twelve: one more fibre near the rim would be worth the most in these two. So far this is only prepared. [In a dry run](https://github.com/marttibot/turnlinks/actions/runs/53084541688) on PHerc. 1451 with our own numbers nothing was missing between the nine, and when we made the five outer ones one higher, as if somebody had counted one winding more, one was put in between the fourth and the fifth.
+
+**And if nothing but our own numbers is there?** All rounds above begin with another unrolling. The windings in this list are ours. They rest on all fibres that people have traced there, in three of the four scrolls on other unrollings as well, and in MANB on nothing else. So we asked PHerc. 332 the same once more and began with [our numbers from the scan alone](DATA.md#solved-scrolls): the same rounds, the same nine, 17 and 35 fibres ([the plan](https://github.com/marttibot/turnlinks/blob/941f0b7/.github/workflows/own332.yml), written before the first number, [the run](https://github.com/marttibot/turnlinks/actions/runs/53089410293), and [`own_0332.py`](../src/eval/own_0332.py)).
+
+| given to our numbers from the scan alone | held-back fibres mostly on a wrong number | points with a wrong number |
+|---|---:|---:|
+| nothing | 98 of 172 | 58.2 % |
+| 209 or 210 traced fibres, none of them counted | 99 | 57.6 % |
+| **the same, nine of them counted** | **49** | **40.2 %** |
+| the same, 17 and 35 of them counted | 55 and 61 | 41.7 and 42.7 % |
+| only the nine, 17 or 35 counted ones | 77, 57 and 62 | 50.0, 43.2 and 43.7 % |
+
+*Asked at the numbers of the pieces of sheet, not at closed windings. Points: mean of the fibres.*
+
+Traced fibres alone do nothing for the count. Nine counted numbers put half of the wrong fibres right. But with scrollturns, AxWraps and pelurus only four to eleven fibres are left over. From the scan alone we switch sheets too often, and this step only puts right what is wrong all the way round. More counted fibres do not help here. They find a second place, [near our winding 45](#a-count-that-holds-all-the-way-round). There our numbers lack a winding only in the lower three fifths of the scroll, but the step puts it in at every height. (To put it in only where the given fibres say so was better in four trials and worse in three, [so this stays as it is](https://github.com/marttibot/turnlinks/actions/runs/53091735446).) So begin with the best unrolling that there is, and count then.
 
 *This is one scroll, and its numbers come from the team, who hardly ever err. Who counts for a few fibres alone has to count well, above all for the outermost and innermost ones: of the others, one or two that contradict those further in and further out are not listened to. To repeat the last run, fork the repository and start **How many fibres does it take?** under **Actions**; it takes about an hour and a half.*
 
