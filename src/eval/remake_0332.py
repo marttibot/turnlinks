@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """PHerc0332: an unrolling that somebody else has made, corrected with the team's training fibres.  Part of TurnLinks, MIT licence.
 
-    python3 remake_0332.py RUN NAME=WINDINGS OUT [--part K | --every STORE] [--share S | --spread N] [--rings] [--until solve]
+    python3 remake_0332.py RUN NAME=WINDINGS OUT [--part K | --every STORE] [--share S | --spread N] [--rings | --table] [--until solve]
         [--mem GB] [--threads N]
 
 This makes the correction again that docs/RESULTS.md asks on the team's benchmark, from the start, and asks it:
@@ -26,7 +26,8 @@ them. --share S gives only this share of the fibres, chosen at random: how many 
 with a number and at least 3 cm long: the three innermost and the three outermost (two of fewer than twelve), the rest spread evenly
 between. --rings is for few fibres: before they become marks, a winding that is missing or too many by their numbers is put right all
 the way round (src/tl_numbered.py). This takes the place of step 3, whose counts at single heights need many fibres: of a few, one that
-has left its sheet is enough to mislead them. A step that is done is not done again (--until solve: copies of OUT can go on from
+has left its sheet is enough to mislead them. --table does the same as anybody would: for each fibre only one whole number, the winding at its
+middle, in a table for "turnlinks.py marks FIBRES --rings TABLE". A step that is done is not done again (--until solve: copies of OUT can go on from
 there, each with other fibres). About 25 minutes on two CPU cores, 4 GB of memory."""
 
 import argparse
@@ -119,6 +120,27 @@ def rings_first(run, given):
     return tl_numbered.first(run, lambda live: counts.Points(live, given), price=60)[0]
 
 
+def table_of(run, given, to):
+    """What somebody writes down who has counted on which winding each of these fibres lies: one whole number, for the place in its middle"""
+    import anchors
+    import vesdata
+    from tl_live import Live
+    from tl_marks import wanted
+
+    live = Live(run)
+    p, winding, name = anchors.load()
+    whole, per, rows = wanted(winding, live.angle(p), live), live.unit / vesdata.voxel_um(live.about), ["winding,x,y,z,fibre"]
+    live.close()
+    for k in sorted(given):
+        i = np.flatnonzero(name == k)
+        if len(i):
+            x, y, z = ((p[i[len(i) // 2]] + 0.5) * per - 0.5)[::-1]
+            rows.append(f"{whole[i[len(i) // 2]]},{x:.0f},{y:.0f},{z:.0f},{k}")
+    with open(to, "w") as f:
+        f.write("\n".join(rows) + "\n")
+    return f"{len(rows) - 1} fibres with one number each"
+
+
 def spread(names, many, seed):
     """So many of these fibres from the core to the rim, chosen() in src/tl_numbered.py. Only fibres with at least 60 numbered points, 3 cm"""
     import benchmark_0332 as B
@@ -152,6 +174,7 @@ def main():
     ap.add_argument("--share", type=float, default=1, help="give only this share of the fibres, chosen at random; a smaller share is a part of a larger one (1)")
     ap.add_argument("--spread", type=int, metavar="N", help="give only N fibres, all with the number of their winding, spread from the core to the rim")
     ap.add_argument("--rings", action="store_true", help="for few fibres: before they become marks, where a winding is missing or too many by their numbers, say so all the way round and at every height (instead of step 3)")
+    ap.add_argument("--table", action="store_true", help="the same with one whole number for each fibre, in a table, as anybody would give them to turnlinks.py marks --rings")
     ap.add_argument("--until", choices=("solve",), help="stop after this step, before any fibre is given")
     ap.add_argument("--mem", type=float, default=4)
     ap.add_argument("--threads", type=int, default=os.cpu_count())
@@ -185,7 +208,7 @@ def main():
         files = {k: files[k] for k in np.array(list(files))[np.sort(some)].tolist()}
     if a.spread:
         files = {k: files[k] for k in spread(set(files) & team["train"], a.spread, [31, a.part or 0])}
-    marks, counts = a.every or out + "/fibres_given.json", out + "/counts_given.json"
+    marks, counts, table = a.every or out + "/fibres_given.json", out + "/counts_given.json", out + "/table_given.csv"
 
     def give():
         if a.every:
@@ -201,13 +224,21 @@ def main():
         return
     step("fibres", give)
     print(done["fibres"], flush=True)
-    if a.rings and not a.every:
-        step("rings", lambda: rings_first(out, set(files)))
-        print(done["rings"], flush=True)
-    step("marks", lambda: call("tl_marks.py", out, marks, counts, *["--all-round"] * a.rings, "--mem", a.mem, "--threads", a.threads))
-    if not a.rings:
-        step("counts", lambda: count_round(out, None if a.every else set(files)))
-    step("points", lambda: call("tl_marks.py", out, marks, counts, "--solved"))
+    if a.table:
+        import tl_numbered
+
+        step("table", lambda: table_of(out, set(files), table))
+        step("rings", lambda: tl_numbered.first(out, tl_numbered.from_files([table], more=[marks]))[0])  # only to keep what it says; the next step does it again
+        print(done["table"], done["rings"], flush=True)
+        step("marks", lambda: call("tl_marks.py", out, marks, "--rings", table, "--mem", a.mem, "--threads", a.threads))
+    else:
+        if a.rings and not a.every:
+            step("rings", lambda: rings_first(out, set(files)))
+            print(done["rings"], flush=True)
+        step("marks", lambda: call("tl_marks.py", out, marks, counts, *["--all-round"] * a.rings, "--mem", a.mem, "--threads", a.threads))
+        if not a.rings:
+            step("counts", lambda: count_round(out, None if a.every else set(files)))
+        step("points", lambda: call("tl_marks.py", out, marks, counts, "--solved"))
     step("surfaces", lambda: call("tl_surfaces.py", out, out + "/surfaces", "--threads", a.threads, "--strip", 0))
     step("onto", lambda: shutil.rmtree(out + "/renumbered", ignore_errors=True) or call("tl_onto.py", out, name, "--to", out + "/onto", "--renumbered", out + "/renumbered", "--threads", a.threads))
     if held:

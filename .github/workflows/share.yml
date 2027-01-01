@@ -39,10 +39,24 @@ name: How many fibres does it take?
 # between. This is how we would advise somebody to choose them. A fourth run tests the advice: the same rounds, the same fibres held back, 9, 17 and 35 given.
 # Nothing else is changed, and how the new step decides is the same as in the second and third run. It will be told, whatever comes out.
 #
-# What has come out of all four runs is told in docs/RESULTS.md, "How many fibres does it take?". To run it yourself: fork this repository, open "Actions", choose
-# this workflow, press "Run workflow". It makes the fourth run again, costs nothing and takes about two hours.
+# Added on 1 January 2027, 01:50 UTC. In the four runs the given fibres came with the numbers of the team, one for every half millimetre. Somebody who counts
+# writes down one whole number for a fibre. So --rings now also takes a table with one row for each (winding, x, y, z, fibre), as src/tl_numbered.py --choose 9
+# prints it, and goes on along the fibre by itself. A fifth run asks the command as anybody would use it, "turnlinks.py marks FIBRES --rings TABLE": the same
+# rounds, the same fibres held back, the same nine given as in the fourth run, but of each only the number of the point in its middle, as a whole number (--table).
+# One more thing is not as before: the numbers hold as marks along the whole of their fibres now, as they do for everybody who gives them to this command. In
+# the other runs they were marks only as counts from each numbered fibre to the next one. It was tried with made-up fibres only: there the table and the numbers
+# at every point put right the same windings. It will be told, whatever comes out.
+#
+# What has come out of these runs is told in docs/RESULTS.md, "How many fibres does it take?". To run it yourself: fork this repository, open "Actions", choose this
+# workflow, press "Run workflow". It costs nothing, and takes about an hour for the table, two for 9, 17 and 35 fibres with the numbers of the team ("spread").
 on:
   workflow_dispatch:
+    inputs:
+      given:
+        description: "table: nine fibres, one number each. spread: 9, 17 and 35 with all numbers. shares: chosen at random"
+        type: choice
+        options: [table, spread, shares]
+        default: table
   push:
     branches: [share]
     paths: [.github/workflows/share.yml]
@@ -67,7 +81,7 @@ jobs:
       matrix:
         round: [1, 2, 3, 4, 5]
         who: [scrollturns, AxWraps, pelurus, max-unroll-24]
-        given: [spread]  # or shares, as in the second run: chosen at random (then with the counts at single heights as well)
+        given: ["${{ inputs.given || 'table' }}"]  # shares: as in the second run, chosen at random (then with the counts at single heights as well)
     env:
       WHO: ${{ matrix.who }}
       ROUND: ${{ matrix.round }}
@@ -114,6 +128,13 @@ jobs:
             python -c "import json; print({k: [sum(2 * w > n for w, n in q.values()), len(q)] for k, q in json.load(open('one/part.json')).items()}, 'fibres mostly on a wrong winding, of all')"
             rm -rf one
           done
+      - name: Corrected with nine fibres and one number for each, in a table, and asked at the others
+        if: matrix.given == 'table'
+        run: |
+          mkdir got
+          python src/eval/remake_0332.py PHerc0332 "$WHO=$FOLDER" out --part $((ROUND - 1)) --spread 9 --table --threads 4 --mem 11
+          for f in part benchmark remade; do cp out/$f.json "got/$f-$WHO-$ROUND-table9.json"; done
+          python -c "import json; print({k: [sum(2 * w > n for w, n in q.values()), len(q)] for k, q in json.load(open('out/part.json')).items()}, 'fibres mostly on a wrong winding, of all')"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -142,7 +163,7 @@ jobs:
           print("|---|---:|---:|---:|---:|---:|---:|---:|---:|")
           for who in ("scrollturns", "AxWraps", "pelurus", "max-unroll-24"):
               base = {}
-              for n in ("spread35", "spread17", "spread9", 1, 2, 4, 8, 16):
+              for n in ("table9", "spread35", "spread17", "spread9", 1, 2, 4, 8, 16):
                   parts = sorted(glob.glob(f"got/part-{who}-*-{n}.json")); got, bench, given = {}, {}, []
                   for f in parts:
                       for k, q in json.load(open(f)).items():
@@ -159,5 +180,6 @@ jobs:
                       base = got["as published"]; print(f"| {who}, as published | {len(parts)} | | {mostly(base)} | | {points(base)} | | {mean(bench['as published'])} | |")
                   g = [sum(v[i] for v in given) / len(given) for i in (0, 1)]
                   print("RINGS", who, n, [[(q["winding"], q["more"], q["changed"], *q["right"]) for q in json.load(open(f.replace("part-", "remade-")))["rings"]] for f in parts], file=__import__("sys").stderr)
-                  print(f"| {f'one in {n}' if isinstance(n, int) else n[6:] + ' fibres from the core to the rim'} | {len(parts)} | {g[0]:.0f}, {g[1]:.0f} | {mostly(got['corrected'])} | {mostly(got['renumbered'])} | {points(got['corrected'])} | {points(got['renumbered'])} | {mean(bench['corrected'])} | {mean(bench['renumbered'])} |")
+                  what = f"one in {n}" if isinstance(n, int) else n.strip("spreadtable") + " fibres from the core to the rim" + ", one number each" * n.startswith("table")
+                  print(f"| {what} | {len(parts)} | {g[0]:.0f}, {g[1]:.0f} | {mostly(got['corrected'])} | {mostly(got['renumbered'])} | {points(got['corrected'])} | {points(got['renumbered'])} | {mean(bench['corrected'])} | {mean(bench['renumbered'])} |")
           END

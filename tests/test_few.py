@@ -2,8 +2,10 @@
 """few() of src/tl_numbered.py on an artificial scroll in which every sheet outside of one radius has slipped by one number. Somebody has
 the numbers of six short fibres, three inside and three outside, and of a seventh that lies on a wrong sheet by itself. He has to find the one
 place where a winding is missing, say so all the way round and at every height, and leave the seventh alone. Where the numbers are right,
-he has nothing to say. Then the same from a file, as somebody gives it to "turnlinks.py marks": with --rings the numbers follow."""
+he has nothing to say. Then the same from a file, as somebody gives it to "turnlinks.py marks": with --rings the numbers follow. The file can be
+a table with one number for each fibre, or hold points; of these one has been forgotten."""
 
+import argparse
 import json
 import os
 import subprocess
@@ -21,6 +23,7 @@ import anchors  # noqa: E402
 import benchmark_0332  # noqa: E402
 import remake_0332  # noqa: E402
 import tl_live  # noqa: E402
+import tl_marks  # noqa: E402
 import tl_numbered  # noqa: E402
 
 failed = []
@@ -84,11 +87,55 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             live.close()
         check(f"{form}: right {before:.1f} -> {got[False][0]:.1f} % as marks alone, {got[True][0]:.1f} and {got[True][1]:.1f} % if they are taken together first", min(got[True]) > max(92, got[False][0] + 10) and np.ptp(got[True]) < 0.5)
         check("and it says so", "1 winding missing at winding" in said.stdout and "said all the way round" in said.stdout)
+    # a table: for every fibre one number, at one place. The fibres are in an export of VC3D
+    some, scan = np.unique(name), lambda q: ((q + 0.5) * 8 - 0.5)[:, ::-1]  # voxels of the scan, x y z
+    traced = at + np.c_[np.zeros(len(at)), at[:, 1:] * tl_marks.LIFT[0] / np.hypot(at[:, 1], at[:, 2])[:, None]]  # people trace a little outside of the detected surface
+    way = {f: np.flatnonzero(name == f)[np.argsort(at[name == f, 0], kind="stable")] for f in some}
+    with open(folder + "/fibres.json", "w") as f:
+        json.dump(dict(type="vc3d_fiber_collection", point_collections=[dict(filename=f"{f}.json", line_points=scan(traced[way[f]]).tolist()) for f in some]), f)
+    row = lambda f, i: f"{winding[i]},{','.join(f'{v:.0f}' for v in scan(traced[i : i + 1])[0])},{f}"
+    place = {f: way[f][len(way[f]) // (2 + k % 3)] for k, f in enumerate(some)}  # somewhere on it
+    for form, lines in (("a table, one number for each fibre", ["winding,x,y,z,fibre", *(row(f, place[f]) for f in some)]),
+                        ("one from a spreadsheet, without places", ["Fibre;Winding", *(f"{f}.json;{winding[way[f][0]]}" for f in some), "fibre 9;", "fibre 8;12"])):
+        with open(folder + "/counted.csv", "w") as f:
+            f.write("\n".join(lines) + "\n")
+        got = []
+        for how in ([], ["--rings"]):
+            said = subprocess.run([sys.executable, T.SRC + "/tl_marks.py", folder, folder + "/fibres.json", *(how or ["--radius", "1"]), folder + "/counted.csv", "--threads", "1"], capture_output=True, text=True)
+            live = tl_live.Live(folder)
+            got.append(right())
+            live.close()
+        check(f"{form}: right {before:.1f} -> {got[0]:.1f} % as marks alone, {got[1]:.1f} % if they are taken together first", got[1] > max(92, got[0] + 10) and "1 winding missing at winding" in said.stdout)
+    check("and it says which fibre is not there", said.stdout.count("fibre 8: this fibre is in none of the files given") and "fibre 9" not in said.stdout)
+    # a number that has been forgotten does not take the others with it
+    line = collections["3"]["points"]
+    line[next(iter(line))].pop("wind_a")
+    with open(folder + "/numbered.json", "w") as f:
+        json.dump(dict(vc_pointcollections_json_version="1", collections=collections), f)
+    p_, w_, whole, _ = tl_marks.collections(folder + "/numbered.json", 320, 320)[3]
+    check("of a collection in which one number has been forgotten the others count", whole and len(p_) == len(line) - 1 and set(w_.tolist()) == set(winding[name == some[3]].tolist()))
+
     # as the benchmark of PHerc0332 comes to it, with the numbered points of the team
     anchors.load = lambda: (np.repeat(at, 2, 0), np.repeat(winding + turn % 1 + 0.3, 2), np.repeat(name, 2))
     os.remove(folder + "/marks.bin")
     said = remake_0332.rings_first(folder, set(name))
     check(f"the same as the benchmark comes to it: {said[0]['right'] if said else 'nothing'} % of the points are right", len(said) == 1 and said[0]["more"] == 1 and os.path.exists(folder + tl_numbered.FILE))
+# one number at one place says all others of its fibre, also where this runs two and a half times round the core and over the cut
+with tempfile.TemporaryDirectory() as folder:
+    for sense, cut in ((1, 0.3), (-1, 0.0), (-1, -0.2)):
+        w = np.linspace(3.2, 5.7, 900)  # it grows outward; with a sense of -1 the angle falls
+        q = np.c_[500 + 20 * np.sin(w), *((200 + 9 * w) * v(2 * np.pi * sense * w) for v in (np.sin, np.cos))]
+        turn = lambda p: np.arctan2(p[:, 1], p[:, 2]) / (2 * np.pi)
+        run = argparse.Namespace(about=dict(ct="x-2.400um-y.zarr", surface="s-L2-x", level=0), cut=cut, sense=sense, fibre_onto=lambda p, lift: p)
+        number = tl_marks.wanted(w, turn(q), run)
+        with open(folder + "/one.json", "w") as f:
+            json.dump(dict(type="vc3d_fiber", filename="one.json", line_points=((q + 0.5) * 4 - 0.5)[:, ::-1].tolist()), f)
+        with open(folder + "/one.csv", "w") as f:
+            x, y, z = ((q[250] + 0.5) * 4 - 0.5)[::-1]
+            f.write(f"fiber,winding,x,y,z\none,{number[250]},{x:.1f},{y:.1f},{z:.1f}\n")
+        p, winding, _ = tl_marks.numbered_in(folder + "/one.csv", 9.6, 9.6, turn, run, [folder + "/one.json"])
+        mine, at = tl_marks.wanted(winding, turn(p), run), [int(np.linalg.norm(q - v, axis=1).argmin()) for v in p]
+        check(f"one number for a fibre that runs round 2.5 times, sense {sense:+d}, cut {cut:+.1f}: {len(p)} points, windings {mine.min()} to {mine.max()}", len(p) > 50 and (mine == number[at]).all() and np.ptp(mine) >= 2)
 # the choice of fibres from the core to the rim (remake_0332.py --spread), among forty of which every fourth is too short
 names, long = [f"fibre {i:02d}" for i in range(40)], [30 if i % 4 == 3 else 80 for i in range(40)]
 winding = np.concatenate([np.full(n, 1.5 * i) for i, n in enumerate(long)])
