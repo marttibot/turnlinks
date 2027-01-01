@@ -70,6 +70,10 @@ name: How many fibres does it take?
 # been chosen by looking at what comes out if one of these numbers is wrong, so the ninth run shows that it does what it should, not how it does on another
 # scroll. It will be told, whatever comes out.
 #
+# Added on 1 January 2027, 03:46 UTC, on a branch of its own. The ninth run is done. With nine right numbers the rule as it is now puts the same right as in the fifth
+# run, in all twenty rounds. With 17 and 35 right ones three of forty differ from the sixth run: scrollturns, round 5, with 17, and max-unroll, rounds 1 and 2,
+# with 35. As we have said, these are made again, here, with the program as it is now, and take the place of the old ones in the table, whatever comes out.
+#
 # What has come out of these runs is told in docs/RESULTS.md, "How many fibres does it take?". To run it yourself: fork this repository, open "Actions", choose this
 # workflow, press "Run workflow". It costs nothing, and takes about an hour and a half.
 on:
@@ -102,9 +106,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        round: [1, 2, 3, 4, 5]
-        who: [scrollturns, AxWraps, pelurus, max-unroll-24]
-        given: ["${{ inputs.given || 'miscount' }}"]  # shares: as in the second run, chosen at random (then with the counts at single heights as well)
+        include:
+          - {who: scrollturns, round: 5, given: table, many: 17}
+          - {who: max-unroll-24, round: 1, given: table, many: 35}
+          - {who: max-unroll-24, round: 2, given: table, many: 35}
+        # given: ["${{ inputs.given || 'miscount' }}"]  # shares: as in the second run, chosen at random (then with the counts at single heights as well)
     env:
       WHO: ${{ matrix.who }}
       ROUND: ${{ matrix.round }}
@@ -155,7 +161,7 @@ jobs:
         if: matrix.given == 'table'
         run: |
           mkdir got
-          for n in 9 17 35; do
+          for n in ${{ matrix.many }}; do
             echo "=== $n fibres, $(date -u +%H:%M)"; cp -a out one
             python src/eval/remake_0332.py PHerc0332 "$WHO=$FOLDER" one --part $((ROUND - 1)) --spread $n --table --threads 4 --mem 11
             for f in part benchmark remade; do cp one/$f.json "got/$f-$WHO-$ROUND-table$n.json"; done
