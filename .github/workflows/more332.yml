@@ -1,0 +1,114 @@
+name: The five rounds for two more unrollings of PHerc. 332
+
+# The start page and docs/RESULTS.md ("Does it hold along fibres that it was not given?") correct five published unrollings of PHerc. 332 in five rounds: a fifth of the
+# 172 numbered training fibres is held back each time. Two more that are published have only been evaluated on the team's benchmark: that of sheetwalk (its release
+# scrolls-1.1.0) and nwc-spiral of 22 December, by SuperOptimizer. This gives them the same five rounds, with the same programs and settings: first with all other
+# fibres, as in claims.yml, then with nine fibres and one counted number each, as in share.yml.
+#
+# Written on 1 January 2027, 05:12 UTC, before the first number. What we expect, from the team's benchmark: there 61.4 -> 38.6 % of the points of the 22 held fibres lie on a
+# wrong winding for sheetwalk, and 54.4 -> 26.4 % for nwc-spiral. sheetwalk loses three windings on the way to the rim of this scroll, and on the lines and patches the
+# correction costs it six to eight points. So both should gain, and neither should come near to scrollturns. Nine fibres should do less than with one lost winding,
+# because there are several. It will be told on both pages, whatever comes out.
+on:
+  push:
+    branches: [nine]
+    paths: [.github/workflows/more332.yml]
+
+permissions:
+  contents: read
+
+env:
+  DATA: https://github.com/marttibot/turnlinks-data/raw/main
+  SHEETWALK: https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/PHerc0332-windings.tar.xz
+  NWC: https://dl.ash2txt.org/community-uploads/forrest/volcomp/PHerc0332/segments/nwc-spiral-20261222/segments/
+
+jobs:
+  held:
+    name: ${{ matrix.who }}, round ${{ matrix.round }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        round: [1, 2, 3, 4, 5]
+        who: [sheetwalk, nwc-spiral]
+    env:
+      WHO: ${{ matrix.who }}
+      ROUND: ${{ matrix.round }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt && make -j4
+      - name: PHerc. 332, numbered from the scan alone, and the unrolling that is corrected
+        run: |
+          python turnlinks.py unpack PHerc0332 $DATA/PHerc0332_solved_{1,2,3}.zip | tail -1; mkdir other
+          case "$WHO" in
+            sheetwalk) python .github/correct.py --fetch "$SHEETWALK" other; folder=$(python .github/correct.py --find other "" "$WHO" "" configs/PHerc0332.json | sed -n 's/^FOLDER=//p');;
+            nwc-spiral) python .github/claims.py --fetch "$NWC" other/windings; folder=other/windings;;
+          esac
+          [ "$(ls "$folder" | wc -l)" -gt 40 ]; echo "FOLDER=$folder" | tee -a "$GITHUB_ENV"; ls "$folder" | wc -l
+      - name: Solved with this unrolling as a witness, before any fibre
+        run: python src/eval/remake_0332.py PHerc0332 "$WHO=$FOLDER" base --part $((ROUND - 1)) --until solve --threads 4 --mem 11
+      - name: Corrected with all other fibres, and asked at those that are held back
+        run: |
+          mkdir got; cp -a base out
+          python src/eval/remake_0332.py PHerc0332 "$WHO=$FOLDER" out --part $((ROUND - 1)) --threads 4 --mem 11
+          for f in part benchmark; do cp out/$f.json "got/$f-$WHO-$ROUND-all.json"; done; rm -rf out
+      - name: Corrected with nine fibres and one counted number each
+        run: |
+          cp -a base out
+          python src/eval/remake_0332.py PHerc0332 "$WHO=$FOLDER" out --part $((ROUND - 1)) --spread 9 --table --threads 4 --mem 11
+          for f in part benchmark; do cp out/$f.json "got/$f-$WHO-$ROUND-nine.json"; done
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: more-${{ matrix.who }}-${{ matrix.round }}
+          path: got
+          retention-days: 90
+
+  told:
+    name: What has come out
+    needs: held
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: more-*
+          merge-multiple: true
+          path: got
+      - run: |
+          python - <<'END' | tee -a "$GITHUB_STEP_SUMMARY"
+          import glob, json
+          import numpy as np
+          print("| | given | rounds | mostly on a wrong winding, of all held back | points on a wrong winding, mean of the fibres | of all points | fibres that lay mostly right: points wrong before, after | the gain, 95 % interval over the fibres |")
+          print("|---|---|---:|---:|---:|---:|---:|---:|")
+          for who in ("sheetwalk", "nwc-spiral"):
+              for given in ("all", "nine"):
+                  parts = sorted(glob.glob(f"got/part-{who}-*-{given}.json")); got = {}
+                  for f in parts:
+                      for k, q in json.load(open(f)).items():
+                          got.setdefault(k if k in ("corrected", "renumbered") else "as published", {}).update(q)
+                  if not parts:
+                      continue
+                  base = got["as published"]; names = sorted(base); share = {k: np.array([q[n][0] / q[n][1] for n in names]) for k, q in got.items()}
+                  right = share["as published"] <= 0.5
+                  for k in ("as published", "corrected", "renumbered"):
+                      w, gain = share[k], share["as published"] - share[k]
+                      pick = np.random.default_rng(1).integers(0, len(w), (10000, len(w)))
+                      low, high = np.percentile(gain[pick].mean(1), [2.5, 97.5])
+                      every = 100 * sum(got[k][n][0] for n in names) / sum(got[k][n][1] for n in names)
+                      print(f"| {who}: {k} | {given if k != 'as published' else ''} | {len(parts)} | {(w > 0.5).sum()} of {len(w)} | {100 * w.mean():.1f} % | {every:.1f} % | {100 * share['as published'][right].mean():.1f}, {100 * w[right].mean():.1f} % | {100 * low:.1f} to {100 * high:.1f} |")
+                  for f in parts:
+                      print(f"<!-- {f}: {[f'{100 * np.mean([a / b for a, b in q.values()]):.1f}' for q in json.load(open(f)).values()]} -->")
+          for f in sorted(glob.glob("got/benchmark-*.json")):
+              print(f"<!-- {f}: {json.dumps(json.load(open(f)))[:900]} -->")
+          END
