@@ -617,7 +617,7 @@ def table(file):
     with open(file, newline="", encoding="utf-8-sig") as f:
         text, out = f.read(), []
     for row in csv.DictReader(io.StringIO(text), delimiter=max(",;\t", key=text.partition("\n")[0].count)):
-        q = {k.strip().lower(): v.strip() for k, v in row.items() if k and v}
+        q = {k.strip().lower(): v.strip() for k, v in row.items() if k and isinstance(v, str) and v.strip()}
         if "winding" in q and ("fibre" in q or "fiber" in q):
             place = [float(q[c]) for c in "xyz" if c in q]
             out.append((os.path.basename(q.get("fibre") or q["fiber"]).removesuffix(".json"), float(q["winding"]), place if len(place) == 3 else None))
@@ -693,9 +693,7 @@ def take_points(pieces, sources, um, unit, a, records):
             k += 1
             if not whole:
                 names[k] = tl_store.where(source), sign((name, p, w))
-            turn = follow_line(pieces.turn(p))
-            if whole:  # the numbers of the team begin at an angle of 0, and one level counts for all such collections
-                turn -= np.floor(turn[0])
+            turn = pieces.turn(p) % 1 if whole else follow_line(pieces.turn(p))  # numbers that are counted through the whole scroll begin at an angle of 0
             rows.append((p, np.full(len(p), 0 if whole else k), np.round(w).astype(np.int64), turn, p, np.full(len(p), np.nan, np.float32)))
         if not found:
             print(f"  {os.path.basename(source)}: {len(lines)} collections", flush=True)

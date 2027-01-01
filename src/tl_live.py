@@ -1281,7 +1281,8 @@ def watch(live, place, um):
         return called(f), len(p), r
 
     def points(q):
-        p, w, _, name = q
+        p, w, whole, name = q
+        w = by_line(live, p, w) if whole else w
         return name, len(p), heavy(live.mark(p, w if len(set(w)) > 1 else None, name=name, source=source, all_round=holds_all_round(name, {})), p[len(p) // 2], name)
 
     def link(q):
@@ -1356,6 +1357,12 @@ def tell(name, many, r):
     return text + (f", {r['broken']} of {r['ties']} ties not kept" if r["broken"] else "")
 
 
+def by_line(live, p, w):
+    """Numbers counted through the whole scroll go up by one where a sheet passes an angle of 0. As counts from one point to the next, along a line
+    that crosses this side of the core, they must not"""
+    return w - live.sense * np.floor(follow_line(live.angle(p)))
+
+
 def take(live, file, um, talk=False, but=None):
     """All collections of a file, one after the other. but: not those that came from this file"""
     times, marks, traced, scan, about = [], [], fibres(file, live.about), vesdata.voxel_um(live.about), {}
@@ -1363,8 +1370,8 @@ def take(live, file, um, talk=False, but=None):
         with open(file) as f:
             about = {c.get("name", ""): c["metadata"] for c in json.load(f).get("collections", {}).values()}
     found = collections(file, um, live.unit, scan=scan, onto=live.fibre_onto, traced=traced)
-    for p, w, _, name in found:
-        said = about.get(name, {})
+    for p, w, absolute, name in found:
+        said, w = about.get(name, {}), by_line(live, p, w) if absolute else w
         if len(p) < 2 or not live.about["z0"] <= p[:, 0].mean() < live.about["z1"] or but and said.get("source", "") == but:
             continue
         whole = said.get("part_of")

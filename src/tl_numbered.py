@@ -128,19 +128,32 @@ def along(live, points):
     return usual, sorted(usual, key=middle.get)
 
 
-def lone(order, usual, few=3):
-    """Fibres, fewer than that side by side, that are off by themselves: those further in and those further out agree with each other. They
-    have left their sheet, which is no reason to move all others"""
-    runs = []
-    for f in order:
-        if runs and usual[runs[-1][-1]] == usual[f]:
-            runs[-1].append(f)
-        else:
-            runs.append([f])
-    for k in range(1, len(runs) - 1):
-        if len(runs[k]) < few and usual[runs[k - 1][-1]] == usual[runs[k + 1][0]]:
-            return runs[k] + lone([f for f in order if f not in runs[k]], usual, few)
-    return []
+def lone(order, usual, few=3, most=6):
+    """Fibres, fewer than that side by side, that are off by themselves: by more, or by less, than both those further in and those further out. They
+    have left their sheet, or somebody has miscounted, and that is no reason to move all others. As few of them as possible. Mostly there is one
+    way to explain the numbers like this, but where a winding is missing right beside such a fibre there can be two: [fibres of the one, of the other]"""
+    ways, seen, todo = [], set(), [()]
+    while todo and len(ways) < most:
+        out, runs = todo.pop(0), []
+        for f in order:
+            if f in out:
+                continue
+            if runs and usual[runs[-1][-1]] == usual[f]:
+                runs[-1].append(f)
+            else:
+                runs.append([f])
+        by = [usual[q[0]] for q in runs]
+        off = [k for k in range(1, len(runs) - 1) if len(runs[k]) < few and not min(by[k - 1], by[k + 1]) <= by[k] <= max(by[k - 1], by[k + 1])]
+        off = [k for k in off if len(runs[k]) == min(len(runs[j]) for j in off)]
+        clear = [k for k in off if k - 1 not in off and k + 1 not in off]
+        if not off:
+            ways.append(out)
+        for some in [clear] if clear else [[k] for k in off]:  # of two side by side either can be the one that is off
+            more = tuple(sorted({*out, *(f for k in some for f in runs[k])}))
+            if more not in seen:
+                seen.add(more)
+                todo.append(more)
+    return [list(q) for q in ways if len(q) == min(map(len, ways))]
 
 
 def everywhere(live, points, p, q, every=96):
@@ -164,27 +177,51 @@ def everywhere(live, points, p, q, every=96):
     return at, node, count
 
 
+def steps(live, points, out, price):
+    """Where the count changes from one fibre to the next, if these are left out, the one with the most points behind it first: [(so many points,
+    the number at which it changes, the last point before, the first one after)]"""
+    n, off, found = np.asarray(live.number)[points.node], points.off(), []
+    near = np.flatnonzero(~np.isin(points.fibre, out))
+    low, way = points.count(near, max(price, 0.02 * len(near)))
+    for j in np.flatnonzero(np.diff(way)) + 1 + low:
+        inner, outer = near[(n[near] < j) & (off[near] == way[j - low - 1])], near[(n[near] >= j) & (off[near] == way[j - low])]
+        if len(inner) and len(outer):
+            found.append((min(len(inner), len(outer)), int(j), int(inner[n[inner].argmax()]), int(outer[n[outer].argmin()])))
+    return sorted(found, key=lambda q: -q[0])
+
+
+def put(live, points, p, q):
+    """Says all the way round how many windings lie between these two points, by their numbers: wishes alone, no ties. None, if no sheet has them"""
+    at, node, count = everywhere(live, points, p, q)
+    return live.mark(at, count, weight=1e-3, all_round=True, parts=[2] * (len(at) // 2), nodes=node) if at else None
+
+
+def against(live, points, p, q):
+    """How much speaks against this in the scan: by so much the least cost of all numbers would rise, for the length of the way round the core (there
+    are as many pieces of sheet inside of it as its square)"""
+    r = put(live, points, p, q)
+    if not r:
+        return np.inf
+    live.undo()
+    return r["cost"] / np.sqrt(max(1, len(live.number) - r["moved"]))
+
+
 def few(live, points, most=12, price=60):
     """Takes all numbered fibres together, from the core outward: by how much are the numbers of the run off along each of them? Where
     that changes, with at least so many points behind it, a winding is missing or too many between the last fibre before and the first one
-    after, and this is said all the way round and at every height. Not for fibres that are off by themselves (lone). What does not make
-    more of the points right is taken back"""
+    after, and this is said all the way round and at every height. Not for fibres that are off by themselves (lone). If there are two ways to
+    explain the numbers, the one against which less speaks in the scan. What does not make more of the points right is taken back"""
     said, vain, name = [], set(), points.fibre
     while len(points.at) and len(said) < most:
-        n, off, (usual, order), best = np.asarray(live.number)[points.node], points.off(), along(live, points), None
-        near = np.flatnonzero(~np.isin(name, lone(order, usual)))
-        low, way = points.count(near, max(price, 0.02 * len(near)))
-        for j in np.flatnonzero(np.diff(way)) + 1 + low:
-            inner, outer = near[(n[near] < j) & (off[near] == way[j - low - 1])], near[(n[near] >= j) & (off[near] == way[j - low])]
-            if len(inner) and len(outer):
-                p, q = inner[n[inner].argmax()], outer[n[outer].argmin()]
-                if (name[p], name[q]) not in vain and (best is None or min(len(inner), len(outer)) > best[0]):
-                    best = min(len(inner), len(outer)), int(j), p, q
-        if best is None:
+        usual, order = along(live, points)
+        ways = [[q for q in steps(live, points, out, price) if (name[q[2]], name[q[3]]) not in vain] for out in lone(order, usual)]
+        ways = [found for found in ways if found]
+        if not ways:
             break
-        _, j, p, q = best
-        before, (at, node, count) = points.agree(), everywhere(live, points, p, q)
-        r = live.mark(at, count, weight=1e-3, all_round=True, parts=[2] * (len(at) // 2), nodes=node) if at else None  # wishes alone, no ties
+        same = [q for q in ways[0] if all(q[1:] in [v[1:] for v in found] for found in ways)]  # whichever fibres are left out
+        one = same[0] if same else ways[0][0] if len(ways) == 1 else min((found[0] for found in ways), key=lambda q: against(live, points, *q[2:]))
+        _, j, p, q = one
+        off, before, r = points.off(), points.agree(), put(live, points, p, q)
         if r and points.agree() > before:
             said.append(dict(winding=j, between=[str(name[p]), str(name[q])], more=int(off[q] - off[p]), changed=int(r["changed"]), right=[round(100 * before, 1), round(100 * points.agree(), 1)]))
         else:
@@ -206,7 +243,7 @@ def first(run, points, most=12, price=None, long=LONG):
     n = np.sort(np.asarray(live.number)[points.node])
     about["sees"] = [int(n[price - 1]), int(n[-price])] if len(n) >= 2 * price else None  # with fewer points further in, or further out, nobody would find it
     usual, order = along(live, points)
-    alone, last, about["alone"] = lone(order, usual), 0, []  # whose numbers the others contradict
+    alone, last, about["alone"] = lone(order, usual)[0] if order else [], 0, []  # whose numbers the others contradict
     for f in order:
         last = last if f in alone else usual[f]
         about["alone"] += [[str(f), usual[f] - last]] * (f in alone)
