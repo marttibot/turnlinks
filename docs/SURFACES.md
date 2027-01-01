@@ -133,7 +133,7 @@ If you trust the surfaces of an unrolling, you may not want them touched. `pytho
 
 *[AxWraps](https://github.com/axquiles/AxWraps)' unrolling of PHerc. 332 after `--renumbered`, with all fibres that the team has traced ([to download](DATA.md)). It had counted one winding too many near the core. So everything further in has the next number now, and the cut runs along windings 12 and 13. (Laid out by windings, not by length: the inner ones are short.)*
 
-Which of the two should you take? The closed windings are easier to render and to lay flat, because each of them is one surface. The renumbered ones hold more of what was right already. On [fibres that were held back](RESULTS.md#the-teams-benchmark-for-every-unrolling) both put the same mistakes right. On the other fibres, those that lay mostly right before, 10.7 % of the points are on a wrong winding in AxWraps itself, 12.9 % in the closed windings, and 11.2 % if its surfaces are only renumbered; with scrollturns it is 10.0, 10.6 and 10.4 %.
+Which of the two should you take? The closed windings are easier to render and to lay flat, because each of them is one surface. The renumbered ones hold more of what was right already. On [fibres that were held back](RESULTS.md#the-teams-benchmark-for-every-unrolling) both put the same mistakes right. On the other fibres, those that lay mostly right before, 10.7 % of the points are on a wrong winding in AxWraps itself, 12.9 % in the closed windings, and 11.2 % if its surfaces are only renumbered; with scrollturns it is 10.0, 10.6 and 9.8 %.
 
 ## One sheet at once (`tl_segment.py`)
 

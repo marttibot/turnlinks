@@ -38,7 +38,11 @@ name: How many fibres does it take?
 # "turnlinks.py marks" never had that step), and of the fibres the three innermost and the three outermost are given (two of nine), the rest spread evenly
 # between. This is how we would advise somebody to choose them. A fourth run tests the advice: the same rounds, the same fibres held back, 9, 17 and 35 given.
 # Nothing else is changed, and how the new step decides is the same as in the second and third run. It will be told, whatever comes out.
+#
+# What has come out of all four runs is told in docs/RESULTS.md, "How many fibres does it take?". To run it yourself: fork this repository, open "Actions", choose
+# this workflow, press "Run workflow". It makes the fourth run again, costs nothing and takes about two hours.
 on:
+  workflow_dispatch:
   push:
     branches: [share]
     paths: [.github/workflows/share.yml]
