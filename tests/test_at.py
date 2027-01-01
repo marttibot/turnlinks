@@ -73,20 +73,20 @@ def main():
         there += np.where(height[:, None] < middle, 0, [12, -37, 1])
         assert (scroll.at(there, volume=OTHER)["winding"] == np.floor(turns))[far].all() and far.sum() > 100, "either side is led back by its own matrix"
 
-        # which fibres are worth counting? They run round the roll, rising a little; one in ten hops to the next sheet, one in ten is short
+        # which fibres are worth counting? They run round the roll, rising a little, one in ten 80 um beside our winding; one in ten is short
         traced, middle = [], FIRST + 0.5 + (LAST - FIRST - 1.5) * np.arange(60) / 60
         for k in range(60):
             s = np.linspace(-0.5, 0.5, 200)
-            p = place(middle[k] + (0.03 if k % 10 == 7 else 0.2) * s * (-1) ** k + (s > 0) * (k % 10 == 3), rng.uniform(70, 150) + 40 * s)
+            p = place(middle[k] + (0.03 if k % 10 == 7 else 0.2) * s * (-1) ** k, rng.uniform(70, 150) + 40 * s, 4.2 * (k % 10 == 3))
             traced.append(dict(type="vc3d_fiber", filename=f"fibre {k:02d}", line_points=p.tolist()))
         with open(t + "/fibres.json", "w") as f:
             json.dump(dict(type="vc3d_fiber_collection", point_collections=traced), f)
         some = tl_numbered.choose(scroll, [t + "/fibres.json"], 9, 10)
         names, counted = [int(q[0][-2:]) for q in some], [q[1] for q in some]
         everyone = [int(q[0][-2:]) for q in tl_numbered.choose(scroll, [t + "/fibres.json"], 99, 10)]
-        assert everyone == [k for k in range(60) if k % 10 not in (3, 7)], everyone
+        assert everyone == [k for k in range(60) if k % 10 != 7], everyone
         assert len(set(names)) == 9 and names == sorted(names) and {0, 1, 58, 59} < set(names) and np.diff(middle[names]).max() < 5, names
-        assert counted == np.floor(middle[names]).tolist() and (scroll.at([q[3:] for q in some])["winding"] == counted).all(), counted
+        assert counted == np.floor(middle[names]).tolist() and (scroll.at([q[3:] for q in some], within=250)["winding"] == counted).all(), counted
         assert all(10 < q[2] < 20 for q in some), some
 
         def asked(text, *more):
