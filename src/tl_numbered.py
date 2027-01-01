@@ -128,13 +128,14 @@ def along(live, points):
     return usual, sorted(usual, key=middle.get)
 
 
-def lone(order, usual, few=3, most=6):
+def lone(order, usual, few=3, most=6, tries=400):
     """Fibres, fewer than that side by side, that are off by themselves: those further in and those further out agree with each other. They
     have left their sheet, or somebody has miscounted, and that is no reason to move all others. As few of them as possible. Mostly there is one
-    way to explain the numbers like this, but where a winding is missing right beside such a fibre there can be two: [fibres of the one, of the other]"""
+    way to explain the numbers like this, but where a winding is missing right beside such a fibre there can be two: [fibres of the one, of the other].
+    Many fibres that contradict each other could be explained in more ways than anybody can count: after so many tries the first ones have to do"""
     ways, seen, todo = [], set(), [()]
-    while todo and len(ways) < most:
-        out, runs = todo.pop(0), []
+    while todo and len(ways) < most and (tries > 0 or not ways):
+        out, runs, tries = todo.pop(), [], tries - 1
         for f in order:
             if f in out:
                 continue
@@ -147,7 +148,7 @@ def lone(order, usual, few=3, most=6):
         clear = [k for k in off if k - 1 not in off and k + 1 not in off]
         if not off:
             ways.append(out)
-        for some in [clear] if clear else [[k] for k in off]:  # of two side by side either can be the one that is off
+        for some in [clear] if clear else [[k] for k in off[::-1]]:  # of two side by side either can be the one that is off
             more = tuple(sorted({*out, *(f for k in some for f in runs[k])}))
             if more not in seen:
                 seen.add(more)

@@ -231,7 +231,7 @@ python3 turnlinks.py marks OUT project.vcobj --rings counted.csv
 
 `project.vcobj` is the store with these fibres. All others in it come in as marks, as above.
 
-**Which fibres, and [how few](RESULTS.md#how-many-fibres-does-it-take)?** Take the two or three innermost and the two or three outermost ones, each at least 3 cm long, and spread the others evenly between: nine can be enough. In a scroll whose [closed windings we publish](DATA.md#the-data-files) the program picks them, out of the fibres that people have traced there, and writes the table:
+**Which fibres, and [how few](RESULTS.md#how-many-fibres-does-it-take)?** Take the two or three innermost and the two or three outermost ones, each at least 3 cm long, and spread the others evenly between: nine can be enough. In a scroll whose [closed windings we publish](DATA.md#the-data-files) the program picks them, out of the fibres that people have traced there ([the stores of the team's annotators](https://dl.ash2txt.org/other/annotators/fibers_db/) are public), and writes the table:
 
 ```
 python3 src/tl_numbered.py PHerc1451 project.vcobj --choose 9 > counted.csv
@@ -252,7 +252,7 @@ Empty the number of every row that you have not counted, or are not sure of: our
 Instead of the table, `--rings` also reads points along the fibres that all have a number (with `--um 9.6`, or whatever the size of their voxels is):
 
 - the records that the team makes for its spiral fit of PHerc. 332 ([`anchors_train_records.json`](https://dl.ash2txt.org/datasets/spiral_datasets/PHerc0332/20251211183505/)): a list of `{"p": [x, y, z], "w_cont": 23.41, "source_fiber": "NAME"}`. `w_cont` grows along the sheet, by one for every time round;
-- point collections of VC3D whose winding numbers are absolute, one collection for each fibre. These are whole numbers. As in the files of the team they go up by one where the sheet, on its way outward, passes the side of the core that lies towards x (an angle of 0), so a fibre that crosses this side has two numbers.
+- point collections of VC3D whose winding numbers are absolute, one collection for each fibre. These are whole numbers. As in the files of the team they go up by one where the sheet, on its way outward, passes the side of the core that lies towards x (an angle of 0), so a fibre that crosses this side has two numbers. (Used as marks, such collections were taken one winding too high beyond this side until 03:46 UTC on 1 January. None of the marks of Scroll 1 with absolute numbers, which our results use, crosses it.)
 
 ### Hand on a numbered scroll: `pack` and `unpack`
 
