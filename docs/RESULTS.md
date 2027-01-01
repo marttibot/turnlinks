@@ -938,6 +938,18 @@ How the new step itself decides was fixed with made-up fibres before the second 
 
 **With all 137 the new step is not needed.** The second run gave them as well, and left 4, 5, 10 and 29 fibres on a wrong winding, against 2, 4, 8 and 19 without it. So the tables further up stand without it, and [the button](USAGE.md#your-own-unrolling-of-pherc-332-corrected-and-scored) for unrollings of PHerc. 332, which gives all of the team's training fibres, does not use it.
 
+**Which nine would it be in the other scrolls?** In four more the team's annotators have traced fibres, from close to the core far outward. What is missing are the numbers of their windings. So [this list](nine_fibres.csv) names nine in each of them that we would count first, chosen in the same way (`python3 src/tl_numbered.py SCROLL FIBRES --choose 9`): the two innermost, the two outermost, and five between them. Our closed windings only say about how far out each fibre lies. Whether their own count is right, these nine would tell.
+
+| scroll | fibres of 3 cm or more | they lie on our windings | of all our windings |
+|---|---:|---:|---:|
+| PHerc. 139 | 549 | −49 to 63 | −50 to 67 |
+| PHerc. 1451 | 350 | −68 to 1 | −71 to 13 |
+| MANB | 243 | −11 to 42 | −14 to 65 |
+| Scroll 1 | 674 | −117 to 11 | −118 to 15 |
+| *PHerc. 332, for comparison* | 167 | −42 to 19 | −46 to 27 |
+
+A winding that is missing further out than the outermost fibre cannot be found in this way. In MANB 23 of our windings lie out there, in PHerc. 1451 twelve: one more fibre near the rim would be worth the most in these two.
+
 *This is one scroll, and its numbers come from the team, who hardly ever err. Who counts for a few fibres alone has to count well, above all for the outermost and innermost ones: of the others, one or two that contradict those further in and further out are not listened to. To repeat the last run, fork the repository and start **How many fibres does it take?** under **Actions**; it takes about two hours.*
 
 ### max-unroll of 29 December: 57 windings or 65?

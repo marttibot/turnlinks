@@ -230,6 +230,14 @@ All numbered fibres are first taken together, from the core outward: by how much
 
 Which fibres, and [how few](RESULTS.md#how-many-fibres-does-it-take)? Take the two or three innermost and the two or three outermost ones, each at least 3 cm long, and spread the others evenly between. What is wrong further in than all of them, or further out, nobody can find; the program says from which winding to which it can. And one fibre by itself may have left its sheet: if those further in and further out agree with each other, it is not listened to, but at either end there is nobody to contradict it.
 
+In a scroll whose [closed windings we publish](SURFACES.md) the program picks them, out of the fibres that people have traced there:
+
+```
+python3 src/tl_numbered.py PHerc1451 project.vcobj --choose 9
+```
+
+It prints the name of each, about which of our windings it runs along, how long it is, and a place in its middle to go to in VC3D. Then only their windings have to be counted. For PHerc. 139, PHerc. 1451, MANB and Scroll 1 [the nine are here](nine_fibres.csv).
+
 ### Hand on a numbered scroll: `pack` and `unpack`
 
 Numbering a whole scroll takes hours, correcting it does not. So one person can number it, and others can continue from there:
