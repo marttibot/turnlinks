@@ -32,8 +32,8 @@ does it take?", and src/eval/remake_0332.py --spread 9 --rings to ask it again.
 --choose 9: which fibres is it worth to count the windings of? SCROLL is one of those whose closed windings are published (PHerc1451, PHercParis4
 ...; src/tl_at.py, which fetches them once), FIBRES what people have traced there: a store of VC3D (*.vcobj), its export or single files. Names
 so many of them that are at least --long mm long: the two or three innermost and outermost, and the others spread evenly between. For
-each: on which winding it lies by our count, and a place in its middle to go to in VC3D. Where somebody counts another number there, put it
-into the first column. Then the table is ready for --rings."""
+each: on which winding it lies by our count, its length in cm, and a place in its middle to go to in VC3D. Where somebody counts another
+number there, put it into the first column, and empty this column where nobody has counted. Then the table is ready for --rings."""
 
 import argparse
 import json
@@ -339,10 +339,11 @@ def main():
     ap.add_argument("--windings", metavar="FOLDER", help="with --choose: other closed windings than the published ones")
     a = ap.parse_args()
     if a.choose:
+        scroll = tl_at.Scroll(a.run, a.windings)
         print("winding,cm,x,y,z,fibre")
-        for name, winding, long, *place in choose(tl_at.Scroll(a.run, a.windings), a.numbered, a.choose, max(a.long, 30)):
+        for name, winding, long, *place in choose(scroll, a.numbered, a.choose, max(a.long, 30)):
             print(f"{winding:.0f},{long / 10:.1f},{','.join(map(str, place))},{name}", flush=True)
-        return
+        return tl_at.say(f"The places x, y, z are voxels of volume {scroll.volume}: open this one in VC3D. The windings are ours. Count them there, and empty those that you have not counted.")
     tell(*first(os.path.abspath(a.run), from_files(a.numbered, a.um), a.most, long=a.long))
 
 
