@@ -2,6 +2,7 @@
 """A few fibres with the number of their winding put the count of a whole scroll right.  Part of TurnLinks, MIT licence.
 
 usage: tl_numbered.py RUN NUMBERED [NUMBERED ...] [--um 9.6] [--long 28] [--most 12]
+       tl_numbered.py SCROLL FIBRES [FIBRES ...] --choose 9 [--long 30] [--windings FOLDER]
 
 Where an unrolling is wrong, it has mostly lost a winding or counted one twice, and everything outside of that place is off by one. A
 fibre further out whose winding somebody knows says so. But as a mark of its own it only tears the sheet beside itself a little: that
@@ -22,7 +23,12 @@ NUMBERED holds points along fibres, each with its winding, counted through the w
 
 It writes RUN/marks_all_round.bin and changes nothing else. "turnlinks.py marks RUN MARKS --rings NUMBERED" does this first, then takes in
 the marks, finds all numbers again with both and makes the surfaces. How few fibres are enough? docs/RESULTS.md, "How many fibres
-does it take?", and src/eval/remake_0332.py --share S --rings to ask it again."""
+does it take?", and src/eval/remake_0332.py --spread 9 --rings to ask it again.
+
+--choose 9: which fibres is it worth to count the windings of? SCROLL is one of those whose closed windings are published (PHerc1451, PHercParis4
+...; src/tl_at.py, which fetches them once), FIBRES what people have traced there: a store of VC3D (*.vcobj), its export or single files. Names
+so many of them that are at least --long mm long: the two or three innermost and outermost, and the others spread evenly between. For
+each: about which winding of ours it runs along, and a place in the middle to go to in VC3D. Nothing is written."""
 
 import argparse
 import json
@@ -33,9 +39,11 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE]
+import tl_at
 import tl_live
+import vesdata
 from tl_live import LAYER
-from tl_marks import numbered_in, wanted
+from tl_marks import called, fibre, fibres, numbered_in, voxel, wanted
 
 STEP = 12.0  # points: so many must agree that the count changes at a winding
 LONG = 28.0  # mm of fibre: so much has to say that a winding is missing or too many all the way round, 60 points of the records of the team
@@ -222,6 +230,45 @@ def tell(said, about):
         print(f"  no winding is missing or too many between them ({about['right']} % of the points are right)", flush=True)
 
 
+def chosen(winding, many, seed=0, near=1.5):
+    """So many names out of {name: winding}, from the core to the rim, as somebody would choose them who has to count for each. The three
+    innermost and the three outermost (two of fewer than twelve): what is wrong further in, or further out, than all that are given nobody
+    can find, and one alone may have left its sheet. For the rest as many evenly spaced windings between these, and for each a name at
+    random among those that lie within 1.5 windings of it, else the nearest"""
+    left = dict(sorted(winding.items()))
+    order, ends, rng = sorted(left, key=left.get), 3 if many >= 12 else 2, np.random.default_rng(seed)
+    if len(order) <= many:
+        return sorted(order)
+    some, rest = order[:ends] + order[-ends:], many - 2 * ends
+    low, high = left[order[ends - 1]], left[order[-ends]]
+    for f in some:
+        del left[f]
+    for w in low + (np.arange(rest) + 1) / (rest + 1) * (high - low):
+        mixed = rng.permutation(list(left)).tolist()
+        far = np.abs([left[f] - w for f in mixed])
+        some.append(mixed[int(np.flatnonzero(far <= max(near, far.min()))[0])])
+        del left[some[-1]]
+    return sorted(some)
+
+
+def choose(scroll, files, many, long=30.0, within=250.0):
+    """Fibres whose windings are worth counting: [(name, winding, length in mm, x, y, z in the middle, voxels of the scan)] from the core outward.
+    scroll: a tl_at.Scroll. A fibre that somebody has traced runs along one sheet, whether our windings follow it or not. So they only say
+    about how far out it lies: the winding next to most of it, up to so many um away. Only fibres that are so many mm long"""
+    scan, rows, found = vesdata.voxel_um(scroll.about), {}, {called(f): f for file in files for f in fibres(file, scroll.about)}
+    lines = {k: (fibre(f, voxel(f, scan))[0] + 0.5) * voxel(f, scan) / scan - 0.5 for k, f in found.items()}
+    lines = {k: p for k, p in lines.items() if 0.5 * (len(p) - 1) >= long}
+    if not lines:
+        return []
+    winding, first = scroll.at(np.concatenate(list(lines.values())), within=within)["winding"], 0
+    for name, p in lines.items():
+        near = winding[first : first + len(p)]
+        first += len(p)
+        if np.isfinite(near).mean() > 0.2:
+            rows[name] = float(np.round(np.nanmedian(near))), 0.5 * (len(p) - 1), *np.round(p[len(p) // 2]).astype(int).tolist()
+    return sorted(((k, *rows[k]) for k in chosen({k: r[0] for k, r in rows.items()}, many)), key=lambda q: q[1])
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("run")
@@ -229,7 +276,14 @@ def main():
     ap.add_argument("--um", type=float, help="voxel size of the positions (default: that of the surface level)")
     ap.add_argument("--long", type=float, default=LONG, help="so many mm of fibre have to say that a winding is missing or too many")
     ap.add_argument("--most", type=int, default=12)
+    ap.add_argument("--choose", type=int, metavar="N", help="name N traced fibres whose windings are worth counting")
+    ap.add_argument("--windings", metavar="FOLDER", help="with --choose: other closed windings than the published ones")
     a = ap.parse_args()
+    if a.choose:
+        print("winding,cm,x,y,z,fibre")
+        for name, winding, long, *place in choose(tl_at.Scroll(a.run, a.windings), a.numbered, a.choose, max(a.long, 30)):
+            print(f"{winding:.0f},{long / 10:.1f},{','.join(map(str, place))},{name}", flush=True)
+        return
     tell(*first(os.path.abspath(a.run), from_files(a.numbered, a.um), a.most, long=a.long))
 
 

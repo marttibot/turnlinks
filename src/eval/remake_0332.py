@@ -120,27 +120,12 @@ def rings_first(run, given):
 
 
 def spread(names, many, seed):
-    """So many of these fibres, spread from the core to the rim, as somebody would choose them who has to count for each of them. Only fibres
-    with at least 60 numbered points, 3 cm. The three innermost and the three outermost (two of fewer than twelve): what is wrong further in,
-    or further out, than all that are given nobody can find, and one alone may have left its sheet. For the rest as many evenly spaced
-    windings between these, and for each a fibre at random among those that lie within 1.5 windings of it, else the nearest"""
+    """So many of these fibres from the core to the rim, chosen() in src/tl_numbered.py. Only fibres with at least 60 numbered points, 3 cm"""
     import benchmark_0332 as B
+    import tl_numbered
 
     _, winding, name = B.numbered("train")
-    left = {f: float(np.median(winding[name == f])) for f in sorted(names) if (name == f).sum() >= 60}
-    order, ends, rng = sorted(left, key=left.get), 3 if many >= 12 else 2, np.random.default_rng(seed)
-    if len(order) <= many:
-        return sorted(order)
-    some, rest = order[:ends] + order[-ends:], many - 2 * ends
-    low, high = left[order[ends - 1]], left[order[-ends]]
-    for f in some:
-        del left[f]
-    for w in low + (np.arange(rest) + 1) / (rest + 1) * (high - low):
-        mixed = rng.permutation(list(left)).tolist()
-        far = np.abs([left[f] - w for f in mixed])
-        some.append(mixed[int(np.flatnonzero(far <= max(1.5, far.min()))[0])])
-        del left[some[-1]]
-    return sorted(some)
+    return tl_numbered.chosen({f: float(np.median(winding[name == f])) for f in names if (name == f).sum() >= 60}, many, seed)
 
 
 def wrong(folder, held, known=None):
