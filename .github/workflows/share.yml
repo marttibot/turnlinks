@@ -47,7 +47,7 @@ name: How many fibres does it take?
 # the other runs they were marks only as counts from each numbered fibre to the next one. It was tried with made-up fibres only: there the table and the numbers
 # at every point put right the same windings. It will be told, whatever comes out.
 #
-# Added on 1 January 2027, 02:24 UTC, when nineteen of the twenty jobs of the fifth run were done. One number for each of nine fibres does as much as numbers all
+# Added on 1 January 2027, 02:22 UTC, when nineteen of the twenty jobs of the fifth run were done. One number for each of nine fibres does as much as numbers all
 # along them: with scrollturns and AxWraps 4 and 4 of the 172 held-back fibres are left mostly on a wrong winding (6 and 4 in the fourth run), with pelurus 11 (10),
 # with max-unroll, of which one round is missing, fewer than before. A sixth run gives 17 and 35 fibres in the same way, the same ones as in the fourth run, so that
 # we can show for all three how the command does that everybody has. The program only says more than before (it names the fibres whose numbers the others

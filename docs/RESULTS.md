@@ -929,7 +929,20 @@ In the five rounds above every correction had 209 or 210 of the team's training 
 
 [The team's benchmark](#the-teams-benchmark-for-every-unrolling) says the same. With nine fibres 12.4, 11.8 and 12.3 % of the points of its 22 fibres lie on a wrong winding in scrollturns, AxWraps and pelurus, instead of 15.3, 14.0 and 15.2 % before, and 11.5, 11.1 and 14.6 % with all training fibres; on the lines and patches less than a point is lost. With max-unroll it is 49.8 % before, 32.0, 28.3 and 25.3 % with nine, 17 and 35 fibres, and 21.0 % with all. There nine are too few also for the lines: 66.9 instead of 70.8 % of their points lie within a quarter winding, and 76.6 % with 17.
 
-**What went wrong on the way.** Two runs lie between the first and this one.
+**One number for each fibre is enough.** In these runs the given fibres came with the numbers of the team, one at every half millimetre. Somebody who counts has one for each. So a [fifth run](https://github.com/marttibot/turnlinks/actions/runs/53071586507) gave the same nine as [a table with nine rows](USAGE.md#if-you-know-the-winding-of-a-few-fibres---rings), with the winding in the middle of each fibre as a whole number, to the command that everybody has, `turnlinks.py marks OUT FIBRES --rings TABLE`:
+
+| mostly on a wrong winding, of 172 (points) | none given | nine, numbered all along | **nine, one number each** |
+|---|---:|---:|---:|
+| `scrollturns` | 19 (18.8) | 6 (13.7) | **4 (13.1)** |
+| `AxWraps` 1.2.0 | 21 (20.1) | 4 (14.0) | **4 (14.2)** |
+| `pelurus` | 21 (21.1) | 10 (17.1) | **11 (17.9)** |
+| `max-unroll` of 24 December | 109 (64.9) | 54 (37.3) | **39 (31.5)** |
+
+*In the closed windings; if the surfaces are only renumbered, 5, 4, 8 and 38 are left.*
+
+In 19 of the 20 rounds it finds the same windings missing or counted twice as with numbers all along. What differs comes after that: here the numbers hold as marks along the whole of their fibres, in the runs before only as counts from one numbered fibre to the next. With max-unroll, which is wrong in several places, that helps. On the 22 fibres of the team's benchmark 12.6, 11.8, 12.1 and 31.1 % of the points lie on a wrong winding, and with max-unroll the lines lose nothing any more: 72.2 % of their points lie within a quarter winding, 70.8 % before.
+
+**What went wrong on the way.** Two runs lie between the first and the fourth.
 
 - *Chosen at random* ([second run](https://github.com/marttibot/turnlinks/actions/runs/53025839575)), with the same first step, 17 numbered fibres leave 9, 11, 11 and 56 fibres on a wrong winding. In most rounds they do as well as all of them, in others nothing: there no numbered fibre lies further in than the place near the core.
 - *Spread evenly* ([third run](https://github.com/marttibot/turnlinks/actions/runs/53041067808)), 9 and 17 fibres still found nothing in the first round with three of the unrollings, because only one of them lay further in than that place, and less than 3 cm of it said so. Therefore two or three are taken at either end now. And in the second round with scrollturns and with AxWraps, 35 fibres made it worse: 40.5 and 40.2 % of the points on a wrong winding instead of 22.7 and 22.9 %. The new step had put the right place right. But then came a step of the older recipe, counts at single heights, and with AxWraps it [put in three windings](https://github.com/marttibot/turnlinks/actions/runs/53052433551) at one place where none was missing. It was made for hundreds of fibres. Where only a few are given it is left out now.
@@ -950,7 +963,7 @@ How the new step itself decides was fixed with made-up fibres before the second 
 
 A winding that is missing further out than the outermost fibre cannot be found in this way. In MANB 23 of our windings lie out there, in PHerc. 1451 twelve: one more fibre near the rim would be worth the most in these two.
 
-*This is one scroll, and its numbers come from the team, who hardly ever err. Who counts for a few fibres alone has to count well, above all for the outermost and innermost ones: of the others, one or two that contradict those further in and further out are not listened to. To repeat the last run, fork the repository and start **How many fibres does it take?** under **Actions**; it takes about two hours.*
+*This is one scroll, and its numbers come from the team, who hardly ever err. Who counts for a few fibres alone has to count well, above all for the outermost and innermost ones: of the others, one or two that contradict those further in and further out are not listened to. To repeat the last run, fork the repository and start **How many fibres does it take?** under **Actions**; it takes about an hour and a half.*
 
 ### max-unroll of 29 December: 57 windings or 65?
 
