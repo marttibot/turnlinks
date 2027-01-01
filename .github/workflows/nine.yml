@@ -1,7 +1,7 @@
 name: Which nine fibres to number first?
 
 # In the four other scrolls in which the team's annotators have traced fibres (docs/RESULTS.md, "How many fibres does it take?"): nine that are worth counting the
-# windings of, by src/tl_numbered.py --choose 9. It prints only their names, our winding and their lengths, no places.
+# windings of (again with another rule), by src/tl_numbered.py --choose 9. It prints only their names, our winding and their lengths, no places.
 on:
   push:
     branches: [nine]
