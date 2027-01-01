@@ -1,0 +1,36 @@
+name: Which nine fibres to number first?
+
+# In the four other scrolls in which the team's annotators have traced fibres (docs/RESULTS.md, "How many fibres does it take?"): nine that are worth counting the
+# windings of, by src/tl_numbered.py --choose 9. It prints only their names, our winding and their lengths, no places.
+on:
+  push:
+    branches: [nine]
+    paths: [.github/workflows/nine.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  nine:
+    name: ${{ matrix.scroll }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        scroll: [PHerc0139, PHerc1451, PHercMANB, PHercParis4, PHerc0332]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt && make -j4
+      - env:
+          S: ${{ matrix.scroll }}
+        run: |
+          mkdir store && for e in "" -wal; do curl -sS --fail --retry 5 -o "store/s.vcobj$e" "https://dl.ash2txt.org/other/annotators/fibers_db/$S/objects-hosted-v22.vcobj$e" || true; done; ls -l store
+          python src/tl_numbered.py $S store/s.vcobj --choose 9 > nine.csv; wc -l nine.csv; cut -d, -f1,2,6 nine.csv
+          python src/tl_numbered.py $S store/s.vcobj --choose 9999 | tail -n +2 | wc -l
