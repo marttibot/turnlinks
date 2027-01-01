@@ -15,7 +15,7 @@ Automatic unrollers still slip onto the neighbouring layer of papyrus (a **sheet
 | **On fibres it was not given** | In five-fold cross-validation on the 172 numbered fibres of PHerc. 332, the fibres that lie mostly on a wrong winding fall from 19 to 2 when TurnLinks corrects `scrollturns`, from 21 to 4 with `AxWraps`, and from 109 to 19 with `max-unroll` ([the test](#how-good-is-it)) |
 | **In the team's own spiral fit** | With the rays, patches and winding numbers of `scrollturns`, the team's fit of PHerc. 332 does not pass its own `promote.py` against the present recipe. With the same numbers corrected by TurnLinks it does. Most of the gain comes from `scrollturns`; our part is one fibre near the core ([the fits](#in-the-teams-own-spiral-fit)) |
 | **What the team asks for** | [Winding constraints](https://scrollprize.org/open_problems/winding_annotations) that are accurate or know how sure they are, fast enough for entire scrolls, easy to verify, and fit for the spiral fit ([point by point](#the-winding-constraints-that-the-team-asks-for)) |
-| **Used by others** | Nine other projects have used or measured TurnLinks this month, without our involvement ([who, and with what result](#used-and-checked-by-others)) |
+| **Used by others** | Ten other projects have used or measured TurnLinks this month, without our involvement ([who, and with what result](#used-and-checked-by-others)) |
 | **For VC3D and villa** | A fix for points that VC3D loses when something else is saved into the same store, the reason why its present Mac package does not start on macOS 15.8 and 26.7, and an exact winding solver in plain C++ that can replace LEMON ([details](#for-people-who-work-on-vc3d-villa-or-programs-of-their-own)) |
 | **Ready to use** | PHerc. 139, 332, 814, 1451, MANB, Scroll 1 and all 13 scrolls of the 2027 Grand Prize are ready to trace in, from end to end or nearly so, and their closed windings [to download](docs/DATA.md) |
 | **Without a computer of your own** | One button each, on GitHub's free machines: [unroll a whole scroll](docs/USAGE.md#a-whole-scroll-without-a-computer-of-your-own) (PHerc. 332 with the team's 306 fibres in 27 minutes), [get your own unrolling of it back, corrected](docs/USAGE.md#your-own-unrolling-of-pherc-332-corrected-and-scored), or [measure our main numbers again](docs/CLAIMS.md) |
@@ -47,7 +47,7 @@ While it runs, VC3D lists our sheet in the place of your surfaces; Ctrl + C in t
 
 ## Used and checked by others
 
-All of this was unsolicited. We found it in their repositories on 30 and 31 December 2026 ([full numbers](docs/OTHERS.md#who-has-used-or-checked-turnlinks)).
+All of this was unsolicited. We found it in their repositories between 30 December and 1 January ([full numbers](docs/OTHERS.md#who-has-used-or-checked-turnlinks)).
 
 | who | what they did | what came out |
 |---|---|---|
@@ -57,6 +57,7 @@ All of this was unsolicited. We found it in their repositories on 30 and 31 Dece
 | **[RectoBridge](https://github.com/sqa2022/rectobridge/blob/main/FIBRES.md#choosing-a-side-from-winding-geometry)** (sqa2022) | asked which of two unrollings of PHerc. 139 stays on the sheet, at two lists of places that the team's fibres decide | Our automatic windings are right at 81 of 100 and 47 of 57 places, its own reading of the scan at 81 and 40, both together at 84 and 48 |
 | **[windmend](https://github.com/m2-ic/windmend/blob/main/RESULTS.md)** (Moshe Marciano) | checked two of its repairs of `max-unroll` against our windings | In PHerc. 813 they lean to the repair, in PHerc. 1545 they do not back it |
 | **[VOLUTA](https://github.com/AndreasHad04/voluta-pherc0332/blob/main/NOTES.md)** (AndreasHad), **[turnfield](https://github.com/CarlQLange/vesuvius-turnfield/blob/main/docs/results.md#pherc-1447)** (CarlQLange), **[Unroll a scroll for free](https://github.com/tomfrengi1/unroll-a-scroll-for-free)** (tomfrengi1) | looked into an error that we had found | Each confirmed or corrected it: a wrong count in PHerc. 332 from winding 44 outwards, and published windings of PHerc. 1447 [that turn the wrong way round the core](docs/DIRECTIONS.md#published-surfaces-that-go-the-other-way) |
+| **[spiral-fit-repair](https://github.com/TAUIL-Abd-Elilah/spiral-fit-repair/blob/main/docs/test.md#without-the-ends-that-nobody-set)** (TAUIL-Abd-Elilah) | measured its repair of the team's fits again without the ends of traced fibres that VC3D draws by itself, which we had found | Without these ends, 19 to 28 % of the length, the repair gains more: 7.5 instead of 5.3 points in PHerc. 1451, 10.0 instead of 8.0 in PHerc. 139. Its scorer can leave them out now |
 | **[scrollturns](https://github.com/NikhilGogu/scrollturns#other-unrollings-of-pherc-332)** (Nikhil Gogu) | measured our automatic surfaces of PHerc. 332 beside seven other unrollings | It is ahead of us: 88.9 against 72.1 % of the points on the team's 51 lines lie within 38 µm of the right winding. So on this scroll, start from `scrollturns` or `AxWraps`, and let TurnLinks correct it with fibres |
 
 ## How good is it?
