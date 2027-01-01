@@ -86,7 +86,7 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             got.setdefault(bool(how), []).append(right())
             live.close()
         check(f"{form}: right {before:.1f} -> {got[False][0]:.1f} % as marks alone, {got[True][0]:.1f} and {got[True][1]:.1f} % if they are taken together first", min(got[True]) > max(92, got[False][0] + 10) and np.ptp(got[True]) < 0.5)
-        check("and it says so", "1 winding missing at winding" in said.stdout and "said all the way round" in said.stdout)
+        check("and it says so, and whose number the others contradict", "1 winding missing at winding" in said.stdout and "said all the way round" in said.stdout and "count again: fibre 2, fibre 3" in said.stdout and said.stdout.count("fibre 5: its number is 1 too high") == said.stdout.count("its number is") == 1)
     # a table: for every fibre one number, at one place. The fibres are in an export of VC3D
     some, scan = np.unique(name), lambda q: ((q + 0.5) * 8 - 0.5)[:, ::-1]  # voxels of the scan, x y z
     traced = at + np.c_[np.zeros(len(at)), at[:, 1:] * tl_marks.LIFT[0] / np.hypot(at[:, 1], at[:, 2])[:, None]]  # people trace a little outside of the detected surface
@@ -114,6 +114,28 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         json.dump(dict(vc_pointcollections_json_version="1", collections=collections), f)
     p_, w_, whole, _ = tl_marks.collections(folder + "/numbered.json", 320, 320)[3]
     check("of a collection in which one number has been forgotten the others count", whole and len(p_) == len(line) - 1 and set(w_.tolist()) == set(winding[name == some[3]].tolist()))
+
+    # a collection whose numbers are absolute, along a sheet that is right: they go up by one where it passes an angle of 0. Nothing has to move
+    pieces, live = tl_marks.Pieces(folder), tl_live.Live(folder)
+    sheet, far = pieces.number - pieces.steps(pieces.angle), np.hypot(pieces.place[:, 1], pieces.place[:, 2])  # the same all along one sheet
+    near = np.flatnonzero((np.abs(pieces.angle) < 0.06) & (np.abs(far - 100) < 30) & (np.abs(pieces.place[:, 0] - 150) < 40))
+    near = near[sheet[near] == sheet[near[np.abs(far[near] - 100).argmin()]]]
+    near = near[np.argsort(pieces.angle[near])]
+    whole = sheet[near] + 60 + pieces.sense * np.floor(pieces.angle[near]).astype(int)
+    line = {str(k): dict(p=pieces.place[i][::-1].tolist(), wind_a=int(v)) for k, (i, v) in enumerate(zip(near, whole))}
+    with open(folder + "/whole.json", "w") as f:
+        json.dump(dict(vc_pointcollections_json_version="1", voxel_size_um=live.unit, collections={"1": dict(name="whole", metadata=dict(winding_is_absolute=True), points=line)}), f)
+    (q, w, _, _), = tl_marks.collections(folder + "/whole.json", live.unit, live.unit)
+    r, place = live.mark(q, tl_live.by_line(live, q, w)), {(c, i): k for k, (c, i) in enumerate(zip(pieces.chunk.tolist(), pieces.index.tolist()))}
+    check(f"{len(near)} points with absolute numbers on both sides of an angle of 0 in the page: {r['changed']} numbers change", set(whole) == {whole[0], whole[0] + pieces.sense} and not r["changed"] and not r["missed"])
+    live.close()
+    for cut in (0.0, 0.25, -0.3):  # where the run begins to count
+        pieces.cut, ties = cut, []
+        pieces.number = sheet + pieces.steps(pieces.angle)
+        tl_marks.take_points(pieces, [folder + "/whole.json"], live.unit, live.unit, argparse.Namespace(part=(0, 1), radius=1.0, weight=12, torn=0, taken={}), ties)
+        ties = np.concatenate(ties)
+        off = [int(pieces.number[place[q["chunk_b"], q["b"]]] - pieces.number[place[q["chunk_a"], q["a"]]] - q["d"]) for q in ties]
+        check(f"and as marks, if the run begins to count at {360 * cut:.0f} degrees: {len(ties)} ties, {np.count_nonzero(off)} of them against the numbers", len(ties) > 2 and not any(off))
 
     # as the benchmark of PHerc0332 comes to it, with the numbered points of the team
     anchors.load = lambda: (np.repeat(at, 2, 0), np.repeat(winding + turn % 1 + 0.3, 2), np.repeat(name, 2))

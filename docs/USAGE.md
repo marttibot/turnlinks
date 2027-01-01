@@ -202,7 +202,7 @@ python3 turnlinks.py marks OUT relative_windings.json MY_PATCHES --um 9.6
 The first file has marks as VC3D saves them. `relative_windings.json` is the team's own for Scroll 1 ([from its spiral data set](https://dl.ash2txt.org/datasets/spiral_datasets/PHercParis4/)); `MY_PATCHES` is a folder of tifxyz surfaces, each on one sheet.
 
 - Points **with a winding number** are a line across the sheets: from point to point the number has to rise as the marks say. Only the differences count, except in collections marked as absolute.
-- Points **without a number**, or all with the same, lie on one sheet, in the order in which they were set. This helps where the sheet is hard to follow. (If only some points of a collection have no number, these are left out, and the program says so.)
+- Points **without a number**, or all with the same, lie on one sheet, in the order in which they were set. This helps where the sheet is hard to follow. (Where at least two points of a collection have a number, those without one are left out, and the program says so.)
 - **Patches** are tifxyz folders. Every patch lies on one sheet.
 - `--um` is the voxel size of the volume in which the points were set, unless the file says it itself (`voxel_size_um`, as the files of `live` do). Patches are in voxels of the scan, unless their `meta.json` says something else.
 
@@ -218,12 +218,12 @@ To add more marks later with `marks`, give all of them again, including `OUT/liv
 A handful of fibres whose windings somebody has counted can put the count of a whole scroll right. One number for each is enough, in a table:
 
 ```
-winding,x,y,z,fibre
--68,2310,4105,9120,first_fibre
--58,2544,3980,10230,another_fibre
+winding,cm,x,y,z,fibre
+-68,4.7,2310,4105,9120,first_fibre
+-59,8.6,2544,3980,10230,another_fibre
 ```
 
-`fibre` is the name of the fibre in VC3D, and `x`, `y`, `z` a place on it, in voxels of the scan (if they are missing, its middle). `winding` is the winding on which this place lies. Along the fibre the program counts on by itself. Then:
+`fibre` is the name of the fibre in VC3D, and `x`, `y`, `z` a place on it, in voxels of the scan (if they are missing, its middle). `winding` is the winding on which this place lies. Along the fibre the program counts on by itself. `cm` is only its length, for you. Then:
 
 ```
 python3 turnlinks.py marks OUT project.vcobj --rings counted.csv
@@ -237,9 +237,17 @@ python3 turnlinks.py marks OUT project.vcobj --rings counted.csv
 python3 src/tl_numbered.py PHerc1451 project.vcobj --choose 9 > counted.csv
 ```
 
-The windings in it are ours. Go to each place in VC3D, count there, and where you come to another winding, correct the first column. Where the count begins does not matter, only how many windings lie between one row and the next. So you can leave the first row as it is, and count from there outward. A winding has one number all the way round the core, as in our closed windings (`w+012`). For PHerc. 139, PHerc. 1451, MANB and Scroll 1 [these are the nine](nine_fibres.csv).
+It also says in which volume the places lie. (For PHerc. 139, PHerc. 1451, MANB and Scroll 1 [these are the nine](nine_fibres.csv), a list without places.)
 
-**What it does.** All numbered fibres are first taken together, from the core outward: by how much is the count off along each of them? Where that changes from one fibre to the next, a winding is missing or counted twice between the two. If at least 3 cm of fibre say so, it is put right all the way round and at every height. Only then the fibres, these numbers and other marks go in, as above. Without `--rings` a few numbered fibres mostly do next to nothing, because each of them is content with a small tear in the sheet beside it. What is wrong further in than all of them, or further out, nobody can find; the program says from which winding to which it can. And one fibre by itself may have left its sheet: if those further in and further out agree with each other, it is not listened to, but at either end there is nobody to contradict it. `python3 src/tl_numbered.py OUT counted.csv project.vcobj` leaves the numbers of the run as they are, and only says where windings are missing or too many.
+**How to count.** The windings in this table are ours, and to read them off again would test nothing. Where the count begins does not matter, only how many windings lie between one row and the next. So keep the first number, and go outward from row to row:
+
+1. Open that volume in VC3D, and go to the place of the next row. The fibre passes there.
+2. Find the sheet of the row before, further in. Our closed winding with this number (`w-068`), loaded as a surface, shows where it should pass. Look whether it really is that sheet.
+3. Count the sheets from there outward to the fibre, and add them to the number of the row before: from −68 nine sheets further out is −59. Write the new number into the first column, not the difference.
+
+Empty the number of every row that you have not counted, or are not sure of: our guess would count as if you had. The fibre stays a mark without a number.
+
+**What it does.** All numbered fibres are first taken together, from the core outward: by how much is the count off along each of them? Where that changes from one fibre to the next, a winding is missing or counted twice between the two. If at least 3 cm of fibre say so, it is put right all the way round and at every height. Only then the fibres, these numbers and other marks go in, as above. Without `--rings` a few numbered fibres mostly do next to nothing, because each of them is content with a small tear in the sheet beside it. What is wrong further in than all of them, or further out, nobody can find; the program says from which winding to which it can. One fibre by itself may have left its sheet, or be miscounted: if those further in and further out agree with each other, it moves only the sheet right beside it, and the program names it, so that you can count there again. At either end there is nobody to contradict it, and nobody can contradict the fibres right beside a place that is put right. The program names these, too: count them twice ([what one wrong number does](RESULTS.md#how-many-fibres-does-it-take)). `python3 src/tl_numbered.py OUT counted.csv project.vcobj` leaves the numbers of the run as they are, and only says where windings are missing or too many.
 
 Instead of the table, `--rings` also reads points along the fibres that all have a number (with `--um 9.6`, or whatever the size of their voxels is):
 

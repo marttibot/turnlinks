@@ -47,15 +47,42 @@ name: How many fibres does it take?
 # the other runs they were marks only as counts from each numbered fibre to the next one. It was tried with made-up fibres only: there the table and the numbers
 # at every point put right the same windings. It will be told, whatever comes out.
 #
+# Added on 1 January 2027, 02:22 UTC, when nineteen of the twenty jobs of the fifth run were done. One number for each of nine fibres does as much as numbers all
+# along them: with scrollturns and AxWraps 4 and 4 of the 172 held-back fibres are left mostly on a wrong winding (6 and 4 in the fourth run), with pelurus 11 (10),
+# with max-unroll, of which one round is missing, fewer than before. A sixth run gives 17 and 35 fibres in the same way, the same ones as in the fourth run, so that
+# we can show for all three how the command does that everybody has. The program only says more than before (it names the fibres whose numbers the others
+# contradict); it decides the same. It will be told, whatever comes out.
+#
+# Added on 1 January 2027, 03:10 UTC, while the sixth run was going on. What if somebody miscounts one of the nine? With made-up fibres such a number could mislead
+# the step: where two ways explain the numbers, it took the one that it came to first from the core. Now it leaves out as few fibres as possible, and if two
+# ways need equally many, it asks the scan and takes the one against which less speaks there, for the length of the way round the core (lone() and few() in
+# src/tl_numbered.py). A seventh run tests that (src/eval/miscounted_0332.py): the same rounds and the same nine fibres, first with the right numbers, then with
+# each of the nine in turn one too high and one too low. Which windings are put right, which fibre is named as miscounted, and how many points of the
+# held-back fibres have a wrong number before and after? This is asked before the fibres become marks, so it takes minutes. And with 9, 17 and 35 right
+# numbers: is the same put right as in the fifth and the sixth run? With right numbers nothing should change; if it does, those runs are made again. It
+# will be told, whatever comes out.
+#
+# Added on 1 January 2027, 03:33 UTC. An eighth run (53081398878, on the branch before) has asked the same of the rule as it was. Nine of its jobs were done, and the
+# seventeen of the seventh, when we compared them. The change helps where the fourth or the fifth number is wrong: there the old rule put the winding in far
+# from its place. But it harms where the third is wrong, which lies right beside the place, and with pelurus the seventh. So one part of it is taken back: a fibre
+# counts as off by itself again only if those further in and further out agree with each other. And one is added: of two ways to explain the numbers the one
+# that needs fewer places comes first, before the scan is asked; it can be that nothing is missing at all. A ninth run asks this rule the same. The rule has now
+# been chosen by looking at what comes out if one of these numbers is wrong, so the ninth run shows that it does what it should, not how it does on another
+# scroll. It will be told, whatever comes out.
+#
+# Added on 1 January 2027, 03:46 UTC. The ninth run (53082835242) is done. With nine right numbers the rule as it is now puts the same right as in the fifth run, in all
+# twenty rounds. With 17 and 35 right ones three of forty differ from the sixth run: scrollturns, round 5, with 17, and max-unroll, rounds 1 and 2, with 35. As we
+# have said, these are made again (53083933012, on the branch again), and take the place of the old ones in the table, whatever comes out.
+#
 # What has come out of these runs is told in docs/RESULTS.md, "How many fibres does it take?". To run it yourself: fork this repository, open "Actions", choose this
-# workflow, press "Run workflow". It costs nothing, and takes about an hour for the table, two for 9, 17 and 35 fibres with the numbers of the team ("spread").
+# workflow, press "Run workflow". It costs nothing, and takes about an hour and a half.
 on:
   workflow_dispatch:
     inputs:
       given:
-        description: "table: nine fibres, one number each. spread: 9, 17 and 35 with all numbers. shares: chosen at random"
+        description: "table: 9, 17 and 35 fibres, one number each. miscount: one of nine is wrong. spread: numbered all along. shares: at random"
         type: choice
-        options: [table, spread, shares]
+        options: [table, miscount, spread, shares]
         default: table
   push:
     branches: [share]
@@ -81,7 +108,7 @@ jobs:
       matrix:
         round: [1, 2, 3, 4, 5]
         who: [scrollturns, AxWraps, pelurus, max-unroll-24]
-        given: ["${{ inputs.given || 'table' }}"]  # shares: as in the second run, chosen at random (then with the counts at single heights as well)
+        given: ["${{ inputs.given || 'miscount' }}"]  # shares: as in the second run, chosen at random (then with the counts at single heights as well)
     env:
       WHO: ${{ matrix.who }}
       ROUND: ${{ matrix.round }}
@@ -128,13 +155,23 @@ jobs:
             python -c "import json; print({k: [sum(2 * w > n for w, n in q.values()), len(q)] for k, q in json.load(open('one/part.json')).items()}, 'fibres mostly on a wrong winding, of all')"
             rm -rf one
           done
-      - name: Corrected with nine fibres and one number for each, in a table, and asked at the others
+      - name: Corrected with 9, 17 and 35 fibres and one number for each, in a table, and asked at the others
         if: matrix.given == 'table'
         run: |
           mkdir got
-          python src/eval/remake_0332.py PHerc0332 "$WHO=$FOLDER" out --part $((ROUND - 1)) --spread 9 --table --threads 4 --mem 11
-          for f in part benchmark remade; do cp out/$f.json "got/$f-$WHO-$ROUND-table9.json"; done
-          python -c "import json; print({k: [sum(2 * w > n for w, n in q.values()), len(q)] for k, q in json.load(open('out/part.json')).items()}, 'fibres mostly on a wrong winding, of all')"
+          for n in 9 17 35; do
+            echo "=== $n fibres, $(date -u +%H:%M)"; cp -a out one
+            python src/eval/remake_0332.py PHerc0332 "$WHO=$FOLDER" one --part $((ROUND - 1)) --spread $n --table --threads 4 --mem 11
+            for f in part benchmark remade; do cp one/$f.json "got/$f-$WHO-$ROUND-table$n.json"; done
+            python -c "import json; print({k: [sum(2 * w > n for w, n in q.values()), len(q)] for k, q in json.load(open('one/part.json')).items()}, 'fibres mostly on a wrong winding, of all')"
+            rm -rf one
+          done
+      - name: One of nine numbers miscounted, before the fibres become marks; and 17 and 35 right ones
+        if: matrix.given == 'miscount'
+        run: |
+          mkdir got
+          python src/eval/miscounted_0332.py out "$WHO" --part $((ROUND - 1)) --json "got/miscounted-$WHO-$ROUND-9.json" | grep "^$WHO"
+          for n in 17 35; do python src/eval/miscounted_0332.py out "$WHO" --part $((ROUND - 1)) --spread $n --right --json "got/miscounted-$WHO-$ROUND-$n.json" | grep "^$WHO"; done
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -163,7 +200,7 @@ jobs:
           print("|---|---:|---:|---:|---:|---:|---:|---:|---:|")
           for who in ("scrollturns", "AxWraps", "pelurus", "max-unroll-24"):
               base = {}
-              for n in ("table9", "spread35", "spread17", "spread9", 1, 2, 4, 8, 16):
+              for n in ("table35", "table17", "table9", "spread35", "spread17", "spread9", 1, 2, 4, 8, 16):
                   parts = sorted(glob.glob(f"got/part-{who}-*-{n}.json")); got, bench, given = {}, {}, []
                   for f in parts:
                       for k, q in json.load(open(f)).items():
@@ -182,4 +219,21 @@ jobs:
                   print("RINGS", who, n, [[(q["winding"], q["more"], q["changed"], *q["right"]) for q in json.load(open(f.replace("part-", "remade-")))["rings"]] for f in parts], file=__import__("sys").stderr)
                   what = f"one in {n}" if isinstance(n, int) else n.strip("spreadtable") + " fibres from the core to the rim" + ", one number each" * n.startswith("table")
                   print(f"| {what} | {len(parts)} | {g[0]:.0f}, {g[1]:.0f} | {mostly(got['corrected'])} | {mostly(got['renumbered'])} | {points(got['corrected'])} | {points(got['renumbered'])} | {mean(bench['corrected'])} | {mean(bench['renumbered'])} |")
+          END
+      - run: |
+          python - <<'END' | tee -a "$GITHUB_STEP_SUMMARY"
+          import glob, json
+          if not glob.glob("got/miscounted-*-9.json"):
+              raise SystemExit
+          print("\n| one of nine numbers is one too high or one too low | tables | the same is put right as with right numbers | the miscounted fibre, and no other, is named | points with a wrong number, mean of the held-back fibres: before, after | fibres mostly so, of all held back: before, after |")
+          print("|---|---:|---:|---:|---:|---:|")
+          kinds = (("none, all are right", {None}), ("the innermost", {0}), ("the second", {1}), ("one of the five between", {2, 3, 4, 5, 6}), ("the last but one", {7}), ("the outermost", {8}))
+          for who in ("scrollturns", "AxWraps", "pelurus", "max-unroll-24"):
+              got = [json.load(open(f)) for f in sorted(glob.glob(f"got/miscounted-{who}-*-9.json"))]
+              for what, which in kinds:
+                  rows = [(g["rows"][0], q) for g in got for q in g["rows"] if q["miscounted"] in which]
+                  alike = lambda a, b: len(a) == len(b) and all(x[1] == y[1] and abs(x[2] - y[2]) < 0.05 * y[2] for x, y in zip(sorted(a), sorted(b)))
+                  w = [(r["wrong"][f][0] / n, a / n) for r, q in rows for f, (_, a, n) in q["wrong"].items()]  # before: as the nine right numbers say where the count begins
+                  named = sum(q["named"] == ([] if q["miscounted"] is None else [q["miscounted"]]) for _, q in rows)
+                  print(f"| {who}: {what} | {len(rows)} | {sum(alike(q['said'], r['said']) for r, q in rows)} | {named} | {100 * sum(b for b, _ in w) / max(1, len(w)):.1f}, {100 * sum(a for _, a in w) / max(1, len(w)):.1f} % | {sum(b > 0.5 for b, _ in w)}, {sum(a > 0.5 for _, a in w)} of {len(w)} |")
           END
