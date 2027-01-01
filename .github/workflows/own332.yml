@@ -1,0 +1,85 @@
+name: Do a few counted fibres put our own numbers right, too? PHerc. 332
+
+# The test "How many fibres does it take?" (share.yml, docs/RESULTS.md) corrects the unrollings of others with a few counted fibres. This one asks the same of our own
+# numbers, those from the scan alone: the solved PHerc. 332 as anybody can download it, without any fibre and without another unrolling. That is nearer to what we
+# propose for PHerc. 139, 1451, MANB and Scroll 1: there people have traced hundreds of fibres, and nobody has counted.
+#
+# Written on 1 January 2027, 04:37 UTC, before the first number (the program had been tried with made-up fibres). The five rounds are those of share.yml: in each a fifth of the team's 172 numbered training fibres is held
+# back. All other training fibres are given as marks, as people trace them, without their numbers. Then 9, 17 or 35 of them have one counted number each, in a table,
+# the same fibres as in the fifth and sixth run of share.yml. And once more with these few fibres alone. We ask at the numbers of the pieces of sheet, not at closed
+# windings: how many of the held-back fibres lie mostly on a wrong number, and how large a share of their points?
+#
+# What we expect. By the team's points our numbers from the scan alone lose a winding near winding 45 and count one twice near the core (known since December, docs/RESULTS.md,
+# "A count that holds all the way round"); only 51.5 % of the points have the right number. Nine numbers should put both right. But these numbers have smaller mistakes,
+# too, which do not go all the way round, and three marks of this kind had brought no more than 61.6 %. So this should come out worse than with the unrollings of
+# others. No setting is chosen with it. It will be told, whatever comes out.
+on:
+  push:
+    branches: [nine]
+    paths: [.github/workflows/own332.yml]
+
+permissions:
+  contents: read
+
+env:
+  DATA: https://github.com/marttibot/turnlinks-data/raw/main
+
+jobs:
+  own:
+    name: round ${{ matrix.round }}, ${{ matrix.given }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        round: [1, 2, 3, 4, 5]
+        given: [all that people have traced, only the counted ones]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt && make -j4
+      - run: python turnlinks.py unpack PHerc0332 $DATA/PHerc0332_solved_{1,2,3}.zip | tail -1
+      - env:
+          ONLY: ${{ startsWith(matrix.given, 'only') && '--only' || '' }}
+        run: |
+          mkdir got
+          python src/eval/own_0332.py PHerc0332 out --part $((${{ matrix.round }} - 1)) $ONLY --mem 11 --threads 4 --json "got/own-${{ matrix.round }}-${ONLY:-all}.json" | grep "^part"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: own-${{ matrix.round }}-${{ startsWith(matrix.given, 'only') && 'only' || 'all' }}
+          path: got
+          retention-days: 90
+
+  told:
+    name: What has come out
+    needs: own
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: own-*
+          merge-multiple: true
+          path: got
+      - run: |
+          python - <<'END' | tee -a "$GITHUB_STEP_SUMMARY"
+          import glob, json
+          print("| given | rounds | held-back fibres mostly on a wrong number | points with a wrong number, mean of the fibres |")
+          print("|---|---:|---:|---:|")
+          for kind in ("all", "--only"):
+              runs = [json.load(open(f))["rows"] for f in sorted(glob.glob(f"got/own-*-{kind}.json"))]
+              for n in sorted({(q["counted"], q["fibres"] > 0) for r in runs for q in r}):
+                  rows = [q for r in runs for q in r if (q["counted"], q["fibres"] > 0) == n]
+                  w = [a / b for q in rows for a, b in q["wrong"].values()]
+                  what = "nothing: the numbers from the scan alone" if not n[1] else f"{sum(q['fibres'] for q in rows) / len(rows):.0f} fibres" + (f", {n[0]} of them counted" if n[0] else ", none of them counted")
+                  print(f"| {what} | {len(rows)} | {sum(v > 0.5 for v in w)} of {len(w)} | {100 * sum(w) / len(w):.1f} % |")
+          END
