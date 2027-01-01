@@ -904,15 +904,15 @@ With scrollturns, 4 of the 22 held fibres got better by more than 2 % of their p
 
 ### How many fibres does it take?
 
-In the five rounds above every correction had 209 of the team's training fibres, 137 of them with the number of their winding. Somebody who begins with a new scroll has far fewer. So four of the unrollings went through the same rounds again, with the same fibres held back and only a few of the others given. [The plan](../.github/workflows/share.yml) of every run was written down before its first number.
+In the five rounds above every correction had 209 or 210 of the team's training fibres, 137 or 138 of them with the number of their winding; the other 34 or 35 numbered ones were held back. Somebody who begins with a new scroll has far fewer. So four of the unrollings went through the same rounds again, with the same fibres held back and only a few of the others given. [The plan](../.github/workflows/share.yml) of every run was written down before its first number.
 
 ![Held-back fibres on a wrong winding against the number of fibres that were given, for four unrollings](figures/few_fibres.png)
 
-*How many of the 172 held-back fibres lie mostly on a wrong winding (closed windings), against how many fibres with a number were given. Grey: chosen at random, each a mark by itself. Blue: chosen from the core to the rim, and first taken together. max-unroll has a scale of its own.*
+*Lower is better: how many of the 172 held-back fibres lie mostly on a wrong winding (closed windings), against how many fibres with a number were given. Grey: chosen at random, each a mark by itself. Blue: chosen from the core to the rim, and first taken together. max-unroll has a scale of its own.*
 
 **As marks by themselves, a few fibres do next to nothing.** [The first run](https://github.com/marttibot/turnlinks/actions/runs/53014050101) gave a half, a quarter, an eighth and a sixteenth of the others, chosen at random; 69, 35, 17 and 9 of them had a number, in the mean of the rounds. With a half, part of the gain is left. With a quarter or less, three of the four unrollings gain next to nothing. Each fibre is content with a small tear in the sheet beside it, because that costs less than to move everything outside of the place where a winding has been lost or counted twice.
 
-**Taken together first, they find that place.** This is what [`--rings`](USAGE.md#if-you-know-the-winding-of-a-few-fibres---rings) does, for any scroll. It goes through all numbered fibres from the core outward. Where the count is off by another step from one fibre to the next, and at least 3 cm of fibre say so, it puts this right all the way round and at every height. Then the fibres become marks, as before. The fibres are best chosen for this: the two or three innermost and outermost ones, and the others spread evenly between. [Given in this way](https://github.com/marttibot/turnlinks/actions/runs/53051180863), **nine fibres do nearly as much as 137** for scrollturns, AxWraps and pelurus, which go wrong at one place, near the core. max-unroll goes wrong at three places or more, and needs more of them:
+**Taken together first, they find that place.** This is what [`--rings`](USAGE.md#if-you-know-the-winding-of-a-few-fibres---rings) does, for any scroll. It goes through all numbered fibres from the core outward. Where the count is off by another step from one fibre to the next, and at least 3 cm of fibre say so, it puts this right all the way round and at every height. Then the fibres become marks, as before. The fibres are best chosen for this: the two or three innermost and outermost ones, and the others spread evenly between. [Given in this way](https://github.com/marttibot/turnlinks/actions/runs/53051180863), **nine fibres do nearly as much as 137** for scrollturns, AxWraps and pelurus, which go wrong mostly at one place, near the core. max-unroll goes wrong at three places or more, and needs more of them:
 
 | fibres with a number that were given | none | 9 | 17 | 35 | 69 | 137 |
 |---|---:|---:|---:|---:|---:|---:|
@@ -940,7 +940,11 @@ How the new step itself decides was fixed with made-up fibres before the second 
 
 **Which nine would it be in the other scrolls?** In four more the team's annotators have traced fibres, from close to the core far outward. What is missing are the numbers of their windings. So [this list](nine_fibres.csv) names nine in each of them that we would count first, chosen in the same way (`python3 src/tl_numbered.py SCROLL FIBRES --choose 9`): the two innermost, the two outermost, and five between them. Our closed windings only say about how far out each fibre lies. Whether their own count is right, these nine would tell.
 
+<<<<<<< HEAD
 | scroll | fibres of 3 cm or more | they lie on our windings | of all our windings |
+=======
+| scroll | fibres of 3 cm or more | on our windings | our windings in all |
+>>>>>>> table
 |---|---:|---:|---:|
 | PHerc. 139 | 549 | −49 to 63 | −50 to 67 |
 | PHerc. 1451 | 350 | −68 to 1 | −71 to 13 |

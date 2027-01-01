@@ -11,8 +11,8 @@ A finished run is numbered once more, now with marks. MARKS can be
 - fibres that were traced in VC3D: its object store itself (*.vcobj, or ssh://NAME@HOST:PORT for one that a server keeps,
   tl_store.py), all of them as its "Export Fibers" writes them, or single ones (*.json). A fibre stays on one sheet, however often it goes round. The links that people have set
   between two fibres count, too: there both lie on one winding, or on two neighbouring ones.
-- points along fibres with the number of their winding, counted through the whole scroll, as the team makes them for its spiral
-  fit of PHerc. 332 (a list of "p", "w_cont", "source_fiber" in a *.json; src/tl_numbered.py).
+- fibres with the number of their winding, counted through the whole scroll: a table (*.csv) with the columns winding, x, y, z and
+  fibre, or points as the team makes them for its spiral fit of PHerc. 332 (*.json). src/tl_numbered.py says more about both.
 - patches.npz of src/eval/handmade.py fetch, or a folder of tifxyz patches: every patch lies on one sheet, and two patches
   that touch each other lie on neighbouring sheets.
 --um is the voxel size of the positions in the *.json files (the volume that was open in VC3D), if they do not say it
@@ -30,7 +30,7 @@ two sheets, all are tied again by the new numbers and solved once more (--rounds
 
 --rings: if points say which winding they lie on, counted through the whole scroll, they are first taken together, and a winding that is
 missing or too many by them is put right all the way round and at every height (src/tl_numbered.py). A few fibres with a number do
-little without this: each is satisfied by a small tear beside it. The points are those of NUMBERED, or those among MARKS.
+little without this: each is satisfied by a small tear beside it. The points are those of NUMBERED, which are marks, too, or those among MARKS.
 
 The marks themselves, with the numbers that they have got, go to RUN/marks_points.npy (a fibre as a narrow strip of its sheet): the
 surfaces are drawn through them, also where the surface prediction shows no sheet, or only the next one. So the surfaces have
@@ -41,8 +41,10 @@ of the marks from before.
 """
 
 import argparse
+import csv
 import glob
 import hashlib
+import io
 import json
 import os
 import re
@@ -185,6 +187,10 @@ class Pieces:
         k, out = self.under(points, lift)[0], from_core(self, points)
         out = np.c_[np.zeros(len(out)), out / np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-3)]
         return (points - np.reshape(lift, (-1, 1)) * np.where(k[:, None] >= 0, self.normal[k], out)).astype(np.float32)
+
+    def fibre_onto(self, points, usual):
+        """The points of one traced fibre, moved onto its sheet from the height at which it runs"""
+        return self.onto(points, self.depths(points, np.zeros(len(points), int), np.full(len(points), usual, np.float32)))
 
     def around(self, some, radius):
         """Pieces of the same sheet around the given ones: [(place in some, piece)]"""
@@ -415,9 +421,14 @@ def collections(file, um, unit, part=(0, 1), scan=None, onto=None, traced=None):
         found = json.load(f)
     um, found, out = found.get("voxel_size_um", um), [c for c in found.get("collections", {}).values() if not c.get("name", "").startswith(OURS)], []
     for c in found[part[0] :: part[1]]:
-        p = list(c["points"].values())
+        p, whole = list(c["points"].values()), bool(c["metadata"].get("winding_is_absolute"))
         w = np.array([np.nan if q.get("wind_a") is None else q["wind_a"] for q in p], float)
-        if not p or (len(p) < 2 and not c["metadata"].get("winding_is_absolute")):
+        has = np.isfinite(w)
+        whole = whole and bool(has.any())
+        if not has.all() and has.sum() > (not whole):  # forgotten; they do not say that all lie on one sheet
+            print(f"  {c.get('name', '')}: {(~has).sum()} of {len(p)} points have no winding number and are left out", flush=True)
+            p, w = [q for q, ok in zip(p, has) if ok], w[has]
+        if not p or (len(p) < 2 and not whole):
             continue
         at = (np.array([q["p"] for q in p], float)[:, ::-1] + 0.5) * um / unit - 0.5
         if np.isfinite(w).all():
@@ -425,7 +436,7 @@ def collections(file, um, unit, part=(0, 1), scan=None, onto=None, traced=None):
             at, w = at[o], w[o]
         else:
             w = np.zeros(len(p))
-        out.append((at.astype(np.float32), w, bool(c["metadata"].get("winding_is_absolute")), c.get("name", "")))
+        out.append((at.astype(np.float32), w, whole, c.get("name", "")))
     return out
 
 
@@ -600,9 +611,47 @@ def records_of(file):
     return [q for q in found if isinstance(q, dict) and "w_cont" in q and "p" in q] if isinstance(found, list) else []
 
 
-def numbered_in(file, um, unit, turn, sense):
+def table(file):
+    """The table in which somebody has written the windings of fibres: [(fibre, winding, the place x y z where it was counted, or None)]. Rows
+    without a winding have not been counted yet"""
+    with open(file, newline="", encoding="utf-8-sig") as f:
+        text, out = f.read(), []
+    for row in csv.DictReader(io.StringIO(text), delimiter=max(",;\t", key=text.partition("\n")[0].count)):
+        q = {k.strip().lower(): v.strip() for k, v in row.items() if k and v}
+        if "winding" in q and ("fibre" in q or "fiber" in q):
+            place = [float(q[c]) for c in "xyz" if c in q]
+            out.append((os.path.basename(q.get("fibre") or q["fiber"]).removesuffix(".json"), float(q["winding"]), place if len(place) == 3 else None))
+    return out or sys.exit(f"{file}: no row with a winding and the name of a fibre, in columns that are called so")
+
+
+def counted_in(file, unit, turn, run, stores):
+    """numbered_in() for a table. A fibre runs along one sheet, so one number for one place of it says all others. The number is that of the
+    closed winding on which this place lies, as the run begins them. stores: files with these fibres"""
+    scan, rows, out = vesdata.voxel_um(run.about), table(file), []
+    stores = [s for s in stores if (s.endswith((".json", ".vcobj")) or tl_store.served(s)) and not records_of(s)]
+    there = {called(f).removesuffix(".json"): f for s in stores for f in fibres(s, run.about)}
+    for name, winding, place in rows:
+        if name not in there:
+            print(f"  {name}: this fibre is in none of the files given", flush=True)
+            continue
+        p, lift = way_of(there[name], scan, unit)
+        line = (np.asarray(there[name]["line_points"], float).reshape(-1, 3)[:, ::-1] + 0.5) * voxel(there[name], scan) / unit - 0.5
+        far = np.linalg.norm(line - ((np.array(place[::-1]) + 0.5) * scan / unit - 0.5 if place else p[len(p) // 2]), axis=1)  # the points of p are 0.5 mm apart,
+        k = int(far.argmin())  # so the nearest of them could lie one time round further on
+        if far[k] * unit > 2000:
+            print(f"  {name}: runs {far[k] * unit / 1000:.0f} mm beside the place of this row, and is left out", flush=True)
+            continue
+        here, way = follow_line(turn(line))[k], follow_line(turn(p))  # both begin at the first point of the fibre
+        out.append((run.fibre_onto(p, lift).astype(np.float32), winding + run.sense * ((here - run.cut) % 1 + way - here), np.full(len(p), name)))
+    return tuple(np.concatenate(v) for v in zip(*out)) if out else sys.exit(f"{file}: give the file with these fibres, too, a store of VC3D or its export")
+
+
+def numbered_in(file, um, unit, turn, run, stores=()):
     """All points of this file that say which winding of the whole scroll they lie on: positions (z y x, voxels of the run), windings that grow
-    along the sheet, by one for every time round, and the names of their fibres. turn: angles of positions round the core, in turns"""
+    along the sheet, by one for every time round, and the names of their fibres. turn: angles of positions round the core, in turns; stores: for
+    a table, the files that its fibres are in"""
+    if file.endswith(".csv"):
+        return counted_in(file, unit, turn, run, stores)
     found = records_of(file)
     if found:
         p = (np.array([q["p"] for q in found], float)[:, ::-1] + 0.5) * um / unit - 0.5
@@ -611,7 +660,7 @@ def numbered_in(file, um, unit, turn, sense):
     if not lines:
         return np.zeros((0, 3), np.float32), np.zeros(0), np.zeros(0, str)
     p, w = np.concatenate([q[0] for q in lines]), np.concatenate([q[1] for q in lines])
-    return p, w + sense * (turn(p) % 1), np.repeat([q[2] for q in lines], [len(q[0]) for q in lines])  # whole numbers, which begin at an angle of 0
+    return p, w + run.sense * (turn(p) % 1), np.repeat([q[2] for q in lines], [len(q[0]) for q in lines])  # whole numbers, which begin at an angle of 0
 
 
 def wanted(winding, angle, run):
@@ -631,8 +680,8 @@ def take_points(pieces, sources, um, unit, a, records):
     low, high = pieces.place[:, 0].min() - 14, pieces.place[:, 0].max() + 14
     rows, k, scan, some, names = [], 0, vesdata.voxel_um(pieces.about), [], {}  # names: of every mark: the file, and its sign
     for source in sources:
-        if records_of(source):  # points with the number of their winding, all on one level
-            p, winding, name = numbered_in(source, um, unit, pieces.turn, pieces.sense)
+        if source.endswith(".csv") or records_of(source):  # points with the number of their winding, all on one level
+            p, winding, name = numbered_in(source, um, unit, pieces.turn, pieces, sources)
             turn = pieces.turn(p)
             rows.append((p, np.zeros(len(p)), wanted(winding, turn, pieces) - pieces.steps(turn), turn, p, np.full(len(p), np.nan, np.float32)))
             print(f"  {os.path.basename(source)}: {len(p)} points of {len(set(name))} fibres with the number of their winding", flush=True)
@@ -788,7 +837,7 @@ def tie_marks(run, a):
     scan, records, groups = vesdata.voxel_um(pieces.about), [], []
     unit = scan * 2 ** vesdata.ct_level(pieces.about)
     for b in calls:
-        lines = [q for q in b.marks if q.endswith((".json", ".vcobj")) or tl_store.served(q)]
+        lines = [q for q in b.marks if q.endswith((".json", ".vcobj", ".csv")) or tl_store.served(q)]
         groups += take_points(pieces, lines, b.um or unit, unit, b, records) if lines else []
         for source in b.marks:
             if source not in lines:
@@ -846,6 +895,7 @@ def main():
     a, rest = ap.parse_known_args()
     a.part, run = [int(v) for v in a.part.split(":")], os.path.abspath(a.run)
     groups = run + "/marks_groups.npz"
+    a.marks += [f for f in a.rings or [] if f not in a.marks]  # these numbers hold as marks, too
     if not a.marks and not a.solved:
         ap.error("no marks")
     link = heaviest_link(run)
@@ -858,7 +908,7 @@ def main():
 
         if os.path.exists(run + "/marks.bin"):  # what is missing is looked for in the numbers without marks
             os.remove(run + "/marks.bin")
-        said, about = tl_numbered.first(run, tl_numbered.from_files(a.rings or [m for m in a.marks if m.endswith(".json")], a.um))
+        said, about = tl_numbered.first(run, tl_numbered.from_files(a.rings or [m for m in a.marks if m.endswith((".json", ".csv"))], a.um, a.marks))
         tl_numbered.tell(said, about)
         more = ["--all-round"]
     for k in range(1 if a.solved or a.dry else max(1, a.rounds)):
