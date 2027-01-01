@@ -78,6 +78,10 @@ name: How many fibres does it take?
 # few fibres as possible, and when the first of two explanations had failed, the second was not tried. Both are mended, and where two explanations remain in
 # the end the program names both fibres. The ninth run is made once more with it. We expect the same; where it differs, the new numbers count.
 #
+# Added on 1 January 2027, 04:22 UTC. Both are done. The ninth run once more (53085934265) puts the same right as the first time, in all 360 cases with a wrong number
+# and in all sixty with right ones. In four cases the program now names two fibres, one of them wrong, where it had named the wrong one alone. The three rounds
+# that were made again (53083933012) stand in the table. They change it by one fibre: max-unroll with 35 had 31 fibres on a wrong winding, and has 32.
+#
 # What has come out of these runs is told in docs/RESULTS.md, "How many fibres does it take?". To run it yourself: fork this repository, open "Actions", choose this
 # workflow, press "Run workflow". It costs nothing, and takes about an hour and a half.
 on:
