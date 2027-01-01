@@ -8,7 +8,7 @@ usage: python3 turnlinks.py run CONFIG.json OUT [--z0 A] [--z1 B] [--threads N] 
        python3 turnlinks.py page OUT [PAGE] [--ink VOLUME.zarr/LEVEL | --reader reader-v4] [more options of src/make_page.py]
        python3 turnlinks.py live OUT [--planes A:B] [--marks MARKS.json ...] [--watch STORE|FILE.json|FOLDER]
            [more options of src/tl_live.py]
-       python3 turnlinks.py marks OUT MARKS [MARKS ...] [--um 9.6] [--rings NUMBERED.json] [--numbers] [more options of src/tl_marks.py]
+       python3 turnlinks.py marks OUT MARKS [MARKS ...] [--um 9.6] [--rings COUNTED.csv] [--numbers] [more options of src/tl_marks.py]
        python3 turnlinks.py witness OUT NAME=FOLDER [NAME=FOLDER ...] [--um 2.4] [more options of src/tl_witness.py]
        python3 turnlinks.py onto OUT NAME[=FOLDER] [--to FOLDER] [--renumbered FOLDER] [--threads N]
        python3 turnlinks.py constraints OUT constraints.json [--dz MM] [more options of src/tl_constraints.py]
@@ -49,8 +49,8 @@ the surfaces, with --planes only those of some planes, in a run folder of their 
 
 "marks" takes many marks of people at once: lines across the sheets with numbers, points on one sheet, traced fibres with the
 links between them, or patches, as VC3D saves them. All numbers are found again with these marks, then the surfaces; not with
---numbers, for example if a live session comes next. With --rings a few fibres whose windings somebody has counted first put the
-count of the whole scroll right, wherever it has lost a winding or counted one twice (src/tl_numbered.py).
+--numbers, for example if a live session comes next. With --rings a few fibres whose windings somebody has counted, one number for
+each in a table, first put the count of the whole scroll right, wherever it has lost a winding or counted one twice (src/tl_numbered.py).
 
 "witness" lets other unrollings of the same scroll have a say (folders of tifxyz windings, for example the ones that others
 have published): where the scan leaves a number open, what they have found there decides. Then all numbers and the surfaces
