@@ -1,13 +1,8 @@
 #!/usr/bin/env python3
 """A few fibres with the number of their winding put the count of a whole scroll right.  Part of TurnLinks, MIT licence.
 
-<<<<<<< HEAD
-usage: tl_numbered.py RUN NUMBERED [NUMBERED ...] [--um 9.6] [--long 28] [--most 12]
-       tl_numbered.py SCROLL FIBRES [FIBRES ...] --choose 9 [--long 30] [--windings FOLDER]
-=======
 usage: tl_numbered.py SCROLL FIBRES [FIBRES ...] --choose 9 [--long 30] [--windings FOLDER]
        tl_numbered.py RUN NUMBERED [NUMBERED ...] [FIBRES] [--um 9.6] [--long 28] [--most 12]
->>>>>>> table
 
 Where an unrolling is wrong, it has mostly lost a winding or counted one twice, and everything outside of that place is off by one. A
 fibre further out whose winding somebody knows says so. But as a mark of its own it only tears the sheet beside itself a little: that
@@ -30,24 +25,15 @@ NUMBERED says which windings fibres lie on, counted through the whole scroll. Wh
 --long: so many millimetres of fibre have to say that a winding is missing (28; that is 60 points of the team, which lie 0.47 mm apart).
 --most: so many windings are put right at most.
 
-<<<<<<< HEAD
-It writes RUN/marks_all_round.bin and changes nothing else. "turnlinks.py marks RUN MARKS --rings NUMBERED" does this first, then takes in
-the marks, finds all numbers again with both and makes the surfaces. How few fibres are enough? docs/RESULTS.md, "How many fibres
-=======
 It writes RUN/marks_all_round.bin and changes nothing else. "turnlinks.py marks RUN FIBRES --rings NUMBERED" does this first, then takes in
 the fibres and the numbers as marks, finds all numbers again with both and makes the surfaces. How few fibres are enough? docs/RESULTS.md, "How many fibres
->>>>>>> table
 does it take?", and src/eval/remake_0332.py --spread 9 --rings to ask it again.
 
 --choose 9: which fibres is it worth to count the windings of? SCROLL is one of those whose closed windings are published (PHerc1451, PHercParis4
 ...; src/tl_at.py, which fetches them once), FIBRES what people have traced there: a store of VC3D (*.vcobj), its export or single files. Names
 so many of them that are at least --long mm long: the two or three innermost and outermost, and the others spread evenly between. For
-<<<<<<< HEAD
-each: about which winding of ours it runs along, and a place in the middle to go to in VC3D. Nothing is written."""
-=======
 each: on which winding it lies by our count, and a place in its middle to go to in VC3D. Where somebody counts another number there, put it
 into the first column. Then the table is ready for --rings."""
->>>>>>> table
 
 import argparse
 import json
@@ -273,25 +259,12 @@ def chosen(winding, many, seed=0, near=1.5):
 def choose(scroll, files, many, long=30.0, within=250.0):
     """Fibres whose windings are worth counting: [(name, winding, length in mm, x, y, z in the middle, voxels of the scan)] from the core outward.
     scroll: a tl_at.Scroll. A fibre that somebody has traced runs along one sheet, whether our windings follow it or not. So they only say
-<<<<<<< HEAD
-    about how far out it lies: the winding next to most of it, up to so many um away. Only fibres that are so many mm long"""
-=======
     about how far out it lies: the winding next to most of it, up to so many um away, and that at the place. Only fibres that are so many mm long"""
->>>>>>> table
     scan, rows, found = vesdata.voxel_um(scroll.about), {}, {called(f): f for file in files for f in fibres(file, scroll.about)}
     lines = {k: (fibre(f, voxel(f, scan))[0] + 0.5) * voxel(f, scan) / scan - 0.5 for k, f in found.items()}
     lines = {k: p for k, p in lines.items() if 0.5 * (len(p) - 1) >= long}
     if not lines:
         return []
-<<<<<<< HEAD
-    winding, first = scroll.at(np.concatenate(list(lines.values())), within=within)["winding"], 0
-    for name, p in lines.items():
-        near = winding[first : first + len(p)]
-        first += len(p)
-        if np.isfinite(near).mean() > 0.2:
-            rows[name] = float(np.round(np.nanmedian(near))), 0.5 * (len(p) - 1), *np.round(p[len(p) // 2]).astype(int).tolist()
-    return sorted(((k, *rows[k]) for k in chosen({k: r[0] for k, r in rows.items()}, many)), key=lambda q: q[1])
-=======
     said, first = scroll.at(np.concatenate(list(lines.values())), within=within), 0
     for name, p in lines.items():
         winding, turns, way = (said[k][first : first + len(p)] for k in ("winding", "turns", "way"))
@@ -303,7 +276,6 @@ def choose(scroll, files, many, long=30.0, within=250.0):
             j = int(most[np.abs(most - len(p) / 2).argmin()])
             rows[name] = float(np.nanmedian(winding)), float(winding[j]), 0.5 * (len(p) - 1), *np.round(p[j]).astype(int).tolist()
     return sorted(((k, *rows[k][1:]) for k in chosen({k: r[0] for k, r in rows.items()}, many)), key=lambda q: q[1])
->>>>>>> table
 
 
 def main():

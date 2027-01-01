@@ -940,11 +940,7 @@ How the new step itself decides was fixed with made-up fibres before the second 
 
 **Which nine would it be in the other scrolls?** In four more the team's annotators have traced fibres, from close to the core far outward. What is missing are the numbers of their windings. So [this list](nine_fibres.csv) names nine in each of them that we would count first, chosen in the same way (`python3 src/tl_numbered.py SCROLL FIBRES --choose 9`): the two innermost, the two outermost, and five between them. Our closed windings only say about how far out each fibre lies. Whether their own count is right, these nine would tell.
 
-<<<<<<< HEAD
-| scroll | fibres of 3 cm or more | they lie on our windings | of all our windings |
-=======
 | scroll | fibres of 3 cm or more | on our windings | our windings in all |
->>>>>>> table
 |---|---:|---:|---:|
 | PHerc. 139 | 549 | −49 to 63 | −50 to 67 |
 | PHerc. 1451 | 350 | −68 to 1 | −71 to 13 |
