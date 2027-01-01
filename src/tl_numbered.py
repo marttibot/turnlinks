@@ -27,8 +27,8 @@ does it take?", and src/eval/remake_0332.py --spread 9 --rings to ask it again.
 
 --choose 9: which fibres is it worth to count the windings of? SCROLL is one of those whose closed windings are published (PHerc1451, PHercParis4
 ...; src/tl_at.py, which fetches them once), FIBRES what people have traced there: a store of VC3D (*.vcobj), its export or single files. Names
-so many of them that are at least --long mm long and stay on one of our windings: the two or three innermost and outermost, and the others
-spread evenly between. For each: the winding as we count it, and a place in the middle to go to in VC3D. Nothing is written."""
+so many of them, of which at least --long mm and more than half lie on one of our windings: the two or three innermost and outermost, and
+the others spread evenly between. For each: the winding as we count it, and a place in the middle to go to in VC3D. Nothing is written."""
 
 import argparse
 import json
@@ -251,9 +251,9 @@ def chosen(winding, many, seed=0, near=1.5):
     return sorted(some)
 
 
-def choose(scroll, files, many, long=30.0, whole=0.8):
+def choose(scroll, files, many, long=30.0, half=0.5):
     """Fibres whose windings are worth counting: [(name, winding as we count it, length in mm, x, y, z in the middle, voxels of the scan)] from the
-    core outward. scroll: a tl_at.Scroll. Only those that are so long, and of which so large a share lies on one of its windings"""
+    core outward. scroll: a tl_at.Scroll. Only those of which so many mm, and more than this share, lie on one of its windings"""
     scan, rows, found = vesdata.voxel_um(scroll.about), {}, {called(f): f for file in files for f in fibres(file, scroll.about)}
     lines = {k: (fibre(f, voxel(f, scan))[0] + 0.5) * voxel(f, scan) / scan - 0.5 for k, f in found.items()}
     lines = {k: p for k, p in lines.items() if 0.5 * (len(p) - 1) >= long}
@@ -263,12 +263,10 @@ def choose(scroll, files, many, long=30.0, whole=0.8):
     for name, p in lines.items():
         turns, way, winding = (said[k][first : first + len(p)] for k in ("turns", "way", "winding"))
         first += len(p)
-        on = np.isfinite(turns)
-        if on.sum() < whole * len(p):
-            continue
-        sheet, share = np.unique(np.round((turns - np.unwrap(2 * np.pi * way) / (2 * np.pi))[on], 1), return_counts=True)
-        if share.max() >= whole * len(p):
-            mine = np.flatnonzero(on)[np.round((turns - np.unwrap(2 * np.pi * way) / (2 * np.pi))[on], 1) == sheet[share.argmax()]]
+        level = np.round(turns - np.unwrap(2 * np.pi * way) / (2 * np.pi))  # the same all along one sheet
+        sheet, share = np.unique(level[np.isfinite(level)], return_counts=True)
+        if len(share) and share.max() > half * len(p) and 0.5 * (share.max() - 1) >= long:
+            mine = np.flatnonzero(level == sheet[share.argmax()])
             j = int(mine[np.abs(mine - len(p) / 2).argmin()])
             rows[name] = float(winding[j]), 0.5 * (len(p) - 1), *np.round(p[j]).astype(int).tolist()
     return sorted(((k, *rows[k]) for k in chosen({k: r[0] for k, r in rows.items()}, many)), key=lambda q: q[1])
