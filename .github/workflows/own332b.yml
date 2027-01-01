@@ -1,0 +1,39 @@
+name: A winding that our own numbers lack, at every height or only where the fibres say so? PHerc. 332
+
+# Written on 1 January 2027, 05:00 UTC. own332.yml has said that with our own numbers from the scan alone 17 and 35 counted fibres do no better than nine. They find a second
+# place, near our winding 45, and in every round in which it is found more of the held-back fibres lie on a wrong number than in the same round without it. With made-up
+# fibres on the same scroll it helps. Is it that the winding is missing over a part of the height only, and is put in at every height? For every step this asks at the
+# held-back fibres: at every height (the program as it is), at one height (that of the first point outside, or the middle of those outside), or from the lowest to the highest
+# of those outside. And by how much are all numbered training fibres off, by winding and height, before and after: sums of points alone. The 22 fibres that
+# the team holds back are not asked. If one way is better in all rounds, the program may change, and it will be said how it was chosen.
+on:
+  push:
+    branches: [nine]
+    paths: [.github/workflows/own332b.yml]
+
+permissions:
+  contents: read
+
+env:
+  DATA: https://github.com/marttibot/turnlinks-data/raw/main
+
+jobs:
+  where:
+    name: round ${{ matrix.round }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        round: [1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt && make -j4
+      - run: python turnlinks.py unpack PHerc0332 $DATA/PHerc0332_solved_{1,2,3}.zip | tail -1
+      - run: python src/eval/span_real.py PHerc0332 --part $((${{ matrix.round }} - 1)) | grep "^part\|^   \|^heights"
