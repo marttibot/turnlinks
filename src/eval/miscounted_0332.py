@@ -41,7 +41,7 @@ def asked(run, table, fibres, held):
     before, said, after = wrong(), tl_numbered.few(live, given, 12, given.many()), wrong()
     usual, order = tl_numbered.along(live, given)
     live.close()
-    alone = [str(f) for f in tl_numbered.lone(order, usual)[0]]
+    alone = [str(f) for f in tl_numbered.lone(order, usual)]
     return [[q["winding"], q["more"], q["changed"]] for q in said], alone, {str(f): [b, w, int((test.fibre == f).sum())] for f, b, w in zip(those, before, after)}
 
 
