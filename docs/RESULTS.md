@@ -931,7 +931,7 @@ In the five rounds above every correction had 209 or 210 of the team's training 
 
 *Fibres mostly on a wrong winding, of 172; in brackets the share of the points that lies on a wrong winding, in per cent, mean of the fibres. In the closed windings; if the surfaces are only renumbered, nine fibres leave 5, 4, 8 and 38. That 17 or 35 fibres sometimes leave a few more than nine is probably chance: other fibres are given each time.*
 
-**One number for each fibre is enough.** Somebody who counts writes down one whole number for a fibre, in [a table](USAGE.md#if-you-know-the-winding-of-a-few-fibres---rings), and the program goes on along the fibre by itself. The team's fibres have a number at every half millimetre. Given like that ([the fourth run](https://github.com/marttibot/turnlinks/actions/runs/53051180863)), nine fibres find the same windings missing or counted twice in 19 of the 20 rounds, and the table shows no gain from it.
+**One number for each fibre is enough.** Somebody who counts writes down one whole number for a fibre, in [a table](USAGE.md#if-you-know-the-winding-of-a-few-fibres---rings), and the program goes on along the fibre by itself. The team's fibres have a number at every half millimetre. Given like that ([the fourth run](https://github.com/marttibot/turnlinks/actions/runs/53051180863)), nine fibres find the same windings missing or counted twice in 19 of the 20 rounds, and the table shows no gain from it at nine. At 17 it leaves one to four fibres fewer on a wrong winding, at 35 it goes either way.
 
 [The team's benchmark](#the-teams-benchmark-for-every-unrolling) says the same. With nine fibres 12.6, 11.8 and 12.1 % of the points of its 22 fibres lie on a wrong winding in scrollturns, AxWraps and pelurus, instead of 15.3, 14.0 and 15.2 % before, and 11.5, 11.1 and 14.6 % with all training fibres; on the lines and patches less than a point is lost. With max-unroll it is 49.8 % before, 31.1, 30.7 and 24.2 % with nine, 17 and 35 fibres, and 21.0 % with all; of the points on the lines 72.2, 75.3 and 76.5 % lie within a quarter winding, 70.8 % before.
 
@@ -956,7 +956,7 @@ How the new step itself decides was fixed with made-up fibres before the second 
 | Scroll 1 | 674 | −117 to 11 | −118 to 15 |
 | *PHerc. 332, for comparison* | 167 | −42 to 19 | −46 to 27 |
 
-A winding that is missing further out than the outermost fibre cannot be found in this way. In MANB 23 of our windings lie out there, in PHerc. 1451 twelve: one more fibre near the rim would be worth the most in these two.
+A winding that is missing further out than the outermost fibre cannot be found in this way. In MANB 23 of our windings lie out there, in PHerc. 1451 twelve: one more fibre near the rim would be worth the most in these two. So far this is only prepared. [In a dry run](https://github.com/marttibot/turnlinks/actions/runs/53084541688) on PHerc. 1451 with our own numbers nothing was missing between the nine, and when we made the five outer ones one higher, as if somebody had counted one winding more, one was put in between the fourth and the fifth.
 
 *This is one scroll, and its numbers come from the team, who hardly ever err. Who counts for a few fibres alone has to count well, above all for the outermost and innermost ones: of the others, one or two that contradict those further in and further out are not listened to. To repeat the last run, fork the repository and start **How many fibres does it take?** under **Actions**; it takes about an hour and a half.*
 

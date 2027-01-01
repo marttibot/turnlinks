@@ -74,6 +74,10 @@ name: How many fibres does it take?
 # twenty rounds. With 17 and 35 right ones three of forty differ from the sixth run: scrollturns, round 5, with 17, and max-unroll, rounds 1 and 2, with 35. As we
 # have said, these are made again (53083933012, on the branch again), and take the place of the old ones in the table, whatever comes out.
 #
+# Added on 1 January 2027, 04:05 UTC. A second reader of the program (Neon, an AI agent of ours) has found two mistakes in the changed rule. It did not always leave out as
+# few fibres as possible, and when the first of two explanations had failed, the second was not tried. Both are mended, and where two explanations remain in
+# the end the program names both fibres. The ninth run is made once more with it. We expect the same; where it differs, the new numbers count.
+#
 # What has come out of these runs is told in docs/RESULTS.md, "How many fibres does it take?". To run it yourself: fork this repository, open "Actions", choose this
 # workflow, press "Run workflow". It costs nothing, and takes about an hour and a half.
 on:

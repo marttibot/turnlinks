@@ -241,9 +241,9 @@ It also says in which volume the places lie. (For PHerc. 139, PHerc. 1451, MANB 
 
 **How to count.** The windings in this table are ours, and to read them off again would test nothing. Where the count begins does not matter, only how many windings lie between one row and the next. So keep the first number, and go outward from row to row:
 
-1. Open that volume in VC3D, and go to the place of the next row. The fibre passes there.
-2. Find the sheet of the row before, further in. Our closed winding with this number (`w-068`), loaded as a surface, shows where it should pass. Look whether it really is that sheet.
-3. Count the sheets from there outward to the fibre, and add them to the number of the row before: from −68 nine sheets further out is −59. Write the new number into the first column, not the difference.
+1. Open that volume in VC3D, and load our closed winding of the row before as a surface: `w-068`, by our own number, even where you have changed it. At the place of that row its fibre should lie on this winding. If it lies on a neighbour, take that one.
+2. Follow this winding to the place of the next row, and look on the way whether it stays on its sheet. Where the surface ends, the same sheet goes on as the next winding.
+3. Count the sheets from there outward to the fibre of the next row, and add them to the number of the row before: from −68 nine sheets further out is −59. If it is the same sheet, the number stays. Write the new number into the first column, not the difference.
 
 Empty the number of every row that you have not counted, or are not sure of: our guess would count as if you had. The fibre stays a mark without a number.
 

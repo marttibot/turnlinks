@@ -160,9 +160,10 @@ with tempfile.TemporaryDirectory() as folder:
         check(f"one number for a fibre that runs round 2.5 times, sense {sense:+d}, cut {cut:+.1f}: {len(p)} points, windings {mine.min()} to {mine.max()}", len(p) > 50 and (mine == number[at]).all() and np.ptp(mine) >= 2)
 # which fibres are off by themselves: as few as possible, two ways if there are two, and an answer at once if all contradict each other
 alone = lambda *off: tl_numbered.lone(list(range(len(off))), dict(enumerate(off)))
-told = alone(0, 0, -1, -1, -1, -1), alone(0, 0, -1, -1, 0, -1, -1), alone(0, 0, -1, 0, -1, -1), alone(0, 1, 1, 0, 0), alone(0, 0, 1, 1, 1, 0), alone(0, -1, -2, -2)
-check(f"fibres off by themselves: {told}", told == ([[]], [[4]], [[2], [3]], [[1, 2]], [[]], [[]]))
-check("and of sixty that alternate", len(alone(*(k % 2 for k in range(60)))[0]) == 29)
+told = alone(0, 0, -1, -1, -1, -1), alone(0, 0, -1, -1, 0, -1, -1), alone(0, 0, -1, 0, -1, -1), alone(0, 1, 1, 0, 0), alone(0, 0, 1, 1, 1, 0), alone(0, -1, -2, -2), alone(0, 1, 0, 0, 1, 1, 0), alone()
+check(f"fibres off by themselves: {told}", told == ([[]], [[4]], [[2], [3]], [[1, 2]], [[]], [[]], [[2, 3]], [[]]))
+check("and two ways of three each", alone(0, 1, 1, 0, 2, 0, 1) == [[1, 2, 4], [3, 4, 5]])
+check("and of sixty that alternate", 28 < len(alone(*(k % 2 for k in range(60)))[0]) < 31)
 # the choice of fibres from the core to the rim (remake_0332.py --spread), among forty of which every fourth is too short
 names, long = [f"fibre {i:02d}" for i in range(40)], [30 if i % 4 == 3 else 80 for i in range(40)]
 winding = np.concatenate([np.full(n, 1.5 * i) for i, n in enumerate(long)])

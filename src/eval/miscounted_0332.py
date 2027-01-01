@@ -28,8 +28,8 @@ import tl_numbered
 
 
 def asked(run, table, fibres, held):
-    """What is said with this table, whose numbers the others contradict, and for each held-back fibre how many of its points have a wrong number
-    before it is said, how many afterwards, and all"""
+    """What is said with this table, whose numbers the others contradict (and of which fibres one or the other has to be wrong), and for each held-back
+    fibre how many of its points have a wrong number before it is said, how many afterwards, and all"""
     def wrong():
         value, many = np.unique(given.off(), return_counts=True)  # the count may begin elsewhere: as most points of the given fibres say
         off = test.off() != value[many.argmax()]
@@ -41,8 +41,10 @@ def asked(run, table, fibres, held):
     before, said, after = wrong(), tl_numbered.few(live, given, 12, given.many()), wrong()
     usual, order = tl_numbered.along(live, given)
     live.close()
-    alone = [str(f) for f in tl_numbered.lone(order, usual)[0]]
-    return [[q["winding"], q["more"], q["changed"]] for q in said], alone, {str(f): [b, w, int((test.fibre == f).sum())] for f, b, w in zip(those, before, after)}
+    ways = tl_numbered.lone(order, usual)
+    alone = [str(f) for f in ways[0] if all(f in q for q in ways)]
+    either = [str(f) for f in order if any(f in q for q in ways) and str(f) not in alone]
+    return [[q["winding"], q["more"], q["changed"]] for q in said], alone, either, {str(f): [b, w, int((test.fibre == f).sum())] for f, b, w in zip(those, before, after)}
 
 
 def main():
@@ -70,11 +72,11 @@ def main():
             w = csv.DictWriter(f, list(right[0]))
             w.writeheader()
             w.writerows(dict(q, winding=int(q["winding"]) + more * (k == which)) for k, q in enumerate(right))
-        said, alone, wrong = asked(a.run, table, fibres, held)
-        named = [[q["fibre"].removesuffix(".json") for q in right].index(f) for f in alone]  # as places in the table, from the core outward
-        rows.append(dict(miscounted=which, by=more, said=said, named=named, wrong=wrong))
+        said, *these, wrong = asked(a.run, table, fibres, held)
+        named, either = ([[q["fibre"].removesuffix(".json") for q in right].index(f) for f in some] for some in these)  # as places in the table, from the core outward
+        rows.append(dict(miscounted=which, by=more, said=said, named=named, either=either, wrong=wrong))
         mean, mostly = ([f(q) for q in zip(*((b / n, w / n) for b, w, n in wrong.values()))] for f in (lambda q: f"{100 * np.mean(q):.1f}", lambda q: str(sum(v > 0.5 for v in q))))
-        print(f"{a.other}, part {a.part}: {'all numbers right' if which is None else f'number {which + 1} of {len(right)} from the core is off by {more:+d}'}: {said}, names {[k + 1 for k in named]}; "
+        print(f"{a.other}, part {a.part}: {'all numbers right' if which is None else f'number {which + 1} of {len(right)} from the core is off by {more:+d}'}: {said}, names {[k + 1 for k in named]}{f' or one of {[k + 1 for k in either]}' if either else ''}; "
               f"of the held-back points {' -> '.join(mean)} % wrong, {' -> '.join(mostly)} of {len(wrong)} fibres mostly", flush=True)
         if a.json:
             with open(a.json, "w") as f:
