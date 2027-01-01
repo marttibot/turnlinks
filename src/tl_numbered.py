@@ -119,6 +119,15 @@ class Points:
         return low, steps[np.array(way[::-1])]
 
 
+def along(live, points):
+    """By how much most points of each fibre are off, and the fibres from the core outward"""
+    n, off, usual, middle = np.asarray(live.number)[points.node], points.off(), {}, {}
+    for f in np.unique(points.fibre):
+        v, m = np.unique(off[points.fibre == f], return_counts=True)
+        usual[f], middle[f] = int(v[m.argmax()]), float(np.median(n[points.fibre == f]))
+    return usual, sorted(usual, key=middle.get)
+
+
 def lone(order, usual, few=3):
     """Fibres, fewer than that side by side, that are off by themselves: those further in and those further out agree with each other. They
     have left their sheet, which is no reason to move all others"""
@@ -162,11 +171,8 @@ def few(live, points, most=12, price=60):
     more of the points right is taken back"""
     said, vain, name = [], set(), points.fibre
     while len(points.at) and len(said) < most:
-        n, off, usual, middle, best = np.asarray(live.number)[points.node], points.off(), {}, {}, None
-        for f in np.unique(name):
-            v, m = np.unique(off[name == f], return_counts=True)
-            usual[f], middle[f] = int(v[m.argmax()]), float(np.median(n[name == f]))
-        near = np.flatnonzero(~np.isin(name, lone(sorted(usual, key=middle.get), usual)))
+        n, off, (usual, order), best = np.asarray(live.number)[points.node], points.off(), along(live, points), None
+        near = np.flatnonzero(~np.isin(name, lone(order, usual)))
         low, way = points.count(near, max(price, 0.02 * len(near)))
         for j in np.flatnonzero(np.diff(way)) + 1 + low:
             inner, outer = near[(n[near] < j) & (off[near] == way[j - low - 1])], near[(n[near] >= j) & (off[near] == way[j - low])]
@@ -199,6 +205,11 @@ def first(run, points, most=12, price=None, long=LONG):
     about["right"] = round(100 * points.agree(), 1) if len(points.at) else 0
     n = np.sort(np.asarray(live.number)[points.node])
     about["sees"] = [int(n[price - 1]), int(n[-price])] if len(n) >= 2 * price else None  # with fewer points further in, or further out, nobody would find it
+    usual, order = along(live, points)
+    alone, last, about["alone"] = lone(order, usual), 0, []  # whose numbers the others contradict
+    for f in order:
+        last = last if f in alone else usual[f]
+        about["alone"] += [[str(f), usual[f] - last]] * (f in alone)
     some = [r for m, r in zip(live.marks, live.relations) if m]
     live.close()
     if os.path.exists(run + FILE):
@@ -227,6 +238,8 @@ def tell(said, about):
         what = f"{many} winding{'s' * (many > 1)} {'missing' if q['more'] > 0 else 'too many'} at winding {q['winding'] - about['innermost'] + 1}"
         where = f"between {inner} and {outer}" if inner != outer else f"on the way along {inner}"
         print(f"  {what}, {where}: said all the way round, {q['changed']} numbers follow, {q['right'][0]} -> {q['right'][1]} % of the points are right", flush=True)
+    for name, more in about["alone"]:
+        print(f"  {name}: its number is {abs(more)} too {'high' if more > 0 else 'low'}, if those further in and further out are right. Count there again, or give another fibre beside it; as it is, it holds only right beside this one", flush=True)
     if not about["sees"]:
         return print("  that is too little: give more fibres, or longer ones, spread from the core to the rim", flush=True)
     low, high = (n - about["innermost"] + 1 for n in about["sees"])
