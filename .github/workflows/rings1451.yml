@@ -1,0 +1,45 @@
+name: The documented commands for a few counted fibres, on PHerc. 1451
+
+# docs/USAGE.md, "If you know the winding of a few fibres": do its commands run through on a scroll other than PHerc. 332? There is nothing to be right or wrong here: nobody
+# has counted windings in PHerc. 1451. So first the table stays as --choose writes it, with our own numbers, and the program should find little or nothing to put right (the solved scroll was solved without fibres, our windings with them). Then the
+# five outer rows are one higher, as if somebody had counted one winding more there, and the program should put one in, between the fourth row and the fifth. It
+# prints no places of the fibres.
+on:
+  push:
+    branches: [nine]
+    paths: [.github/workflows/rings1451.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  rings:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt && make -j4
+      - run: |
+          D=https://github.com/marttibot/turnlinks-data/raw/main; python turnlinks.py unpack OUT $D/PHerc1451_solved_{1,2,3,4,5,6,7,8,9}.zip | tail -3
+          mkdir store && for e in "" -wal; do curl -sS --fail --retry 5 -o "store/project.vcobj$e" "https://dl.ash2txt.org/other/annotators/fibers_db/PHerc1451/objects-hosted-v22.vcobj$e" || true; done; ls -l store; df -h . | tail -1
+      - name: The nine, and nothing to put right
+        run: |
+          python src/tl_numbered.py PHerc1451 store/project.vcobj --choose 9 > counted.csv; cut -d, -f1,2,6 counted.csv
+          python src/tl_numbered.py OUT counted.csv store/project.vcobj | grep "^  "
+      - name: Somebody has counted one more from the fifth row on
+        run: |
+          python - <<'END'
+          rows = open("counted.csv").read().strip().split("\n")
+          out = [r if i < 5 else str(int(r.split(",")[0]) + 1) + r[r.index(","):] for i, r in enumerate(rows)]
+          open("counted2.csv", "w").write("\n".join(out) + "\n"); print([r.split(",")[0] for r in out])
+          END
+          python src/tl_numbered.py OUT counted2.csv store/project.vcobj | grep "^  "
+      - name: The whole command, with the table as it was written
+        run: |
+          /usr/bin/time -f "%e s, %M kB" python turnlinks.py marks OUT store/project.vcobj --rings counted.csv --numbers --mem 11 --threads 4 | grep "^  \|^\[" | grep -v "sheetlets in"
