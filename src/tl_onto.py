@@ -615,7 +615,8 @@ class Renumbered:
         for a, q in zip("xyz", p):
             tifffile.imwrite(f"{self.to}/{name}/{a}.tif", q, compression="zlib", predictor=3, photometric="minisblack")
         area = float(tifxyz.areas(*p, m).sum()) * (um * 1e-4) ** 2
-        meta.update(format="tifxyz", type="seg", uuid=name, name=name, bbox=[[float(f(q[m])) for q in p] for f in (np.min, np.max)], area_cm2=round(area, 4), was=was)
+        begins = dict(begins_deg=round(360 * self.other.u.seam * self.other.u.sense % 360, 3), note="here every winding begins to count, as in the unrolling itself; a piece need not begin there")
+        meta.update(format="tifxyz", type="seg", uuid=name, name=name, bbox=[[float(f(q[m])) for q in p] for f in (np.min, np.max)], area_cm2=round(area, 4), was=was, numbering=begins)
         with open(f"{self.to}/{name}/meta.json", "w") as f:
             json.dump(meta, f, indent=1)
         self.table.append([k, name, was, by, area, end])

@@ -28,7 +28,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.dirname(HERE)]
 import counts
 import traced
-from tl_live import Live
+from tl_live import LAYER, Live
 
 HEIGHTS = range(450, 4150, 150)  # planes of the run at which he counts
 SAME = 3  # windings: so far apart it can still be the same one, seen at another height
@@ -50,7 +50,7 @@ def rings(live, points, most=4):
         for h in HEIGHTS:
             if (np.abs(points.at[:, 0] - h) <= counts.NEAR).sum() < 60:
                 continue
-            near, low, way = points.count(h)
+            near, low, way = points.count_at(h)
             for i in np.flatnonzero(np.diff(way)) + 1:
                 two = points.pair(near, low, way, low + i)
                 if two:

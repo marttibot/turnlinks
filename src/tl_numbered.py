@@ -1,0 +1,237 @@
+#!/usr/bin/env python3
+"""A few fibres with the number of their winding put the count of a whole scroll right.  Part of TurnLinks, MIT licence.
+
+usage: tl_numbered.py RUN NUMBERED [NUMBERED ...] [--um 9.6] [--long 28] [--most 12]
+
+Where an unrolling is wrong, it has mostly lost a winding or counted one twice, and everything outside of that place is off by one. A
+fibre further out whose winding somebody knows says so. But as a mark of its own it only tears the sheet beside itself a little: that
+costs less than to move all the others. So this takes all numbered fibres together, before they become marks. From the core outward: by
+how much are the numbers of RUN off along each of them? Where that changes, a winding is missing or too many between the last fibre
+before and the first one after. This is said all the way round the core and at every height, as somebody can say it in the page of
+"turnlinks.py live" with the key O, and all numbers follow. A fibre that is off by itself, while those further in and further out agree
+with each other, has left its sheet: it moves nothing. What does not make more of the given points right is taken back.
+
+NUMBERED holds points along fibres, each with its winding, counted through the whole scroll. Where the count begins does not matter.
+- Records as the Vesuvius Challenge team makes them for its spiral fit of PHerc. 332 (anchors_train_records.json): a list of
+  {"p": [x, y, z], "w_cont": 23.41, "source_fiber": "NAME"}. w_cont grows along the sheet, by one for every time round.
+- Point collections of VC3D whose winding numbers are absolute; each collection counts as one fibre. Whole numbers, which go up by one where
+  the sheet passes an angle of 0 on its way outward, the side of the core towards x, as in the files of the team.
+--um is the voxel size of the positions, if the file does not say it ("voxel_size_um") and it is not that of the surface level.
+--long: so many millimetres of fibre have to say that a winding is missing (28; that is 60 points of the team, which lie 0.47 mm apart).
+--most: so many windings are put right at most.
+
+It writes RUN/marks_all_round.bin and changes nothing else. "turnlinks.py marks RUN MARKS --rings NUMBERED" does this first, then takes in
+the marks, finds all numbers again with both and makes the surfaces. How few fibres are enough? docs/RESULTS.md, "How many fibres
+does it take?", and src/eval/remake_0332.py --share S --rings to ask it again."""
+
+import argparse
+import json
+import os
+import sys
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [HERE]
+import tl_live
+from tl_live import LAYER
+from tl_marks import numbered_in, wanted
+
+STEP = 12.0  # points: so many must agree that the count changes at a winding
+LONG = 28.0  # mm of fibre: so much has to say that a winding is missing or too many all the way round, 60 points of the records of the team
+FILE = "/marks_all_round.bin"  # of a run: relations that are said before any mark, tl_marks.py takes them in
+
+
+def pieces(live, p, angle):
+    """For many points: the piece of sheet under each (its place in live.number, -1 = none) and what its steps at the cut add"""
+    node, add = np.full(len(p), -1), np.zeros(len(p), np.int64)
+    chunk = np.array([live.chunks.index(live.near(z)) for z in np.unique(p[:, 0] // 24) * 24 + 12], int)
+    which = chunk[np.searchsorted(np.unique(p[:, 0] // 24), p[:, 0] // 24)]
+    for c in np.unique(which):
+        q, i = live.chunk(live.chunks[c]), np.flatnonzero(which == c)
+        d, k = q["tree"].query(p[i], k=10, distance_upper_bound=16)
+        ok, k = np.isfinite(d), q["good"][np.where(np.isfinite(d), k, 0)]
+        way = p[i][:, None] - q["place"][k]
+        h = np.abs((way * q["normal"][k]).sum(2))
+        cost = np.where(ok & (h < 2.2), h + 0.05 * np.sqrt(np.maximum((way * way).sum(2) - h * h, 0)), np.inf)
+        best, row = cost.argmin(1), np.arange(len(i))
+        good = np.isfinite(cost[row, best])
+        k = k[row, best]
+        off = q["angle"][k] - angle[i]
+        node[i[good]] = q["node"][k[good]]
+        add[i] = live.steps(angle[i] + off - np.round(off))
+    return node, add
+
+
+class Points:
+    """Points with the number of their winding, each on the piece of sheet under it, and the number that this piece should have"""
+
+    def __init__(self, live, p, winding, name):
+        self.live, p = live, np.asarray(p, np.float32)
+        angle = live.angle(p)
+        self.node, _ = pieces(live, p, angle)
+        ok = self.node >= 0
+        self.at, self.angle, self.node, self.fibre = p[ok], angle[ok], self.node[ok], np.asarray(name)[ok]
+        self.want = wanted(winding, angle, live)[ok]
+
+    def off(self):
+        return self.want - np.asarray(self.live.number)[self.node]
+
+    def agree(self):
+        """Share of the points with the right number; one constant for all is free"""
+        return float(np.unique(self.off(), return_counts=True)[1].max() / len(self.at))
+
+    def many(self, long=LONG):
+        """How many of these points are so many millimetres of fibre? At least three"""
+        step = [np.linalg.norm(np.diff(self.at[self.fibre == f], axis=0), axis=1) for f in np.unique(self.fibre)]
+        step = np.concatenate(step)[np.concatenate(step) > 0] if step else []
+        return max(3, round(long * 1000 / (float(np.median(step)) * self.live.unit))) if len(step) else 3
+
+    def count(self, near, price=None):
+        """What somebody finds who counts along these points: for every number of the run by how much it is off, with as few changes as
+        pay. price: so many points have to say it"""
+        n, off = np.asarray(self.live.number)[self.node[near]], self.off()[near]
+        low, steps = n.min(), np.arange(off.min(), off.max() + 1)
+        cost = np.zeros((n.max() - low + 1, len(steps)))
+        for k, o in zip(n - low, off):
+            cost[k] += steps != o
+        price, best, back = price or max(STEP, 0.02 * len(near)), cost[0].copy(), []
+        for row in cost[1:]:
+            j = int(best.argmin())
+            back.append(np.where(best <= best[j] + price, np.arange(len(steps)), j))
+            best = np.minimum(best, best[j] + price) + row
+        way = [int(best.argmin())]
+        for b in reversed(back):
+            way.append(int(b[way[-1]]))
+        return low, steps[np.array(way[::-1])]
+
+
+def lone(order, usual, few=3):
+    """Fibres, fewer than that side by side, that are off by themselves: those further in and those further out agree with each other. They
+    have left their sheet, which is no reason to move all others"""
+    runs = []
+    for f in order:
+        if runs and usual[runs[-1][-1]] == usual[f]:
+            runs[-1].append(f)
+        else:
+            runs.append([f])
+    for k in range(1, len(runs) - 1):
+        if len(runs[k]) < few and usual[runs[k - 1][-1]] == usual[runs[k + 1][0]]:
+            return runs[k] + lone([f for f in order if f not in runs[k]], usual, few)
+    return []
+
+
+def everywhere(live, points, p, q, every=96):
+    """From the point p to the point q it is so many windings by the numbers that people have given. The same at every height of the
+    scroll, as marks: two pieces of sheet with the numbers of these two, near the same side of the core, and that count"""
+    n, m = (int(live.number[points.node[k]]) for k in (p, q))
+    more, at, node, count = int(points.off()[q] - points.off()[p]), [], [], []
+    near, step = lambda turn: np.abs(turn - np.round(turn)), lambda v: int(live.steps(np.array([v]))[0])
+    for z in np.arange(int(live.chunks[0][1:]) * LAYER + every / 2, (int(live.chunks[-1][1:]) + live.layers) * LAYER, every):
+        c = live.chunk(live.near(z))
+        k = np.flatnonzero((c["layer"] == int(z // LAYER)) & (c["support"] > 0.3))
+        number, angle = np.asarray(live.number[c["node"][k]]), c["angle"][k]
+        a, b = np.flatnonzero(number == n), np.flatnonzero(number == m)
+        if len(a) and len(b):
+            a = a[near(angle[a] - points.angle[p]).argmin()]
+            b = b[near(angle[b] - angle[a]).argmin()]
+            s, t = float(angle[a]), float(angle[b])  # on the shorter way round
+            at += [c["place"][k[a]], c["place"][k[b]]]
+            node += [int(c["node"][k[a]]), int(c["node"][k[b]])]
+            count += [0, m - n + more - step(s + (t - s) - np.round(t - s)) + step(s)]
+    return at, node, count
+
+
+def few(live, points, most=12, price=60):
+    """Takes all numbered fibres together, from the core outward: by how much are the numbers of the run off along each of them? Where
+    that changes, with at least so many points behind it, a winding is missing or too many between the last fibre before and the first one
+    after, and this is said all the way round and at every height. Not for fibres that are off by themselves (lone). What does not make
+    more of the points right is taken back"""
+    said, vain, name = [], set(), points.fibre
+    while len(points.at) and len(said) < most:
+        n, off, usual, middle, best = np.asarray(live.number)[points.node], points.off(), {}, {}, None
+        for f in np.unique(name):
+            v, m = np.unique(off[name == f], return_counts=True)
+            usual[f], middle[f] = int(v[m.argmax()]), float(np.median(n[name == f]))
+        near = np.flatnonzero(~np.isin(name, lone(sorted(usual, key=middle.get), usual)))
+        low, way = points.count(near, max(price, 0.02 * len(near)))
+        for j in np.flatnonzero(np.diff(way)) + 1 + low:
+            inner, outer = near[(n[near] < j) & (off[near] == way[j - low - 1])], near[(n[near] >= j) & (off[near] == way[j - low])]
+            if len(inner) and len(outer):
+                p, q = inner[n[inner].argmax()], outer[n[outer].argmin()]
+                if (name[p], name[q]) not in vain and (best is None or min(len(inner), len(outer)) > best[0]):
+                    best = min(len(inner), len(outer)), int(j), p, q
+        if best is None:
+            break
+        _, j, p, q = best
+        before, (at, node, count) = points.agree(), everywhere(live, points, p, q)
+        r = live.mark(at, count, weight=1e-3, all_round=True, parts=[2] * (len(at) // 2), nodes=node) if at else None  # wishes alone, no ties
+        if r and points.agree() > before:
+            said.append(dict(winding=j, between=[str(name[p]), str(name[q])], more=int(off[q] - off[p]), changed=int(r["changed"]), right=[round(100 * before, 1), round(100 * points.agree(), 1)]))
+        else:
+            vain.add((name[p], name[q]))
+            if r:
+                live.undo()
+    return said
+
+
+def first(run, points, most=12, price=None, long=LONG):
+    """few() on a finished run, which stays as it is. points(live): the numbered points. price: so many of them have to say that a winding is
+    missing (default: as many as make so many mm of fibre). The relations go into the FILE of the run"""
+    live = tl_live.Live(run)
+    points = points(live)
+    price = int(price or points.many(long))
+    about = dict(points=len(points.at), fibres=len(np.unique(points.fibre)), price=price, innermost=live.innermost)
+    said = few(live, points, most, price)
+    about["right"] = round(100 * points.agree(), 1) if len(points.at) else 0
+    n = np.sort(np.asarray(live.number)[points.node])
+    about["sees"] = [int(n[price - 1]), int(n[-price])] if len(n) >= 2 * price else None  # with fewer points further in, or further out, nobody would find it
+    some = [r for m, r in zip(live.marks, live.relations) if m]
+    live.close()
+    if os.path.exists(run + FILE):
+        os.remove(run + FILE)
+    if some:
+        np.concatenate(some).tofile(run + FILE)
+    return said, about
+
+
+def from_files(files, um=None):
+    """points(live) of these files"""
+    def points(live):
+        some = [(np.zeros((0, 3), np.float32), np.zeros(0), np.zeros(0, str)), *(numbered_in(f, um or live.unit, live.unit, live.angle, live.sense) for f in files)]
+        return Points(live, *(np.concatenate([q[k] for q in some]) for k in range(3)))
+
+    return points
+
+
+def tell(said, about):
+    """In words"""
+    if not about["points"]:
+        return print("  no point that says which winding of the whole scroll it lies on is on a sheet of this run", flush=True)
+    print(f"  {about['points']} numbered points of {about['fibres']} fibres on the sheets of this run; {about['price']} have to say that a winding is missing or too many", flush=True)
+    for q in said:
+        many, (inner, outer) = abs(q["more"]), q["between"]
+        what = f"{many} winding{'s' * (many > 1)} {'missing' if q['more'] > 0 else 'too many'} at winding {q['winding'] - about['innermost'] + 1}"
+        where = f"between {inner} and {outer}" if inner != outer else f"on the way along {inner}"
+        print(f"  {what}, {where}: said all the way round, {q['changed']} numbers follow, {q['right'][0]} -> {q['right'][1]} % of the points are right", flush=True)
+    if not about["sees"]:
+        return print("  that is too little: give more fibres, or longer ones, spread from the core to the rim", flush=True)
+    low, high = (n - about["innermost"] + 1 for n in about["sees"])
+    print(f"  what is wrong between winding {low} and winding {high} can be found with them; for the rest give a fibre further in, or further out", flush=True)
+    if not said:
+        print(f"  no winding is missing or too many between them ({about['right']} % of the points are right)", flush=True)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("run")
+    ap.add_argument("numbered", nargs="+")
+    ap.add_argument("--um", type=float, help="voxel size of the positions (default: that of the surface level)")
+    ap.add_argument("--long", type=float, default=LONG, help="so many mm of fibre have to say that a winding is missing or too many")
+    ap.add_argument("--most", type=int, default=12)
+    a = ap.parse_args()
+    tell(*first(os.path.abspath(a.run), from_files(a.numbered, a.um), a.most, long=a.long))
+
+
+if __name__ == "__main__":
+    main()

@@ -11,6 +11,7 @@ Most commands take the run folder (`OUT`, with `solve.json` and the `.lab` files
 | bring a lost winding back | press O in `turnlinks.py live OUT` after a count that holds all the way round the core ([how](USAGE.md#one-after-the-other-live)) |
 | see where another unrolling counts a different number of windings, all the way round | `python3 src/tl_counts.py OUT`, after `turnlinks.py witness OUT NAME=FOLDER --look`; `turnlinks.py live OUT --suggest 0` turns them into questions for the page (P) |
 | give it many marks or patches at once | `python3 turnlinks.py marks OUT MARKS.json PATCHES --um 9.6`: all numbers and surfaces again, with these marks |
+| put the count of a whole scroll right with a few fibres whose winding you know | `python3 turnlinks.py marks OUT project.vcobj --rings NUMBERED.json --um 9.6` ([how](USAGE.md#if-you-know-the-winding-of-a-few-fibres---rings), [how few](RESULTS.md#how-many-fibres-does-it-take)) |
 | see one sheet laid flat at once, with the current numbers | press U in `turnlinks.py live OUT`, or `python3 src/tl_strip.py OUT Z Y X strip.jpg` (a place on the sheet, in voxels of the run) |
 | get one sheet as a surface for VC3D, at once | press S in `turnlinks.py live OUT`, or `python3 turnlinks.py segment OUT Z Y X FOLDER` ([how](USAGE.md#one-sheet-as-a-surface-at-once-segment)) |
 | get surfaces, pages or fit inputs for some planes of a whole roll, quickly | `python3 src/tl_cut.py OUT BAND --z0 5000 --z1 5400`, then `python3 src/tl_surfaces.py BAND BAND/surfaces`; every tool for a finished run works on `BAND` |

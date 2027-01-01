@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Turn numbers that keep to the marks of people.  Part of TurnLinks, MIT licence.
 
-usage: tl_marks.py RUN MARKS [MARKS ...] [--um 9.6] [--radius 1.0] [--weight W] [--patch-weight W] [--part 0:2] [--dry]
-                   [--solved] [options of tl_parts.py]
+usage: tl_marks.py RUN MARKS [MARKS ...] [--um 9.6] [--rings [NUMBERED ...]] [--radius 1.0] [--weight W] [--patch-weight W]
+                   [--part 0:2] [--dry] [--solved] [options of tl_parts.py]
 
 A finished run is numbered once more, now with marks. MARKS can be
 - a file with point collections of VC3D (*.json). Points with a winding number: the collection is a line across the
@@ -11,6 +11,8 @@ A finished run is numbered once more, now with marks. MARKS can be
 - fibres that were traced in VC3D: its object store itself (*.vcobj, or ssh://NAME@HOST:PORT for one that a server keeps,
   tl_store.py), all of them as its "Export Fibers" writes them, or single ones (*.json). A fibre stays on one sheet, however often it goes round. The links that people have set
   between two fibres count, too: there both lie on one winding, or on two neighbouring ones.
+- points along fibres with the number of their winding, counted through the whole scroll, as the team makes them for its spiral
+  fit of PHerc. 332 (a list of "p", "w_cont", "source_fiber" in a *.json; src/tl_numbered.py).
 - patches.npz of src/eval/handmade.py fetch, or a folder of tifxyz patches: every patch lies on one sheet, and two patches
   that touch each other lie on neighbouring sheets.
 --um is the voxel size of the positions in the *.json files (the volume that was open in VC3D), if they do not say it
@@ -25,6 +27,10 @@ So marks do not overrule the scan by force. One that contradicts everything arou
 agree move the numbers of a whole region. The solver finds the exact minimum of the cost with these relations. On which pieces a
 fibre runs is read from the numbers as they are. Where they were wrong it can be the next sheet: so while a fibre still lies on
 two sheets, all are tied again by the new numbers and solved once more (--rounds).
+
+--rings: if points say which winding they lie on, counted through the whole scroll, they are first taken together, and a winding that is
+missing or too many by them is put right all the way round and at every height (src/tl_numbered.py). A few fibres with a number do
+little without this: each is satisfied by a small tear beside it. The points are those of NUMBERED, or those among MARKS.
 
 The marks themselves, with the numbers that they have got, go to RUN/marks_points.npy (a fibre as a narrow strip of its sheet): the
 surfaces are drawn through them, also where the surface prediction shows no sheet, or only the next one. So the surfaces have
@@ -585,6 +591,36 @@ def ribbon(pieces, rows, gap=48.0):
     return np.c_[p, n, number, -1 - rows[first, 7]].astype(np.float32)
 
 
+def records_of(file):
+    """The points with the number of their winding in this file, as the team makes them for its spiral fit; none, if it is another file"""
+    if not file.endswith(".json"):
+        return []
+    with open(file) as f:
+        found = json.load(f)
+    return [q for q in found if isinstance(q, dict) and "w_cont" in q and "p" in q] if isinstance(found, list) else []
+
+
+def numbered_in(file, um, unit, turn, sense):
+    """All points of this file that say which winding of the whole scroll they lie on: positions (z y x, voxels of the run), windings that grow
+    along the sheet, by one for every time round, and the names of their fibres. turn: angles of positions round the core, in turns"""
+    found = records_of(file)
+    if found:
+        p = (np.array([q["p"] for q in found], float)[:, ::-1] + 0.5) * um / unit - 0.5
+        return p.astype(np.float32), np.array([q["w_cont"] for q in found], float), np.array([str(q.get("source_fiber", "")) for q in found])
+    lines = [] if fibres(file) else [(p, w, name or str(k)) for k, (p, w, whole, name) in enumerate(collections(file, um, unit)) if whole]
+    if not lines:
+        return np.zeros((0, 3), np.float32), np.zeros(0), np.zeros(0, str)
+    p, w = np.concatenate([q[0] for q in lines]), np.concatenate([q[1] for q in lines])
+    return p, w + sense * (turn(p) % 1), np.repeat([q[2] for q in lines], [len(q[0]) for q in lines])  # whole numbers, which begin at an angle of 0
+
+
+def wanted(winding, angle, run):
+    """The number that the piece of sheet at each of these points should have, in the count of the run, up to one constant for all"""
+    x = winding - run.sense * ((angle - run.cut) % 1)
+    beside = np.angle(np.exp(2j * np.pi * x).mean()) / (2 * np.pi) if len(x) else 0  # the two counts begin at two sides of the core
+    return np.round(x - beside).astype(np.int64)
+
+
 def from_core(pieces, p):
     """y and x of places, from the core line at their height"""
     return np.stack([p[:, 1] - np.interp(p[:, 0], pieces.core[:, 0], pieces.core[:, 2]), p[:, 2] - np.interp(p[:, 0], pieces.core[:, 0], pieces.core[:, 1])], 1)
@@ -595,6 +631,12 @@ def take_points(pieces, sources, um, unit, a, records):
     low, high = pieces.place[:, 0].min() - 14, pieces.place[:, 0].max() + 14
     rows, k, scan, some, names = [], 0, vesdata.voxel_um(pieces.about), [], {}  # names: of every mark: the file, and its sign
     for source in sources:
+        if records_of(source):  # points with the number of their winding, all on one level
+            p, winding, name = numbered_in(source, um, unit, pieces.turn, pieces.sense)
+            turn = pieces.turn(p)
+            rows.append((p, np.zeros(len(p)), wanted(winding, turn, pieces) - pieces.steps(turn), turn, p, np.full(len(p), np.nan, np.float32)))
+            print(f"  {os.path.basename(source)}: {len(p)} points of {len(set(name))} fibres with the number of their winding", flush=True)
+            continue
         found = fibres(source, pieces.about)
         some += [(f, tl_store.where(source)) for f in found]
         lines = [] if found else collections(source, um, unit, a.part)
@@ -757,6 +799,8 @@ def tie_marks(run, a):
         sys.exit(WHOLE)
     if not a.solved:
         records = np.concatenate(records)
+        if a.all_round and os.path.exists(run + "/marks_all_round.bin"):  # counts that hold all the way round, said before any of these marks (tl_numbered.py)
+            records = np.concatenate([records, np.fromfile(run + "/marks_all_round.bin", RECORD)])
         records.tofile(run + "/marks.bin.part")
         os.replace(run + "/marks.bin.part", run + "/marks.bin")
         print(f"  {len(records)} relations from the marks", flush=True)
@@ -794,6 +838,8 @@ def main():
     ap.add_argument("--part", default="0:1", help="K:N = only every N-th collection and patch, from the K-th on")
     ap.add_argument("--dry", action="store_true", help="only RUN/marks.bin")
     ap.add_argument("--solved", action="store_true", help="only RUN/marks_points.npy")
+    ap.add_argument("--rings", nargs="*", metavar="NUMBERED", help="first take all points together that say which winding they lie on, and put right all the way round what is missing or too many by them")
+    ap.add_argument("--all-round", action="store_true", help=argparse.SUPPRESS)  # what this has found is in the run already
     ap.add_argument("--rounds", type=int, default=3, help="while a fibre still lies on two sheets, all are tied again by the new numbers and solved once more, up to so many times in all")
     ap.add_argument("--tie", action="store_true", help=argparse.SUPPRESS)  # the first step, in a process of its own
     ap.add_argument("--again", action="store_true", help=argparse.SUPPRESS)  # ... by the numbers of the round before
@@ -806,11 +852,19 @@ def main():
     a.weight, a.patch_weight = 12 * link if a.weight is None else a.weight, 6 * link if a.patch_weight is None else a.patch_weight
     if a.tie:
         return tie_marks(run, a)
-    keep = keep_unmarked(run)
+    keep, more = keep_unmarked(run), []
+    if a.rings is not None and not a.solved:
+        import tl_numbered
+
+        if os.path.exists(run + "/marks.bin"):  # what is missing is looked for in the numbers without marks
+            os.remove(run + "/marks.bin")
+        said, about = tl_numbered.first(run, tl_numbered.from_files(a.rings or [m for m in a.marks if m.endswith(".json")], a.um))
+        tl_numbered.tell(said, about)
+        more = ["--all-round"]
     for k in range(1 if a.solved or a.dry else max(1, a.rounds)):
         if k and not traced(groups):
             break
-        code = subprocess.call([sys.executable, __file__, *sys.argv[1:], "--tie", *["--again"] * (k > 0)])  # gives its memory back before the solve
+        code = subprocess.call([sys.executable, __file__, *sys.argv[1:], "--tie", *more, *["--again"] * (k > 0)])  # gives its memory back before the solve
         if k and code == WHOLE:
             break
         if code or a.dry:

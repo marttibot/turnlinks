@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """PHerc0332: an unrolling that somebody else has made, corrected with the team's training fibres.  Part of TurnLinks, MIT licence.
 
-    python3 remake_0332.py RUN NAME=WINDINGS OUT [--part K | --every STORE] [--mem GB] [--threads N]
+    python3 remake_0332.py RUN NAME=WINDINGS OUT [--part K | --every STORE] [--share S | --spread N] [--rings] [--until solve]
+        [--mem GB] [--threads N]
 
 This makes the correction again that docs/RESULTS.md asks on the team's benchmark, from the start, and asks it:
 
@@ -21,7 +22,12 @@ This makes the correction again that docs/RESULTS.md asks on the team's benchmar
 --part K holds back a fifth of the numbered training fibres, too (K from 0 to 4), and at the end asks at these: how many of their
 points lie on a wrong winding, in the other unrolling and after the correction? --every STORE gives all fibres and links of a VC3D
 store instead, also the fibres that the team holds back, and all its numbers: the best windings to use, but nothing is left to ask
-them. A step that is done is not done again. About 25 minutes on two CPU cores, 4 GB of memory."""
+them. --share S gives only this share of the fibres, chosen at random: how many does it take? --spread N gives N fibres, all of them
+with a number and at least 3 cm long: the three innermost and the three outermost (two of fewer than twelve), the rest spread evenly
+between. --rings is for few fibres: before they become marks, a winding that is missing or too many by their numbers is put right all
+the way round (src/tl_numbered.py). This takes the place of step 3, whose counts at single heights need many fibres: of a few, one that
+has left its sheet is enough to mislead them. A step that is done is not done again (--until solve: copies of OUT can go on from
+there, each with other fibres). About 25 minutes on two CPU cores, 4 GB of memory."""
 
 import argparse
 import glob
@@ -104,15 +110,49 @@ def count_round(run, given):
     return said
 
 
-def wrong(folder, held):
-    """Per fibre of these the points on a wrong winding, and all: as fibres() in benchmark_0332.py, the constant from the other ones"""
+def rings_first(run, given):
+    """Where a winding is missing or too many by these numbered fibres, said all the way round and at every height, before they become marks
+    (src/tl_numbered.py)"""
+    import counts
+    import tl_numbered
+
+    return tl_numbered.first(run, lambda live: counts.Points(live, given), price=60)[0]
+
+
+def spread(names, many, seed):
+    """So many of these fibres, spread from the core to the rim, as somebody would choose them who has to count for each of them. Only fibres
+    with at least 60 numbered points, 3 cm. The three innermost and the three outermost (two of fewer than twelve): what is wrong further in,
+    or further out, than all that are given nobody can find, and one alone may have left its sheet. For the rest as many evenly spaced
+    windings between these, and for each a fibre at random among those that lie within 1.5 windings of it, else the nearest"""
+    import benchmark_0332 as B
+
+    _, winding, name = B.numbered("train")
+    left = {f: float(np.median(winding[name == f])) for f in sorted(names) if (name == f).sum() >= 60}
+    order, ends, rng = sorted(left, key=left.get), 3 if many >= 12 else 2, np.random.default_rng(seed)
+    if len(order) <= many:
+        return sorted(order)
+    some, rest = order[:ends] + order[-ends:], many - 2 * ends
+    low, high = left[order[ends - 1]], left[order[-ends]]
+    for f in some:
+        del left[f]
+    for w in low + (np.arange(rest) + 1) / (rest + 1) * (high - low):
+        mixed = rng.permutation(list(left)).tolist()
+        far = np.abs([left[f] - w for f in mixed])
+        some.append(mixed[int(np.flatnonzero(far <= max(1.5, far.min()))[0])])
+        del left[some[-1]]
+    return sorted(some)
+
+
+def wrong(folder, held, known=None):
+    """Per fibre of these the points on a wrong winding, and all: as fibres() in benchmark_0332.py, the constant from the other ones, or
+    from these alone (known)"""
     import benchmark_0332 as B
     from windings import Windings
 
     with open(os.path.join(SRC, "..", "configs", "PHerc0332.json")) as f:
         w = Windings(folder, json.load(f))
     p, want, name = B.numbered("train")
-    off = B.wrong_by(w.ask(p)[0] + w.way(p) - want, ~np.isin(name, held))
+    off = B.wrong_by(w.ask(p)[0] + w.way(p) - want, ~np.isin(name, held) if known is None else np.isin(name, known))
     return np.array([(off[name == f].sum(), (name == f).sum()) for f in held])
 
 
@@ -124,6 +164,10 @@ def main():
     ap.add_argument("--fibres", help="a folder with other fibres")
     ap.add_argument("--part", type=int, choices=range(5))
     ap.add_argument("--every", metavar="STORE", help="all fibres and links of this VC3D store, also the fibres that the team holds back, and all its numbers: windings to use, not to test")
+    ap.add_argument("--share", type=float, default=1, help="give only this share of the fibres, chosen at random; a smaller share is a part of a larger one (1)")
+    ap.add_argument("--spread", type=int, metavar="N", help="give only N fibres, all with the number of their winding, spread from the core to the rim")
+    ap.add_argument("--rings", action="store_true", help="for few fibres: before they become marks, where a winding is missing or too many by their numbers, say so all the way round and at every height (instead of step 3)")
+    ap.add_argument("--until", choices=("solve",), help="stop after this step, before any fibre is given")
     ap.add_argument("--mem", type=float, default=4)
     ap.add_argument("--threads", type=int, default=os.cpu_count())
     ap.add_argument("--across", type=float, default=0, help="weight of the other unrolling from one sheet to the next (0)")
@@ -151,6 +195,11 @@ def main():
     held = [names[i] for i in np.random.default_rng(29).permutation(len(names))[a.part :: 5]] if a.part is not None else []
     files = {} if a.every else {os.path.basename(f): f for f in glob.glob((a.fibres or fetched()) + "/**/*.json", recursive=True)}
     files = {k: f for k, f in sorted(files.items()) if k not in team["held"] and k not in held}
+    if a.share < 1:
+        some = np.random.default_rng([31, a.part or 0]).permutation(len(files))[: round(a.share * len(files))]
+        files = {k: files[k] for k in np.array(list(files))[np.sort(some)].tolist()}
+    if a.spread:
+        files = {k: files[k] for k in spread(set(files) & team["train"], a.spread, [31, a.part or 0])}
     marks, counts = a.every or out + "/fibres_given.json", out + "/counts_given.json"
 
     def give():
@@ -163,15 +212,22 @@ def main():
 
     step("witness", lambda: call("tl_witness.py", out, f"{name}={os.path.abspath(folder)}", "--say", 4, "--across", a.across))
     step("solve", lambda: call("tl_parts.py", out, "--threads", a.threads, "--mem", a.mem, INIT=out))
+    if a.until:
+        return
     step("fibres", give)
     print(done["fibres"], flush=True)
-    step("marks", lambda: call("tl_marks.py", out, marks, counts, "--mem", a.mem, "--threads", a.threads))
-    step("counts", lambda: count_round(out, None if a.every else set(files)))
+    if a.rings and not a.every:
+        step("rings", lambda: rings_first(out, set(files)))
+        print(done["rings"], flush=True)
+    step("marks", lambda: call("tl_marks.py", out, marks, counts, *["--all-round"] * a.rings, "--mem", a.mem, "--threads", a.threads))
+    if not a.rings:
+        step("counts", lambda: count_round(out, None if a.every else set(files)))
     step("points", lambda: call("tl_marks.py", out, marks, counts, "--solved"))
     step("surfaces", lambda: call("tl_surfaces.py", out, out + "/surfaces", "--threads", a.threads, "--strip", 0))
     step("onto", lambda: shutil.rmtree(out + "/renumbered", ignore_errors=True) or call("tl_onto.py", out, name, "--to", out + "/onto", "--renumbered", out + "/renumbered", "--threads", a.threads))
     if held:
-        asked = {who: wrong(where, held) for who, where in ((name, folder), ("corrected", out + "/onto/windings"), ("renumbered", out + "/renumbered"))}
+        given = sorted(set(files) & team["train"]) if a.share < 1 or a.spread else None
+        asked = {who: wrong(where, held, known) for who, where, known in ((name, folder, None), ("corrected", out + "/onto/windings", given), ("renumbered", out + "/renumbered", given))}
         with open(out + "/part.json", "w") as f:
             json.dump({who: {n: v for n, v in zip(held, q.tolist())} for who, q in asked.items()}, f)
         for who, q in asked.items():
