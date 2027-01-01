@@ -86,7 +86,7 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             got.setdefault(bool(how), []).append(right())
             live.close()
         check(f"{form}: right {before:.1f} -> {got[False][0]:.1f} % as marks alone, {got[True][0]:.1f} and {got[True][1]:.1f} % if they are taken together first", min(got[True]) > max(92, got[False][0] + 10) and np.ptp(got[True]) < 0.5)
-        check("and it says so, and whose number the others contradict", "1 winding missing at winding" in said.stdout and "said all the way round" in said.stdout and said.stdout.count("fibre 5: its number is 1 too high") == said.stdout.count("its number is") == 1)
+        check("and it says so, and whose number the others contradict", "1 winding missing at winding" in said.stdout and "said all the way round" in said.stdout and "count again: fibre 2, fibre 3" in said.stdout and said.stdout.count("fibre 5: its number is 1 too high") == said.stdout.count("its number is") == 1)
     # a table: for every fibre one number, at one place. The fibres are in an export of VC3D
     some, scan = np.unique(name), lambda q: ((q + 0.5) * 8 - 0.5)[:, ::-1]  # voxels of the scan, x y z
     traced = at + np.c_[np.zeros(len(at)), at[:, 1:] * tl_marks.LIFT[0] / np.hypot(at[:, 1], at[:, 2])[:, None]]  # people trace a little outside of the detected surface

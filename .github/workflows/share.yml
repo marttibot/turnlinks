@@ -70,6 +70,10 @@ name: How many fibres does it take?
 # been chosen by looking at what comes out if one of these numbers is wrong, so the ninth run shows that it does what it should, not how it does on another
 # scroll. It will be told, whatever comes out.
 #
+# Added on 1 January 2027, 03:46 UTC. The ninth run (53082835242) is done. With nine right numbers the rule as it is now puts the same right as in the fifth run, in all
+# twenty rounds. With 17 and 35 right ones three of forty differ from the sixth run: scrollturns, round 5, with 17, and max-unroll, rounds 1 and 2, with 35. As we
+# have said, these are made again (53083933012, on the branch again), and take the place of the old ones in the table, whatever comes out.
+#
 # What has come out of these runs is told in docs/RESULTS.md, "How many fibres does it take?". To run it yourself: fork this repository, open "Actions", choose this
 # workflow, press "Run workflow". It costs nothing, and takes about an hour and a half.
 on:

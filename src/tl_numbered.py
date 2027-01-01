@@ -275,6 +275,9 @@ def tell(said, about):
         what = f"{many} winding{'s' * (many > 1)} {'missing' if q['more'] > 0 else 'too many'} at winding {q['winding'] - about['innermost'] + 1}"
         where = f"between {inner} and {outer}" if inner != outer else f"on the way along {inner}"
         print(f"  {what}, {where}: said all the way round, {q['changed']} numbers follow, {q['right'][0]} -> {q['right'][1]} % of the points are right", flush=True)
+    if said:
+        beside = list(dict.fromkeys(f for q in said for f in q["between"]))
+        print(f"  no other fibre can contradict one that lies right beside such a place. To be sure, count again: {', '.join(beside)}", flush=True)
     for name, more in about["alone"]:
         print(f"  {name}: its number is {abs(more)} too {'high' if more > 0 else 'low'}, if those further in and further out are right. Count there again, or give another fibre beside it; as it is, it holds only right beside this one", flush=True)
     if not about["sees"]:
