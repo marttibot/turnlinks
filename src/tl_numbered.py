@@ -36,6 +36,7 @@ each: on which winding it lies by our count, its length in cm, and a place in it
 number there, put it into the first column, and empty this column where nobody has counted. Then the table is ready for --rings."""
 
 import argparse
+import heapq
 import json
 import os
 import sys
@@ -128,31 +129,40 @@ def along(live, points):
     return usual, sorted(usual, key=middle.get)
 
 
-def lone(order, usual, few=3, most=6):
+def lone(order, usual, few=3, most=6, tries=600):
     """Fibres, fewer than that side by side, that are off by themselves: those further in and those further out agree with each other. They
     have left their sheet, or somebody has miscounted, and that is no reason to move all others. As few of them as possible. Mostly there is one
-    way to explain the numbers like this, but where a winding is missing right beside such a fibre there can be two: [fibres of the one, of the other]"""
-    ways, seen, todo = [], set(), [()]
-    while todo and len(ways) < most:
-        out, runs = todo.pop(0), []
-        for f in order:
-            if f in out:
-                continue
-            if runs and usual[runs[-1][-1]] == usual[f]:
-                runs[-1].append(f)
-            else:
-                runs.append([f])
-        off = [k for k in range(1, len(runs) - 1) if len(runs[k]) < few and usual[runs[k - 1][-1]] == usual[runs[k + 1][0]]]
-        off = [k for k in off if len(runs[k]) == min(len(runs[j]) for j in off)]
-        clear = [k for k in off if k - 1 not in off and k + 1 not in off]
+    way to explain the numbers like this, but where a winding is missing right beside such a fibre there can be two: [fibres of the one, of the other].
+    Many fibres that contradict each other could be explained in more ways than anybody can try: then those nearest to the core go first"""
+    def runs_without(out):
+        runs = []
+        for k, f in enumerate(order):
+            if k not in out and runs and usual[order[runs[-1][-1]]] == usual[f]:
+                runs[-1].append(k)
+            elif k not in out:
+                runs.append([k])
+        value = [usual[order[q[0]]] for q in runs]
+        return runs, [k for k in range(1, len(runs) - 1) if len(runs[k]) < few and value[k - 1] == value[k + 1]]
+
+    ways, seen, todo = [], {()}, [(0, ())]
+    while todo and len(ways) < most and tries and not (ways and todo[0][0] > len(ways[0])):
+        out, tries = heapq.heappop(todo)[1], tries - 1  # the fewest left out first
+        runs, off = runs_without(out)
         if not off:
             ways.append(out)
-        for some in [clear] if clear else [[k] for k in off]:  # of two side by side either can be the one that is off
+        sure = [k for k in off if min(len(runs[k - 1]), len(runs[k + 1])) >= few]  # its neighbours are too many to be wrong
+        for some in [sure] if sure else [[k] for k in off]:  # else of two side by side either can be the one that is off
             more = tuple(sorted({*out, *(f for k in some for f in runs[k])}))
             if more not in seen:
                 seen.add(more)
-                todo.append(more)
-    return [list(q) for q in ways if len(q) == min(map(len, ways))]
+                heapq.heappush(todo, (len(more), more))
+    while not ways:
+        runs, off = runs_without(out)
+        if off:
+            out = (*out, *runs[off[0]])
+        else:
+            ways.append(out)
+    return [[order[k] for k in sorted(q)] for q in ways]
 
 
 def everywhere(live, points, p, q, every=96):
@@ -214,9 +224,10 @@ def few(live, points, most=12, price=60):
     said, vain, name = [], set(), points.fibre
     while len(points.at) and len(said) < most:
         usual, order = along(live, points)
-        ways = [[q for q in steps(live, points, out, price) if (name[q[2]], name[q[3]]) not in vain] for out in lone(order, usual)]
-        ways = [found for found in ways if len(found) == min(map(len, ways))]  # the one that needs the fewest places; it may be none
-        if not ways[0]:
+        ways = [steps(live, points, out, price) for out in lone(order, usual)]
+        ways = [found for found in ways if len(found) == min(map(len, ways))]  # those that need the fewest places; it may be none
+        ways = [q for q in ([v for v in found if (name[v[2]], name[v[3]]) not in vain] for found in ways) if q]
+        if not ways:
             break
         same = [q for q in ways[0] if all(q[1:] in [v[1:] for v in found] for found in ways)]  # whichever fibres are left out
         one = same[0] if same else ways[0][0] if len(ways) == 1 else min((found[0] for found in ways), key=lambda q: against(live, points, *q[2:]))
@@ -243,10 +254,11 @@ def first(run, points, most=12, price=None, long=LONG):
     n = np.sort(np.asarray(live.number)[points.node])
     about["sees"] = [int(n[price - 1]), int(n[-price])] if len(n) >= 2 * price else None  # with fewer points further in, or further out, nobody would find it
     usual, order = along(live, points)
-    alone, last, about["alone"] = lone(order, usual)[0] if order else [], 0, []  # whose numbers the others contradict
+    alone, *others = lone(order, usual)
+    about["either"], last, about["alone"] = [[str(f) for f in order if f in q and not all(f in v for v in (alone, *others))] for q in (alone, *others) if others], 0, []
     for f in order:
         last = last if f in alone else usual[f]
-        about["alone"] += [[str(f), usual[f] - last]] * (f in alone)
+        about["alone"] += [[str(f), usual[f] - last]] * (f in alone and all(f in q for q in others))  # whose numbers the others contradict
     some = [r for m, r in zip(live.marks, live.relations) if m]
     live.close()
     if os.path.exists(run + FILE):
@@ -280,6 +292,8 @@ def tell(said, about):
         print(f"  no other fibre can contradict one that lies right beside such a place. To be sure, count again: {', '.join(beside)}", flush=True)
     for name, more in about["alone"]:
         print(f"  {name}: its number is {abs(more)} too {'high' if more > 0 else 'low'}, if those further in and further out are right. Count there again, or give another fibre beside it; as it is, it holds only right beside this one", flush=True)
+    if about["either"]:
+        print(f"  either {', or '.join(' and '.join(q) for q in about['either'])} must be wrong: count these again", flush=True)
     if not about["sees"]:
         return print("  that is too little: give more fibres, or longer ones, spread from the core to the rim", flush=True)
     low, high = (n - about["innermost"] + 1 for n in about["sees"])
