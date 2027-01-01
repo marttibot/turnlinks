@@ -958,6 +958,20 @@ How the new step itself decides was fixed with made-up fibres before the second 
 
 A winding that is missing further out than the outermost fibre cannot be found in this way. In MANB 23 of our windings lie out there, in PHerc. 1451 twelve: one more fibre near the rim would be worth the most in these two. So far this is only prepared. [In a dry run](https://github.com/marttibot/turnlinks/actions/runs/53084541688) on PHerc. 1451 with our own numbers nothing was missing between the nine, and when we made the five outer ones one higher, as if somebody had counted one winding more, one was put in between the fourth and the fifth.
 
+**And if nothing but our own numbers is there?** All rounds above begin with another unrolling. The windings in this list are ours. They rest on all fibres that people have traced there, in three of the four scrolls on other unrollings as well, and in MANB on nothing else. So we asked PHerc. 332 the same once more and began with [our numbers from the scan alone](DATA.md#solved-scrolls): the same rounds, the same nine, 17 and 35 fibres ([the plan](https://github.com/marttibot/turnlinks/blob/941f0b7/.github/workflows/own332.yml), written before the first number, [the run](https://github.com/marttibot/turnlinks/actions/runs/53089410293), and [`own_0332.py`](../src/eval/own_0332.py)).
+
+| given to our numbers from the scan alone | held-back fibres mostly on a wrong number | points with a wrong number |
+|---|---:|---:|
+| nothing | 98 of 172 | 58.2 % |
+| 209 or 210 traced fibres, none of them counted | 99 | 57.6 % |
+| **the same, nine of them counted** | **49** | **40.2 %** |
+| the same, 17 and 35 of them counted | 55 and 61 | 41.7 and 42.7 % |
+| only the nine, 17 or 35 counted ones | 77, 57 and 62 | 50.0, 43.2 and 43.7 % |
+
+*Asked at the numbers of the pieces of sheet, not at closed windings. Points: mean of the fibres.*
+
+Traced fibres alone do nothing for the count. Nine counted numbers put half of the wrong fibres right. But with scrollturns, AxWraps and pelurus only four to eleven fibres are left over. From the scan alone we switch sheets too often, and this step only puts right what is wrong all the way round. More counted fibres do not help here. They find a second place, near our winding 45, where our numbers lack a winding [over a part of the height](#a-count-that-holds-all-the-way-round), and the step puts it in at every height. So begin with the best unrolling that there is, and count then.
+
 *This is one scroll, and its numbers come from the team, who hardly ever err. Who counts for a few fibres alone has to count well, above all for the outermost and innermost ones: of the others, one or two that contradict those further in and further out are not listened to. To repeat the last run, fork the repository and start **How many fibres does it take?** under **Actions**; it takes about an hour and a half.*
 
 ### max-unroll of 29 December: 57 windings or 65?
